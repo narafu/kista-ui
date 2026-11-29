@@ -20,7 +20,6 @@ export const ROUTES = [
   { path: '/pending', role: 'user', cookies: statusCookies('PENDING'), setup: stubStatusStream },
   { path: '/rejected', role: 'user', cookies: statusCookies('REJECTED') },
   { path: '/dashboard', role: 'user' },
-  { path: '/strategies', role: 'user' },
   { path: '/accounts', role: 'user' },
   { path: '/accounts/new', role: 'user' },
   { path: ACCT, role: 'user', seed: 'infinite', dialogs: true },

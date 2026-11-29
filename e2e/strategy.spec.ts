@@ -5,16 +5,19 @@ import { test, expect } from '@playwright/test'
 test.describe('전략 (USER)', () => {
   test.use({ storageState: 'e2e/.auth/user.json' })
 
-  test('전략 목록에 전략 카드가 표시된다', async ({ page }) => {
+  test('계좌 상세에 전략 카드가 표시된다', async ({ page }) => {
+    // 전 계좌 전략 목록(/strategies)은 /accounts로 병합됐다 — 계좌 카드는 계좌 상세 링크 하나이고 전략 카드는 상세에 있다
     await page.goto('/strategies')
-    await expect(page.getByRole('heading', { name: '전략 목록' })).toBeVisible()
+    await expect(page).toHaveURL('/accounts')
+    await expect(page.getByRole('heading', { name: '계좌 목록' })).toBeVisible()
+    await page.locator('a[href^="/accounts/"]:not([href="/accounts/new"])').filter({ visible: true }).first().click()
     // 카드는 모바일·PC 레이아웃을 둘 다 마운트하고 하나를 숨긴다 — 보이는 쪽만 본다
     await expect(page.locator('a[href*="/strategies/"]').filter({ visible: true }).first()).toBeVisible()
   })
 
   test('전략 등록 폼은 예수금을 직접 입력받는다', async ({ page }) => {
-    await page.goto('/strategies')
-    const href = await page.locator('a[href^="/accounts/"][href*="/strategies/"]').first().getAttribute('href')
+    await page.goto('/accounts')
+    const href = await page.locator('a[href^="/accounts/"]:not([href="/accounts/new"])').first().getAttribute('href')
     const accountId = href?.split('/')[2]
     expect(accountId).toBeTruthy()
 

@@ -22,7 +22,7 @@ const cacheCookieOptions = (request: NextRequest) => ({
 // '/dashboard'는 비회원도 접근 가능 — 보호 경로 아님 (감사 A-01·S-01 이후 정책 변경)
 // '/stats/benchmark'(본인 투자 성과 비교)·'/stats/backtest'는 '/stats' 서브라우트라 이 prefix로 커버됨
 // '/finance'는 개인 자산·부채 수동 기록 — 가장 민감한 데이터라 게스트 노출 없이 보호 경로로 시작
-const PROTECTED_PREFIXES = ['/accounts', '/strategies', '/stats', '/settings', '/finance']
+const PROTECTED_PREFIXES = ['/accounts', '/stats', '/settings', '/finance']
 const ADMIN_PREFIXES = ['/admin']
 
 // status/role 확정 결과: 성공(캐시 히트 or /me) 또는 실패(clearCache 여부만 전달)

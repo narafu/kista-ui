@@ -57,7 +57,7 @@ widget 슬라이스끼리 cross-import 금지. **단, 아래 "대표 슬라이�
 
 ## 주요 슬라이스 quirk
 
-- 슬라이스 전용 quirk는 `widgets/<slice>/CLAUDE.md`에 둔다(해당 디렉토리 작업 시 자동 로드): dashboard, stats-overview, all-strategies, housing-quintile-trend, benchmark-comparison, accounts-grid, cycle-history
+- 슬라이스 전용 quirk는 `widgets/<slice>/CLAUDE.md`에 둔다(해당 디렉토리 작업 시 자동 로드): dashboard, stats-overview, housing-quintile-trend, benchmark-comparison, accounts-grid, cycle-history
 - **`kpi-card`**: `<KpiCard />` 그리드 패턴 유지
 - **`revealable-value`**: 마스킹 값 공개 토글
 - **`admin-log-list`**: 이상감지 카드(`AnomaliesSection`)는 `AdminAnomalies { pausedAccounts, inactiveAccounts }`

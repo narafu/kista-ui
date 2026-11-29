@@ -2,27 +2,21 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, CreditCard, ListChecks, TrendingUp, Wallet, Settings } from 'lucide-react'
+import { LogIn } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
-import { isNavItemActive } from './nav-utils'
+import { isNavItemActive, visibleNavItems } from './nav-items'
 
-const TABS = [
-  { href: '/dashboard',  label: '대시보드', icon: LayoutDashboard },
-  { href: '/accounts',   label: '계좌',     icon: CreditCard },
-  { href: '/strategies', label: '전략',     icon: ListChecks },
-  { href: '/stats',      label: '통계',     icon: TrendingUp },
-  { href: '/finance',    label: '가계부',   icon: Wallet },
-  { href: '/settings',   label: '설정',     icon: Settings },
-]
+const LOGIN_TAB = { href: '/login', label: '로그인', icon: LogIn }
 
-export function MobileBottomNav() {
+export function MobileBottomNav({ isAuthenticated }: { isAuthenticated: boolean }) {
   const pathname = usePathname()
+  const tabs = isAuthenticated ? visibleNavItems(true) : [...visibleNavItems(false), LOGIN_TAB]
   return (
     <nav
       aria-label="주요 메뉴"
       className="lg:hidden shrink-0 border-t border-border flex overflow-x-auto overscroll-x-contain [-webkit-overflow-scrolling:touch] pb-[env(safe-area-inset-bottom)] bg-sidebar-bg"
     >
-      {TABS.map(({ href, label, icon: Icon }) => {
+      {tabs.map(({ href, label, icon: Icon }) => {
         const active = isNavItemActive(pathname, href)
         return (
           <Link key={href} href={href} aria-current={active ? 'page' : undefined} className="min-w-0 flex-1 flex flex-col items-center gap-1 py-2.5 relative">

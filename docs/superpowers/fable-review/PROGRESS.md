@@ -694,3 +694,16 @@ api `003051a53`(cross-repo N절, 미배포)과 짝. **같은 날 배포** — ap
 - 확인: typecheck·lint·knip, 가계부 vitest, 로컬 api(`003051a53`) 화면 확인(정렬·메모 검색 시 입력창 유지·연간·편집 링크·route 가로채기로 더 보기 커서 전달). 가계부 e2e 스펙은 없다.
 - 남은 것: 묶음 ②(전략 주문·체결·이력)·③(관리자 — `useClientPagination` 3곳)은 api 다음 세션 뒤.
 - 사용자 결정(2026-11-29): ① "분류할 수 없는 내역" 안내는 복원하지 않는다 — 운영에 삭제 카테고리를 가리키는 거래 0건, 복원하려면 api 건수 필드가 필요. 필요해지면 카테고리 삭제 확인 창에서 "거래 N건이 빠진다"로 알린다. ② 자산 기록 메모 검색은 UI 필터로 둔다 — 월 전량형 안의 즉시 필터, 활성 기록 854건 중 698건에 메모. 자산 목록이 페이지형이 될 때만 재검토.
+
+## S4c 실행 기록 — 내비 단일화 (지침서 06의 8 중 내비 + 10의 1·15, 2026-11-29, 기준 `36ad2bb8`)
+
+- 내비 항목 배열 하나(`widgets/layout/nav-items.ts`)를 사이드바·하단바가 읽는다. 모바일 헤더는 내비 항목을 그리지 않고 로그인·로그아웃 아이콘만 있어 그대로 뒀다. `nav-utils.ts`는 `startsWith` 한 줄만 남아 `nav-items.ts`로 합쳤다. 06의 8 나머지(페이지네이션 삭제·`useUrlState`·분기점 상수)는 S9.
+- 10의 1(D1): `/strategies` 화면·`widgets/all-strategies`·`AddStrategyButton` 삭제, 내비 5항목, `next.config.ts`에 `/strategies` → `/accounts` 영구(308) 리다이렉트, `PROTECTED_PREFIXES`에서 제거. 전략 상세(`/accounts/[id]/strategies/[sid]`)는 이제 "계좌"가 활성이다.
+  - `getStrategyOrderPreviewsById`는 소비처가 없어졌지만 10의 태스크 12(오늘의 주문)가 쓴다고 지침서에 적혀 있어 `/** @public */`로 남겼다.
+  - 가드: a11y-check 경로 표에서 `/strategies` 삭제. visual-diff 시나리오는 주문 미리보기가 계좌 상세에서만 렌더돼 그쪽으로 옮겼다(`m-list` → `m-acct`에 `deficit` 추가, `stock-dca-strategies` → `stock-dca-account-detail`, `w-list` → `w-acct`, `strategies`는 `account-detail`과 겹쳐 삭제). e2e `strategy.spec.ts`는 `/strategies` 리다이렉트 → 계좌 카드 → 계좌 상세의 전략 링크로 고쳤다. 문서(architecture.md·README·strategy.md·widgets.md·ui-audit 예시) 정리.
+- 10의 15(D12): 배열의 `public` 항목(대시보드)만 비회원에게 보인다. 사이드바는 대시보드 1개 + 푸터 로그인, 하단바는 대시보드 + 로그인 탭. `isAuthenticated`는 필수 prop이다(빠뜨리면 회원에게 비회원 메뉴가 보이는 것을 타입으로 막는다). 사이드바 `nav`에도 `aria-label="주요 메뉴"`를 붙였다.
+- 검증: typecheck·lint·knip 통과, vitest 261파일 1975건 통과(+ `nav.test.tsx` 5건, 비회원 필터를 없애면 2건 실패하는 변이 확인). e2e(worktree, 로컬 api `KISTA_ROLE=all`) setup 1 + chromium 15건 통과(비회원 메뉴 단언 추가).
+- visual-diff(`HEAD --dirty`, 56시나리오×2): 차이는 사이드바·하단바 영역(3.5~4.6k픽셀)이고, `detail-vr` PC·다이얼로그 2건은 배경 흐림 속 사이드바와 차트 노이즈로 본문은 같았다. `dashboard-guest` 모바일은 하단바가 대시보드·로그인 2탭으로 바뀐 의도분이다.
+- a11y-check: 첫 실행에 전략 등록 폼 포커스 링 4건(첫 컴파일 지연), 그 경로만 재실행 0건.
+- 리뷰(`/code-review medium`) 6건: e2e가 계좌 목록에서 전략 링크를 찾던 결함(계좌 카드는 상세 링크 하나)과 선택 prop·ui-audit 예시는 고쳤다. 308 대신 307, `getStrategyOrderPreviewsById` 삭제는 지침서 문장(영구 리다이렉트, 태스크 12가 쓴다)대로 두었다.
+- 확인할 것: 여러 계좌에서 한 번에 "전략 추가"하던 진입점이 사라졌다. 이제 계좌 상세에서 추가한다(10의 기본값: `/strategies`를 되살리지 않는다).

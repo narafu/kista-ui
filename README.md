@@ -96,7 +96,7 @@ sequenceDiagram
     P-->>B: PENDING→/pending · REJECTED→/rejected · ACTIVE→/dashboard
 ```
 
-비인증 사용자는 `/dashboard` 등 비보호 경로만 접근할 수 있고, 보호 경로(`/accounts`·`/strategies`·`/stats`·`/settings`·`/finance`)는 `/login`으로 보낸다.
+비인증 사용자는 `/dashboard` 등 비보호 경로만 접근할 수 있고, 보호 경로(`/accounts`·`/stats`·`/settings`·`/finance`)는 `/login`으로 보낸다.
 
 ### 실시간 체결 알림 (SSE)
 

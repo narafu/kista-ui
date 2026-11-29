@@ -75,7 +75,7 @@ export default async function MainLayout({ children }: Props) {
           <PullToRefresh />
           {/* scroll-pt-4: 라우트 이동 시 Next가 새 세그먼트에 scrollIntoView할 때 상단 패딩까지 보이게 한다 */}
           <main data-scroll-root className="flex-1 p-4 lg:p-9 max-lg:min-h-0 max-lg:overflow-y-auto max-lg:scroll-pt-4">{children}</main>
-          <MobileBottomNav />
+          <MobileBottomNav isAuthenticated={isAuthenticated} />
         </div>
         {isAuthenticated && <FcmBridge />}
         {/* 비회원은 체결 스트림 대상이 아니다 — 연결하면 auth-error 응답만 받고 끊긴다 */}

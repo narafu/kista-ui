@@ -3,22 +3,13 @@
 import Link from 'next/link'
 import { usePathname, useSearchParams } from 'next/navigation'
 import Image from 'next/image'
-import { LayoutDashboard, CreditCard, ListChecks, TrendingUp, Wallet, Settings, LogOut, LogIn, ShieldCheck } from 'lucide-react'
+import { LogOut, LogIn, ShieldCheck } from 'lucide-react'
 import { ThemeToggle } from '@widgets/theme-toggle'
 import { LogoutButton } from '@features/auth/logout'
 import { Badge } from '@shared/ui/Badge'
-import { isNavItemActive } from './nav-utils'
+import { isNavItemActive, visibleNavItems } from './nav-items'
 import { isSectionTabActive } from '@shared/lib/utils'
 import { SidebarNavItem } from './SidebarNavItem'
-
-const NAV_ITEMS = [
-  { href: '/dashboard',  label: '대시보드', icon: LayoutDashboard },
-  { href: '/accounts',   label: '계좌',     icon: CreditCard },
-  { href: '/strategies', label: '전략',     icon: ListChecks },
-  { href: '/stats',      label: '통계',     icon: TrendingUp },
-  { href: '/finance',    label: '가계부',   icon: Wallet },
-  { href: '/settings',   label: '설정',     icon: Settings },
-]
 
 const STATS_SUB_ITEMS = [
   { href: '/stats',           label: '성과' },
@@ -45,7 +36,7 @@ const FINANCE_FLOW_HREFS = new Set(['/finance/income', '/finance/expense', '/fin
 
 interface Props {
   isAdmin?: boolean
-  isAuthenticated?: boolean
+  isAuthenticated: boolean
 }
 
 export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
@@ -71,8 +62,8 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
       </Link>
 
       {/* Nav */}
-      <nav className="flex flex-col gap-0.5 flex-1">
-        {NAV_ITEMS.map(({ href, label, icon: Icon }) => {
+      <nav aria-label="주요 메뉴" className="flex flex-col gap-0.5 flex-1">
+        {visibleNavItems(isAuthenticated).map(({ href, label, icon: Icon }) => {
           const active = isNavItemActive(pathname, href)
           const subItems = SUB_NAV[href]
           // 서브메뉴가 있는 항목은 부모·서브 양쪽에 동시에 aria-current="page"가 걸리지

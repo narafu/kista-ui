@@ -57,7 +57,6 @@ const TOSS_NEW_STRATEGY = at('/accounts/[id]/strategies/new', 'toss')
 const modes = (prefix, path, list, extra = {}) => list.map((mode) => ({ name: `${prefix}-${mode}`, path, mode, ...extra }))
 
 export const scenarios = [
-  { name: 'strategies', path: at('/strategies') },
   { name: 'detail-infinite', path: INF },
   { name: 'detail-vr', path: VR },
   { name: 'detail-paused', path: PAUSED },
@@ -108,11 +107,10 @@ export const scenarios = [
   // 실데이터로 못 만드는 preview 분기 — 실데이터(real) 화면은 위 기본 시나리오가 담당
   ...modes('m-inf', INF, ['deficit', 'trimmed', 'executed', 'skip', 'empty']),
   ...modes('m-vr', VR, ['executed']),
-  ...modes('m-list', at('/strategies'), ['deficit', 'executed']),
-  ...modes('m-acct', ACCT, ['executed']),
+  ...modes('m-acct', ACCT, ['deficit', 'executed']),
   // dca 모드: 시드 무한매수 계좌에 합성 주식 DCA 전략 1건 — 상세(실행 이력 2건: 현재 규칙·삭제된 규칙)와 목록 규칙 요약 확인용. 메타의 DCA enabled는 fixtures/api.mjs가 보강
   { name: 'stock-dca-strategy', path: at(STRATEGY, 'infinite', { sid: '00000000-0000-4000-8000-0000000c0172' }), mode: 'dca' },
-  { name: 'stock-dca-strategies', path: at('/strategies'), mode: 'dca' },
+  { name: 'stock-dca-account-detail', path: ACCT, mode: 'dca' },
   ...modes('w-inf', INF, ['real', 'deficit', 'trimmed', 'executed'], { clock: true }),
-  ...modes('w-list', at('/strategies'), ['deficit', 'executed'], { clock: true }),
+  ...modes('w-acct', ACCT, ['deficit', 'executed'], { clock: true }),
 ]
