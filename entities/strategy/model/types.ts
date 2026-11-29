@@ -1,7 +1,7 @@
 // type/status/ticker는 string — 백엔드 메타 API가 SSOT (리터럴 직접 사용 금지)
 // CycleSeedType은 요청 DTO에서 enum으로 선언 → api-schema에서 파생
 export type { CycleSeedType } from '@shared/lib/api-schema'
-import type { CycleSeedType, Schema, StrategyAction } from '@shared/lib/api-schema'
+import type { Schema, StrategyAction } from '@shared/lib/api-schema'
 
 export type { StrategyAction }
 
@@ -22,8 +22,7 @@ export type DcaExecution = Schema<'DcaExecutionResponse'>
 /** 실행 이력 서버 필터 — 모두 선택, 비어 있으면 쿼리에 싣지 않는다(from·to는 yyyy-MM-dd 거래일) */
 export interface DcaExecutionFilters { from?: string; to?: string; direction?: string; ruleKey?: string }
 
-// 스펙이 cycleSeedType을 string으로 내보낸다 — 서버 enum 표기 전까지 CycleSeedType으로 좁힌다
-export type Strategy = Omit<Schema<'TradingCycleResponse'>, 'cycleSeedType'> & { cycleSeedType: CycleSeedType }
+export type Strategy = Schema<'TradingCycleResponse'>
 
 // type·ticker는 메타 API가 SSOT라 string으로 받는다(스펙은 서버 enum)
 export type StrategyRequest = Omit<Schema<'TradingCycleRequest'>, 'type' | 'ticker'> & { type: string; ticker?: string | null }

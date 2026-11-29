@@ -1,4 +1,4 @@
-import type { ApiKeyExpirySource, RecurringMode, Schema } from '@shared/lib/api-schema'
+import type { RecurringMode, Schema } from '@shared/lib/api-schema'
 
 export type EnumMeta = Schema<'EnumMeta'>
 
@@ -19,8 +19,7 @@ export interface StrategyFieldsMeta {
   intervalWeeks?: StrategyFieldSettings<number>
 }
 
-// 서버 record 필드가 전부 primitive라 생성 스키마의 optional을 걷어낸다
-export type VrRampParams = Required<Schema<'VrRampParams'>>
+export type VrRampParams = Schema<'VrRampParams'>
 
 // fields·vrRampDefaults는 생성 스키마가 값을 unknown·optional로 내보내 위에서 좁힌 타입으로 덮어쓴다
 export type StrategyTypeMeta = Omit<Schema<'StrategyTypeMeta'>, 'fields' | 'vrRampDefaults'> & {
@@ -28,19 +27,11 @@ export type StrategyTypeMeta = Omit<Schema<'StrategyTypeMeta'>, 'fields' | 'vrRa
   vrRampDefaults?: Record<RecurringMode, VrRampParams> // VR 외 전략은 생략
 }
 
-export type DcaIndicatorMeta = Schema<'DcaIndicatorMeta'>
-
 export type TickerMeta = Schema<'TickerMeta'>
 
-// 스펙이 apiKeyExpirySource를 string으로 내보내 ApiKeyExpirySource로 좁힌다(서버 enum 표기 요청 대상)
-export type BrokerMeta = Omit<Schema<'BrokerMeta'>, 'apiKeyExpirySource'> & {
-  apiKeyExpirySource: ApiKeyExpirySource
-}
+export type BrokerMeta = Schema<'BrokerMeta'>
 
-// 라벨 enum 목록·approvalRequired·benchmarkEtf는 생성 스키마를 그대로 쓰고, 소비처가 좁힌 타입을 쓰는 항목만 덮어쓴다
-export type MetaBundle = Omit<Schema<'MetaBundle'>, 'strategyTypes' | 'tickers' | 'brokers' | 'dcaIndicators'> & {
+// 생성 스키마를 그대로 쓰고, 좁힌 StrategyTypeMeta를 쓰는 strategyTypes만 덮어쓴다
+export type MetaBundle = Omit<Schema<'MetaBundle'>, 'strategyTypes'> & {
   strategyTypes: StrategyTypeMeta[]
-  tickers: TickerMeta[]
-  brokers: BrokerMeta[]
-  dcaIndicators: DcaIndicatorMeta[]
 }

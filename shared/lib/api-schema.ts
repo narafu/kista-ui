@@ -10,8 +10,7 @@ export type ErrorCode = components['schemas']['ErrorCode']
 
 export type BrokerCode = NonNullable<components['schemas']['AccountRequest']['broker']>
 
-// 메타 brokers[].apiKeyExpirySource — 스펙이 string이라 수기 정의한다(kista-api ApiKeyExpirySource enum과 맞춘다)
-export type ApiKeyExpirySource = 'ESTIMATED' | 'NONE'
+export type ApiKeyExpirySource = components['schemas']['BrokerMeta']['apiKeyExpirySource']
 
 export type UserStatus = NonNullable<components['schemas']['UserResponse']['status']>
 export type UserRole = NonNullable<components['schemas']['UserResponse']['role']>

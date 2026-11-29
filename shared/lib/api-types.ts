@@ -2823,8 +2823,9 @@ export interface components {
             /**
              * @description 연속 사이클 정책
              * @example NONE
+             * @enum {string}
              */
-            cycleSeedType: string;
+            cycleSeedType: "NONE" | "MAINTAIN" | "MAX";
             /**
              * Format: int32
              * @description 분할 수 (INFINITE 전략만 non-null)
@@ -3318,13 +3319,15 @@ export interface components {
             /**
              * @description 자산군
              * @example EQUITY
+             * @enum {string}
              */
-            assetClass: string;
+            assetClass: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE";
             /**
              * @description 시장
              * @example GLOBAL
+             * @enum {string}
              */
-            market: string;
+            market: "DOMESTIC" | "GLOBAL";
             /**
              * @description 운용전략
              * @example VR
@@ -3601,8 +3604,9 @@ export interface components {
             /**
              * @description 증권사
              * @example TOSS
+             * @enum {string}
              */
-            broker: string;
+            broker: "TOSS" | "MOCK" | "MERITZ";
             /**
              * @description 계좌 기준 통화(증권사 파생)
              * @example USD
@@ -3737,19 +3741,19 @@ export interface components {
         };
         VrRampParams: {
             /** Format: int32 */
-            initialGradient?: number;
+            initialGradient: number;
             /** Format: int32 */
-            gGraceWeeks?: number;
+            gGraceWeeks: number;
             /** Format: int32 */
-            gStepWeeks?: number;
+            gStepWeeks: number;
             /** Format: int32 */
-            gMax?: number;
-            initialPoolLimitRate?: number;
+            gMax: number;
+            initialPoolLimitRate: number;
             /** Format: int32 */
-            pGraceWeeks?: number;
+            pGraceWeeks: number;
             /** Format: int32 */
-            pStepWeeks?: number;
-            poolLimitFloor?: number;
+            pStepWeeks: number;
+            poolLimitFloor: number;
         };
         CapitalWithdrawalRequest: {
             /**
@@ -4078,13 +4082,15 @@ export interface components {
             /**
              * @description 매매 방향
              * @example BUY
+             * @enum {string}
              */
-            direction: string;
+            direction: "BUY" | "SELL";
             /**
              * @description 주문 유형
              * @example LOC
+             * @enum {string}
              */
-            orderType: string;
+            orderType: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
             /** @description 주문 가격 */
             price: number;
             /**
@@ -4398,13 +4404,15 @@ export interface components {
             /**
              * @description 매수/매도 방향
              * @example BUY
+             * @enum {string}
              */
-            direction: string;
+            direction: "BUY" | "SELL";
             /**
              * @description 주문 유형
              * @example LOC
+             * @enum {string}
              */
-            orderType: string;
+            orderType: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
             /** @description 주문 수량 */
             quantity: number;
             /** @description 주문 가격 */
@@ -4442,13 +4450,15 @@ export interface components {
             /**
              * @description 매수/매도 방향
              * @example BUY
+             * @enum {string}
              */
-            direction: string;
+            direction: "BUY" | "SELL";
             /**
              * @description 주문 유형
              * @example LOC
+             * @enum {string}
              */
-            orderType: string;
+            orderType: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
             /** @description 주문 수량 */
             quantity: number;
             /** @description 주문 가격 */
@@ -4456,8 +4466,9 @@ export interface components {
             /**
              * @description 주문 상태
              * @example PLACED
+             * @enum {string}
              */
-            status: string;
+            status: "PLANNED" | "SUBMITTING" | "PLACED" | "FILLED" | "PARTIALLY_FILLED" | "FAILED" | "CANCELLED";
             /** @description 체결 수량 (미체결이면 null) */
             filledQuantity?: number | null;
             /** @description 체결 가격 (미체결이면 null) */
@@ -4715,8 +4726,9 @@ export interface components {
             /**
              * @description API 키 만료일 출처 (NONE·ESTIMATED)
              * @example ESTIMATED
+             * @enum {string}
              */
-            apiKeyExpirySource: string;
+            apiKeyExpirySource: "NONE" | "ESTIMATED";
             /** @description 신규 계좌 등록 허용 여부 (RuntimeConfigService brokers[broker].enabled와 같은 값) */
             enabled: boolean;
         };
@@ -5130,8 +5142,10 @@ export interface components {
             memo?: string | null;
             /** Format: int64 */
             amount: number;
-            assetClass?: string | null;
-            market?: string | null;
+            /** @enum {string|null} */
+            assetClass?: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE" | null;
+            /** @enum {string|null} */
+            market?: "DOMESTIC" | "GLOBAL" | null;
             strategy?: string | null;
             /** Format: uuid */
             accountId?: string | null;
@@ -5394,8 +5408,9 @@ export interface components {
             /**
              * @description 전략 상태
              * @example ACTIVE
+             * @enum {string}
              */
-            status: string;
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
             /**
              * @description 거래 종목
              * @example SOXL
@@ -5456,18 +5471,21 @@ export interface components {
             /**
              * @description 매매 방향
              * @example BUY
+             * @enum {string}
              */
-            direction: string;
+            direction: "BUY" | "SELL";
             /**
              * @description 주문 유형
              * @example LOC
+             * @enum {string}
              */
-            orderType: string;
+            orderType: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
             /**
              * @description 접수 시점
              * @example AT_OPEN
+             * @enum {string}
              */
-            timing: string;
+            timing: "AT_CLOSE" | "AT_OPEN";
             /** @description 주문 수량 */
             quantity: number;
             /** @description 주문 가격 */
@@ -5475,8 +5493,9 @@ export interface components {
             /**
              * @description 주문 상태
              * @example FILLED
+             * @enum {string}
              */
-            status: string;
+            status: "PLANNED" | "SUBMITTING" | "PLACED" | "FILLED" | "PARTIALLY_FILLED" | "FAILED" | "CANCELLED";
             /** @description 브로커 측 주문 ID */
             externalOrderId?: string | null;
             /** @description 체결 수량 (미체결 시 null) */
@@ -5730,8 +5749,9 @@ export interface components {
             /**
              * @description 계좌 통화
              * @example USD
+             * @enum {string}
              */
-            currency: string;
+            currency: "KRW" | "USD" | "JPY";
             /** @description 예수금 (전략 합산) — ARCHIVED 제외 전략들의 최신 원장 예수금 합 */
             deposit: number;
             /** @description 평가금 (전략 합산) — 원장 보유 × 현재가 합 (시세 조회 실패·누락이면 null) */

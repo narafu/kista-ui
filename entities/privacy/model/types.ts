@@ -1,8 +1,6 @@
-import type { OrderDirection, OrderType, Schema } from '@shared/lib/api-schema'
+import type { OrderType, Schema } from '@shared/lib/api-schema'
 
-// 스펙이 direction·orderType을 string으로 내보내 소비처가 쓰는 union으로 좁힌다(서버 enum 표기 요청 대상: AdminPrivacyBaseOrderLine.direction·orderType)
-export type AdminPrivacyOrder = Omit<Schema<'AdminPrivacyBaseOrderLine'>, 'direction' | 'orderType'> & {
-  direction: OrderDirection
+export type AdminPrivacyOrder = Omit<Schema<'AdminPrivacyBaseOrderLine'>, 'orderType'> & {
   // PRIVACY 기준 주문은 LOC·MOC·LIMIT만 쓴다 — 공용 OrderType의 부분집합
   orderType: Extract<OrderType, 'LOC' | 'MOC' | 'LIMIT'>
 }

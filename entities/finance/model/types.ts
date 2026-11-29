@@ -1,11 +1,7 @@
 export type { AssetClass, FinanceAccountType, FinanceCategoryType, Market } from '@shared/lib/api-schema'
-import type { AssetClass, Market, Schema } from '@shared/lib/api-schema'
+import type { Schema } from '@shared/lib/api-schema'
 
-// 스펙이 assetClass·market을 string으로 내보낸다(요청 쪽 enum과 불일치) — 서버에 enum 표기 요청 대상.
-export type AssetSnapshot = Omit<Schema<'AssetSnapshotResponse'>, 'assetClass' | 'market'> & {
-  assetClass: AssetClass
-  market: Market
-}
+export type AssetSnapshot = Schema<'AssetSnapshotResponse'>
 export type AssetSnapshotRequest = Schema<'AssetSnapshotRequest'>
 export type FinanceCategory = Schema<'FinanceCategoryResponse'>
 export type FinanceAccount = Schema<'FinanceAccountResponse'>
@@ -41,16 +37,9 @@ export type FlowTrend = Schema<'FlowTrendResponse'>
 export type BudgetProgress = Schema<'BudgetProgressResponse'>
 export type BudgetProgressNode = Schema<'BudgetProgressNode'>
 
-// 일괄 등록 미리보기 — 스펙이 assetClass·market을 string으로 내보내 좁힌다(등록 요청 AssetItem은 enum).
-// 포함/제외(included)는 서버가 주지 않는 UI 상태라 여기 없다.
-export type BulkRegisterItem = Omit<Schema<'Item'>, 'assetClass' | 'market'> & {
-  assetClass?: AssetClass | null
-  market?: Market | null
-}
+// 일괄 등록 미리보기 — 포함/제외(included)는 서버가 주지 않는 UI 상태라 여기 없다.
+export type BulkRegisterItem = Schema<'Item'>
 
-export type CategoryGroupNode = Omit<Schema<'Node'>, 'items' | 'children'> & {
-  items: BulkRegisterItem[]
-  children: CategoryGroupNode[]
-}
+export type CategoryGroupNode = Schema<'Node'>
 
 export type BulkRegisterPreview = Record<keyof Schema<'BulkRegisterPreviewResponse'>, CategoryGroupNode[]>
