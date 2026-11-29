@@ -513,3 +513,14 @@ landingPath({ status, role }, pathname): string | null                 // 가야
   - 끄기(`unregisterPush`)는 prewarm 캐시 대신 등록한 토큰, 없으면 이 기기에 이미 있는 구독이 있을 때만 `getToken`으로 토큰을 얻어 지운다(새 구독을 만들지 않는다).
   - 바뀐 동작 하나(자체 결정): 설정 화면은 서버 등록에 성공한 뒤 채널을 바꾼다. 전에는 토큰 발급 뒤 등록·채널 변경을 병렬로 해, 등록이 실패해도 채널이 FCM으로 바뀔 수 있었다.
   - Firebase 설정 6키는 `shared/lib/env.ts`의 `FIREBASE_CONFIG`(firebase SDK를 서버 route에 끌어오지 않으려고 `firebase.ts`가 아니라 여기). 서비스 워커 응답 본문은 전후 바이트 단위로 같다.
+
+- **S6b 실행 보정(2026-11-29, 태스크 7)**:
+  - 착수 전 확인: `instrumentation.ts`는 없었다. `useReportClientError` 테스트는 34줄이다(본문은 70줄). `global-error.tsx`는 이미 `./globals.css`를 import하고 있었다. 그래서 전역 CSS가 붙지 않는다는 S4 3차 우려는 틀린 전제다. 전 화면 렌더에서 토큰 색이 적용되는 것을 확인했다.
+  - 판정 명령: `wc -l app/global-error.tsx`는 19다. 선행 테스트는 본문처럼 `useReportClientError` 테스트에 넣지 않았다. 전역 오류는 별도 리스너(`entities/error-log/ui/GlobalErrorReporter.tsx`)가 받으므로 그 테스트에 넣었다(전송 1회, 재발 시 전송 없음, 상한 20건). 중복 막기와 상한을 각각 지우면 해당 케이스가 실패하는 것을 확인했다. 기존 테스트 4건의 단언은 바꾸지 않았다(잘라내기는 공용 `model/toClientErrorInput.ts`로 옮겼다).
+  - V1(error.tsx 재수출 위치): 본문은 `shared/ui`를 재수출한다고 적었다. 그런데 `ErrorDisplay`가 `@entities/error-log`를 써서 shared에 둘 수 없다. 그래서 `widgets/error-display/ErrorBoundary.tsx`의 `PageErrorBoundary`(루트·global)와 `SegmentErrorBoundary`(`(main)`·`(admin)/admin`)로 했다. error.tsx는 `'use client'`와 재수출 한 줄이다(Next가 지시어를 요구한다).
+  - global-error는 `next-themes` `ThemeProvider`만 감싼다. `Providers` 전체는 감싸지 않는다. 루트 provider가 터져도 그려져야 하기 때문이다. 글꼴 변수는 `shared/lib/fonts.ts`의 `FONT_VARIABLES`로 옮겨 루트 레이아웃과 같이 쓴다. 인라인 style은 남지 않았다.
+  - 서버 리포터는 `entities/error-log/api/server.ts`다. 자기 프록시를 거치지 않고 kista-api로 직접 보낸다(재귀 방지). 요청 헤더(쿠키·Authorization)와 쿼리스트링(OAuth code)은 보내지 않는다. 3초 timeout이고 실패는 버린다. `instrumentation.ts`는 이 파일을 직접 import한다(슬라이스 index가 클라이언트 모듈을 내보내서 생긴 예외).
+  - 알고 남긴 것(리뷰 nit):
+    - 서버 컴포넌트 오류는 2행이 된다(서버 `source: server` + 브라우저 경계). 같은 `digest`로 짝지어진다. 운영 빌드에서 경계 쪽 메시지는 Next의 가림 문구다.
+    - 서버 리포터에는 반복 막기가 없다. 늘 깨지는 화면을 봇이 두드리면 요청마다 1행이 쌓인다. 잡음이 실제로 보이면 리포터 한 곳에 digest 기준 시간창 중복 막기를 더한다.
+    - dev에서는 React 성능 트랙의 `performance.measure` 오류가 `source: window`로 잡힐 수 있다(dev 전용).
