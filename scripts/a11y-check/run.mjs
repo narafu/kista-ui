@@ -155,8 +155,17 @@ const dialogState = () => {
   return {
     open: true,
     name: d.getAttribute('aria-label') || (lb && document.getElementById(lb)?.textContent?.trim()) || '',
-    // base-ui Dialog는 aria-modal 대신 배경(main 포함)에 aria-hidden을 건다 — 둘 중 하나면 보조기기에 모달로 전달된다
-    modal: d.getAttribute('aria-modal') === 'true' || !!document.querySelector('main')?.closest('[inert],[aria-hidden=true]'),
+    // base-ui Dialog는 aria-modal 대신 배경에 aria-hidden을 건다. live region(aria-live)과 그 조상 줄기는 안내가 읽히도록
+    // 가리지 않으므로 main 자체가 아니라 "다이얼로그·live region 밖의 보이는 글자가 전부 가려졌는지"로 판정한다
+    modal: d.getAttribute('aria-modal') === 'true' || (() => {
+      const walker = document.createTreeWalker(document.querySelector('main') ?? document.body, NodeFilter.SHOW_TEXT)
+      for (let t = walker.nextNode(); t; t = walker.nextNode()) {
+        const el = t.parentElement
+        if (!t.textContent.trim() || !el || d.contains(el) || el.closest('script,style,[aria-live]')) continue
+        if (!el.closest('[inert],[aria-hidden=true]')) return false
+      }
+      return true
+    })(),
     inside: d.contains(document.activeElement),
   }
 }

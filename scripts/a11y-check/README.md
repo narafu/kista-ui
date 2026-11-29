@@ -4,7 +4,7 @@
 
 - **axe**: 경로 표(`../shared/routes.mjs`, visual-diff와 공용)의 비회원·user·admin 화면을 PC(1440)·모바일(390) × 라이트·다크 4조합으로 검사한다. 태그는 `wcag2a/aa`, `wcag21a/aa`, `wcag22aa`, `best-practice`.
 - **포커스 링**: 라이트 모드에서 Tab으로 페이지를 순회하며, 포커스 전과 스타일(outline·box-shadow·border-color)이 달라지지 않는 요소를 잡는다. `outline-style: none`인 outline 변화는 보이지 않으므로 무시하고, 컨테이너가 `focus-within`으로 링을 그리는 입력을 위해 부모 2단계까지 비교한다.
-- **다이얼로그**: `[data-slot=alert-dialog-trigger|dialog-trigger|sheet-trigger]`를 키보드로 열어 이름, 모달 전달(`aria-modal` 또는 배경 `main`의 `aria-hidden`/`inert` — base-ui는 후자), 초기 포커스, Tab·Shift+Tab 트랩, 모달 내부 axe, ESC로 닫힘, 같은 트리거 요소로 포커스 복귀를 본다.
+- **다이얼로그**: `[data-slot=alert-dialog-trigger|dialog-trigger|sheet-trigger]`를 키보드로 열어 이름, 모달 전달(`aria-modal`, 또는 다이얼로그 밖 `main`의 보이는 글자가 전부 `aria-hidden`/`inert` 아래 — base-ui는 후자이고 `aria-live` 요소와 그 조상 줄기는 일부러 가리지 않아 판정에서 뺀다), 초기 포커스, Tab·Shift+Tab 트랩, 모달 내부 axe, ESC로 닫힘, 같은 트리거 요소로 포커스 복귀를 본다.
 - **전략 등록 폼**: MOCK 시드 계좌(`/accounts/{MOCK id}/strategies/new`, 예수금 입력칸 SeedAmountInput)와 TOSS 시드 계좌(`/accounts/{TOSS id}/strategies/new`, 가용 예수금 힌트와 25·50·75·100% 채우기 버튼)를 둘 다 본다. 로컬 등록 검증의 `derived.availableCash`는 항상 null이라 user 페이지에서 `stubSeedCash`(`scripts/shared/seed.mjs`, visual-diff와 공용)가 가용 예수금 5000을 덮어쓴다.
 - **계좌 등록 위저드**: `/accounts/new`에서 TOSS를 골라 2~4단계(API 키·계좌 정보·확인)마다 axe와 포커스 링을 본다.
 - **폼 다이얼로그**: `FormDialog`(투자금 추가, 예산 추가)를 PC·모바일에서 다이얼로그와 같은 기준으로 본다. 트리거가 `data-slot=dialog-trigger`가 아니라 따로 연다.
