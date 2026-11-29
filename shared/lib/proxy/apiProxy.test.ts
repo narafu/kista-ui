@@ -33,6 +33,7 @@ beforeEach(() => {
 })
 
 afterEach(() => {
+  vi.restoreAllMocks()
   vi.unstubAllGlobals()
   vi.unstubAllEnvs()
 })
@@ -154,12 +155,18 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
   it.each([
     '/api/finance/..;/internal/jobs',
     '/api/finance;x=1/accounts',
-    '/api/finance/%2e%2e/internal',
+    '/api/finance/a%2e%2e/x',
+    '/api/finance/x%3Bjsessionid=1/accounts',
+    '/api/finance/a%252e%252e/x',
+    '/api/finance/a%00b',
     '/api/finance%2F..%2Finternal',
     '/api/finance/a%5c..%5cinternal',
     '/api/finance//accounts',
   ])('경로 해석이 갈릴 수 있는 %s는 업스트림으로 보내지 않고 404', async (path) => {
-    const response = await apiProxy(new NextRequest(new URL(`https://kista.test${path}`)))
+    const request = new NextRequest(new URL(`https://kista.test${path}`))
+    // URL 파서가 접지 않고 그대로 남는 경로여야 isSafePath를 실제로 검사한다
+    expect(request.nextUrl.pathname).toBe(path)
+    const response = await apiProxy(request)
     expect(response.status).toBe(404)
     expect(fetchMock).not.toHaveBeenCalled()
   })

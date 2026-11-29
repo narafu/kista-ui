@@ -6,7 +6,8 @@ import { findProxyRoute, type ProxyRoute, upstreamBaseUrl } from '@shared/lib/pr
 
 // 브라우저 → kista-api/kista-trading 단일 프록시(app/api/[[...path]]). 대상·허용 메서드·공개 여부는 upstream.ts 표
 export async function apiProxy(request: NextRequest): Promise<NextResponse> {
-  // 인코딩된 원래 경로를 그대로 넘긴다(FCM 토큰 등 경로 값의 `:`·`%2F`를 다시 조립하지 않는다)
+  // 인코딩된 원래 경로를 그대로 넘긴다(경로 값을 다시 조립하지 않는다). `/`·`.`가 인코딩된 값은 아래 isSafePath가 404로 막는다 —
+  // FCM 토큰은 [A-Za-z0-9_:-]라 걸리지 않는다
   const { pathname, search } = request.nextUrl
   const route = isSafePath(pathname) ? findProxyRoute(pathname) : undefined
   if (!route) return NextResponse.json({ error: 'Not Found' }, { status: 404 })
@@ -21,8 +22,9 @@ export async function apiProxy(request: NextRequest): Promise<NextResponse> {
 }
 
 // 인코딩된 경로를 그대로 넘기므로 매칭한 문자열과 백엔드가 해석하는 경로가 달라질 여지를 막는다:
-// 경로 구분자·dot 세그먼트의 인코딩, 매트릭스 파라미터(;), 역슬래시, 빈 세그먼트
-const UNSAFE_PATH = /;|\\|%2f|%5c|%2e|\/\/|\/\.\.?(\/|$)/i
+// 경로 구분자·dot의 인코딩, 매트릭스 파라미터(`;`와 `%3B`), 역슬래시, 이중 인코딩(`%25`), 제어 문자, 빈 세그먼트.
+// 글자 그대로의 dot 세그먼트는 URL 파서가 이미 접어 nextUrl.pathname에 남지 않는다
+const UNSAFE_PATH = /;|\\|%2f|%5c|%2e|%3b|%25|%[01][0-9a-f]|%7f|\/\//i
 
 function isSafePath(pathname: string): boolean {
   return !UNSAFE_PATH.test(pathname)
