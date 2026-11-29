@@ -504,5 +504,5 @@ landingPath({ status, role }, pathname): string | null                 // 가야
   - 스위치는 계정 설정 `#preferences`(`features/settings/hide-amounts`), 가계부 설정 탭에서 뺐다(E1). 저장 키·기본값(꺼짐)은 그대로다.
   - 태스크 10: 틀은 `shared/ui/chart/ChartFrame`(+ 계열 재수출 `index.ts`, 축·툴팁 상수 `styles.ts`, `EquityLineChart`도 이 폴더로)이다. 본문의 `LineChartFrame`·`BarChartFrame` 대신 `kind`(`line`·`area`·`bar`) 하나로 뒀다. 높이 프리셋 `sm`·`md`·`lg`·`fill`, 축·툴팁은 `xAxis`·`yAxis`·`tooltip` 덮어쓰기. `title` 필수(svg 이름 + `figure` `aria-label`).
   - 판정: `git grep -l "from 'recharts'" -- '*.ts' '*.tsx' | grep -v shared/ui/chart`가 `PrivacyBaseChartInner`·`FearGreedGauge` 2파일. 차트 9파일 +434 −490줄(틀 3파일은 별도). 감량이 본문 추정(350~450)보다 작은 것은 범례·조작 행·스켈레톤 분기가 차트마다 달라 틀로 옮기지 않았기 때문이다.
-  - `AsyncSection`으로 옮긴 것은 단일 쿼리 차트 3개(`EtfPriceChart`, `HousingPriceIndexChart`, `HousingBenchmarkQuintileTrendChart`)다. 조작 행·두 쿼리·`aria-busy`가 있는 가계부 차트 3개는 기존 상태 코드를 두었다. 이 셋의 실패 표시는 `role="alert"` 래퍼가 빠졌다(다른 `SectionError` 구역과 같아짐).
-  - 의도한 통일: 위 여백 8 → 4px, `minTickGap` 28·16 → 24, `accessibilityLayer`는 recharts 3 기본값이라 명시를 뺐다(가계부·대시보드 차트도 이제 키보드로 값을 읽는다).
+  - `AsyncSection`으로 옮긴 것은 단일 쿼리 차트 3개(`EtfPriceChart`, `HousingPriceIndexChart`, `HousingBenchmarkQuintileTrendChart`)다. 조작 행·두 쿼리·`aria-busy`가 있는 가계부 차트 3개는 기존 상태 코드를 두었다. `AsyncSection`으로 옮긴 세 차트는 실패 표시의 `role="alert"` 래퍼가 빠졌다(다른 `SectionError` 구역과 같아짐).
+  - 의도한 통일: 위 여백 8 → 4px, `minTickGap` 28·16 → 24, `accessibilityLayer`는 recharts 3 기본값(`!== false`)이라 명시를 뺐다. 본문의 "6개는 키보드로 값을 읽을 수 없다"는 틀린 전제다 — 명시하지 않은 차트도 이미 켜져 있었다.
