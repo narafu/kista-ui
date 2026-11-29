@@ -218,3 +218,10 @@ kista-api 지침서 10(`kista-api/docs/superpowers/fable-review/guides/10-ui-con
 - 401 갱신·로그아웃 흐름을 옮기다 테스트가 깨진다 → 되돌린다. 이 흐름은 그대로 옮기는 것이 원칙이다(174행).
 
 배포: 태스크 1~7은 ui 단독이고 화면이 같다. 태스크 2·3은 인증·프록시 경로라 `/code-review high`를 돌린다(본문 그대로).
+
+- **S5 실행 보정(2026-11-29, 태스크 2)**:
+  - 착수 전 재측정: 프록시는 11개(S1이 코인 route를 지운 뒤, 13 아님)이고 FCM 2개를 더해 13개를 합쳤다. `route.ts` 20 → 8(`[[...path]]`·`auth/*` 5·`health`·`trades/stream`). 판정 "10 이하" 통과. `backtest`·`daily-trades`·`client-errors`는 `createProxyRoute` 래퍼라 프록시로 셌다(로드맵 3절의 "프록시가 아닌 9개"에 없다).
+  - 표는 `shared/lib/proxy/upstream.ts` 하나(`resolveUpstream`·`findProxyRoute`)이고 핸들러는 `shared/lib/proxy/apiProxy.ts`. `createProxyRoute`는 지웠다. 표는 allowlist다 — 없는 경로 404, 없는 메서드 405(전환 전 Next 라우터 동작). 본문의 "`resolveUpstream`이 돌려주는 옵션"은 표의 행 필드(`methods`·`exact`·`public`·`noStore`)다. 정적 route였던 셋은 `exact`로 하위 경로를 열지 않았다.
+  - upstream URL은 params를 다시 잇지 않고 브라우저가 보낸 인코딩된 pathname을 그대로 쓴다. 그래서 `;`·`%2f`·`%5c`·`%2e`·dot·빈 세그먼트가 든 경로는 매칭 전에 404다. 2xx 본문은 JSON만 넘긴다.
+  - 선행 테스트 3은 `apiProxy.test.ts`의 표(경로 × 메서드 → 대상·Bearer·401·404·405·no-store)를 전환 전 도메인 route 모듈에 대고 통과시킨 뒤 새 핸들러로 바꿔 통과시켰다. `apiFetch`의 대상 선택도 같은 표로 고정했다(`api-client/index.test.ts`).
+  - api 05 단계 X(로컬 `031f87265`)에서 `/api/market/{holidays,session,candles}`·`/api/admin/{accounts,trades}`가 엔진 경로가 된다고 api 세션이 알렸다. 표는 지금 둘 다 `api`다. 태스크 8(한 호스트)이 먼저면 표의 `target`이 통째로 사라지고, X가 먼저 배포되면 그 행을 `trading`으로 나눠야 한다.

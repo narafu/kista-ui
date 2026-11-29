@@ -506,3 +506,10 @@ landingPath({ status, role }, pathname): string | null                 // 가야
   - 판정: `git grep -l "from 'recharts'" -- '*.ts' '*.tsx' | grep -v shared/ui/chart`가 `PrivacyBaseChartInner`·`FearGreedGauge` 2파일. 차트 9파일 +434 −490줄(틀 3파일은 별도). 감량이 본문 추정(350~450)보다 작은 것은 범례·조작 행·스켈레톤 분기가 차트마다 달라 틀로 옮기지 않았기 때문이다.
   - `AsyncSection`으로 옮긴 것은 단일 쿼리 차트 3개(`EtfPriceChart`, `HousingPriceIndexChart`, `HousingBenchmarkQuintileTrendChart`)다. 조작 행·두 쿼리·`aria-busy`가 있는 가계부 차트 3개는 기존 상태 코드를 두었다. `AsyncSection`으로 옮긴 세 차트는 실패 표시의 `role="alert"` 래퍼가 빠졌다(다른 `SectionError` 구역과 같아짐).
   - 의도한 통일: 위 여백 8 → 4px, `minTickGap` 28·16 → 24, `accessibilityLayer`는 recharts 3 기본값(`!== false`)이라 명시를 뺐다. 본문의 "6개는 키보드로 값을 읽을 수 없다"는 틀린 전제다 — 명시하지 않은 차트도 이미 켜져 있었다.
+
+- **S5 실행 보정(2026-11-29, 태스크 6)**:
+  - `ensurePushRegistered({ prompt })`의 결과는 `registered | denied | unsupported | token-failed | register-failed`다(설정 화면의 기존 토스트 4개와 1:1). 권한 팝업을 그냥 닫은 `default`는 `denied`가 아니라 `token-failed`(기존 동작).
+  - 판정 `git grep -n "Notification.permission" -- '*.ts' '*.tsx' ':!*.test.*'`는 `entities/fcm/api/index.ts` 1파일. 포그라운드 알림의 권한 확인은 같은 파일의 `hasPushPermission()`.
+  - 끄기(`unregisterPush`)는 prewarm 캐시 대신 등록한 토큰, 없으면 이 기기에 이미 있는 구독이 있을 때만 `getToken`으로 토큰을 얻어 지운다(새 구독을 만들지 않는다).
+  - 바뀐 동작 하나(자체 결정): 설정 화면은 서버 등록에 성공한 뒤 채널을 바꾼다. 전에는 토큰 발급 뒤 등록·채널 변경을 병렬로 해, 등록이 실패해도 채널이 FCM으로 바뀔 수 있었다.
+  - Firebase 설정 6키는 `shared/lib/env.ts`의 `FIREBASE_CONFIG`(firebase SDK를 서버 route에 끌어오지 않으려고 `firebase.ts`가 아니라 여기). 서비스 워커 응답 본문은 전후 바이트 단위로 같다.
