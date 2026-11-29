@@ -428,7 +428,7 @@ Opus가 직접 맡을 핵심 태스크만 추리면: 07-2, 04-2, 04-4, 06-1, 06-
   - a11y-check: 첫 실행 위반 1건(출력을 필터해 내용 미기록), 재실행 위반 0건.
   - 남은 것: visual-diff(검증 POST 허용 프록시로 등록 화면 재촬영).
 - `176d394e`(S5, 11 태스크 6 — 푸시 등록 통일): **실기기 대기(로드맵 4-5의 3)**. 서비스 워커·알림 권한은 실브라우저·실기기에서만 확인된다. 확인 방법: 운영(또는 HTTPS 로컬)에서 계정 설정 → 알림 수단 "푸시 알림" 선택 → 권한 허용 → `POST /api/fcm/tokens` 204 → 테스트 알림 수신(포그라운드·백그라운드 각 1회) → "끄기" 선택 → `DELETE /api/fcm/tokens/{token}` 204. iOS Safari(홈 화면 PWA)에서 권한 팝업이 뜨는지(사용자 제스처 보존)와, 팝업을 그냥 닫으면 "차단" 대신 "토큰 발급 실패" 토스트가 뜨는지도 본다.
-- `b102b8c8`(S6b, 11 태스크 7 — 오류 경계 화면): **e2e 대기**. 판정 쓰기 때 로컬 api를 web 역할로만 띄웠고 쓰기 뒤 바로 내려 e2e를 돌리지 못했다. api(`KISTA_ROLE=all`)가 뜨면 worktree 절차로 `--project=setup --no-deps` 다음 `--project=chromium --no-deps`를 돌린다. 오류 경계 화면은 이미 전후 스크린샷으로 확인했다(`S6b 실행 기록`).
+- `b102b8c8`(S6b, 11 태스크 7 — 오류 경계 화면): **해소(2026-11-29)**. 로컬 api(`7b017d621`, `KISTA_ROLE=all`)에서 HEAD(`59afbbea`) worktree로 e2e setup 1건 + chromium 15건이 통과했다. 아래는 원래 기록이다. 판정 쓰기 때 로컬 api를 web 역할로만 띄웠고 쓰기 뒤 바로 내려 e2e를 돌리지 못했다. api(`KISTA_ROLE=all`)가 뜨면 worktree 절차로 `--project=setup --no-deps` 다음 `--project=chromium --no-deps`를 돌린다. 오류 경계 화면은 이미 전후 스크린샷으로 확인했다(`S6b 실행 기록`).
 - `87c45641`(S4b, 2026-11-29): **해소(같은 날)**. 로컬 api를 다시 띄워 HEAD(`b7972bd9`) worktree에서 e2e setup 1 + chromium 15건 통과, 계정 설정 `#preferences` 토글 배치를 스크린샷으로 확인했다. 아래 원래 기록: e2e는 돌리지 않았다(검증 뒤 api를 바로 내림). 가계부 설정 탭에서 토글이 빠지고 계정 설정에 생겼으며 금액 텍스트가 `Amount`로 바뀌었다. e2e와 함께 계정 설정 `#preferences`의 토글 배치를 눈으로 본다(아래 기록의 "보지 못한 것"). 같은 세션에서 a11y-check 다이얼로그 위반 3건의 회귀 범위(`36ad2bb8`..`41b30749`)를 bisect한다. api(`KISTA_ROLE=all`)가 뜨면 worktree 절차로 `--project=setup --no-deps` 다음 `--project=chromium --no-deps`를 돌린다.
 - S4 3차(`b1adbb12`~`bca7b4eb`)·S4 3차 후속·S7 후속 A·B·C·T7·K1: **해소(2026-11-28, 일부는 갈음)**. ui 28커밋을 push(23:28Z)·배포한 뒤 운영(api `9ffa48504`)에서 확인했다.
   - 운영 계정 브라우저에서 `fetch` 가드로 GET·HEAD·`*-validations` POST만 통과시켰고 차단된 쓰기는 0건이다.
@@ -788,7 +788,7 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
   - 서버 컴포넌트 throw: `source: server` 1행. `routePath`·`routeType: render`·`digest`가 있다.
   - 이벤트 핸들러 throw: `/pending`에서 `source: window` 1행. 두 번 눌러 중복 막기를 확인했다. 응답은 204다.
   - 판정 전에 캡처 서버로 셌다. throw 1회당 서버 POST는 1건이고, 경계 리포트와 `digest`가 같다. Authorization·쿠키 헤더는 없다.
-- **의도하지 않은 쓰기 1행**: 2026-11-29T13:15:51Z `No QueryClient set …`(`source: server`, `/dashboard`). 원인은 이렇다. 서브에이전트가 `instrumentation.ts`를 만든 뒤 떠 있던 dev 서버가 그것을 핫 로드했다. 그 상태에서 후 스크린샷용 임시 global throw가 서버 오류를 로컬 api(:8080)로 보냈다. 삭제도 쓰기라 지우지 않았고 사용자에게 보고했다. 교훈: instrumentation을 추가하면 떠 있는 dev 서버도 즉시 서버 오류를 보낸다. 쓰기 금지 구간에서는 dev 서버의 `API_BASE_URL`을 캡처 서버로 돌린다.
+- **의도하지 않은 쓰기 1행**: 2026-11-29T13:15:51Z `No QueryClient set …`(`source: server`, `/dashboard`). 원인은 이렇다. 서브에이전트가 `instrumentation.ts`를 만든 뒤 떠 있던 dev 서버가 그것을 핫 로드했다. 그 상태에서 후 스크린샷용 임시 global throw가 서버 오류를 로컬 api(:8080)로 보냈다. 사용자에게 보고했고, 사용자 지시로 그 행 하나만 id로 지웠다(2026-11-29). 판정 2행만 남았다. 교훈: instrumentation을 추가하면 떠 있는 dev 서버도 즉시 서버 오류를 보낸다. 쓰기 금지 구간에서는 dev 서버의 `API_BASE_URL`을 캡처 서버로 돌린다.
 - 검증: typecheck·lint(경로 검사 포함)·knip 0건, vitest 266파일 2091건 통과(리뷰 반영 뒤 대상 5파일 17건 재통과). `/code-review medium` 6건 중 4건을 반영했다(전송 상한(중요), 프로토타입 없는 reason, deep import 예외 주석, 글꼴 모듈을 `app/` 밖으로). 2건은 nit라 남겼다(11 보정 절).
-- 남은 것: e2e(위 "e2e 대기").
+- e2e: 해소(위 "e2e 대기", setup 1건 + chromium 15건 통과).
 
