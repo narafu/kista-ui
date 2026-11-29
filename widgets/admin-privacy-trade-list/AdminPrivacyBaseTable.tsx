@@ -1,7 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
-import { useRouter } from 'next/navigation'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { ChevronRight, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -11,24 +10,20 @@ import { cn } from '@shared/lib/utils'
 import { directionBadgeClass } from '@entities/trade'
 import { useMeta } from '@entities/meta'
 import { EmptyState } from '@shared/ui/EmptyState'
+import { SectionError } from '@shared/ui/SectionError'
+import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
+import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
+import type { RangePreset } from '@shared/lib/date-range'
 import { Badge } from '@shared/ui/Badge'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
-import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
-import { MobileSortControl } from '@shared/ui/MobileSortControl'
-import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { TableDataCell } from '@shared/ui/TableDataCell'
-import { PaginationBar } from '@shared/ui/PaginationBar'
 import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import { filterAdminPrivacyBasesByRange, useAdminPrivacyBasesQuery, useDeleteAdminPrivacyOrderMutation } from '@entities/privacy'
+import { privacyRangeParams, useAdminPrivacyBasesQuery, useDeleteAdminPrivacyOrderMutation } from '@entities/privacy'
 import type { AdminPrivacyBase, AdminPrivacyOrder } from '@entities/privacy'
 import { PrivacyBaseFormDialog } from './PrivacyBaseFormDialog'
 import { PrivacyOrderFormDialog } from './PrivacyOrderFormDialog'
-import { latestYearlyResetByTicker } from './model/privacyChartSeries'
-
-// 조회 전·실패 시 useMemo 의존성 참조를 고정한다
-const EMPTY_BASES: AdminPrivacyBase[] = []
 
 // 필요한 카테고리만 좁힌 labelOf (MetaProvider.labelOf를 그대로 넘길 수 있다)
 type OrderLabelOf = (category: 'orderDirections' | 'orderTypes', code: string) => string
@@ -38,48 +33,18 @@ function describeOrder(order: AdminPrivacyOrder, labelOf: OrderLabelOf): string 
   return `${labelOf('orderDirections', order.direction)} ${labelOf('orderTypes', order.orderType)} $${fmtUsd(order.price)}${qty}`
 }
 
-type SortKey = 'default' | 'releaseDate' | 'ticker' | 'currentCycleStart' | 'avgPrice' | 'holdings' | 'currentCycleRealizedPnl' | 'orders'
-
-const SORT_OPTIONS: { key: Exclude<SortKey, 'default'>; label: string }[] = [
-  { key: 'releaseDate', label: '날짜' },
-  { key: 'ticker', label: '종목' },
-  { key: 'currentCycleStart', label: '사이클 시작금액' },
-  { key: 'avgPrice', label: '평단가' },
-  { key: 'holdings', label: '보유' },
-  { key: 'currentCycleRealizedPnl', label: '실현손익' },
-  { key: 'orders', label: '주문' },
-]
-
-export function sortAdminPrivacyBases(items: AdminPrivacyBase[], sortKey: SortKey, direction: 'asc' | 'desc'): AdminPrivacyBase[] {
-  if (sortKey === 'default') return items // 헤더에 없는 키 — 조회 순서 유지
-  const dir = direction === 'asc' ? 1 : -1
-  return [...items].sort((a, b) => {
-    if (sortKey === 'releaseDate' || sortKey === 'ticker') return dir * a[sortKey].localeCompare(b[sortKey], 'ko')
-    const av = sortKey === 'orders' ? a.orders.length : a[sortKey]
-    const bv = sortKey === 'orders' ? b.orders.length : b[sortKey]
-    if (av == null) return bv == null ? 0 : 1 // null(평단가 없음)은 방향과 무관하게 맨 아래
-    if (bv == null) return -1
-    return dir * (av - bv)
-  })
-}
-
 interface Props {
-  // 기간 필터·페이지 조회 조건. windowFrom/windowTo는 URL 쿼리 그대로, page도 원본(클램프 전) 값을
-  // 그대로 받는다 — totalPages는 여기서 canonical 쿼리 캐시로부터 매번 다시 계산해 뮤테이션 직후에도
-  // (SSR 스냅샷이 아니라) 최신 총 건수를 반영한다. PaginationBar도 이 컴포넌트가 직접 렌더한다.
-  windowFrom?: string
-  windowTo?: string
-  // '올해' 기간 — 종목마다 마지막 연초 재설정일부터 보여준다(windowFrom/windowTo는 비어 온다)
-  sinceYearlyReset?: boolean
-  pageSize: number
-  page: number
+  // 기간 프리셋과 URL의 from/to·size — 서버 조회 조건(privacyRangeParams)으로 바꿔 보낸다
+  range: RangePreset
+  from?: string
+  to?: string
+  size: number
 }
 
-export function AdminPrivacyBaseTable({ windowFrom, windowTo, sinceYearlyReset = false, pageSize, page }: Props) {
+export function AdminPrivacyBaseTable({ range, from, to, size }: Props) {
   const { labelOf } = useMeta()
-  const router = useRouter()
-  const { data, isError, isFetching, refetch } = useAdminPrivacyBasesQuery()
-  const allBases = data ?? EMPTY_BASES
+  const { items: allBases, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+    useAdminPrivacyBasesQuery({ ...privacyRangeParams(range, from, to), size })
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [createOpen, setCreateOpen] = useState(false)
   // 서버 객체를 복사해 두면 뮤테이션 후 낡은 값이 남으므로 id만 보관하고 렌더 때 캐시에서 찾는다.
@@ -90,22 +55,6 @@ export function AdminPrivacyBaseTable({ windowFrom, windowTo, sinceYearlyReset =
   const [deleteOrderRef, setDeleteOrderRef] = useState<{ baseId: string; orderId: string } | null>(null)
   const deleteOrderMutation = useDeleteAdminPrivacyOrderMutation()
 
-  const filtered = useMemo(
-    () => {
-      if (!sinceYearlyReset) return filterAdminPrivacyBasesByRange(allBases, windowFrom, windowTo)
-      const resets = latestYearlyResetByTicker(allBases)
-      return allBases.filter((b) => b.releaseDate >= (resets.get(b.ticker) ?? ''))
-    },
-    [allBases, windowFrom, windowTo, sinceYearlyReset],
-  )
-  const { sortKey, sortDirection, handleSort } = useTableSort<SortKey>('default')
-  const head = { activeKey: sortKey, direction: sortDirection, onSort: handleSort }
-  const sorted = useMemo(() => sortAdminPrivacyBases(filtered, sortKey, sortDirection), [filtered, sortKey, sortDirection])
-  const totalCount = sorted.length
-  const totalPages = Math.max(1, Math.ceil(totalCount / pageSize))
-  const currentPage = Math.min(page, totalPages)
-  const bases = sorted.slice((currentPage - 1) * pageSize, currentPage * pageSize)
-
   const findOrder = (ref: { baseId: string; orderId: string } | null) => {
     if (!ref) return undefined
     const order = allBases.find((b) => b.id === ref.baseId)?.orders.find((o) => o.id === ref.orderId)
@@ -115,18 +64,8 @@ export function AdminPrivacyBaseTable({ windowFrom, windowTo, sinceYearlyReset =
   const editOrder = findOrder(editOrderRef)
   const deleteOrderTarget = findOrder(deleteOrderRef)
   const addOrderBase = allBases.find((b) => b.id === addOrderBaseId)
-  const isRangeFiltered = sinceYearlyReset || Boolean(windowFrom || windowTo)
-
-  // 정렬은 전량에 적용되므로 기준이 바뀌면 1페이지로 — page는 URL이 SSOT
-  const onSort = (key: SortKey) => {
-    handleSort(key)
-    if (page !== 1) {
-      const params = new URLSearchParams(window.location.search)
-      params.set('page', '1')
-      router.push(`?${params.toString()}`)
-    }
-  }
-  const sortHead = { ...head, onSort }
+  // 기본('올해')·전체가 아닌 기간만 기간 조건으로 본다 — 서버 필터라 원본 유무는 모른다
+  const isRangeFiltered = range !== 'ytd' && range !== 'all'
 
   const toggle = (id: string) => {
     setExpanded((prev) => {
@@ -156,10 +95,10 @@ export function AdminPrivacyBaseTable({ windowFrom, windowTo, sinceYearlyReset =
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
-        <span className="text-sm text-muted-foreground">{data ? `총 ${totalCount}건` : ''}</span>
+        <RefreshingStatus active={isPlaceholderData} />
         <div className="flex items-center gap-2">
           {/* 페이지 크기는 이 표에만 적용돼 차트 위가 아니라 표 머리에 둔다 — 값은 URL(size)이 SSOT */}
-          <PageSizeSelector value={String(pageSize)} />
+          <PageSizeSelector value={String(size)} />
           <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
           <Plus className="size-3.5" />
           매매표 등록
@@ -167,22 +106,18 @@ export function AdminPrivacyBaseTable({ windowFrom, windowTo, sinceYearlyReset =
         </div>
       </div>
 
-      {!data && isError ? (
-        <EmptyState
-          message="P 매매표를 불러오지 못했습니다."
-          action={<Button type="button" variant="outline" size="sm" onClick={() => { void refetch() }} disabled={isFetching}>다시 시도</Button>}
-        />
-      ) : !data ? (
+      {isError ? (
+        <SectionError message="P 매매표를 불러오지 못했습니다." error={error} />
+      ) : isLoading ? (
         <LoadingRow />
-      ) : bases.length === 0 ? (
-        <EmptyState message={isRangeFiltered && allBases.length > 0 ? '선택한 기간에 매매표가 없습니다. 기간을 넓혀 보세요.' : 'P 매매표가 없습니다. 매매표 등록 버튼으로 추가할 수 있습니다.'} />
+      ) : allBases.length === 0 ? (
+        <EmptyState message={isRangeFiltered ? '선택한 기간에 매매표가 없습니다. 기간을 넓혀 보세요.' : 'P 매매표가 없습니다. 매매표 등록 버튼으로 추가할 수 있습니다.'} />
       ) : (
-        <>
+        <div aria-busy={isPlaceholderData}>
           {/* 위 차트 카드 제목(h2) 아래에 모바일 카드 h3이 이어 붙지 않도록 이 목록 자체의 제목을 둔다 */}
           <h2 className="sr-only">P 매매표 목록</h2>
-          <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={onSort} />
           <div className="space-y-3 lg:hidden" data-testid="admin-privacy-mobile-list">
-            {bases.map((b) => {
+            {allBases.map((b) => {
               const open = expanded.has(b.id)
               return (
                 <MobileBaseCard
@@ -204,18 +139,18 @@ export function AdminPrivacyBaseTable({ windowFrom, windowTo, sinceYearlyReset =
               <thead className="bg-muted/50 border-b border-border">
                 <tr>
                   <TableHeadCell className="w-px px-2"><span className="sr-only">펼치기</span></TableHeadCell>
-                  <SortableHeadCell sortKey="releaseDate" {...sortHead} className="whitespace-nowrap">날짜</SortableHeadCell>
-                  <SortableHeadCell sortKey="ticker" {...sortHead} className="whitespace-nowrap">종목</SortableHeadCell>
-                  <SortableHeadCell sortKey="currentCycleStart" numeric {...sortHead} className="whitespace-nowrap">사이클 시작금액</SortableHeadCell>
-                  <SortableHeadCell sortKey="avgPrice" numeric {...sortHead} className="whitespace-nowrap">평단가</SortableHeadCell>
-                  <SortableHeadCell sortKey="holdings" numeric {...sortHead} className="whitespace-nowrap">보유</SortableHeadCell>
-                  <SortableHeadCell sortKey="currentCycleRealizedPnl" numeric {...sortHead} className="whitespace-nowrap">실현손익</SortableHeadCell>
-                  <SortableHeadCell sortKey="orders" numeric {...sortHead} className="whitespace-nowrap">주문</SortableHeadCell>
+                  <TableHeadCell className="whitespace-nowrap">날짜</TableHeadCell>
+                  <TableHeadCell className="whitespace-nowrap">종목</TableHeadCell>
+                  <TableHeadCell numeric className="whitespace-nowrap">사이클 시작금액</TableHeadCell>
+                  <TableHeadCell numeric className="whitespace-nowrap">평단가</TableHeadCell>
+                  <TableHeadCell numeric className="whitespace-nowrap">보유</TableHeadCell>
+                  <TableHeadCell numeric className="whitespace-nowrap">실현손익</TableHeadCell>
+                  <TableHeadCell numeric className="whitespace-nowrap">주문</TableHeadCell>
                   <TableHeadCell className="w-px whitespace-nowrap"><span className="sr-only">수정</span></TableHeadCell>
                 </tr>
               </thead>
               <tbody className="divide-y divide-border">
-                {bases.map((b) => {
+                {allBases.map((b) => {
                   const open = expanded.has(b.id)
                   return (
                     <FragmentRow
@@ -233,10 +168,9 @@ export function AdminPrivacyBaseTable({ windowFrom, windowTo, sinceYearlyReset =
               </tbody>
             </table>
           </div>
-        </>
+          <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
+        </div>
       )}
-
-      <PaginationBar page={currentPage} totalPages={totalPages} />
 
       {createOpen && (
         <PrivacyBaseFormDialog open={createOpen} onClose={() => setCreateOpen(false)} />

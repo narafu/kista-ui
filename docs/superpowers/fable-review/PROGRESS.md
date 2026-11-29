@@ -709,6 +709,20 @@ api `72b509fca`(cross-repo O절, 미배포)과 짝. **같은 날 배포** — ap
 - 확인: typecheck·lint·knip, vitest 전체, e2e(worktree, 로컬 api `86769ed54`) 18건 통과. 로컬 api 화면 확인 — 주문 내역(체결 10건·hasMore false면 더 보기 없음, 상태 전체 → 더 보기 → `cursor` 실린 요청으로 20행), 사이클 성과(전체 상태 → 더 보기 → 20행), 계좌 목록·계좌 상세·대시보드(휴장일·캔들 차트) 정상, 콘솔 오류 0. DCA는 로컬 시드에 DCA 전략이 없고 전략 상세가 서버에서 전략을 찾아 브라우저 route로 주입할 수 없어, visual-diff `stock-dca-*` 시나리오(fixture가 합성 DCA 전략·실행 이력을 서버 쪽에서 주입)로 상세·계좌 상세 렌더를 확인했다. `scripts/shared/seed.mjs`(쓰기 스크립트)는 정적 수정만 했다.
 - 배포 주의(O절): 사이클 이력 커서가 ISO Instant → 불투명 문자열로 바뀌어 배포 순간 이어 받던 요청 한 번이 400일 수 있다(새로고침으로 회복).
 
+## 05 태스크 5 묶음 ③ 관리자 목록 규약 (2026-11-29)
+
+api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — api만 먼저 나가면 관리자 사용자·대기·계좌·거래·운영 로그·P 매매표 화면이 깨진다(배열 대신 봉투가 온다).
+
+- `gen:types`는 로컬 api(`959af16b7`, `KISTA_ROLE=all`)에서 다시 받았다. 메타 `dateRangePresets`가 생겨 테스트 공용 메타(`entities/meta/__fixtures__/testMeta.ts`)에 로컬 api 값을 옮겼다. 화면은 이 메타를 쓰지 않는다(P 매매표 프리셋 → 서버 코드 매핑은 `entities/privacy/model/range.ts`).
+- 엔티티: 관리자 목록 API 함수가 `CursorPage`/`{items}`를 받는다(전부 `clientFetch`). 무한 목록은 `useCursorInfiniteQuery`로 사용자·거래·계좌·감사 로그·오류 로그·P 매매표 훅, 전량형은 `/admin/users/{userId}/accounts`(`useAdminAccountsByUserQuery` — 전 계좌 + `select`를 대체)·전략·`/series`. 드롭다운 사용자 후보는 `useAdminUserOptionsQuery`(첫 200명, `usersRoot` 아래 키). 무한 목록은 SSR prefetch하지 않는다(묶음 ①·②와 같음) — stats만 prefetch.
+- 사용자 결정 반영: 관리자 표 열 정렬 제거(사용자·거래·P 매매표), 사용자 캐시 직접 수정(`transitionCachedAdminUser`·`removeCachedAdminUser`·통계 증감) → 승인·거절·역할 변경·탈퇴 모두 `usersRoot`+`stats` 무효화. 오류 로그 일괄 삭제도 무효화한다(받은 행을 다 지우면 남은 페이지에 닿지 못한다). 탈퇴는 관리자 캐시 전체를 무효화한다. 전략 상태 변경은 계좌 현황 목록(`accountsRoot`)도 무효화한다(계좌 현황이 서버 렌더에서 클라이언트 캐시로 옮겨 생긴 틈).
+- 화면: 번호 페이지·`useClientPagination`(훅·테스트 삭제)·slice → "더 보기". 서버 필터: 거래 사용자·계좌·전략, 계좌 소유자·증권사·전략 유형, P 매매표 기간('ytd' → `sinceYearlyReset=true`, 90·180일 → `LAST_90/180_DAYS`, 입력 → `from`·`to`). 계좌 현황은 서버 컴포넌트에서 클라이언트 위젯(`widgets/admin-account-list/AdminAccountsContent`)으로 옮겼고 필터 바도 widgets로 옮겼다. 감사 로그도 클라이언트 조회(100건 상한 없어짐), 오류 로그 `limit`·"최근 500건" 삭제. P 매매표 차트·종목 드롭다운은 `/series`, 차트 기간 창은 서버 의미(오늘 포함 N일, 'ytd'는 종목별 마지막 재설정 이후)에 맞췄다. `parsePage` 삭제(소비처 0).
+- 사라진 표시: 받은 건수 헤더("조회 기간 총 N건", "조건에 맞는 N개 / 전체 M개", "총 N건", "최근 500건"). 사용자 "전체 N명"·대기 "N명이 승인을 기다리고"는 `stats` 값이고, 사용자 목록에 기간 필터가 걸리면 인원수를 뺀다. 오류 로그 전체 선택은 "불러온 로그 전체 선택"(대상이 받은 행 전체). 거래 내역·계좌 현황 크기 선택은 URL `size`(기본 10)로 서버에 보낸다.
+- 테스트 짝: 지운 클라이언트 필터 테스트의 서버 짝 — `AdminTradeControllerTest`(userId·accountId·strategyId 전달), `AdminAccountControllerTest`(broker·strategyType), `AdminUserControllerTest`(status), `AdminPrivacyTradeControllerTest`(range·from/to·sinceYearlyReset·동시 지정 400). 정렬 테스트는 서버 고정 정렬로 바뀌어 짝 대상이 아니다.
+- 확인: typecheck·lint·knip 0, vitest 265파일 1989건 통과, e2e(worktree, 로컬 api `959af16b7`) 18건 통과, a11y-check 관리자 화면 위반 0건(같은 실행의 user 화면 단계에서 브라우저가 닫혀 한 번 중단 — 관리자만 다시 돌렸다), visual-diff `--dirty --only '^admin'` head 쪽 콘솔 오류·step 오류 0(base는 옛 코드에 새 응답이 들어와 깨지는 것이 정상). visual-diff fixture(`fixtures/api.mjs`)는 P 매매표·오류 로그를 봉투로, `/series`를 추가했다.
+- 리뷰(`/code-review medium`) 6건 모두 반영: 받은 오류 로그를 다 지우면 "더 보기"가 사라지던 것(삭제 뒤 무효화), 계좌 현황 URL의 모르는 `broker`·`strategyType`이 400 영구 오류가 되던 것(메타에 없는 값은 버린다), 200명 밖 사용자의 `owner` 링크가 무시되던 것(UUID면 그대로 보낸다), 탈퇴 뒤 계좌·거래 캐시가 남던 것(`adminKeys.all` 무효화), 쓸모없어진 `page=1` URL 리셋(`pageParamKeys` 삭제), 로그 기간 입력 칸에 계산된 날짜가 채워지던 것.
+- 남은 것: visual-diff `admin-trades-select`는 사용자 후보 첫 항목(가입일 최신)을 고르는데 이제 계좌 없는 사용자라 계좌·전략 선택까지 내려가지 않는다. P 매매표 입력 기간이 반쯤 채워지면 받은 쪽만 보낸다(조회 보류 없음).
+
 ## S4c 실행 기록 — 내비 단일화 (지침서 06의 8 중 내비 + 10의 1·15, 2026-11-29, 기준 `36ad2bb8`)
 
 - 내비 항목 배열 하나(`widgets/layout/nav-items.ts`)를 사이드바·하단바가 읽는다. 모바일 헤더는 내비 항목을 그리지 않고 로그인·로그아웃 아이콘만 있어 그대로 뒀다. `nav-utils.ts`는 `startsWith` 한 줄만 남아 `nav-items.ts`로 합쳤다. 06의 8 나머지(페이지네이션 삭제·`useUrlState`·분기점 상수)는 S9.

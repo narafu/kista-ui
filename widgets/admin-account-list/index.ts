@@ -1,1 +1,1 @@
-export { AdminAccountsTable } from './AdminAccountsTable'
+export { AdminAccountsContent } from './AdminAccountsContent'

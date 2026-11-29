@@ -875,7 +875,7 @@ export interface paths {
         };
         /**
          * PRIVACY 기준 매매표 목록 조회
-         * @description 기준 매매표(master)와 주문 명세(detail) 목록을 반환합니다. range 미전달 시 전체 조회, 전달 시 최소 30 이상이어야 합니다.
+         * @description [페이지형] 기준 매매표(master)와 주문 명세(detail). 정렬: 발행일 내림차순, id 내림차순. 기간 필터는 range(프리셋)·from/to(발행일, 둘 다 포함)·sinceYearlyReset(종목별 최근 연초 재설정일 이후) 중 하나만 지정할 수 있고(둘 이상이면 400), 생략하면 전체입니다. cycleBoundary·yearlyReset은 필터와 무관하게 종목 전체 이력 기준입니다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘깁니다.
          */
         get: operations["listBases"];
         put?: never;
@@ -2143,8 +2143,31 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 사용자 목록 조회 */
+        /**
+         * 사용자 목록 조회
+         * @description [페이지형] 사용자 목록. 정렬: 가입 시각 내림차순, id 내림차순. 필터 status·from·to(가입일 KST, 둘 다 포함)는 전부 선택이고 서버 기본값이 없다(승인 대기 목록은 status=PENDING). cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         */
         get: operations["listUsers"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/users/{userId}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 사용자 계좌 목록 조회
+         * @description [전량형: 한 사용자의 계좌 수 — 구조적으로 작다] 소유자 닉네임·전략 목록 포함. 정렬: 생성 시각 내림차순, id 내림차순.
+         */
+        get: operations["listUserAccounts"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2162,9 +2185,29 @@ export interface paths {
         };
         /**
          * 전체 거래 내역 조회
-         * @description 일괄 조회로 N+1을 방지합니다. from/to로 기간 필터링 가능합니다.
+         * @description [페이지형] 전체 거래 내역. 정렬: 거래일 내림차순, id 내림차순. 필터 from·to(거래일, 둘 다 포함, 둘 다 생략하면 전체)·userId·accountId·strategyId는 전부 선택이고 서버 기본값이 없다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listTrades"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/privacy-trade-bases/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * PRIVACY 기준 매매표 차트 시계열 조회
+         * @description [전량형: 차트 시계열 — 최근 5년 상한] 최근 5년 기준 매매표 전량. 정렬: 발행일 내림차순, id 내림차순. cycleBoundary·yearlyReset은 종목 전체 이력 기준입니다.
+         */
+        get: operations["listSeries"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2182,7 +2225,7 @@ export interface paths {
         };
         /**
          * 오류 로그 조회
-         * @description 서버 예외 기록을 조회합니다. limit/기간 필터링이 가능합니다.
+         * @description [페이지형] 미처리 서버 예외 기록. 정렬: 기록 시각 내림차순, id 내림차순. 필터 from·to(기록일 KST, 둘 다 포함)는 선택이고 생략하면 전체. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listErrorLogs"];
         put?: never;
@@ -2202,7 +2245,7 @@ export interface paths {
         };
         /**
          * 감사 로그 조회
-         * @description 관리자 액션 기록을 기간별로 조회합니다.
+         * @description [페이지형] 관리자 액션 기록. 정렬: 기록 시각 내림차순, id 내림차순. 필터 from·to(기록일 KST, 둘 다 포함)는 선택이고 생략하면 전체. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listAuditLogs"];
         put?: never;
@@ -2259,7 +2302,7 @@ export interface paths {
         };
         /**
          * 계좌 목록 조회
-         * @description 소유자 닉네임과 전략 목록을 포함해 계좌 목록을 반환합니다. from/to로 기간 필터링 가능합니다.
+         * @description [페이지형] 소유자 닉네임과 전략 목록을 포함한 계좌 목록. 정렬: 생성 시각 내림차순, id 내림차순. 필터 from·to(생성일 KST, 둘 다 포함)·userId·broker·strategyType(해당 종류의 전략 보유 — 상태 무관, 삭제 제외)은 전부 선택이고 서버 기본값이 없다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listAccounts"];
         put?: never;
@@ -2279,7 +2322,7 @@ export interface paths {
         };
         /**
          * 계좌 전략 목록 조회
-         * @description 계좌 선택 이후 전략 선택 드롭다운용 목록을 반환합니다.
+         * @description [전량형: 계좌당 종목 유니크라 전략 수가 구조적으로 작다] 계좌 선택 이후 전략 선택 드롭다운용 목록.
          */
         get: operations["listStrategies"];
         put?: never;
@@ -4750,6 +4793,8 @@ export interface components {
             recurringModes: components["schemas"]["EnumMeta"][];
             /** @description 통화 목록 */
             currencies: components["schemas"]["EnumMeta"][];
+            /** @description 목록 기간 프리셋 목록 (range 파라미터 코드) */
+            dateRangePresets: components["schemas"]["EnumMeta"][];
             /** @description API 키 만료일 출처 목록 */
             apiKeyExpirySources: components["schemas"]["EnumMeta"][];
             /** @description 알림 채널 목록 */
@@ -5302,6 +5347,69 @@ export interface components {
              */
             createdAt: string;
         };
+        CursorPageAdminUserResponse: {
+            items: components["schemas"]["AdminUserResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        AdminAccountResponse: {
+            /**
+             * Format: uuid
+             * @description 계좌 고유 ID
+             */
+            id: string;
+            /**
+             * Format: uuid
+             * @description 소유자 사용자 ID
+             */
+            userId: string;
+            /** @description 소유자 닉네임 */
+            ownerNickname?: string | null;
+            /** @description 계좌 별칭 */
+            nickname: string;
+            /**
+             * @description 마스킹된 계좌번호
+             * @example ****1234
+             */
+            accountNoMasked?: string | null;
+            /**
+             * @description 브로커 코드
+             * @example TOSS
+             */
+            broker?: string | null;
+            /** @description 계좌에 등록된 전략 목록 */
+            strategies: components["schemas"]["AdminStrategyResponse"][];
+        };
+        AdminStrategyResponse: {
+            /**
+             * Format: uuid
+             * @description 전략 고유 ID
+             */
+            id: string;
+            /**
+             * @description 전략 종류
+             * @example INFINITE
+             */
+            type: string;
+            /**
+             * @description 전략 상태
+             * @example ACTIVE
+             */
+            status: string;
+            /**
+             * @description 거래 종목
+             * @example SOXL
+             */
+            ticker: string;
+            /**
+             * @description 사이클 종료 후 재등록 정책
+             * @example NONE
+             */
+            cycleSeedType: string;
+        };
+        ItemsAdminAccountResponse: {
+            items: components["schemas"]["AdminAccountResponse"][];
+        };
         AdminTradeResponse: {
             /**
              * Format: uuid
@@ -5381,6 +5489,24 @@ export interface components {
              */
             currency?: string | null;
         };
+        CursorPageAdminTradeResponse: {
+            items: components["schemas"]["AdminTradeResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        CursorPageAdminPrivacyBaseResponse: {
+            items: components["schemas"]["AdminPrivacyBaseResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        ItemsAdminPrivacyBaseResponse: {
+            items: components["schemas"]["AdminPrivacyBaseResponse"][];
+        };
+        CursorPageErrorLogResponse: {
+            items: components["schemas"]["ErrorLogResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
         ErrorLogResponse: {
             /**
              * Format: uuid
@@ -5435,6 +5561,11 @@ export interface components {
              * @description 기록 일시
              */
             createdAt: string;
+        };
+        CursorPageAuditLogResponse: {
+            items: components["schemas"]["AuditLogResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
         };
         AdminAccountItem: {
             /**
@@ -5500,60 +5631,13 @@ export interface components {
              */
             totalAccounts: number;
         };
-        AdminAccountResponse: {
-            /**
-             * Format: uuid
-             * @description 계좌 고유 ID
-             */
-            id: string;
-            /**
-             * Format: uuid
-             * @description 소유자 사용자 ID
-             */
-            userId: string;
-            /** @description 소유자 닉네임 */
-            ownerNickname?: string | null;
-            /** @description 계좌 별칭 */
-            nickname: string;
-            /**
-             * @description 마스킹된 계좌번호
-             * @example ****1234
-             */
-            accountNoMasked?: string | null;
-            /**
-             * @description 브로커 코드
-             * @example TOSS
-             */
-            broker?: string | null;
-            /** @description 계좌에 등록된 전략 목록 */
-            strategies: components["schemas"]["AdminStrategyResponse"][];
+        CursorPageAdminAccountResponse: {
+            items: components["schemas"]["AdminAccountResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
         };
-        AdminStrategyResponse: {
-            /**
-             * Format: uuid
-             * @description 전략 고유 ID
-             */
-            id: string;
-            /**
-             * @description 전략 종류
-             * @example INFINITE
-             */
-            type: string;
-            /**
-             * @description 전략 상태
-             * @example ACTIVE
-             */
-            status: string;
-            /**
-             * @description 거래 종목
-             * @example SOXL
-             */
-            ticker: string;
-            /**
-             * @description 사이클 종료 후 재등록 정책
-             * @example NONE
-             */
-            cycleSeedType: string;
+        ItemsAdminStrategyResponse: {
+            items: components["schemas"]["AdminStrategyResponse"][];
         };
         ItemsAccountResponse: {
             items: components["schemas"]["AccountResponse"][];
@@ -7523,7 +7607,12 @@ export interface operations {
     listBases: {
         parameters: {
             query?: {
-                range?: number;
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "YEAR_TO_DATE" | "ALL";
+                from?: string;
+                to?: string;
+                sinceYearlyReset?: boolean;
+                cursor?: string;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -7537,7 +7626,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminPrivacyBaseResponse"][];
+                    "*/*": components["schemas"]["CursorPageAdminPrivacyBaseResponse"];
                 };
             };
         };
@@ -9560,6 +9649,8 @@ export interface operations {
                 status?: "PENDING" | "ACTIVE" | "REJECTED";
                 from?: string;
                 to?: string;
+                cursor?: string;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -9573,7 +9664,29 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminUserResponse"][];
+                    "*/*": components["schemas"]["CursorPageAdminUserResponse"];
+                };
+            };
+        };
+    };
+    listUserAccounts: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                userId: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemsAdminAccountResponse"];
                 };
             };
         };
@@ -9583,6 +9696,11 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
+                userId?: string;
+                accountId?: string;
+                strategyId?: string;
+                cursor?: string;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -9596,7 +9714,27 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminTradeResponse"][];
+                    "*/*": components["schemas"]["CursorPageAdminTradeResponse"];
+                };
+            };
+        };
+    };
+    listSeries: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemsAdminPrivacyBaseResponse"];
                 };
             };
         };
@@ -9604,9 +9742,10 @@ export interface operations {
     listErrorLogs: {
         parameters: {
             query?: {
-                limit?: number;
                 from?: string;
                 to?: string;
+                cursor?: string;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -9620,7 +9759,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["ErrorLogResponse"][];
+                    "*/*": components["schemas"]["CursorPageErrorLogResponse"];
                 };
             };
         };
@@ -9630,6 +9769,8 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
+                cursor?: string;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -9643,7 +9784,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AuditLogResponse"][];
+                    "*/*": components["schemas"]["CursorPageAuditLogResponse"];
                 };
             };
         };
@@ -9697,6 +9838,11 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
+                userId?: string;
+                broker?: "TOSS" | "MOCK" | "MERITZ";
+                strategyType?: "INFINITE" | "PRIVACY" | "VR" | "DCA";
+                cursor?: string;
+                size?: number;
             };
             header?: never;
             path?: never;
@@ -9710,7 +9856,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminAccountResponse"][];
+                    "*/*": components["schemas"]["CursorPageAdminAccountResponse"];
                 };
             };
         };
@@ -9732,7 +9878,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AdminStrategyResponse"][];
+                    "*/*": components["schemas"]["ItemsAdminStrategyResponse"];
                 };
             };
         };

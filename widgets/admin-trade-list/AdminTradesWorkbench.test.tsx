@@ -1,15 +1,16 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor, within } from '@testing-library/react'
+import { render, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import {
-  listAdminAccounts,
   listAdminStrategies,
+  listAdminTrades,
+  listAdminUserAccounts,
+  listAdminUsers,
   updateAdminStrategyStatus,
 } from '@entities/admin/api'
-import { adminKeys } from '@entities/admin'
-import type { AdminAccount, AdminStrategy, AdminTrade } from '@entities/admin'
+import type { AdminAccount, AdminStrategy, AdminTrade, AdminUser } from '@entities/admin'
 import { AdminTradesWorkbench } from './AdminTradesWorkbench'
 
 vi.mock('@entities/meta', async () => {
@@ -33,7 +34,9 @@ vi.mock('@entities/admin/api', async () => {
 
   return {
     ...actual,
-    listAdminAccounts: vi.fn(),
+    listAdminUsers: vi.fn(),
+    listAdminUserAccounts: vi.fn(),
+    listAdminTrades: vi.fn(),
     listAdminStrategies: vi.fn(),
     updateAdminStrategyStatus: vi.fn(),
   }
@@ -74,6 +77,11 @@ const trades: AdminTrade[] = [
   },
 ]
 
+const users = [
+  { id: 'user-1', nickname: '홍길동' },
+  { id: 'user-2', nickname: '김영희' },
+] as AdminUser[]
+
 const accounts: AdminAccount[] = [
   {
     id: 'account-1',
@@ -112,24 +120,21 @@ const strategies: AdminStrategy[] = [
   },
 ]
 
-const listAdminAccountsMock = vi.mocked(listAdminAccounts)
+const listAdminUsersMock = vi.mocked(listAdminUsers)
+const listAdminUserAccountsMock = vi.mocked(listAdminUserAccounts)
+const listAdminTradesMock = vi.mocked(listAdminTrades)
 const listAdminStrategiesMock = vi.mocked(listAdminStrategies)
 const updateAdminStrategyStatusMock = vi.mocked(updateAdminStrategyStatus)
 
-function createWrapper(seedTrades: AdminTrade[] = trades) {
-  // 거래 내역은 서버가 prefetch한 캐시를 읽는다 — staleTime을 무한으로 두어 시드한 값을 네트워크 없이 쓴다
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false, staleTime: Infinity }, mutations: { retry: false } } })
-  queryClient.setQueryData(adminKeys.trades({}), seedTrades)
+function createWrapper() {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
   return function Wrapper({ children }: PropsWithChildren) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
   }
 }
 
-function renderWorkbench(props: Partial<React.ComponentProps<typeof AdminTradesWorkbench>> = {}, seedTrades?: AdminTrade[]) {
-  return render(
-    <AdminTradesWorkbench initialPage={1} initialSize={10} {...props} />,
-    { wrapper: createWrapper(seedTrades) },
-  )
+function renderWorkbench(props: Partial<React.ComponentProps<typeof AdminTradesWorkbench>> = {}) {
+  return render(<AdminTradesWorkbench size={10} {...props} />, { wrapper: createWrapper() })
 }
 
 async function pick(user: ReturnType<typeof userEvent.setup>, name: string, option: string) {
@@ -146,15 +151,15 @@ async function selectBrokeredAccount(user: ReturnType<typeof userEvent.setup>) {
 
 describe('AdminTradesWorkbench', () => {
   beforeEach(() => {
-    listAdminAccountsMock.mockReset().mockResolvedValue(accounts)
+    listAdminUsersMock.mockReset().mockResolvedValue({ items: users, hasMore: false })
+    listAdminUserAccountsMock.mockReset().mockResolvedValue(accounts)
+    listAdminTradesMock.mockReset().mockResolvedValue({ items: trades, hasMore: false })
     listAdminStrategiesMock.mockReset().mockResolvedValue(strategies.slice(0, 1))
     updateAdminStrategyStatusMock.mockReset().mockResolvedValue(undefined)
   })
 
   it('supports user-broker-account-strategy selection and resets lower steps', async () => {
     const user = userEvent.setup()
-    listAdminAccountsMock.mockReset().mockImplementation(async () => accounts)
-
     renderWorkbench()
 
     const brokerSelect = screen.getByRole('combobox', { name: '증권사 선택' })
@@ -168,7 +173,7 @@ describe('AdminTradesWorkbench', () => {
 
     await pick(user, '사용자 선택', '홍길동')
 
-    await waitFor(() => expect(listAdminAccountsMock).toHaveBeenCalled())
+    await waitFor(() => expect(listAdminUserAccountsMock).toHaveBeenCalledWith('user-1'))
     await waitFor(() => expect(brokerSelect).not.toBeDisabled())
     await pick(user, '증권사 선택', '토스증권')
 
@@ -194,18 +199,9 @@ describe('AdminTradesWorkbench', () => {
     // Select를 다섯 번 열고 고르는 흐름이라 전체 스위트 부하에서 기본 5초를 넘긴다
   }, 15000)
 
-  it('계좌를 찾지 못한 거래(userId null)는 사용자 선택지에 나오지 않는다', async () => {
-    const user = userEvent.setup()
-    renderWorkbench({}, [...trades, { ...trades[0], id: 'trade-orphan', userId: null, ownerNickname: '(알 수 없음)' }])
-
-    await user.click(await screen.findByRole('combobox', { name: '사용자 선택' }))
-    expect(await screen.findByRole('option', { name: '홍길동' })).toBeInTheDocument()
-    expect(screen.queryByRole('option', { name: '(알 수 없음)' })).not.toBeInTheDocument()
-  })
-
   it('계좌 선택지는 계좌명과 마스킹 번호로, 계좌번호가 없는 계좌는 계좌명만으로 보여 준다', async () => {
     const user = userEvent.setup()
-    listAdminAccountsMock.mockReset().mockResolvedValue([
+    listAdminUserAccountsMock.mockReset().mockResolvedValue([
       ...accounts,
       { id: 'account-no-number', userId: 'user-1', ownerNickname: '홍길동', nickname: '메리츠 계좌', accountNoMasked: null, broker: 'TOSS', strategies: [] },
     ])
@@ -255,33 +251,55 @@ describe('AdminTradesWorkbench', () => {
     expect(screen.queryByLabelText('조회 오류')).not.toBeInTheDocument()
   })
 
-  it('filters the table rows as the selection changes', async () => {
+  it('선택한 사용자·계좌·전략이 서버 요청 파라미터로 실린다', async () => {
     const user = userEvent.setup()
 
-    renderWorkbench()
+    renderWorkbench({ from: '2026-06-01', to: '2026-07-01' })
 
-    const table = screen.getByRole('table')
-
-    expect(within(table).getByText('홍길동')).toBeInTheDocument()
-    expect(within(table).getByText('김영희')).toBeInTheDocument()
+    await waitFor(() => expect(listAdminTradesMock).toHaveBeenCalledWith({ from: '2026-06-01', to: '2026-07-01', size: 10, cursor: undefined }))
+    expect(await screen.findByText('TSLA')).toBeInTheDocument()
 
     await pick(user, '사용자 선택', '홍길동')
-
-    await waitFor(() => expect(within(table).queryByText('김영희')).not.toBeInTheDocument())
-    expect(within(table).getAllByText('홍길동').length).toBeGreaterThan(0)
+    await waitFor(() => expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ userId: 'user-1' })))
 
     await pick(user, '증권사 선택', '토스증권')
     await pick(user, '계좌 선택', '홍길동 계좌 · 123-45****')
-    await pick(user, '전략 선택', 'INFINITE · TSLA')
+    await waitFor(() => expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ userId: 'user-1', accountId: 'account-1' })))
 
-    await waitFor(() => expect(within(table).queryByText('김영희')).not.toBeInTheDocument())
-    expect(within(table).getByText('TSLA')).toBeInTheDocument()
-    expect(within(table).queryByText('NVDA')).not.toBeInTheDocument()
+    await pick(user, '전략 선택', 'INFINITE · TSLA')
+    await waitFor(() => expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ userId: 'user-1', accountId: 'account-1', strategyId: 'strategy-1' })))
+  })
+
+  it('다음 페이지가 있으면 더 보기로 커서를 이어 받는다', async () => {
+    const user = userEvent.setup()
+    listAdminTradesMock.mockReset()
+      .mockResolvedValueOnce({ items: trades.slice(0, 1), hasMore: true, nextCursor: 'c1' })
+      .mockResolvedValueOnce({ items: trades.slice(1), hasMore: false })
+
+    renderWorkbench()
+
+    await screen.findByText('TSLA')
+    await user.click(screen.getByRole('button', { name: '더 보기' }))
+
+    expect(await screen.findByText('NVDA')).toBeInTheDocument()
+    expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 'c1' }))
+    expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
+  })
+
+  it('조건에 맞는 거래가 없으면 안내한다', async () => {
+    const user = userEvent.setup()
+    renderWorkbench()
+    await screen.findByText('TSLA')
+
+    listAdminTradesMock.mockResolvedValue({ items: [], hasMore: false })
+    await pick(user, '사용자 선택', '홍길동')
+
+    expect(await screen.findByText('조건에 맞는 거래 내역이 없습니다.')).toBeInTheDocument()
   })
 
   it('renders the action error as an alert with status-error tokens', async () => {
     const user = userEvent.setup()
-    listAdminAccountsMock.mockReset().mockRejectedValue(new Error('accounts failed'))
+    listAdminUserAccountsMock.mockReset().mockRejectedValue(new Error('accounts failed'))
 
     renderWorkbench()
 
@@ -292,12 +310,9 @@ describe('AdminTradesWorkbench', () => {
     expect(errorSection).toHaveClass('text-status-error')
   })
 
-  it('retries the accounts query when a different user is selected after a failed load', async () => {
-    // accountsQuery는 userId 무관 공용 키를 쓴다 — 실패 후 다른 사용자를 골랐을 때 자동으로
-    // 재조회되지 않으면(같은 키, enabled 유지) 오류 배너가 세션 내내 고정되는 회귀가 있었다.
+  it('계좌 조회가 실패한 뒤 다른 사용자를 고르면 오류 배너가 사라진다', async () => {
     const user = userEvent.setup()
-    // 첫 호출은 마운트 시 사용자 후보 조회(useAdminAllAccountsQuery), 둘째가 사용자 선택 시 재조회
-    listAdminAccountsMock.mockReset().mockRejectedValueOnce(new Error('accounts failed')).mockRejectedValueOnce(new Error('accounts failed')).mockResolvedValue(accounts)
+    listAdminUserAccountsMock.mockReset().mockRejectedValueOnce(new Error('accounts failed')).mockResolvedValue(accounts)
 
     renderWorkbench()
 

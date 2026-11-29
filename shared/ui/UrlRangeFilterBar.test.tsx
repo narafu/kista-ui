@@ -40,7 +40,7 @@ describe('UrlRangeFilterBar 프리셋', () => {
     expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['7일', '전체'])
   })
 
-  it('클릭 시 range 설정, page=1, from/to 삭제, 기존 쿼리 유지', () => {
+  it('클릭 시 range 설정, from/to 삭제, page는 건드리지 않고 기존 쿼리 유지', () => {
     nav.search = 'tab=a&page=3&from=2026-01-01&to=2026-01-31'
     render(<UrlRangeFilterBar current="7d" />)
 
@@ -49,21 +49,20 @@ describe('UrlRangeFilterBar 프리셋', () => {
     const { path, params } = lastPushed()
     expect(path).toBe('/admin/trades')
     expect(params.get('range')).toBe('all')
-    expect(params.get('page')).toBe('1')
+    expect(params.get('page')).toBe('3')
     expect(params.get('tab')).toBe('a')
     expect(params.has('from')).toBe(false)
     expect(params.has('to')).toBe(false)
   })
 
-  it('paramPrefix와 pageParamKeys 사용 시 접두 키로 push', () => {
-    nav.search = 'range=7d&ap=4&audFrom=2026-01-01&audTo=2026-01-31'
-    render(<UrlRangeFilterBar current="7d" paramPrefix="aud" pageParamKeys={['ap']} />)
+  it('paramPrefix 사용 시 접두 키로 push', () => {
+    nav.search = 'range=7d&audFrom=2026-01-01&audTo=2026-01-31'
+    render(<UrlRangeFilterBar current="7d" paramPrefix="aud" />)
 
     fireEvent.click(screen.getByRole('button', { name: '30일' }))
 
     const { params } = lastPushed()
     expect(params.get('audRange')).toBe('30d')
-    expect(params.get('ap')).toBe('1')
     expect(params.has('audFrom')).toBe(false)
     expect(params.has('audTo')).toBe(false)
     expect(params.get('range')).toBe('7d')
@@ -88,7 +87,7 @@ describe('UrlRangeFilterBar 직접 입력', () => {
     expect(params.get('range')).toBe('custom')
     expect(params.get('from')).toBe('2026-01-01')
     expect(params.get('to')).toBe('2026-02-10')
-    expect(params.get('page')).toBe('1')
+    expect(params.has('page')).toBe(false)
   })
 
   it('from > to면 alert 표시, 적용 비활성, push 안 됨', () => {

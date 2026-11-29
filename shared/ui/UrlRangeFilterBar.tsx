@@ -13,12 +13,11 @@ interface Props {
   current: RangePreset
   from?: string
   to?: string
-  pageParamKeys?: string[]
   paramPrefix?: string
   presets?: readonly RangePreset[]
 }
 
-function RangeFilterBarContent({ current, from, to, pageParamKeys = ['page'], paramPrefix, presets = DEFAULT_RANGE_PRESETS }: Props) {
+function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAULT_RANGE_PRESETS }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -34,7 +33,6 @@ function RangeFilterBarContent({ current, from, to, pageParamKeys = ['page'], pa
     if (range === 'custom' && f && t && f > t) return
     const params = new URLSearchParams(searchParams.toString())
     params.set(rangeKey, range)
-    pageParamKeys.forEach((key) => params.set(key, '1'))
     if (range === 'custom' && f && t) {
       params.set(fromKey, f)
       params.set(toKey, t)

@@ -2,7 +2,6 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   kstDateMinusDays,
   kstWeekStartDate,
-  parsePage,
   parseRangePreset,
   parseSize,
   resolveRange,
@@ -108,14 +107,5 @@ describe('parseSize', () => {
     expect(parseSize('50')).toBe(50)
     expect(parseSize('999')).toBe(10)
     expect(parseSize(undefined)).toBe(10)
-  })
-})
-
-describe('parsePage', () => {
-  it('1 이상 정수만 통과, 그 외 1', () => {
-    expect(parsePage('3')).toBe(3)
-    expect(parsePage('0')).toBe(1)
-    expect(parsePage('abc')).toBe(1)
-    expect(parsePage(undefined)).toBe(1)
   })
 })

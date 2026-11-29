@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { adminStatsQueryOptions, adminUsersQueryOptions } from '@entities/admin'
+import { adminStatsQueryOptions } from '@entities/admin'
 import { AdminOverviewContent } from '@widgets/admin-user-list'
 import { PageHeader } from '@widgets/page-header'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
@@ -14,10 +14,7 @@ export default async function AdminOverviewPage() {
   const token = await getAuthToken()
   const queryClient = createQueryClient()
   if (token) {
-    await Promise.all([
-      queryClient.prefetchQuery(adminStatsQueryOptions(token)).catch(() => null),
-      queryClient.prefetchQuery(adminUsersQueryOptions('PENDING', undefined, token)).catch(() => null),
-    ])
+    await queryClient.prefetchQuery(adminStatsQueryOptions(token)).catch(() => null)
   }
 
   return (

@@ -1,13 +1,8 @@
 import type { Metadata } from 'next'
-import { dehydrate } from '@tanstack/react-query'
-import { getAuthToken } from '@shared/lib/auth/token'
-import { adminTradesQueryOptions } from '@entities/admin'
-import type { AdminTrade } from '@entities/admin'
 import { UrlRangeFilterBar } from '@shared/ui/UrlRangeFilterBar'
 import { PageHeader } from '@widgets/page-header'
 import { AdminTradesWorkbench } from '@widgets/admin-trade-list'
-import { parsePage, parseRangePreset, parseSize, resolveRange } from '@shared/lib/date-range'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { parseRangePreset, parseSize, resolveRange } from '@shared/lib/date-range'
 
 export const metadata: Metadata = {
   title: '거래 내역',
@@ -16,36 +11,22 @@ export const metadata: Metadata = {
 export default async function AdminTradesPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string; size?: string; page?: string; from?: string; to?: string }>
+  searchParams: Promise<{ range?: string; size?: string; from?: string; to?: string }>
 }) {
-  const { range: rawRange, size: rawSize, page: rawPage, from, to } = await searchParams
+  const { range: rawRange, size: rawSize, from, to } = await searchParams
   const range = parseRangePreset(rawRange, '7d')
   const size = parseSize(rawSize)
   const { from: resolvedFrom, to: resolvedTo } = resolveRange(range, from, to)
 
-  // 조회 실패는 캐시에 남지 않는다 — 위젯이 같은 쿼리를 클라이언트에서 다시 조회해 오류를 보여주고 재시도한다
-  const params = { from: resolvedFrom, to: resolvedTo }
-  const token = await getAuthToken()
-  const queryClient = createQueryClient()
-  if (token) await queryClient.prefetchQuery(adminTradesQueryOptions(params, token))
-  const loaded = queryClient.getQueryData<AdminTrade[]>(adminTradesQueryOptions(params).queryKey)
-
   return (
     <div className="reveal-stagger">
-      <PageHeader title="거래 내역" description={loaded ? `조회 기간 총 ${loaded.length}건` : undefined} />
+      <PageHeader title="거래 내역" description="전체 사용자 거래 내역" />
 
       <div className="flex items-center justify-between mb-4 flex-wrap gap-3">
         <UrlRangeFilterBar current={range} from={from} to={to} />
       </div>
 
-      <HydrationBoundary state={dehydrate(queryClient)}>
-        <AdminTradesWorkbench
-          from={resolvedFrom}
-          to={resolvedTo}
-          initialPage={parsePage(rawPage)}
-          initialSize={size}
-        />
-      </HydrationBoundary>
+      <AdminTradesWorkbench from={resolvedFrom} to={resolvedTo} size={size} />
     </div>
   )
 }

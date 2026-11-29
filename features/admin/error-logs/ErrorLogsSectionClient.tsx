@@ -20,7 +20,7 @@ export function ErrorLogsSectionClient({ logs }: Props) {
   const selectAllLabelId = useId()
   const mutation = useDeleteAdminErrorLogsMutation()
 
-  // 페이지·목록이 바뀌어 사라진 로그의 선택은 렌더 시점에 걸러낸다
+  // 목록이 바뀌어 사라진 로그의 선택은 렌더 시점에 걸러낸다
   const selectedIds = pickedIds.filter((id) => logs.some((log) => log.id === id))
   const selectedCount = selectedIds.length
   const selectedIdSet = new Set(selectedIds)
@@ -75,8 +75,8 @@ export function ErrorLogsSectionClient({ logs }: Props) {
             disabled={mutation.isPending || logs.length === 0}
             onCheckedChange={toggleAll}
           />
-          전체 선택
-          <span id={selectAllLabelId} hidden>현재 페이지 오류 로그 전체 선택</span>
+          불러온 로그 전체 선택
+          <span id={selectAllLabelId} hidden>불러온 오류 로그 전체 선택</span>
         </label>
         {selectedCount > 0 && <span className="text-sm text-muted-foreground">{selectedCount}건 선택됨</span>}
         <ConfirmDialog
@@ -94,7 +94,7 @@ export function ErrorLogsSectionClient({ logs }: Props) {
           open={open}
           onOpenChange={setOpen}
           title="선택한 오류 로그를 삭제하시겠습니까?"
-          description={`현재 페이지에서 선택한 오류 로그 ${selectedCount}건을 삭제합니다.`}
+          description={`선택한 오류 로그 ${selectedCount}건을 삭제합니다.`}
           pending={mutation.isPending}
           onConfirm={handleDelete}
         />

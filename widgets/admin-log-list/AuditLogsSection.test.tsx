@@ -1,6 +1,8 @@
+import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { AdminAuditLog } from '@entities/admin'
+import { resolveRange } from '@shared/lib/date-range'
+import { adminKeys, type AdminAuditLog } from '@entities/admin'
 import { AuditLogsSection } from './AuditLogsSection'
 
 vi.mock('next/navigation', () => ({
@@ -29,24 +31,32 @@ const logWithoutPayload: AdminAuditLog = {
   createdAt: '2026-07-01T10:00:00Z',
 }
 
+function renderSection(items: AdminAuditLog[], props: { range?: '7d' | '30d' } = {}) {
+  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const params = { ...resolveRange(props.range ?? '7d'), size: 10 }
+  queryClient.setQueryData(adminKeys.auditLogs(params), { pages: [{ items, hasMore: false }], pageParams: [undefined] })
+  return render(
+    <QueryClientProvider client={queryClient}>
+      <AuditLogsSection size={10} range={props.range ?? '7d'} />
+    </QueryClientProvider>,
+  )
+}
+
 describe('AuditLogsSection', () => {
   it('shows an empty state when there are no logs', () => {
-    render(<AuditLogsSection logs={[]} total={0} page={1} totalPages={1} size={10} range="7d" />)
+    renderSection([])
 
     expect(screen.getByText('관리자 로그가 없습니다.')).toBeInTheDocument()
   })
 
+  it('shows the filtered empty copy when the range is not the default', () => {
+    renderSection([], { range: '30d' })
+
+    expect(screen.getByText('조건에 맞는 관리자 로그가 없습니다.')).toBeInTheDocument()
+  })
+
   it('renders the payload JSON block only for logs that have a non-empty payload', () => {
-    render(
-      <AuditLogsSection
-        logs={[logWithPayload, logWithoutPayload]}
-        total={2}
-        page={1}
-        totalPages={1}
-        size={10}
-        range="7d"
-      />,
-    )
+    renderSection([logWithPayload, logWithoutPayload])
 
     expect(screen.getByText(/"reason": "ok"/)).toBeInTheDocument()
     expect(screen.getByText('APPROVE_USER')).toBeInTheDocument()
@@ -54,16 +64,7 @@ describe('AuditLogsSection', () => {
   })
 
   it('shows the targetType label only when targetType is present', () => {
-    render(
-      <AuditLogsSection
-        logs={[logWithPayload, logWithoutPayload]}
-        total={2}
-        page={1}
-        totalPages={1}
-        size={10}
-        range="7d"
-      />,
-    )
+    renderSection([logWithPayload, logWithoutPayload])
 
     expect(screen.getByText(/^USER/)).toBeInTheDocument()
   })

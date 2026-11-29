@@ -66,12 +66,12 @@ describe('ErrorLogsSectionClient', () => {
     mutateAsyncMock.mockReset()
   })
 
-  it('selects the current page logs with the master checkbox', async () => {
+  it('selects all loaded logs with the master checkbox', async () => {
     const user = userEvent.setup()
 
     render(<ErrorLogsSectionClient logs={logs} />)
 
-    await user.click(screen.getByRole('checkbox', { name: '현재 페이지 오류 로그 전체 선택' }))
+    await user.click(screen.getByRole('checkbox', { name: '불러온 오류 로그 전체 선택' }))
 
     expect(screen.getByRole('checkbox', { name: /오류 로그 선택 API/ })).toBeChecked()
     expect(screen.getByRole('checkbox', { name: /오류 로그 선택 AUTH/ })).toBeChecked()
@@ -99,7 +99,7 @@ describe('ErrorLogsSectionClient', () => {
     expect(screen.getByText('스택트레이스 없음')).toBeInTheDocument()
   })
 
-  it('soft deletes selected logs from the current page without refreshing the route', async () => {
+  it('soft deletes selected logs without refreshing the route', async () => {
     const user = userEvent.setup()
     mutateAsyncMock.mockResolvedValue([{ status: 'fulfilled' }])
 
@@ -107,7 +107,7 @@ describe('ErrorLogsSectionClient', () => {
 
     await user.click(screen.getByRole('checkbox', { name: /오류 로그 선택 API/ }))
     // 일부만 선택하면 전체 선택은 indeterminate(mixed)
-    expect(screen.getByRole('checkbox', { name: '현재 페이지 오류 로그 전체 선택' })).toHaveAttribute('aria-checked', 'mixed')
+    expect(screen.getByRole('checkbox', { name: '불러온 오류 로그 전체 선택' })).toHaveAttribute('aria-checked', 'mixed')
     await user.click(screen.getByRole('button', { name: '선택 1건 삭제' }))
     await user.click(screen.getByRole('button', { name: '삭제' }))
 
@@ -124,7 +124,7 @@ describe('ErrorLogsSectionClient', () => {
 
     render(<ErrorLogsSectionClient logs={logs} />)
 
-    await user.click(screen.getByRole('checkbox', { name: '현재 페이지 오류 로그 전체 선택' }))
+    await user.click(screen.getByRole('checkbox', { name: '불러온 오류 로그 전체 선택' }))
     await user.click(screen.getByRole('button', { name: '선택 2건 삭제' }))
     await user.click(screen.getByRole('button', { name: '삭제' }))
 

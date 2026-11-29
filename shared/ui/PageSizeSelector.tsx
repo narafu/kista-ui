@@ -7,13 +7,12 @@ const SIZES = ['10', '30', '50', '100']
 
 interface Props {
   value: string
-  /** 제공 시 직접 호출 (클라이언트 사이드). 미제공 시 URL 업데이트 후 pageParamKeys 리셋. */
+  /** 제공 시 직접 호출 (클라이언트 사이드). 미제공 시 URL의 sizeParamKey를 갱신. */
   onChange?: (size: string) => void
-  pageParamKeys?: string[]
   sizeParamKey?: string
 }
 
-export function PageSizeSelector({ value, onChange, pageParamKeys = ['page'], sizeParamKey = 'size' }: Props) {
+export function PageSizeSelector({ value, onChange, sizeParamKey = 'size' }: Props) {
   const router = useRouter()
 
   const handleChange = (size: string | null) => {
@@ -24,7 +23,6 @@ export function PageSizeSelector({ value, onChange, pageParamKeys = ['page'], si
     }
     const params = new URLSearchParams(window.location.search)
     params.set(sizeParamKey, size)
-    pageParamKeys.forEach((key) => params.set(key, '1'))
     router.push(`?${params.toString()}`)
   }
 

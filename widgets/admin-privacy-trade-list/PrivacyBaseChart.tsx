@@ -7,11 +7,13 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { useAdminPrivacyBasesQuery } from '@entities/privacy'
+import { useAdminPrivacySeriesQuery } from '@entities/privacy'
 import { useCandlesRangeQuery } from '@entities/market'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
+import { kstDateMinusDays } from '@shared/lib/date-range'
+import type { RangePreset } from '@shared/lib/date-range'
 import { buildPrivacyChartSeries, candleRangeFor, latestYearlyResetByTicker, sliceSeriesByRange } from './model/privacyChartSeries'
 import { ChartSkeleton, COMMON_LEGEND, LegendItems, useIsNarrow } from './privacyChartParts'
 
@@ -22,19 +24,21 @@ const PrivacyBaseChartInner = dynamic(() => import('./PrivacyBaseChartInner'), {
 })
 
 interface Props {
-  windowFrom?: string
-  windowTo?: string
-  // '올해' 기간 — 선택 종목의 마지막 연초 재설정일부터 보여준다(windowFrom/windowTo는 비어 온다)
-  sinceYearlyReset?: boolean
+  range: RangePreset
+  from?: string
+  to?: string
 }
+
+// 표와 같은 서버 의미의 기간 창 — LAST_N_DAYS는 오늘 포함 N일(from = 오늘−(N−1)), custom은 from~to 양끝 포함
+const LAST_DAYS = { '7d': 7, '30d': 30, '90d': 90, '180d': 180 } as const
 
 const DEFAULT_TICKER = 'SOXL'
 
-export function PrivacyBaseChart({ windowFrom: rangeFrom, windowTo, sinceYearlyReset = false }: Props) {
+export function PrivacyBaseChart({ range, from, to }: Props) {
   const pathname = usePathname()
   const narrow = useIsNarrow()
   const searchParams = useSearchParams()
-  const { data: basesData, isError: basesError, isLoading: basesLoading, refetch: refetchBases } = useAdminPrivacyBasesQuery()
+  const { data: basesData, isError: basesError, isLoading: basesLoading, refetch: refetchBases } = useAdminPrivacySeriesQuery()
   const allBases = useMemo(() => basesData ?? [], [basesData])
   const tickers = useMemo(() => [...new Set(allBases.map((b) => b.ticker))].sort(), [allBases])
   // 선택 종목은 URL(?ticker=)이 SSOT — 공유·새로고침해도 유지된다. 목록에 없는 값은 기본 종목으로 돌린다
@@ -56,7 +60,11 @@ export function PrivacyBaseChart({ windowFrom: rangeFrom, windowTo, sinceYearlyR
   const tickerBases = useMemo(() => allBases.filter((b) => b.ticker === ticker), [allBases, ticker])
   const candleRange = useMemo(() => candleRangeFor(tickerBases), [tickerBases])
   const candlesQuery = useCandlesRangeQuery(ticker, candleRange)
-  const windowFrom = sinceYearlyReset ? latestYearlyResetByTicker(tickerBases).get(ticker) : rangeFrom
+  const windowFrom = range === 'ytd' ? latestYearlyResetByTicker(tickerBases).get(ticker)
+    : range === 'custom' ? from || undefined
+    : range === 'all' ? undefined
+    : kstDateMinusDays(LAST_DAYS[range] - 1)
+  const windowTo = range === 'custom' ? to || undefined : undefined
   // 주문 점은 가격선을 가릴 때가 있어 끌 수 있게 한다. 종목·기간이 바뀌어 차트가 다시 마운트돼도 유지되도록 여기 둔다
   const [showOrders, setShowOrders] = useState(false)
   // 평단가-종가 괴리 강조 — 켜면 괴리 10%·20% 이상 구간의 평단가를 색으로 표시한다

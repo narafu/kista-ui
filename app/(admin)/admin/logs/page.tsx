@@ -1,14 +1,11 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { adminErrorLogsQueryOptions, listAdminAuditLogs, getAdminAnomalies } from '@entities/admin'
-import type { AdminAuditLog } from '@entities/admin'
+import { getAdminAnomalies } from '@entities/admin'
 import { LogsFilterChips } from '@features/admin/logs'
 import { AnomaliesSection, ErrorLogsSectionContent, AuditLogsSection } from '@widgets/admin-log-list'
 import { PageHeader } from '@widgets/page-header'
-import { parsePage, parseRangePreset, parseSize, resolveRange } from '@shared/lib/date-range'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { parseRangePreset, parseSize, resolveRange } from '@shared/lib/date-range'
 
 const LOG_TYPES = ['all', 'audit', 'error', 'anomaly'] as const
 type LogType = (typeof LOG_TYPES)[number]
@@ -29,7 +26,6 @@ export default async function AdminLogsPage({
     anoRange?: string; anoFrom?: string; anoTo?: string
     errRange?: string; errFrom?: string; errTo?: string; errSize?: string
     audRange?: string; audFrom?: string; audTo?: string; audSize?: string
-    ap?: string; ep?: string
   }>
 }) {
   const params = await searchParams
@@ -47,29 +43,10 @@ export default async function AdminLogsPage({
   const showAnomaly = logType === 'all' || logType === 'anomaly'
 
   const { from: anoFrom, to: anoTo } = resolveRange(anoRange, params.anoFrom, params.anoTo)
-  const { from: errFrom, to: errTo } = resolveRange(errRange, params.errFrom, params.errTo)
-  const { from: audFrom, to: audTo } = resolveRange(audRange, params.audFrom, params.audTo)
 
-  const queryClient = createQueryClient()
-  if (showError && token) {
-    await queryClient.prefetchQuery(adminErrorLogsQueryOptions({ limit: 500, from: errFrom, to: errTo }, token))
-  }
-
-  const [allAuditLogs, anomalies] = await Promise.all([
-    showAudit && token
-      ? listAdminAuditLogs(token, audFrom, audTo).catch(() => null)
-      : ([] as AdminAuditLog[]),
-    showAnomaly && token
-      ? getAdminAnomalies(token, 7, anoFrom, anoTo).catch(() => null)
-      : null,
-  ])
-
-  // 조회 실패(null)는 섹션이 SectionError로 표시한다 — 빈 목록과 구분
-  const auditAll = allAuditLogs ?? []
-  const auditTotalPages = Math.max(1, Math.ceil(auditAll.length / audSize))
-  const auditPage = Math.min(parsePage(params.ap), auditTotalPages)
-
-  const auditLogs = allAuditLogs && auditAll.slice((auditPage - 1) * audSize, auditPage * audSize)
+  const anomalies = showAnomaly && token
+    ? await getAdminAnomalies(token, 7, anoFrom, anoTo).catch(() => null)
+    : null
 
   return (
     <div>
@@ -88,23 +65,8 @@ export default async function AdminLogsPage({
             to={params.anoTo}
           />
         )}
-        {showError && (
-          <HydrationBoundary state={dehydrate(queryClient)}>
-            <ErrorLogsSectionContent page={parsePage(params.ep)} size={errSize} range={errRange} from={errFrom} to={errTo} />
-          </HydrationBoundary>
-        )}
-        {showAudit && (
-          <AuditLogsSection
-            logs={auditLogs}
-            total={auditAll.length}
-            page={auditPage}
-            totalPages={auditTotalPages}
-            size={audSize}
-            range={audRange}
-            from={params.audFrom}
-            to={params.audTo}
-          />
-        )}
+        {showError && <ErrorLogsSectionContent size={errSize} range={errRange} from={params.errFrom} to={params.errTo} />}
+        {showAudit && <AuditLogsSection size={audSize} range={audRange} from={params.audFrom} to={params.audTo} />}
       </div>
     </div>
   )

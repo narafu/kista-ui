@@ -1,4 +1,6 @@
-import { clientFetch, fetchEither, jsonBody } from '@shared/lib/api-client'
+import { clientFetch, jsonBody } from '@shared/lib/api-client'
+import { buildQueryString } from '@shared/lib/query-string'
+import type { CursorPage } from '@shared/lib/query'
 import type {
   AdminPrivacyBase,
   AdminPrivacyBaseCreateRequest,
@@ -6,11 +8,19 @@ import type {
   AdminPrivacyOrderCreateRequest,
   AdminPrivacyOrderUpdateRequest,
 } from '../model/types'
+import type { AdminPrivacyBasesQueryParams } from '../model/queryKeys'
 
-// 관리자 — PRIVACY P 매매표 목록. Server Component는 token과 함께, Client Component는
-// token 없이 호출(admin catch-all 라우트가 GET도 프록시). 전체 기간을 받는다 — 기간 필터는 화면이 한다
-export async function listAdminPrivacyBases(token?: string): Promise<AdminPrivacyBase[]> {
-  return fetchEither<AdminPrivacyBase[]>('/api/admin/privacy-trade-bases', { method: 'GET' }, token)
+// 관리자 — PRIVACY P 매매표 목록(커서 페이지형, release_date DESC). 기간은 range·from/to·sinceYearlyReset 중 하나만(둘 이상이면 400)
+export async function listAdminPrivacyBases(params: AdminPrivacyBasesQueryParams & { cursor?: string } = {}): Promise<CursorPage<AdminPrivacyBase>> {
+  const { sinceYearlyReset, ...rest } = params
+  const query = buildQueryString({ ...rest, sinceYearlyReset: sinceYearlyReset ? 'true' : undefined })
+  return clientFetch<CursorPage<AdminPrivacyBase>>(`/api/admin/privacy-trade-bases${query}`)
+}
+
+// 관리자 — 차트·종목 드롭다운용 전량형 시계열(최근 5년)
+export async function listAdminPrivacySeries(): Promise<AdminPrivacyBase[]> {
+  const { items } = await clientFetch<{ items: AdminPrivacyBase[] }>('/api/admin/privacy-trade-bases/series')
+  return items
 }
 
 // 관리자 — P 매매표 등록(privacy_master 생성 + 주문). 기존 FIDA 수신 로직 재사용 —

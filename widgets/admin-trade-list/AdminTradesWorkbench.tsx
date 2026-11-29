@@ -1,33 +1,30 @@
 'use client'
 
 import { useState } from 'react'
-import { useClientPagination } from '@shared/lib/hooks/use-client-pagination'
 import {
   useAdminAccountsByUserQuery,
-  useAdminAllAccountsQuery,
-  useAdminTradesQuery,
   useAdminStrategiesByAccountQuery,
+  useAdminTradesQuery,
+  useAdminUserOptionsQuery,
   useUpdateAdminStrategyStatusMutation,
+  userLabel,
 } from '@entities/admin'
-import type { AdminTrade } from '@entities/admin'
-import { userLabel } from '@entities/admin'
 import { SectionError } from '@shared/ui/SectionError'
+import { EmptyState } from '@shared/ui/EmptyState'
 import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
-import { PaginationBar } from '@shared/ui/PaginationBar'
+import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
+import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { AdminTradeFilterPanel } from './AdminTradeFilterPanel'
 import { AdminTradesFeedback } from './AdminTradesFeedback'
-import { AdminTradesTable, useTradeSort } from './AdminTradesTable'
+import { AdminTradesTable } from './AdminTradesTable'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
 interface Props {
   from?: string
   to?: string
-  initialPage: number
-  initialSize: number
+  size: number
 }
-
-const EMPTY_TRADES: AdminTrade[] = []
 
 function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
   const seen = new Set<string>()
@@ -39,19 +36,27 @@ function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
   })
 }
 
-export function AdminTradesWorkbench({ from, to, initialPage, initialSize }: Props) {
+export function AdminTradesWorkbench({ from, to, size }: Props) {
   const [selectedUserId, setSelectedUserId] = useState('')
   const [selectedBroker, setSelectedBroker] = useState('')
   const [selectedAccountId, setSelectedAccountId] = useState('')
   const [selectedStrategyId, setSelectedStrategyId] = useState('')
 
-  const tradesQuery = useAdminTradesQuery({ from, to })
-  const allAccountsQuery = useAdminAllAccountsQuery()
+  const userOptionsQuery = useAdminUserOptionsQuery()
   const accountsQuery = useAdminAccountsByUserQuery(selectedUserId)
   const strategiesQuery = useAdminStrategiesByAccountQuery(selectedAccountId)
   const statusMutation = useUpdateAdminStrategyStatusMutation()
+  const {
+    items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
+  } = useAdminTradesQuery({
+    from,
+    to,
+    userId: selectedUserId || undefined,
+    accountId: selectedAccountId || undefined,
+    strategyId: selectedStrategyId || undefined,
+    size,
+  })
 
-  const trades = tradesQuery.data ?? EMPTY_TRADES
   const accounts = accountsQuery.data ?? []
   const strategies = strategiesQuery.data ?? []
 
@@ -60,16 +65,7 @@ export function AdminTradesWorkbench({ from, to, initialPage, initialSize }: Pro
     (selectedUserId && accountsQuery.isError ? '계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
     ?? (strategiesQuery.isError ? '전략 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
 
-  // 기간 필터에 걸린 거래만으로 후보를 만들면 그 기간에 거래가 없는 사용자는 선택지에서 고를 수 없다 — 전체 계좌 소유자와 합친다
-  const userOptions = uniqBy(
-    [
-      // uniqBy는 먼저 온 항목을 남긴다 — 닉네임이 확실한 계좌 소유자를 앞에 둔다
-      ...(allAccountsQuery.data ?? []).map((account) => ({ id: account.userId, label: userLabel(account.ownerNickname, account.userId) })),
-      // 계좌를 찾지 못한 거래(userId null)는 고를 계좌가 없어 후보에서 뺀다
-      ...trades.flatMap((trade) => (trade.userId ? [{ id: trade.userId, label: userLabel(trade.ownerNickname, trade.userId) }] : [])),
-    ],
-    (user) => user.id,
-  )
+  const userOptions = (userOptionsQuery.data ?? []).map((user) => ({ id: user.id, label: userLabel(user.nickname, user.id) }))
   const brokerOptions = uniqBy(
     accounts.flatMap((account) => (account.broker ? [account.broker] : [])),
     (broker) => broker,
@@ -77,50 +73,28 @@ export function AdminTradesWorkbench({ from, to, initialPage, initialSize }: Pro
   const filteredAccounts = selectedBroker
     ? accounts.filter((account) => account.broker === selectedBroker)
     : []
-  const selectedAccount = filteredAccounts.find((account) => account.id === selectedAccountId) ?? null
   const selectedStrategy = strategies.find((strategy) => strategy.id === selectedStrategyId) ?? null
-  const filteredTrades = trades.filter((trade) => {
-    if (selectedUserId && trade.userId !== selectedUserId) return false
-    if (selectedAccount && trade.accountId !== selectedAccount.id) return false
-    if (selectedStrategy && trade.strategyId !== selectedStrategy.id) return false
-    return true
-  })
-  // 페이지네이션은 클라이언트 상태(URL에 반영하지 않음) — 선택한 사용자·전략 필터가 클라이언트 상태라 필터 후 목록을 자르기 때문이다
-  const { sorted: sortedTrades, sort } = useTradeSort(filteredTrades)
-  const { page: currentPage, setPage, size, totalPages, paged: pagedTrades, handlePageSizeChange } = useClientPagination(sortedTrades, { initialPage, initialSize })
-
-  function handleSort(key: typeof sort.activeKey) {
-    setPage(1)
-    sort.onSort(key)
-  }
+  const filtered = !!selectedUserId
 
   function handleUserChange(userId: string) {
-    setPage(1)
     setSelectedUserId(userId)
     setSelectedBroker('')
     setSelectedAccountId('')
     setSelectedStrategyId('')
-    // accountsQuery는 userId 무관 공용 키를 쓰므로(전체 목록 중복조회 방지), 직전 조회가 실패해
-    // error 상태로 멈춰 있으면 사용자를 바꿔도 키가 그대로라 자동 재조회되지 않는다 — 매 선택을
-    // "새 시도"로 취급하려면 명시적으로 refetch한다.
-    if (userId) void accountsQuery.refetch()
   }
 
   function handleBrokerChange(broker: string) {
-    setPage(1)
     setSelectedBroker(broker)
     setSelectedAccountId('')
     setSelectedStrategyId('')
   }
 
   function handleAccountChange(accountId: string) {
-    setPage(1)
     setSelectedAccountId(accountId)
     setSelectedStrategyId('')
   }
 
   function handleStrategyChange(strategyId: string) {
-    setPage(1)
     setSelectedStrategyId(strategyId)
   }
 
@@ -154,22 +128,27 @@ export function AdminTradesWorkbench({ from, to, initialPage, initialSize }: Pro
       <AdminTradesFeedback actionError={actionError} />
 
       <div className="flex items-center justify-between gap-3 flex-wrap">
-        <SectionTitle>
-          거래 내역
-          <span className="ml-2 text-sm font-normal text-muted-foreground">{filteredTrades.length}건</span>
-        </SectionTitle>
-        <PageSizeSelector value={String(size)} onChange={handlePageSizeChange} />
+        <div className="flex items-center gap-2">
+          <SectionTitle>거래 내역</SectionTitle>
+          <RefreshingStatus active={isPlaceholderData} />
+        </div>
+        <PageSizeSelector value={String(size)} />
       </div>
 
-      {tradesQuery.isError && !tradesQuery.data ? (
-        <SectionError message="거래 내역을 불러오지 못했습니다." />
-      ) : tradesQuery.isPending ? (
-        <LoadingRow />
-      ) : (
-        <AdminTradesTable trades={pagedTrades} sort={{ ...sort, onSort: handleSort }} />
-      )}
-
-      <PaginationBar page={currentPage} totalPages={totalPages} onPageChange={setPage} />
+      <div aria-busy={isPlaceholderData}>
+        {isError ? (
+          <SectionError message="거래 내역을 불러오지 못했습니다." />
+        ) : isLoading ? (
+          <LoadingRow />
+        ) : trades.length === 0 ? (
+          <EmptyState message={filtered ? '조건에 맞는 거래 내역이 없습니다.' : '거래 내역이 없습니다.'} />
+        ) : (
+          <>
+            <AdminTradesTable trades={trades} />
+            <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
+          </>
+        )}
+      </div>
     </div>
   )
 }

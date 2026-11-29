@@ -52,8 +52,10 @@ const fetchPatched = async (url, req, upstream, patch) => {
 
 export async function route(url, req, { upstream }) {
   if (dca && url.pathname === '/api/meta') return fetchPatched(url, req, upstream, patchMeta)
-  if (url.pathname === '/api/admin/privacy-trade-bases') return { body: privacyBases }
-  if (url.pathname === '/api/admin/logs/errors') return { body: errorLogs }
+  // 목록은 커서 페이지형(한 페이지로 끝), 차트 시계열은 전량형 — 쿼리(기간·cursor)는 보지 않는다
+  if (url.pathname === '/api/admin/privacy-trade-bases') return { body: { items: privacyBases, hasMore: false } }
+  if (url.pathname === '/api/admin/privacy-trade-bases/series') return { body: { items: privacyBases } }
+  if (url.pathname === '/api/admin/logs/errors') return { body: { items: errorLogs, hasMore: false } }
   if (url.pathname === '/api/admin/settings') {
     const key = req.headers.authorization ?? req.headers.cookie
     let pending = settingsCache.get(key)

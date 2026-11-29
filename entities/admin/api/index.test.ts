@@ -1,6 +1,7 @@
 import { describe, expect, it, vi, beforeEach } from 'vitest'
 import {
   listAdminUsers,
+  listAdminUserAccounts,
   listAdminAccounts,
   listAdminErrorLogs,
   listAdminStrategies,
@@ -40,20 +41,26 @@ describe('entities/admin/api admin trade correction APIs', () => {
     jsonBodyMock.mockImplementation((method: string, body: unknown) => ({ method, body }))
   })
 
-  it('lists admin users with status and date range query parameters', async () => {
-    fetchEitherMock.mockResolvedValue([])
+  it('lists admin users with status, range, size and cursor query parameters', async () => {
+    const page = { items: [], hasMore: false }
+    clientFetchMock.mockResolvedValue(page)
 
-    await listAdminUsers('admin-token', 'PENDING', '2026-07-01', '2026-07-31')
+    const result = await listAdminUsers({ status: 'PENDING', from: '2026-07-01', to: '2026-07-31', size: 5, cursor: 'c1' })
 
-    expect(fetchEitherMock).toHaveBeenCalledWith(
-      '/api/admin/users?status=PENDING&from=2026-07-01&to=2026-07-31',
-      { method: 'GET' },
-      'admin-token',
-    )
+    expect(result).toEqual(page)
+    expect(clientFetchMock).toHaveBeenCalledWith('/api/admin/users?status=PENDING&from=2026-07-01&to=2026-07-31&size=5&cursor=c1')
   })
 
-  it('lists admin accounts without requiring a bearer token', async () => {
-    const accounts: AdminAccount[] = [
+  it('lists admin accounts as a cursor page', async () => {
+    const page = { items: [], hasMore: false }
+    clientFetchMock.mockResolvedValue(page)
+
+    expect(await listAdminAccounts()).toEqual(page)
+    expect(clientFetchMock).toHaveBeenCalledWith('/api/admin/accounts')
+  })
+
+  it('unwraps the items of a user accounts list', async () => {
+    const items: AdminAccount[] = [
       {
         id: 'account-1',
         userId: 'user-1',
@@ -64,20 +71,14 @@ describe('entities/admin/api admin trade correction APIs', () => {
         strategies: [],
       },
     ]
-    fetchEitherMock.mockResolvedValue(accounts)
+    clientFetchMock.mockResolvedValue({ items })
 
-    const result = await listAdminAccounts()
-
-    expect(result).toEqual(accounts)
-    expect(fetchEitherMock).toHaveBeenCalledWith(
-      '/api/admin/accounts',
-      { method: 'GET' },
-      undefined,
-    )
+    expect(await listAdminUserAccounts('user-1')).toEqual(items)
+    expect(clientFetchMock).toHaveBeenCalledWith('/api/admin/users/user-1/accounts')
   })
 
-  it('lists admin strategies for an account with bearer token auth', async () => {
-    const strategies: AdminStrategy[] = [
+  it('unwraps the items of an account strategies list', async () => {
+    const items: AdminStrategy[] = [
       {
         id: 'strategy-1',
         type: 'PRIVACY',
@@ -86,16 +87,10 @@ describe('entities/admin/api admin trade correction APIs', () => {
         cycleSeedType: 'MAX',
       },
     ]
-    fetchEitherMock.mockResolvedValue(strategies)
+    clientFetchMock.mockResolvedValue({ items })
 
-    const result = await listAdminStrategies('account-1', 'admin-token')
-
-    expect(result).toEqual(strategies)
-    expect(fetchEitherMock).toHaveBeenCalledWith(
-      '/api/admin/accounts/account-1/strategies',
-      { method: 'GET' },
-      'admin-token',
-    )
+    expect(await listAdminStrategies('account-1')).toEqual(items)
+    expect(clientFetchMock).toHaveBeenCalledWith('/api/admin/accounts/account-1/strategies')
   })
 
   it('updates admin strategy status through the client route handler', async () => {
@@ -111,15 +106,11 @@ describe('entities/admin/api admin trade correction APIs', () => {
   })
 
   it('lists admin error logs with the date range query', async () => {
-    fetchEitherMock.mockResolvedValue([])
+    const page = { items: [], hasMore: false }
+    clientFetchMock.mockResolvedValue(page)
 
-    await listAdminErrorLogs(500, '2026-07-01', '2026-07-02', 'admin-token')
-
-    expect(fetchEitherMock).toHaveBeenCalledWith(
-      '/api/admin/logs/errors?limit=500&from=2026-07-01&to=2026-07-02',
-      { method: 'GET' },
-      'admin-token',
-    )
+    expect(await listAdminErrorLogs({ from: '2026-07-01', to: '2026-07-02' })).toEqual(page)
+    expect(clientFetchMock).toHaveBeenCalledWith('/api/admin/logs/errors?from=2026-07-01&to=2026-07-02')
   })
 
   it('soft deletes an admin error log through the client route handler', async () => {

@@ -10,10 +10,12 @@ const ALL = 'ALL'
 
 interface Props {
   owners: { userId: string; label: string }[]
-  pageParamKeys?: string[]
+  owner?: string
+  broker?: string
+  strategyType?: string
 }
 
-function AdminAccountsFilterBarContent({ owners, pageParamKeys = ['page'] }: Props) {
+function AdminAccountsFilterBarContent({ owners, owner: ownerParam, broker: brokerParam, strategyType: strategyTypeParam }: Props) {
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -21,17 +23,14 @@ function AdminAccountsFilterBarContent({ owners, pageParamKeys = ['page'] }: Pro
   // 목록 배지는 줄임말(P-SOXL)이라 필터 선택지에 줄임말을 함께 보여 같은 전략임을 잇는다
   const strategyTypeOption = (code: string) => `${labelOf('strategyTypes', code)} (${strategyTypeShort(code)})`
 
-  // 목록에 없는 owner 값(예전 링크 등)은 UUID가 그대로 보이므로 전체로 돌린다
-  const rawOwner = searchParams.get('owner')
-  const owner = rawOwner && owners.some((o) => o.userId === rawOwner) ? rawOwner : ALL
-  const broker = searchParams.get('broker') ?? ALL
-  const strategyType = searchParams.get('strategyType') ?? ALL
+  const owner = ownerParam ?? ALL
+  const broker = brokerParam ?? ALL
+  const strategyType = strategyTypeParam ?? ALL
 
   function setParam(key: string, value: string) {
     const params = new URLSearchParams(searchParams.toString())
     if (value === ALL) params.delete(key)
     else params.set(key, value)
-    pageParamKeys.forEach((k) => params.set(k, '1'))
     router.push(`${pathname}?${params.toString()}`)
   }
 

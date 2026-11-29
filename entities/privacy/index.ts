@@ -6,9 +6,8 @@ export type {
 export { orderRequiresQuantity } from './model/types'
 export { PRIVACY_ORDER_DIRECTIONS, PRIVACY_ORDER_TYPES } from './model/options'
 export { privacyKeys } from './model/queryKeys'
-export { adminPrivacyBasesQueryOptions } from './model/queryOptions'
-export { filterAdminPrivacyBasesByRange } from './model/filter'
-export { useAdminPrivacyBasesQuery } from './hooks/useAdminPrivacyBasesQuery'
+export { privacyRangeParams } from './model/range'
+export { useAdminPrivacyBasesQuery, useAdminPrivacySeriesQuery } from './hooks/useAdminPrivacyBasesQuery'
 export {
   useCreateAdminPrivacyBaseMutation,
   useUpdateAdminPrivacyBaseMutation,

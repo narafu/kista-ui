@@ -27,7 +27,7 @@ export function AnomaliesSection({
         </SectionTitle>
         <div className="flex items-center gap-2">
           <Suspense fallback={null}>
-            <UrlRangeFilterBar current={range} from={from} to={to} paramPrefix="ano" pageParamKeys={[]} />
+            <UrlRangeFilterBar current={range} from={from} to={to} paramPrefix="ano" />
           </Suspense>
         </div>
       </div>

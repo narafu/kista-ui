@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
-import { privacyKeys } from '@entities/privacy'
+import { privacyKeys, privacyRangeParams } from '@entities/privacy'
 import type { AdminPrivacyBase } from '@entities/privacy'
 import { AdminPrivacyBaseTable } from './AdminPrivacyBaseTable'
 
@@ -28,10 +28,15 @@ const base: AdminPrivacyBase = {
   ],
 }
 
-function renderTable(bases: AdminPrivacyBase[] = [base], props: Partial<Parameters<typeof AdminPrivacyBaseTable>[0]> = {}) {
+type TableProps = Parameters<typeof AdminPrivacyBaseTable>[0]
+const DEFAULT_PROPS: TableProps = { range: 'all', size: 10 }
+
+// 서버가 정렬·기간을 처리하므로 받은 페이지를 그대로 보인다 — 기본 조건(range=all·size=10)의 첫 페이지를 캐시에 시드한다
+function renderTable(bases: AdminPrivacyBase[] = [base], props: Partial<TableProps> = {}) {
   const queryClient = createQueryClient()
-  queryClient.setQueryData(privacyKeys.list(), bases)
-  return renderApp(<AdminPrivacyBaseTable pageSize={10} page={1} {...props} />, { queryClient })
+  const merged = { ...DEFAULT_PROPS, ...props }
+  queryClient.setQueryData(privacyKeys.list({ ...privacyRangeParams(merged.range), size: merged.size }), { pages: [{ items: bases, hasMore: false }], pageParams: [undefined] })
+  return renderApp(<AdminPrivacyBaseTable {...merged} />, { queryClient })
 }
 
 describe('AdminPrivacyBaseTable mobile UX', () => {
@@ -150,34 +155,38 @@ describe('AdminPrivacyBaseTable desktop table', () => {
   })
 })
 
-describe('AdminPrivacyBaseTable filtering and paging', () => {
+describe('AdminPrivacyBaseTable server query', () => {
   const older: AdminPrivacyBase = { ...base, id: 'base-2', releaseDate: '2026-06-01', ticker: 'AAPL' }
+  const listKey = 'GET /api/admin/privacy-trade-bases' as const
 
-  it('filters by window and paginates from the canonical query cache', () => {
-    renderTable([base, older], { windowFrom: '2026-07-01' })
-
-    expect(screen.getByText('총 1건')).toBeInTheDocument()
-    expect(screen.queryByText('AAPL')).not.toBeInTheDocument()
+  it('기간·연초 재설정·크기를 서버 쿼리 파라미터로 보낸다', async () => {
+    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } })
+    renderApp(<AdminPrivacyBaseTable range="ytd" size={30} />)
+    expect(await screen.findByText('NVDA', { selector: 'td' })).toBeInTheDocument()
+    expect(requests[0].path).toBe('/api/admin/privacy-trade-bases')
+    expect(requests[0].query.get('sinceYearlyReset')).toBe('true')
+    expect(requests[0].query.get('size')).toBe('30')
   })
 
-  it('recomputes totalPages/PaginationBar from the live cache when a mutation adds a row beyond the SSR snapshot (regression: previously PaginationBar was a static SSR value and newly created rows could become unreachable)', () => {
-    // pageSize=1이라 1건만 있을 땐 totalPages=1 → PaginationBar 미노출(totalPages<=1)
-    const { queryClient, rerender } = renderTable([base], { pageSize: 1 })
-    expect(screen.queryByRole('navigation', { name: 'pagination' })).not.toBeInTheDocument()
+  it('커스텀 기간은 from/to를 그대로 보낸다', async () => {
+    const { requests } = mockApi({ [listKey]: { items: [older], hasMore: false } })
+    renderApp(<AdminPrivacyBaseTable range="custom" from="2026-06-01" to="2026-06-30" size={10} />)
+    await screen.findByText('AAPL', { selector: 'td' })
+    expect(requests[0].query.get('from')).toBe('2026-06-01')
+    expect(requests[0].query.get('to')).toBe('2026-06-30')
+  })
 
-    // 뮤테이션이 캐시에 새 항목을 얹으면(entities/privacy usePrivacyMutations와 동일한 효과) 위젯이
-    // 리렌더 시 새 totalCount로 totalPages를 다시 계산해 2페이지 링크를 노출해야 한다 —
-    // page.tsx가 SSR 시점 스냅샷으로 한 번만 계산하던 이전 구조에서는 갱신되지 않았다.
-    queryClient.setQueryData(privacyKeys.list(), [base, older])
-    rerender(<AdminPrivacyBaseTable pageSize={1} page={1} />)
-    expect(screen.getByText('총 2건')).toBeInTheDocument()
-    expect(screen.getByRole('navigation', { name: 'pagination' })).toBeInTheDocument()
+  it('다음 페이지가 있으면 더 보기를 보인다', () => {
+    const queryClient = createQueryClient()
+    queryClient.setQueryData(privacyKeys.list({ size: 10 }), { pages: [{ items: [base], nextCursor: 'c1', hasMore: true }], pageParams: [undefined] })
+    renderApp(<AdminPrivacyBaseTable {...DEFAULT_PROPS} />, { queryClient })
+    expect(screen.getByRole('button', { name: '더 보기' })).toBeInTheDocument()
   })
 })
 
 describe('AdminPrivacyBaseTable empty states', () => {
   it('distinguishes a range-filtered empty result from no data at all', () => {
-    const { unmount } = renderTable([base], { windowFrom: '2027-01-01' })
+    const { unmount } = renderTable([], { range: '90d' })
     expect(screen.getByText('선택한 기간에 매매표가 없습니다. 기간을 넓혀 보세요.')).toBeInTheDocument()
     unmount()
 
@@ -213,7 +222,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   const bodiesOf = (requests: { method: string; path: string; body: unknown }[], method: string) => requests.filter((r) => r.method === method)
 
   it('주문 추가는 POST /orders로 방향·유형·가격·수량을 보낸다', async () => {
-    const { requests } = mockApi({ [listKey]: [base] as never, 'POST /api/admin/privacy-trade-bases/{baseId}/orders': saved })
+    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'POST /api/admin/privacy-trade-bases/{baseId}/orders': saved })
     renderTable()
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: /주문 추가/ }))
@@ -234,7 +243,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   })
 
   it('주문 수정은 PATCH로 가격·수량만 보낸다', async () => {
-    const { requests } = mockApi({ [listKey]: [base] as never, 'PATCH /api/admin/privacy-trade-bases/{baseId}/orders/{orderId}': saved })
+    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'PATCH /api/admin/privacy-trade-bases/{baseId}/orders/{orderId}': saved })
     renderTable()
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: /\$100\.25.*수정$/ }))
@@ -255,7 +264,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   })
 
   it('기준 등록은 주문 행 둘을 숫자로 바꿔 POST한다', async () => {
-    const { requests } = mockApi({ [listKey]: [base] as never, 'POST /api/admin/privacy-trade-bases': saved })
+    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'POST /api/admin/privacy-trade-bases': saved })
     renderTable()
     await userEvent.click(screen.getByRole('button', { name: /매매표 등록/ }))
 
@@ -286,7 +295,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   })
 
   it('기준 수정은 PATCH로 네 필드만 보낸다(평단가를 비우면 null)', async () => {
-    const { requests } = mockApi({ [listKey]: [base] as never, 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
+    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
     renderTable()
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))

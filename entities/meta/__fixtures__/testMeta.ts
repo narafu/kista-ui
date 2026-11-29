@@ -31,6 +31,14 @@ export const testMeta = {
     { code: 'DOMESTIC', label: '국내' },
     { code: 'GLOBAL', label: '해외' },
   ],
+  dateRangePresets: [
+    { code: 'LAST_7_DAYS', label: '최근 7일' },
+    { code: 'LAST_30_DAYS', label: '최근 30일' },
+    { code: 'LAST_90_DAYS', label: '최근 90일' },
+    { code: 'LAST_180_DAYS', label: '최근 180일' },
+    { code: 'YEAR_TO_DATE', label: '올해' },
+    { code: 'ALL', label: '전체' },
+  ],
   financeAccountTypes: [
     { code: 'SECURITIES', label: '증권사' },
     { code: 'BANK', label: '은행' },

@@ -1,15 +1,17 @@
 'use client'
 
-import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
 
-import { softDeleteAdminErrorLog } from '../api'
-import type { AdminErrorLogsQueryParams } from '../model/queryKeys'
+import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { listAdminErrorLogs, softDeleteAdminErrorLog } from '../api'
+import type { AdminLogsQueryParams } from '../model/queryKeys'
 import { adminKeys } from '../model/queryKeys'
-import { adminErrorLogsQueryOptions } from '../model/queryOptions'
-import type { AppErrorLog } from '../model/types'
 
-export function useAdminErrorLogsQuery(params?: AdminErrorLogsQueryParams) {
-  return useQuery(adminErrorLogsQueryOptions(params))
+export function useAdminErrorLogsQuery(params: AdminLogsQueryParams = {}) {
+  return useCursorInfiniteQuery({
+    queryKey: adminKeys.errorLogs(params),
+    fetchPage: (cursor) => listAdminErrorLogs({ ...params, cursor }),
+  })
 }
 
 export function useDeleteAdminErrorLogsMutation() {
@@ -19,9 +21,8 @@ export function useDeleteAdminErrorLogsMutation() {
     onSuccess: (results, ids) => {
       const deletedIds = new Set(ids.filter((_, index) => results[index]?.status === 'fulfilled'))
       if (deletedIds.size === 0) return
-      queryClient.setQueriesData<AppErrorLog[]>({ queryKey: adminKeys.errorLogsRoot() }, (logs) =>
-        logs?.filter((log) => !deletedIds.has(log.id)),
-      )
+      // 받은 행을 전부 지우면 빈 목록 + hasMore가 남아 "기록된 오류가 없습니다"로 보이고 더 보기가 사라진다 — 다시 받는다
+      return queryClient.invalidateQueries({ queryKey: adminKeys.errorLogsRoot() })
     },
   })
 }

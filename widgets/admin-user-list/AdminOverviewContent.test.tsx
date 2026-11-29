@@ -19,6 +19,8 @@ const stats: AdminStats = {
   totalUsers: 2, pendingCount: 1, activeCount: 1, rejectedCount: 0, totalAccounts: 0,
 }
 
+const pendingPages = (items: AdminUser[]) => ({ pages: [{ items, hasMore: false }], pageParams: [undefined] })
+
 function createWrapper(queryClient: QueryClient) {
   return function Wrapper({ children }: PropsWithChildren) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -29,7 +31,7 @@ describe('AdminOverviewContent', () => {
   it('renders changed statistics and pending count from mutation-owned cache updates', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     queryClient.setQueryData(adminKeys.stats(), stats)
-    queryClient.setQueryData(adminKeys.users('PENDING'), [pendingUser])
+    queryClient.setQueryData(adminKeys.users({ status: 'PENDING', size: 5 }), pendingPages([pendingUser]))
 
     render(<AdminOverviewContent />, { wrapper: createWrapper(queryClient) })
     expect(screen.getByText('1명')).toBeInTheDocument()
@@ -38,7 +40,7 @@ describe('AdminOverviewContent', () => {
 
     act(() => {
       queryClient.setQueryData(adminKeys.stats(), { ...stats, pendingCount: 0, activeCount: 2 })
-      queryClient.setQueryData(adminKeys.users('PENDING'), [])
+      queryClient.setQueryData(adminKeys.users({ status: 'PENDING', size: 5 }), pendingPages([]))
     })
 
     await waitFor(() => {

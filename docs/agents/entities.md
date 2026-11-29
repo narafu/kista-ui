@@ -36,7 +36,8 @@ router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 �
 - **runtime-config**: 앱 화면 소비는 meta로 옮겼다. 남은 것은 관리자 운영 설정 편집 타입(`RuntimeConfig`·`RuntimeFieldSettings` — `features/admin/settings`)뿐이다. 자산 등록 폼의 운용전략 추천 목록은 `RuntimeConfig`가 아니라 유저별 설정이다 — `entities/user`의 `User.strategySuggestions` 참고
 - **admin-settings**: `GET/PUT /api/admin/settings`는 관리자 프록시를 사용한다. 저장은 optimistic update 없이 처리하고 성공 후 `router.refresh()`로 레이아웃 meta를 다시 받는다(승인 필수 해제 시 관리자 사용자 목록·통계도 무효화)
 - **trade/providers**: `TradeNotificationProvider`는 SSE `/api/trades/stream` 구독용 — 타 도메인 캐시 무효화는 `onTrade` 콜백으로 주입받는다(`widgets/layout/TradeNotificationBridge`)
-- **privacy**: 관리자 전용 — Server Component에서 apiFetch로 `/api/admin/privacy-trade-bases` 직접 호출 (Route Handler 없음)
+- **admin**: 관리자 목록(사용자·거래·계좌·감사 로그·오류 로그)은 커서 페이지형이라 캐시가 전량이 아니다 — 승인·거절·역할 변경·탈퇴는 캐시를 직접 고치지 않고 `adminKeys.usersRoot()`(드롭다운 후보 `userOptions` 포함)와 `stats`를 무효화한다. 탈퇴는 그 사용자의 계좌·거래도 사라지므로 `adminKeys.all` 전체를 무효화한다. 헤더 인원수는 `stats` 값이다. 오류 로그 일괄 삭제도 무효화한다(받은 행을 다 지우면 남은 페이지에 닿지 못한다). 드롭다운 전량은 `/admin/users/{userId}/accounts`(`useAdminAccountsByUserQuery`)
+- **privacy**: 관리자 전용 — 표는 커서 페이지형 `/api/admin/privacy-trade-bases`(기간은 `range`·`from`/`to`·`sinceYearlyReset` 중 하나, `privacyRangeParams`가 화면 프리셋을 바꾼다 — 'ytd'는 종목별 최근 연초 재설정 이후), 차트·종목 드롭다운은 전량형 `/series`(최근 5년). 등록·수정 뒤 `privacyKeys.all`을 무효화한다
 - **fcm**: `registerTokenToServer`는 `clientFetch<void>` 사용 (토큰 해제 API는 클라이언트 미구현 — `app/api/fcm/tokens/[token]` DELETE 라우트만 존재)
 - **stats**: `GET /api/stats/summary|equity-curve|cycles` 소비. 이 엔드포인트 타입은 `api-types.ts` 생성물이 아니라 `model/types.ts` 수기 정의다.
   - `equity-curve`와 `cycles`는 선택 전략 타입 필터(`type=INFINITE|PRIVACY|VR`)를 공유하고, `summary`는 전략 유형 비교 목적상 항상 전체 집계를 사용한다.

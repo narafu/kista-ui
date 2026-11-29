@@ -21,9 +21,9 @@ import type {
   AdminPrivacyOrderUpdateRequest,
 } from '../model/types'
 
-// 단건 응답은 cycleBoundary·yearlyReset이 null이고 이웃 행 판정도 바뀔 수 있다 — 목록 캐시에 넣지 않고 다시 받는다
+// 단건 응답은 cycleBoundary·yearlyReset이 null이고 이웃 행 판정도 바뀔 수 있다 — 캐시에 넣지 않고 목록·시계열을 다시 받는다
 function refetchBaseList(queryClient: QueryClient) {
-  return queryClient.invalidateQueries({ queryKey: privacyKeys.list() })
+  return queryClient.invalidateQueries({ queryKey: privacyKeys.all })
 }
 
 export function useCreateAdminPrivacyBaseMutation() {

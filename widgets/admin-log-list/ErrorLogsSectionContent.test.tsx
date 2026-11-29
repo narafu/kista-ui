@@ -3,6 +3,7 @@ import { act, render, screen, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
+import { resolveRange } from '@shared/lib/date-range'
 import { adminKeys } from '@entities/admin'
 import type { AppErrorLog } from '@entities/admin'
 import { ErrorLogsSectionContent } from './ErrorLogsSectionContent'
@@ -28,22 +29,32 @@ function createWrapper(queryClient: QueryClient) {
   }
 }
 
+const seed = (items: AppErrorLog[]) => ({ pages: [{ items, hasMore: false }], pageParams: [undefined] })
+
 describe('ErrorLogsSectionContent', () => {
-  it('derives visible rows and total from the canonical error-log cache after deletion', async () => {
+  it('derives visible rows from the canonical error-log cache after deletion', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const params = { from: '2026-07-01', to: '2026-07-31' }
-    queryClient.setQueryData(adminKeys.errorLogs(params), logs)
+    const params = { from: '2026-07-01', to: '2026-07-31', size: 10 }
+    queryClient.setQueryData(adminKeys.errorLogs(params), seed(logs))
 
-    render(<ErrorLogsSectionContent page={1} size={10} range="custom" from={params.from} to={params.to} />, { wrapper: createWrapper(queryClient) })
-    expect(screen.getByText('총 2건')).toBeInTheDocument()
+    render(<ErrorLogsSectionContent size={10} range="custom" from={params.from} to={params.to} />, { wrapper: createWrapper(queryClient) })
     expect(screen.getByText('first')).toBeInTheDocument()
+    expect(screen.queryByText(/총 \d+건/)).not.toBeInTheDocument()
 
-    act(() => queryClient.setQueryData(adminKeys.errorLogs(params), [logs[1]]))
+    act(() => queryClient.setQueryData(adminKeys.errorLogs(params), seed([logs[1]])))
 
     await waitFor(() => {
-      expect(screen.getByText('총 1건')).toBeInTheDocument()
       expect(screen.queryByText('first')).not.toBeInTheDocument()
       expect(screen.getByText('second')).toBeInTheDocument()
     })
+  })
+
+  it('shows the filtered empty copy when the range is not the default', () => {
+    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    queryClient.setQueryData(adminKeys.errorLogs({ ...resolveRange('30d'), size: 10 }), seed([]))
+
+    render(<ErrorLogsSectionContent size={10} range="30d" />, { wrapper: createWrapper(queryClient) })
+
+    expect(screen.getByText('조건에 맞는 오류가 없습니다.')).toBeInTheDocument()
   })
 })

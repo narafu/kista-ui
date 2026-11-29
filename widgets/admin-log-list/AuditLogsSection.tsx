@@ -1,52 +1,58 @@
+'use client'
+
 import { Suspense } from 'react'
+import { resolveRange } from '@shared/lib/date-range'
 import { UrlRangeFilterBar, type RangePreset } from '@shared/ui/UrlRangeFilterBar'
 import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
-import { PaginationBar } from '@shared/ui/PaginationBar'
+import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
+import { LoadingRow } from '@shared/ui/LoadingRow'
+import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
 import { fmtDateTime } from '@shared/lib/format'
-import type { AdminAuditLog } from '@entities/admin'
+import { useAdminAuditLogsQuery } from '@entities/admin'
 
 export function AuditLogsSection({
-  logs, total, page, totalPages, size, range, from, to,
+  size, range, from, to,
 }: {
-  /** null이면 조회 실패 */
-  logs: AdminAuditLog[] | null
-  total: number
-  page: number
-  totalPages: number
+  /** from/to는 URL 원본(입력란 초기값) — 조회 날짜는 range로 여기서 해석한다 */
   size: number
   range: RangePreset
   from?: string
   to?: string
 }) {
+  const { items: logs, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+    useAdminAuditLogsQuery({ ...resolveRange(range, from, to), size })
+
   return (
     <Surface as="section" size="compact">
       <div className="mb-4 lg:flex lg:items-center lg:gap-3">
         <SectionTitle className="shrink-0 mb-2 lg:mb-0">
           관리자 로그
-          <span className="ml-2 text-sm font-normal text-muted-foreground">총 {total}건</span>
+          <RefreshingStatus active={isPlaceholderData} className="ml-2 font-normal" />
         </SectionTitle>
         <div className="flex items-center gap-2 lg:flex-1">
           <Suspense fallback={null}>
-            <UrlRangeFilterBar current={range} from={from} to={to} paramPrefix="aud" pageParamKeys={['ap']} />
+            <UrlRangeFilterBar current={range} from={from} to={to} paramPrefix="aud" />
           </Suspense>
           <div className="ml-auto">
             <Suspense fallback={null}>
-              <PageSizeSelector value={String(size)} pageParamKeys={['ap']} sizeParamKey="audSize" />
+              <PageSizeSelector value={String(size)} sizeParamKey="audSize" />
             </Suspense>
           </div>
         </div>
       </div>
-      {!logs ? (
-        <SectionError message="관리자 로그를 불러오지 못했습니다." serverRetry />
+      {isError ? (
+        <SectionError message="관리자 로그를 불러오지 못했습니다." />
+      ) : isLoading ? (
+        <LoadingRow />
       ) : logs.length === 0 ? (
-        <EmptyState message="관리자 로그가 없습니다." />
+        <EmptyState message={range === '7d' ? '관리자 로그가 없습니다.' : '조건에 맞는 관리자 로그가 없습니다.'} />
       ) : (
-        <div className="rounded-xl border border-border divide-y divide-border">
+        <div aria-busy={isPlaceholderData} className="rounded-xl border border-border divide-y divide-border">
           {logs.map((log) => (
             <div key={log.id} className="px-4 py-3 hover:bg-muted/30 transition-colors">
               <div className="flex flex-col gap-1 sm:flex-row sm:items-start sm:justify-between sm:gap-4">
@@ -78,7 +84,9 @@ export function AuditLogsSection({
           ))}
         </div>
       )}
-      <PaginationBar page={page} totalPages={totalPages} pageParam="ap" />
+      {logs.length > 0 && (
+        <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
+      )}
     </Surface>
   )
 }

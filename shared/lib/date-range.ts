@@ -85,8 +85,3 @@ export function parseRangePreset(
 export function parseSize(raw: string | undefined): number {
   return raw !== undefined && VALID_SIZES.has(raw) ? Number(raw) : 10
 }
-
-export function parsePage(raw: string | undefined): number {
-  const n = Number(raw)
-  return Number.isInteger(n) && n >= 1 ? n : 1
-}

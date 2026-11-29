@@ -13,15 +13,15 @@ export type {
 export { adminKeys } from './model/queryKeys'
 export { userLabel } from './model/userLabel'
 export type { AdminUsersQueryParams } from './model/queryKeys'
-export { adminErrorLogsQueryOptions, adminStatsQueryOptions, adminTradesQueryOptions, adminUsersQueryOptions } from './model/queryOptions'
-export {
-  listAdminAccounts,
-  listAdminAuditLogs,
-  getAdminAnomalies,
-} from './api'
+export { adminStatsQueryOptions } from './model/queryOptions'
+export { getAdminAnomalies } from './api'
 export {
   useAdminUsersQuery,
+  useAdminUserOptionsQuery,
   useAdminStatsQuery,
+  useAdminTradesQuery,
+  useAdminAccountsQuery,
+  useAdminAuditLogsQuery,
   useApproveUserMutation,
   useRejectUserMutation,
   useChangeUserRoleMutation,
@@ -30,7 +30,6 @@ export {
   useAdminStrategiesByAccountQuery,
   useUpdateAdminStrategyStatusMutation,
 } from './hooks/useAdminQueries'
-export { useAdminTradesQuery, useAdminAllAccountsQuery } from './hooks/useAdminTradesQuery'
 export {
   useAdminErrorLogsQuery,
   useDeleteAdminErrorLogsMutation,

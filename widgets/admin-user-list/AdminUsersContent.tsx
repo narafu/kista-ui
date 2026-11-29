@@ -1,6 +1,6 @@
 'use client'
 
-import { useAdminUsersQuery } from '@entities/admin'
+import { useAdminStatsQuery } from '@entities/admin'
 import type { AdminUsersQueryParams } from '@entities/admin'
 import { PageHeader } from '@widgets/page-header'
 import { UrlRangeFilterBar } from '@shared/ui/UrlRangeFilterBar'
@@ -15,12 +15,14 @@ interface Props {
 }
 
 export function AdminUsersContent({ currentUserId, range, from, to, queryParams }: Props) {
-  const { data: users } = useAdminUsersQuery(undefined, queryParams)
+  const { data: stats } = useAdminStatsQuery()
+  // 기간 필터가 걸리면 stats 총계와 맞지 않아 건수를 생략한다
+  const total = range === 'all' ? stats?.totalUsers : undefined
 
   return (
     <>
       {/* 조회 전·실패 시 "전체 0명"으로 보이지 않도록 건수는 데이터가 있을 때만 표시 */}
-      <PageHeader title="사용자 목록" description={users ? `전체 ${users.length}명` : undefined} />
+      <PageHeader title="사용자 목록" description={total != null ? `전체 ${total}명` : undefined} />
       <AdminUsersTable
         currentUserId={currentUserId}
         queryParams={queryParams}
