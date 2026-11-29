@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
-import { requestFcmToken, registerTokenToServer } from '../api'
+import { ensurePushRegistered } from '../api'
 import type { NotificationChannel } from '@shared/lib/api-schema'
 
 interface Props {
@@ -13,12 +13,8 @@ interface Props {
 export function FcmAutoRegister({ notificationChannel }: Props) {
   useEffect(() => {
     if (notificationChannel !== 'FCM' && notificationChannel !== 'ALL') return
-    if (typeof Notification === 'undefined') return
-    if (Notification.permission !== 'granted') return
 
-    requestFcmToken()
-      .then((token) => { if (token) return registerTokenToServer(token) })
-      .catch(() => {})
+    ensurePushRegistered({ prompt: false }).catch(() => {})
   }, [notificationChannel])
 
   return null

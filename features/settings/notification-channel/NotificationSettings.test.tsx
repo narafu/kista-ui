@@ -3,20 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { NotificationSettings } from './NotificationSettings'
 
-const {
-  refreshMock,
-  mutateAsyncMock,
-  getCachedTokenMock,
-  acquireTokenMock,
-  unregisterTokenFromServerMock,
-  registerTokenToServerMock,
-} = vi.hoisted(() => ({
+const { refreshMock, mutateAsyncMock, ensurePushRegisteredMock, unregisterPushMock, toastMock } = vi.hoisted(() => ({
   refreshMock: vi.fn(),
   mutateAsyncMock: vi.fn(),
-  getCachedTokenMock: vi.fn(),
-  acquireTokenMock: vi.fn(),
-  unregisterTokenFromServerMock: vi.fn(),
-  registerTokenToServerMock: vi.fn(),
+  ensurePushRegisteredMock: vi.fn(),
+  unregisterPushMock: vi.fn(),
+  toastMock: { success: vi.fn(), error: vi.fn() },
 }))
 
 vi.mock('next/navigation', () => ({
@@ -24,7 +16,7 @@ vi.mock('next/navigation', () => ({
 }))
 
 vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
+  toast: toastMock,
 }))
 
 vi.mock('@entities/user', () => ({
@@ -32,27 +24,18 @@ vi.mock('@entities/user', () => ({
 }))
 
 vi.mock('@entities/fcm', () => ({
-  useFcmToken: () => ({
-    status: 'idle',
-    prewarm: vi.fn(),
-    acquireToken: acquireTokenMock,
-    getCachedToken: getCachedTokenMock,
-  }),
-  registerTokenToServer: registerTokenToServerMock,
-  unregisterTokenFromServer: unregisterTokenFromServerMock,
+  ensurePushRegistered: ensurePushRegisteredMock,
+  unregisterPush: unregisterPushMock,
 }))
 
 describe('NotificationSettings — FCM 해제', () => {
   beforeEach(() => {
     refreshMock.mockClear()
     mutateAsyncMock.mockClear().mockResolvedValue(undefined)
-    getCachedTokenMock.mockClear().mockReturnValue(null)
-    acquireTokenMock.mockClear()
-    unregisterTokenFromServerMock.mockClear().mockResolvedValue(undefined)
-    registerTokenToServerMock.mockClear()
-    // jsdom에는 Notification/PushManager가 없음 — FCM 등록 분기의 브라우저 지원 가드를 통과시키기 위해 스텁
-    vi.stubGlobal('Notification', {})
-    vi.stubGlobal('PushManager', {})
+    ensurePushRegisteredMock.mockReset()
+    unregisterPushMock.mockReset().mockResolvedValue(undefined)
+    toastMock.success.mockClear()
+    toastMock.error.mockClear()
   })
 
   afterEach(() => {
@@ -65,21 +48,20 @@ describe('NotificationSettings — FCM 해제', () => {
     expect(screen.getByRole('button', { name: /푸시 알림/ })).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('FCM에서 NONE으로 전환하고 캐시된 토큰이 있으면 서버에서 해제한다', async () => {
-    getCachedTokenMock.mockReturnValue('cached-token')
+  it('FCM에서 NONE으로 전환하면 채널 변경 뒤 서버 토큰을 해제한다', async () => {
     const user = userEvent.setup()
     render(<NotificationSettings currentChannel="FCM" hasTelegram={false} />)
 
     await user.click(screen.getByRole('button', { name: /끄기/ }))
 
     expect(mutateAsyncMock).toHaveBeenCalledWith('NONE')
-    expect(unregisterTokenFromServerMock).toHaveBeenCalledWith('cached-token')
-    expect(acquireTokenMock).not.toHaveBeenCalled()
+    expect(unregisterPushMock).toHaveBeenCalledTimes(1)
+    expect(mutateAsyncMock.mock.invocationCallOrder[0]).toBeLessThan(unregisterPushMock.mock.invocationCallOrder[0])
+    expect(ensurePushRegisteredMock).not.toHaveBeenCalled()
     expect(refreshMock).not.toHaveBeenCalled()
   })
 
-  it('ALL에서 TELEGRAM으로 전환하고 캐시된 토큰이 없으면 해제를 호출하지 않는다', async () => {
-    getCachedTokenMock.mockReturnValue(null)
+  it('ALL에서 TELEGRAM으로 전환하면 푸시가 빠지므로 서버 토큰을 해제한다', async () => {
     const user = userEvent.setup()
     render(<NotificationSettings currentChannel="ALL" hasTelegram={true} />)
 
@@ -88,19 +70,43 @@ describe('NotificationSettings — FCM 해제', () => {
     await user.click(screen.getByRole('button', { name: /^텔레그램/ }))
 
     expect(mutateAsyncMock).toHaveBeenCalledWith('TELEGRAM')
-    expect(unregisterTokenFromServerMock).not.toHaveBeenCalled()
+    expect(unregisterPushMock).toHaveBeenCalledTimes(1)
     expect(refreshMock).not.toHaveBeenCalled()
   })
 
-  it('TELEGRAM에서 FCM으로 전환(등록)할 때는 해제를 호출하지 않는다', async () => {
-    acquireTokenMock.mockResolvedValue('new-token')
-    registerTokenToServerMock.mockResolvedValue(undefined)
+  it('TELEGRAM에서 FCM으로 전환하면 등록 뒤 채널을 바꾸고 성공 토스트를 띄운다', async () => {
+    ensurePushRegisteredMock.mockResolvedValue('registered')
     const user = userEvent.setup()
     render(<NotificationSettings currentChannel="TELEGRAM" hasTelegram={true} />)
 
     await user.click(screen.getByRole('button', { name: /푸시 알림/ }))
 
-    expect(registerTokenToServerMock).toHaveBeenCalledWith('new-token')
-    expect(unregisterTokenFromServerMock).not.toHaveBeenCalled()
+    expect(ensurePushRegisteredMock).toHaveBeenCalledWith({ prompt: true })
+    expect(mutateAsyncMock).toHaveBeenCalledWith('FCM')
+    expect(toastMock.success).toHaveBeenCalledWith('푸시 알림을 등록했습니다')
+    expect(unregisterPushMock).not.toHaveBeenCalled()
+  })
+
+  it('권한이 차단되면 토스트와 안내를 띄우고 채널을 바꾸지 않는다', async () => {
+    ensurePushRegisteredMock.mockResolvedValue('denied')
+    const user = userEvent.setup()
+    render(<NotificationSettings currentChannel="NONE" hasTelegram={false} />)
+
+    await user.click(screen.getByRole('button', { name: /푸시 알림/ }))
+
+    expect(toastMock.error).toHaveBeenCalledWith('알림이 차단되어 있습니다. 브라우저 설정 > 알림에서 허용 후 다시 시도해주세요.')
+    expect(await screen.findByText(/이 사이트를 허용해주세요/)).toBeInTheDocument()
+    expect(mutateAsyncMock).not.toHaveBeenCalled()
+  })
+
+  it('서버 등록이 실패하면 토스트를 띄우고 채널을 바꾸지 않는다', async () => {
+    ensurePushRegisteredMock.mockResolvedValue('register-failed')
+    const user = userEvent.setup()
+    render(<NotificationSettings currentChannel="NONE" hasTelegram={false} />)
+
+    await user.click(screen.getByRole('button', { name: /푸시 알림/ }))
+
+    expect(toastMock.error).toHaveBeenCalledWith('푸시 알림 등록에 실패했습니다')
+    expect(mutateAsyncMock).not.toHaveBeenCalled()
   })
 })

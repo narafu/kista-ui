@@ -3,21 +3,15 @@
 import { useEffect } from 'react'
 import { onMessage } from 'firebase/messaging'
 import { getFirebaseMessaging } from '@shared/lib/firebase'
+import { hasPushPermission } from '../api'
 
-interface Props {
-  enabled: boolean
-}
-
-export function FcmForegroundListener({ enabled }: Props) {
+export function FcmForegroundListener() {
   useEffect(() => {
-    if (!enabled) return
-
     const messaging = getFirebaseMessaging()
     if (!messaging) return
 
     return onMessage(messaging, (payload) => {
-      if (typeof Notification === 'undefined') return
-      if (Notification.permission !== 'granted') return
+      if (!hasPushPermission()) return
 
       const title = payload.notification?.title
       if (!title) return
@@ -33,7 +27,7 @@ export function FcmForegroundListener({ enabled }: Props) {
         .then((registration) => registration.showNotification(title, options))
         .catch(() => {})
     })
-  }, [enabled])
+  }, [])
 
   return null
 }

@@ -47,7 +47,7 @@ describe('FcmForegroundListener', () => {
       value: { ready: Promise.resolve({ showNotification }) },
     })
 
-    render(<FcmForegroundListener enabled />)
+    render(<FcmForegroundListener />)
     expect(handlers).toHaveLength(1)
     const handleMessage = handlers[0]
     handleMessage({ notification: { title: '장 마감', body: '오늘 거래가 종료되었습니다.' } })
@@ -61,15 +61,6 @@ describe('FcmForegroundListener', () => {
     expect(notificationMock).not.toHaveBeenCalled()
   })
 
-  it('FCM을 사용하지 않는 채널이면 foreground 구독을 만들지 않는다', () => {
-    getFirebaseMessagingMock.mockReturnValue({ app: 'firebase-app' })
-
-    render(<FcmForegroundListener enabled={false} />)
-
-    expect(getFirebaseMessagingMock).not.toHaveBeenCalled()
-    expect(onMessageMock).not.toHaveBeenCalled()
-  })
-
   it('언마운트 시 foreground FCM 구독을 해제한다', () => {
     const unsubscribe = vi.fn()
 
@@ -77,7 +68,7 @@ describe('FcmForegroundListener', () => {
     onMessageMock.mockReturnValue(unsubscribe)
     vi.stubGlobal('Notification', Object.assign(vi.fn(), { permission: 'granted' }))
 
-    const { unmount } = render(<FcmForegroundListener enabled />)
+    const { unmount } = render(<FcmForegroundListener />)
     unmount()
 
     expect(unsubscribe).toHaveBeenCalledTimes(1)
@@ -87,7 +78,7 @@ describe('FcmForegroundListener', () => {
     getFirebaseMessagingMock.mockReturnValue(null)
     vi.stubGlobal('Notification', Object.assign(vi.fn(), { permission: 'granted' }))
 
-    render(<FcmForegroundListener enabled />)
+    render(<FcmForegroundListener />)
 
     expect(onMessageMock).not.toHaveBeenCalled()
   })

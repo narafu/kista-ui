@@ -38,7 +38,7 @@ router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 �
 - **trade/providers**: `TradeNotificationProvider`는 SSE `/api/trades/stream` 구독용 — 타 도메인 캐시 무효화는 `onTrade` 콜백으로 주입받는다(`widgets/layout/TradeNotificationBridge`)
 - **admin**: 관리자 목록(사용자·거래·계좌·감사 로그·오류 로그)은 커서 페이지형이라 캐시가 전량이 아니다 — 승인·거절·역할 변경·탈퇴는 캐시를 직접 고치지 않고 `adminKeys.usersRoot()`(드롭다운 후보 `userOptions` 포함)와 `stats`를 무효화한다. 탈퇴는 그 사용자의 계좌·거래도 사라지므로 `adminKeys.all` 전체를 무효화한다. 헤더 인원수는 `stats` 값이다. 오류 로그 일괄 삭제도 무효화한다(받은 행을 다 지우면 남은 페이지에 닿지 못한다). 드롭다운 전량은 `/admin/users/{userId}/accounts`(`useAdminAccountsByUserQuery`)
 - **privacy**: 관리자 전용 — 표는 커서 페이지형 `/api/admin/privacy-trade-bases`(기간은 `range`·`from`/`to`·`sinceYearlyReset` 중 하나, `privacyRangeParams`가 화면 프리셋을 바꾼다 — 'ytd'는 종목별 최근 연초 재설정 이후), 차트·종목 드롭다운은 전량형 `/series`(최근 5년). 등록·수정 뒤 `privacyKeys.all`을 무효화한다
-- **fcm**: `registerTokenToServer`는 `clientFetch<void>` 사용 (토큰 해제 API는 클라이언트 미구현 — `app/api/fcm/tokens/[token]` DELETE 라우트만 존재)
+- **fcm**: 푸시 등록 경로는 `ensurePushRegistered({ prompt })` 하나(권한 확인→SW→토큰→서버 등록, prompt=false는 이미 허용된 기기만), 끄기는 `unregisterPush`, 허용 여부는 `hasPushPermission` — `Notification.permission` 참조는 `entities/fcm/api/index.ts` 한 곳
 - **stats**: `GET /api/stats/summary|equity-curve|cycles` 소비. 이 엔드포인트 타입은 `api-types.ts` 생성물이 아니라 `model/types.ts` 수기 정의다.
   - `equity-curve`와 `cycles`는 선택 전략 타입 필터(`type=INFINITE|PRIVACY|VR`)를 공유하고, `summary`는 전략 유형 비교 목적상 항상 전체 집계를 사용한다.
   - `summary`·`equity-curve`·`housing-benchmark`(PORTFOLIO)는 `currency`로 합산 통화를 받는다(생략 시 USD, 키 마지막 원소). 통화 목록 `availableCurrencies`는 요청 통화와 무관해 `useStatsCurrency`가 USD summary에서 읽고, 선택이 없으면 USD가 있으면 USD, 없으면 첫 통화를 쓴다. 통화 무관 무효화는 `statsKeys.summaryAll()`.

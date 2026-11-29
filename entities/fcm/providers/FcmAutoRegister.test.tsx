@@ -2,28 +2,29 @@ import { render } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { FcmAutoRegister } from './FcmAutoRegister'
 
-const requestFcmToken = vi.fn().mockResolvedValue('tok')
-const registerTokenToServer = vi.fn().mockResolvedValue(undefined)
+const ensurePushRegistered = vi.fn().mockResolvedValue('registered')
 vi.mock('../api', () => ({
-  requestFcmToken: (...args: unknown[]) => requestFcmToken(...args),
-  registerTokenToServer: (...args: unknown[]) => registerTokenToServer(...args),
+  ensurePushRegistered: (...args: unknown[]) => ensurePushRegistered(...args),
 }))
 
 describe('FcmAutoRegister', () => {
   afterEach(() => {
-    vi.unstubAllGlobals()
     vi.clearAllMocks()
   })
 
-  it('권한이 granted인 기기에서만 자동 등록한다', async () => {
-    vi.stubGlobal('Notification', { permission: 'granted' })
+  it('FCM/ALL 채널이면 권한 팝업 없이(prompt=false) 등록을 시도한다', () => {
     render(<FcmAutoRegister notificationChannel="FCM" />)
-    await vi.waitFor(() => expect(requestFcmToken).toHaveBeenCalled())
+    expect(ensurePushRegistered).toHaveBeenCalledWith({ prompt: false })
   })
 
-  it('권한 미결정(default) 기기에서는 권한 팝업을 유발하지 않는다', () => {
-    vi.stubGlobal('Notification', { permission: 'default' })
-    render(<FcmAutoRegister notificationChannel="FCM" />)
-    expect(requestFcmToken).not.toHaveBeenCalled()
+  it('텔레그램 채널이면 등록하지 않는다', () => {
+    render(<FcmAutoRegister notificationChannel="TELEGRAM" />)
+    expect(ensurePushRegistered).not.toHaveBeenCalled()
+  })
+
+  it('등록이 reject돼도 예외가 새지 않는다', async () => {
+    ensurePushRegistered.mockRejectedValueOnce(new Error('x'))
+    render(<FcmAutoRegister notificationChannel="ALL" />)
+    await Promise.resolve()
   })
 })

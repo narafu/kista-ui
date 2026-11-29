@@ -11,7 +11,7 @@ export function FcmBridge() {
   return (
     <>
       <FcmAutoRegister notificationChannel={channel} />
-      <FcmForegroundListener enabled />
+      <FcmForegroundListener />
     </>
   )
 }

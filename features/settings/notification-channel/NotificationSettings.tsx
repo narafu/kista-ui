@@ -1,9 +1,10 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { toast } from 'sonner'
 import { useUpdateNotificationChannelMutation } from '@entities/user'
-import { useFcmToken, registerTokenToServer, unregisterTokenFromServer } from '@entities/fcm'
+import { ensurePushRegistered, unregisterPush } from '@entities/fcm'
+import type { PushRegistration } from '@entities/fcm'
 import type { NotificationChannel } from '@entities/user'
 import { Spinner } from '@shared/ui/Spinner'
 import { SelectionCard } from '@shared/ui/selection-card'
@@ -15,20 +16,22 @@ const NOTIFICATION_CHANNELS: { value: NotificationChannel; label: string; desc: 
   { value: 'ALL', label: '모두', desc: '텔레그램 + 푸시 동시 수신' },
 ]
 
+const PUSH_FAILURE_MESSAGES: Record<Exclude<PushRegistration, 'registered'>, string> = {
+  unsupported: '이 기기/브라우저에서는 푸시 알림이 지원되지 않습니다. 데스크탑 브라우저를 이용하세요.',
+  denied: '알림이 차단되어 있습니다. 브라우저 설정 > 알림에서 허용 후 다시 시도해주세요.',
+  'token-failed': '푸시 알림 토큰 발급에 실패했습니다. 잠시 후 다시 시도해주세요.',
+  'register-failed': '푸시 알림 등록에 실패했습니다',
+}
+
 interface Props {
   currentChannel: NotificationChannel
   hasTelegram: boolean
 }
 
 export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
-  const { status: fcmStatus, prewarm, acquireToken, getCachedToken } = useFcmToken()
   const mutation = useUpdateNotificationChannelMutation()
   const [pendingChannel, setPendingChannel] = useState<NotificationChannel | null>(null)
-
-  // permission 이미 granted인 경우 설정 페이지 진입 시 토큰 사전 취득
-  useEffect(() => {
-    prewarm()
-  }, [prewarm])
+  const [pushIssue, setPushIssue] = useState<'denied' | 'error' | null>(null)
 
   async function handleChannelSelect(next: NotificationChannel) {
     if (next === currentChannel || pendingChannel !== null) return
@@ -43,52 +46,23 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
       const wasFcm = currentChannel === 'FCM' || currentChannel === 'ALL'
       const willBeFcm = next === 'FCM' || next === 'ALL'
 
-      if (wasFcm && !willBeFcm) {
-        // 알림 끄는 상황에서 새 권한 요청을 하면 안 되므로 캐시된 토큰만 사용 (best-effort)
-        const cachedToken = getCachedToken()
+      if (willBeFcm) {
+        // 켜기: 사용자 제스처 안에서 권한 요청·토큰 등록을 먼저 끝낸 뒤 채널을 바꾼다(등록 실패 시 채널 유지)
+        const result = await ensurePushRegistered({ prompt: true })
+        if (result !== 'registered') {
+          // 기존 동작: 차단·토큰 발급 실패만 문단을 남기고 미지원·서버 등록 실패는 토스트만
+          setPushIssue(result === 'denied' ? 'denied' : result === 'token-failed' ? 'error' : null)
+          toast.error(PUSH_FAILURE_MESSAGES[result])
+          return
+        }
+        setPushIssue(null)
         await mutation.mutateAsync(next)
-        if (cachedToken) unregisterTokenFromServer(cachedToken).catch(() => {})
-        return
-      }
-
-      if ((next === 'FCM' || next === 'ALL') && fcmStatus !== 'registered') {
-        if (!('Notification' in window) || !('PushManager' in window)) {
-          toast.error('이 기기/브라우저에서는 푸시 알림이 지원되지 않습니다. 데스크탑 브라우저를 이용하세요.')
-          return
-        }
-
-        // 사전 취득된 토큰 있으면 즉시 사용, 없으면 permission 요청 후 취득
-        const token = await acquireToken()
-        if (!token) {
-          if (Notification.permission === 'denied') {
-            toast.error('알림이 차단되어 있습니다. 브라우저 설정 > 알림에서 허용 후 다시 시도해주세요.')
-          } else {
-            toast.error('푸시 알림 토큰 발급에 실패했습니다. 잠시 후 다시 시도해주세요.')
-          }
-          return
-        }
-
-        // 토큰 서버 등록 + 채널 변경 병렬 실행
-        const [regResult, channelResult] = await Promise.allSettled([
-          registerTokenToServer(token),
-          mutation.mutateAsync(next),
-        ])
-
-        if (regResult.status === 'rejected') {
-          toast.error('푸시 알림 등록에 실패했습니다')
-          return
-        }
-        if (channelResult.status === 'rejected') {
-          return
-        }
         toast.success('푸시 알림을 등록했습니다')
         return
       }
 
       await mutation.mutateAsync(next)
-      if (next === 'FCM' || next === 'ALL') {
-        toast.success('푸시 알림을 등록했습니다')
-      }
+      if (wasFcm) unregisterPush().catch(() => {})
     } catch {
       // mutation 에러는 React Query가 처리
     } finally {
@@ -130,17 +104,14 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
           텔레그램 알림을 받으려면 위에서 텔레그램 봇을 먼저 연결해주세요.
         </p>
       )}
-      {fcmStatus === 'denied' && (
+      {pushIssue === 'denied' && (
         <p className="text-sm mt-2 text-destructive">
           알림이 차단되어 있습니다. 브라우저 설정 &gt; 알림에서 이 사이트를 허용해주세요.
         </p>
       )}
-      {fcmStatus === 'error' && (
+      {pushIssue === 'error' && (
         <p className="text-sm mt-2 text-warn">
-          {/* fcmStatus 'error'는 클라이언트 effect 이후에만 설정되어 SSR 렌더에 도달하지 않음 */}
-          {typeof window !== 'undefined' && 'Notification' in window && 'PushManager' in window
-            ? '푸시 알림 설정에 실패했습니다. 새로고침 후 다시 시도해주세요.'
-            : '이 브라우저에서는 푸시 알림이 지원되지 않습니다. Chrome 또는 Edge를 이용하세요.'}
+          푸시 알림 설정에 실패했습니다. 새로고침 후 다시 시도해주세요.
         </p>
       )}
     </div>

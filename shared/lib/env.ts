@@ -17,3 +17,13 @@ export function getTradingApiBaseUrl(): string {
   if (!url) throw new Error('TRADING_API_BASE_URL is not configured')
   return url
 }
+
+// Firebase 웹 설정 SSOT — shared/lib/firebase.ts(SDK)와 firebase-messaging-sw.js route가 함께 쓴다(SW route는 SDK를 import하지 않으므로 여기 둔다)
+export const FIREBASE_CONFIG = {
+  apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? '',
+  authDomain: process.env.NEXT_PUBLIC_FIREBASE_AUTH_DOMAIN ?? '',
+  projectId: process.env.NEXT_PUBLIC_FIREBASE_PROJECT_ID ?? '',
+  storageBucket: process.env.NEXT_PUBLIC_FIREBASE_STORAGE_BUCKET ?? '',
+  messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? '',
+  appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? '',
+}
