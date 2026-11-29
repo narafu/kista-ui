@@ -2,7 +2,7 @@ import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import type { components } from '@shared/lib/api-types'
+import type { Schema } from '@shared/lib/api-schema'
 import type {
   HousingBenchmark,
   HousingBenchmarkComparison,
@@ -23,31 +23,30 @@ type Equal<Left, Right> = (
   <Value>() => Value extends Left ? 1 : 2
 ) extends <Value>() => Value extends Right ? 1 : 2 ? true : false
 type Assert<Condition extends true> = Condition
-type HousingBenchmarkSchemas = components['schemas']
 
 type _BenchmarkMatchesSchema = Assert<Equal<
   HousingBenchmark,
-  HousingBenchmarkSchemas['HousingBenchmarkDefinition']
+  Schema<'HousingBenchmarkDefinition'>
 >>
 type _PeriodMatchesSchema = Assert<Equal<
   HousingBenchmarkPeriod,
-  HousingBenchmarkSchemas['HousingBenchmarkPeriod']
+  Schema<'HousingBenchmarkPeriod'>
 >>
 type _SummaryMatchesSchema = Assert<Equal<
   HousingBenchmarkSummary,
-  HousingBenchmarkSchemas['HousingBenchmarkSummary']
+  Schema<'HousingBenchmarkSummary'>
 >>
 type _PointMatchesSchema = Assert<Equal<
   HousingBenchmarkPoint,
-  HousingBenchmarkSchemas['HousingBenchmarkPoint']
+  Schema<'HousingBenchmarkPoint'>
 >>
 type _QualityMatchesSchema = Assert<Equal<
   HousingBenchmarkQuality,
-  HousingBenchmarkSchemas['HousingBenchmarkQuality']
+  Schema<'HousingBenchmarkQuality'>
 >>
 type _ComparisonMatchesSchema = Assert<Equal<
   HousingBenchmarkComparison,
-  HousingBenchmarkSchemas['HousingBenchmarkComparisonResponse']
+  Schema<'HousingBenchmarkComparisonResponse'>
 >>
 
 vi.mock('../api', () => ({

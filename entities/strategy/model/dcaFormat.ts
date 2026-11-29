@@ -39,7 +39,7 @@ export function formatDcaCondition(c: DcaCondition, indicatorLabel: string, oper
   return `${indicatorLabel} ${c.threshold} ${operatorLabel}`
 }
 
-// MetaProvider.labelOf(category: keyof MetaBundle)를 그대로 넘길 수 있게 필요한 카테고리만 좁힌 시그니처(파라미터 반공변)
+// MetaProvider.labelOf(category: LabeledCategory)를 그대로 넘길 수 있게 필요한 카테고리만 좁힌 시그니처(파라미터 반공변)
 export type DcaLabelOf = (category: 'orderDirections' | 'dcaFrequencies' | 'orderTypes' | 'dcaShortfallPolicies' | 'dcaSkipReasons', code: string) => string
 
 export type DcaRuleSummaryInput = Pick<DcaRuleRequest, 'direction' | 'frequency' | 'dayOfWeek' | 'dayOfMonth' | 'orderType' | 'sizing'>

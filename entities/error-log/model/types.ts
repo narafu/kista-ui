@@ -1,6 +1,3 @@
-export interface ClientErrorLogInput {
-  errorType: string
-  message?: string
-  stackTrace?: string
-  context?: Record<string, string>
-}
+import type { Schema } from '@shared/lib/api-schema'
+
+export type ClientErrorLogInput = Schema<'ClientErrorLogRequest'>

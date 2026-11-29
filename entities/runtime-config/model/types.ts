@@ -1,4 +1,4 @@
-import type { BrokerCode, RecurringMode as ApiRecurringMode, StrategyType } from '@shared/lib/api-schema'
+import type { BrokerCode, RecurringMode as ApiRecurringMode, Schema, StrategyType } from '@shared/lib/api-schema'
 
 export type RuntimeBrokerCode = BrokerCode
 export type RuntimeStrategyType = StrategyType
@@ -10,11 +10,8 @@ export interface RuntimeFieldSettings<T> {
   defaultValue: T
 }
 
+export type RuntimeBenchmarkSettings = Schema<'BenchmarkResponse'>
 export type RuntimeBenchmarkFieldSettings<T> = Omit<RuntimeFieldSettings<T>, 'customizable'>
-
-export interface RuntimeBenchmarkSettings {
-  etf: RuntimeBenchmarkFieldSettings<string>
-}
 
 export interface RuntimeStrategyFields {
   ticker: RuntimeFieldSettings<string>
@@ -25,8 +22,8 @@ export interface RuntimeStrategyFields {
 }
 
 export interface RuntimeConfig {
-  auth: { approvalRequired: boolean }
-  brokers: Record<RuntimeBrokerCode, { enabled: boolean }>
+  auth: Schema<'AuthResponse'>
+  brokers: Record<RuntimeBrokerCode, Schema<'BrokerResponse'>>
   strategies: Record<RuntimeStrategyType, { enabled: boolean; fields: RuntimeStrategyFields }>
   benchmarks?: RuntimeBenchmarkSettings
 }

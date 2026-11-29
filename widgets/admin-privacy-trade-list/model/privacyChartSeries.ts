@@ -126,7 +126,7 @@ export function buildPrivacyChartSeries(bases: AdminPrivacyBase[], candles: Cand
     const row: PrivacyChartRow = {
       date: base.releaseDate,
       close,
-      avgPrice: base.avgPrice,
+      avgPrice: base.avgPrice ?? null,
       cycleStart: base.currentCycleStart,
       realizedPnl: base.currentCycleRealizedPnl,
       confirmedPnl,

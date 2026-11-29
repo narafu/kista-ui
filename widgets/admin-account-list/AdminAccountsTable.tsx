@@ -2,7 +2,7 @@
 
 import { useMeta } from '@entities/meta'
 import { strategyStatusAccent, strategyTypeShort } from '@entities/strategy'
-import type { AdminAccount, AdminAccountStrategy } from '@entities/admin'
+import type { AdminAccount, AdminStrategy } from '@entities/admin'
 import { Badge } from '@shared/ui/Badge'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
@@ -10,7 +10,7 @@ import { cn } from '@shared/lib/utils'
 
 const HEAD_CLASS = 'whitespace-nowrap'
 
-function StrategyBadge({ strategy, statusLabel }: { strategy: AdminAccountStrategy; statusLabel: string }) {
+function StrategyBadge({ strategy, statusLabel }: { strategy: AdminStrategy; statusLabel: string }) {
   const color = strategyStatusAccent(strategy.status)
   return (
     <Badge tone='none' size='sm' className="border bg-muted/40 font-bold" style={{ borderColor: color, color }}>

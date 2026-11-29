@@ -21,6 +21,9 @@ describe('StrategyTypeSection', () => {
         loading={false}
         strategyTypes={[{
           code: 'VR',
+          label: 'VR',
+          description: 'VR',
+          supportedBrokers: [],
           availableTickers: ['TQQQ'],
           requiresPrivacyBase: false,
           tickerFixed: true,

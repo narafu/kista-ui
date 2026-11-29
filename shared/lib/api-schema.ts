@@ -2,6 +2,9 @@
 // 갱신: npm run gen:types (openapi.json 교체 후 실행)
 import type { components } from './api-types'
 
+// 생성 스키마 별칭 — entities의 응답·요청 DTO 타입은 이 한 줄로 쓴다(수기 재선언 금지)
+export type Schema<K extends keyof components['schemas']> = components['schemas'][K]
+
 // kista-api ProblemDetail 확장 프로퍼티 code
 export type ErrorCode = components['schemas']['ErrorCode']
 

@@ -1,16 +1,11 @@
 import { ApiError, clientFetch, fetchEither, jsonBody } from '@shared/lib/api-client'
-import { toNum } from '@shared/lib/utils'
-import type { Currency } from '@shared/lib/api-schema'
+import type { Currency, Schema } from '@shared/lib/api-schema'
 import type { Account, AccountRequest, CredentialsRequest } from '../model/types'
 
 export type PriceMap = Record<string, number>
 
 /** 계좌 원장 합산 — 금액은 모두 계좌 통화. evaluation은 시세·잔고 조회 실패 시 null */
-export interface AccountLedgerTotals {
-  currency: Currency
-  deposit: number
-  evaluation: number | null
-}
+export type AccountLedgerTotals = Omit<Schema<'AccountLedgerTotalsResponse'>, 'currency'> & { currency: Currency }
 
 export async function listAccounts(token?: string): Promise<Account[]> {
   const raw = await fetchEither<{ items: Account[] }>('/api/accounts', { method: 'GET' }, token)
@@ -44,31 +39,17 @@ export async function deleteAccount(id: string, token?: string): Promise<void> {
   return fetchEither<void>(`/api/accounts/${id}`, { method: 'DELETE' }, token)
 }
 
-interface MultiPriceResponseRaw {
-  prices: Array<{ ticker: string; price: number | string }>
-}
-
 export async function getPrices(accountId: string, tickers: string[]): Promise<PriceMap> {
   const query = tickers.map(t => `tickers=${encodeURIComponent(t)}`).join('&')
-  const raw = await clientFetch<MultiPriceResponseRaw>(`/api/accounts/${accountId}/prices?${query}`)
-  return Object.fromEntries(raw.prices.map(({ ticker, price }) => [ticker, toNum(price)]))
+  const raw = await clientFetch<Schema<'MultiPriceResponse'>>(`/api/accounts/${accountId}/prices?${query}`)
+  // 시세를 못 받은 종목(null)은 빼서 소비처가 '가격 모름'으로 다루게 한다(0원으로 보이지 않게)
+  return Object.fromEntries(raw.prices.flatMap(({ ticker, price }) => (price == null ? [] : [[ticker, price]])))
 }
 
 export async function testBrokerConnection(appKey: string, appSecret: string, broker?: string): Promise<void> {
   await clientFetch<void>('/api/accounts/connection-tests', jsonBody('POST', { broker, appKey, appSecret }))
 }
 
-interface AccountLedgerTotalsRaw {
-  currency: Currency
-  deposit: number | string
-  evaluation: number | string | null
-}
-
 export async function getAccountLedgerTotals(accountId: string, token?: string): Promise<AccountLedgerTotals> {
-  const raw = await fetchEither<AccountLedgerTotalsRaw>(`/api/accounts/${accountId}/ledger-totals`, { method: 'GET' }, token)
-  return {
-    currency: raw.currency,
-    deposit: toNum(raw.deposit),
-    evaluation: raw.evaluation == null ? null : toNum(raw.evaluation),
-  }
+  return fetchEither<AccountLedgerTotals>(`/api/accounts/${accountId}/ledger-totals`, { method: 'GET' }, token)
 }

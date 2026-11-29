@@ -57,6 +57,8 @@ const accountA: Account = {
   id: 'account-a',
   nickname: 'A',
   accountNoMasked: '111-***',
+  currency: 'USD',
+  apiKeyExpiry: { status: 'NONE' },
   broker: 'MOCK',
 }
 
@@ -64,6 +66,8 @@ const accountB: Account = {
   id: 'account-b',
   nickname: 'B',
   accountNoMasked: '222-***',
+  currency: 'USD',
+  apiKeyExpiry: { status: 'NONE' },
   broker: 'MOCK',
 }
 
@@ -71,6 +75,8 @@ const accountC: Account = {
   id: 'account-c',
   nickname: 'C',
   accountNoMasked: '333-***',
+  currency: 'USD',
+  apiKeyExpiry: { status: 'NONE' },
   broker: 'MOCK',
 }
 

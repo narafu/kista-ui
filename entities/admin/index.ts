@@ -2,7 +2,6 @@ export type {
   AdminUser,
   AdminStats,
   AdminAccount,
-  AdminAccountStrategy,
   AdminTrade,
   AdminStrategy,
   AdminAuditLog,

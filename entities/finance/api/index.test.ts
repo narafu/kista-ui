@@ -209,7 +209,7 @@ describe('서버 집계 조회', () => {
     expect(clientFetchMock.mock.calls[1][0]).toBe('/api/finance/transactions/trend?type=EXPENSE&mode=MONTHLY&month=2026-08&range=12')
   })
 
-  it('일괄 등록 미리보기의 null 필드를 undefined로 정규화한다(등록 요청에 null을 싣지 않게)', async () => {
+  it('일괄 등록 미리보기는 서버 응답을 그대로 돌려준다(null 포함 — 등록 요청 스키마가 nullable)', async () => {
     clientFetchMock.mockResolvedValueOnce({
       asset: [],
       income: [{
@@ -230,8 +230,6 @@ describe('서버 집계 조회', () => {
     const preview = await getBulkRegisterPreview('2026-07')
 
     expect(clientFetchMock.mock.calls[0][0]).toBe('/api/finance/bulk-register/preview?sourceMonth=2026-07')
-    const item = preview.income[0].children[0].items[0]
-    expect(Object.values(item)).not.toContain(null)
-    expect(item).toMatchObject({ id: 't1', memo: undefined, amount: 100 })
+    expect(preview.income[0].children[0].items[0]).toMatchObject({ id: 't1', memo: null, amount: 100 })
   })
 })

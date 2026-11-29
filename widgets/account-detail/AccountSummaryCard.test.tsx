@@ -15,6 +15,8 @@ const account: Account = {
   id: 'account-1',
   nickname: '메인 계좌',
   accountNoMasked: '123-45****',
+  currency: 'USD',
+  apiKeyExpiry: { status: 'NONE' },
   accountNo: '123-45678901',
   broker: 'TOSS',
 }
@@ -114,7 +116,7 @@ describe('AccountSummaryCard', () => {
     expect(screen.getByText(label)).toBeInTheDocument()
   })
 
-  it.each([{ status: 'OK' }, { status: 'NONE' }, undefined] as const)('apiKeyExpiry가 %j면 만료 배지가 없다', (apiKeyExpiry) => {
+  it.each([{ status: 'OK' }, { status: 'NONE' }] as const)('apiKeyExpiry가 %j면 만료 배지가 없다', (apiKeyExpiry) => {
     render(<AccountSummaryCard account={{ ...account, apiKeyExpiry }} deposit={0} posEvalUsd={0} />)
     expect(screen.queryByText(/API 키/)).not.toBeInTheDocument()
   })

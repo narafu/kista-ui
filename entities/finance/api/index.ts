@@ -1,10 +1,8 @@
 import { fetchEither, jsonBody } from '@shared/lib/api-client'
 import { buildQueryString } from '@shared/lib/query-string'
-import type { components } from '@shared/lib/api-types'
 import type { Period } from '../lib/period'
 import type {
   AssetCheck,
-  AssetClass,
   AssetComposition,
   AssetCompositionBasis,
   AssetSnapshot,
@@ -15,7 +13,6 @@ import type {
   BulkFinanceRegisterRequest,
   BulkFinanceRegisterResponse,
   BulkRegisterPreview,
-  CategoryGroupNode,
   FinanceAccount,
   FinanceAccountRequest,
   FinanceBudget,
@@ -31,7 +28,6 @@ import type {
   FinanceTransactionRequest,
   FlowSummary,
   FlowTrend,
-  Market,
   MonthlyClosing,
 } from '../model/types'
 
@@ -436,44 +432,11 @@ export async function getBudgetProgress(params: FlowAggregateParams, token?: str
   return fetchEither<BudgetProgress>(withQuery('/api/finance/transactions/budget-progress', flowQuery(params)), { method: 'GET' }, token)
 }
 
-type PreviewNode = components['schemas']['Node']
-
-// 서버 nullable 필드를 undefined로 정규화한다 — 등록 요청(BulkFinanceRegisterRequest)에 null이 실리지 않게.
-function toGroupNode(node: PreviewNode): CategoryGroupNode {
-  return {
-    id: node.id,
-    name: node.name,
-    sortOrder: node.sortOrder,
-    items: node.items.map((item) => ({
-      id: item.id,
-      categoryId: item.categoryId,
-      categoryName: item.categoryName,
-      categoryPath: item.categoryPath,
-      memo: item.memo ?? undefined,
-      amount: item.amount,
-      assetClass: (item.assetClass ?? undefined) as AssetClass | undefined,
-      market: (item.market ?? undefined) as Market | undefined,
-      strategy: item.strategy ?? undefined,
-      accountId: item.accountId ?? undefined,
-      accountName: item.accountName ?? undefined,
-      accountInstitution: item.accountInstitution ?? undefined,
-      accountOwner: item.accountOwner ?? undefined,
-    })),
-    children: node.children.map(toGroupNode),
-  }
-}
-
 // 소스월의 자산·수입·소비·저축 기록을 카테고리 계층 그룹 트리로 받는다(정렬은 서버 — 자산군·시장은 enum 선언 순서).
 export async function getBulkRegisterPreview(sourceMonth: string, token?: string): Promise<BulkRegisterPreview> {
-  const preview = await fetchEither<components['schemas']['BulkRegisterPreviewResponse']>(
+  return fetchEither<BulkRegisterPreview>(
     withQuery('/api/finance/bulk-register/preview', { sourceMonth }),
     { method: 'GET' },
     token,
   )
-  return {
-    asset: preview.asset.map(toGroupNode),
-    income: preview.income.map(toGroupNode),
-    expense: preview.expense.map(toGroupNode),
-    saving: preview.saving.map(toGroupNode),
-  }
 }

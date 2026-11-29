@@ -1,4 +1,4 @@
-import type { BrokerCode, RecurringMode, StrategyType } from '@shared/lib/api-schema'
+import type { BrokerCode, RecurringMode, Schema, StrategyType } from '@shared/lib/api-schema'
 
 export type AdminBrokerCode = BrokerCode
 export type AdminStrategyType = StrategyType
@@ -28,7 +28,7 @@ export interface AdminStrategyFields {
 }
 
 export interface AdminSettings {
-  auth: { approvalRequired: boolean }
+  auth: Schema<'AuthResponse'>
   brokers: Record<AdminBrokerCode, { enabled: boolean }>
   strategies: Record<AdminStrategyType, { enabled: boolean; fields: AdminStrategyFields }>
   benchmarks?: AdminBenchmarkSettings

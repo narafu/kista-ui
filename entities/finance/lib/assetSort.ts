@@ -15,12 +15,12 @@ interface AssetSortFields {
   id: string
   amount: number
   accountOwner?: string | null
-  strategy?: string
+  strategy?: string | null
   accountInstitution?: string | null
-  accountName?: string
+  accountName?: string | null
   assetClass?: string
   market?: string
-  memo?: string
+  memo?: string | null
 }
 
 type CategoryPath = CategoryIndexEntry['path']

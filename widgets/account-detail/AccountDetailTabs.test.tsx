@@ -33,6 +33,8 @@ const account: Account = {
   id: 'account-1',
   nickname: '메인 계좌',
   accountNoMasked: '123-45****',
+  currency: 'USD',
+  apiKeyExpiry: { status: 'NONE' },
   broker: 'TOSS',
 }
 

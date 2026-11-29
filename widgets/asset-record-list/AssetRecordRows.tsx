@@ -109,7 +109,7 @@ function DesktopRow({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
       <TableDataCell className="tabular-nums whitespace-nowrap">
         <Amount value={snapshot.amount} currency="KRW" />
       </TableDataCell>
-      <TableDataCell title={snapshot.memo} className={cn('max-w-48 truncate', !snapshot.memo && 'text-muted-foreground')}>{snapshot.memo ?? '-'}</TableDataCell>
+      <TableDataCell title={snapshot.memo ?? undefined} className={cn('max-w-48 truncate', !snapshot.memo && 'text-muted-foreground')}>{snapshot.memo ?? '-'}</TableDataCell>
       <TableDataCell>
         <div className="flex items-center justify-center">
           <RowActions snapshot={snapshot} row={row} />

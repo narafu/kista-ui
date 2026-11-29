@@ -41,3 +41,16 @@ describe('listAccounts', () => {
     expect(result).toEqual(accounts)
   })
 })
+
+describe('getPrices', () => {
+  it('배열을 종목별 맵으로 바꾸고 시세가 없는(null) 종목은 뺀다', async () => {
+    clientFetchMock.mockReset()
+    clientFetchMock.mockResolvedValueOnce({ prices: [{ ticker: 'TQQQ', price: 51.2 }, { ticker: 'SOXL', price: null }] })
+
+    const { getPrices } = await import('./index')
+    const result = await getPrices('a1', ['TQQQ', 'SOXL'])
+
+    expect(clientFetchMock).toHaveBeenCalledWith('/api/accounts/a1/prices?tickers=TQQQ&tickers=SOXL')
+    expect(result).toEqual({ TQQQ: 51.2 })
+  })
+})

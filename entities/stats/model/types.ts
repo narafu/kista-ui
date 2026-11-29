@@ -1,28 +1,9 @@
-import type { components } from '@shared/lib/api-types'
-import type { Currency } from '@shared/lib/api-schema'
+import type { Currency, Schema } from '@shared/lib/api-schema'
 
 export type EtfBenchmarkSymbol = string
 
-export interface StrategyTypeStats {
-  type: string
-  typeDescription: string
-  closedCycleCount: number
-  activeCycleCount: number
-  winRate: number | null
-  avgReturnRate: number | null
-  avgDurationDays: number | null
-  realizedPnl: number
-  unrealizedPnl: number
-}
-
-export interface StatsSummary {
-  totalRealizedPnl: number
-  totalUnrealizedPnl: number
-  activePrincipal: number
-  totalActiveCycleCount: number // 전 전략 유형 합 — 서버 계산
-  byType: StrategyTypeStats[]
-  availableCurrencies?: string[] // 사이클이 있는 실계좌 통화 — 서버 enum 순서, 요청 통화와 무관
-}
+export type StrategyTypeStats = Schema<'TypeStats'>
+export type StatsSummary = Schema<'StatsSummaryResponse'>
 
 export type EquityCurveParams = {
   from?: string
@@ -31,30 +12,9 @@ export type EquityCurveParams = {
   currency?: Currency
 }
 
-export interface EquityPoint {
-  date: string
-  totalAsset: number
-  principal: number
-}
-
-export interface EquityCurve {
-  points: EquityPoint[]
-}
-
-export interface CyclePerformance {
-  cycleId: string
-  accountId: string
-  strategyType: string
-  ticker: string | null
-  startDate: string
-  endDate: string | null
-  startAmount: number
-  endAmount: number | null
-  pnl: number | null
-  returnRate: number | null
-  durationDays: number | null
-  closed: boolean
-}
+export type EquityPoint = Schema<'EquityCurvePoint'>
+export type EquityCurve = Schema<'EquityCurveResponse'>
+export type CyclePerformance = Schema<'CyclePerformanceResponse'>
 
 // GET /api/stats/cycles 필터 — 모두 AND 조합, ticker는 서버 StrategyTicker enum 값
 export type CycleStatusFilter = 'ACTIVE' | 'CLOSED'
@@ -87,20 +47,17 @@ export type HousingBenchmarkParams =
       currency?: Currency
     }
 
-type HousingBenchmarkSchemas = components['schemas']
+export type HousingBenchmark = Schema<'HousingBenchmarkDefinition'>
+export type HousingBenchmarkPeriod = Schema<'HousingBenchmarkPeriod'>
+export type HousingBenchmarkSummary = Schema<'HousingBenchmarkSummary'>
+export type HousingBenchmarkPoint = Schema<'HousingBenchmarkPoint'>
+export type HousingBenchmarkQuality = Schema<'HousingBenchmarkQuality'>
+export type HousingBenchmarkComparison = Schema<'HousingBenchmarkComparisonResponse'>
 
+export type HousingBenchmarkSeries = Schema<'HousingBenchmarkSeriesResponse'>
+export type HousingBenchmarkRegion = Schema<'HousingBenchmarkRegionItem'>
+export type HousingBenchmarkRegionsList = Schema<'HousingBenchmarkRegionsResponse'>
 
-export type HousingBenchmark = HousingBenchmarkSchemas['HousingBenchmarkDefinition']
-export type HousingBenchmarkPeriod = HousingBenchmarkSchemas['HousingBenchmarkPeriod']
-export type HousingBenchmarkSummary = HousingBenchmarkSchemas['HousingBenchmarkSummary']
-export type HousingBenchmarkPoint = HousingBenchmarkSchemas['HousingBenchmarkPoint']
-export type HousingBenchmarkQuality = HousingBenchmarkSchemas['HousingBenchmarkQuality']
-export type HousingBenchmarkComparison = HousingBenchmarkSchemas['HousingBenchmarkComparisonResponse']
+export type HousingPriceIndexSeries = Schema<'HousingPriceIndexSeriesResponse'>
 
-export type HousingBenchmarkSeries = HousingBenchmarkSchemas['HousingBenchmarkSeriesResponse']
-export type HousingBenchmarkRegion = HousingBenchmarkSchemas['HousingBenchmarkRegionItem']
-export type HousingBenchmarkRegionsList = HousingBenchmarkSchemas['HousingBenchmarkRegionsResponse']
-
-export type HousingPriceIndexSeries = HousingBenchmarkSchemas['HousingPriceIndexSeriesResponse']
-
-export type EtfPriceSeries = HousingBenchmarkSchemas['EtfPriceSeriesResponse']
+export type EtfPriceSeries = Schema<'EtfPriceSeriesResponse'>

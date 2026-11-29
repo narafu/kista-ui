@@ -38,6 +38,7 @@ const SUMMARY: StatsSummary = {
   totalActiveCycleCount: 1,
   totalUnrealizedPnl: -20,
   activePrincipal: 3000,
+  availableCurrencies: [],
   byType: [
     {
       type: 'INFINITE', typeDescription: '무한매수법',

@@ -6,9 +6,9 @@ export const testMeta = {
   strategyTypes: [],
   tickers: [],
   brokers: [
-    { code: 'TOSS', label: '토스증권', description: '토스', apiKeyExpirySource: 'ESTIMATED', enabled: true },
-    { code: 'MOCK', label: '모의계좌', description: '모의', apiKeyExpirySource: 'NONE', enabled: true },
-    { code: 'MERITZ', label: '메리츠증권', description: '메리츠', apiKeyExpirySource: 'ESTIMATED', enabled: true },
+    { code: 'TOSS', label: '토스증권', description: '토스', currency: 'USD', apiKeyExpirySource: 'ESTIMATED', enabled: true },
+    { code: 'MOCK', label: '모의계좌', description: '모의', currency: 'USD', apiKeyExpirySource: 'NONE', enabled: true },
+    { code: 'MERITZ', label: '메리츠증권', description: '메리츠', currency: 'USD', apiKeyExpirySource: 'ESTIMATED', enabled: true },
   ],
   strategyStatuses: [
     { code: 'ACTIVE', label: '운영중' },
@@ -210,8 +210,9 @@ export function testLabelOf(category: keyof MetaBundle, code: string): string {
   return item?.label ?? item?.description ?? code
 }
 
+// label·description은 스펙상 필수다 — labelOf 폴백(label → description → code)과 같은 결과가 되도록 code로 채운다
 export const strategyTypeMeta = (over: Partial<StrategyTypeMeta> = {}): StrategyTypeMeta => ({
-  code: 'INFINITE', availableTickers: [], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false, divisionCounts: [],
+  code: 'INFINITE', label: over.code ?? 'INFINITE', description: over.code ?? 'INFINITE', supportedBrokers: [], availableTickers: [], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false, divisionCounts: [],
   orderTypes: [], directions: [], frequencies: [], conditionIndicators: [],
   enabled: true, fields: { ticker: { customizable: true, allowedValues: [], defaultValue: '' } }, ...over,
 })

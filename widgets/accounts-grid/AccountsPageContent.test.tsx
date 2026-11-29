@@ -36,6 +36,8 @@ const account: Account = {
   id: 'account-1',
   nickname: '캐시 계좌',
   accountNoMasked: '123-***',
+  currency: 'USD',
+  apiKeyExpiry: { status: 'NONE' },
   broker: 'MOCK',
 }
 

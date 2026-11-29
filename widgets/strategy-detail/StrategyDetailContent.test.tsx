@@ -20,6 +20,8 @@ const serverAccount: Account = {
   id: 'account-1',
   nickname: 'Server account',
   accountNoMasked: '111-***',
+  currency: 'USD',
+  apiKeyExpiry: { status: 'NONE' },
   broker: 'MOCK',
 }
 

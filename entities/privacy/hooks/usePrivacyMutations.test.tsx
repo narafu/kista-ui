@@ -3,7 +3,7 @@ import { renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { AdminPrivacyBase } from '../model/types'
+import type { AdminPrivacyBase, AdminPrivacyBaseCreateRequest } from '../model/types'
 import { privacyKeys } from '../model/queryKeys'
 import { useCreateAdminPrivacyBaseMutation } from './usePrivacyMutations'
 
@@ -55,7 +55,7 @@ describe('useCreateAdminPrivacyBaseMutation', () => {
 
     result.current.mutate({
       releaseDate: created.releaseDate,
-      ticker: created.ticker,
+      ticker: created.ticker as AdminPrivacyBaseCreateRequest['ticker'],
       currentCycleStart: 0,
       currentCycleRealizedPnl: 0,
       avgPrice: null,
