@@ -151,9 +151,9 @@ screens/<화면>/CLAUDE.md       그 화면의 quirk 본문(있는 화면만)
 | 2 | 어긋난 서술 10건 + memory 1건 정정(**완료 2026-11-12**) | `findings/h` 2-2·2-3절의 file:line | Haiku | 선행 확인 2 |
 | 3 | 잘못된 도구 3개 삭제(**완료 2026-11-12**) | `.claude/agents/fsd-boundary-checker.md`, `.claude/skills/{fsd-scaffold,dto-sync-check}/` | Haiku | 루트 `CLAUDE.md`·문서에서 해당 이름 참조 0건 |
 | 4 | archive·감사 보고서 삭제(**완료, 커밋 `be6d886a`**), 미구현 spec 처리(결정 대기) | `docs/superpowers/{plans,specs}/archive/**`, `audit/**` | Haiku | `git ls-files docs/superpowers \| grep -v fable-review \| wc -l`이 결정에 따른 수 |
-| 5 | 중복 정리와 정본 지정(R1~R15), README 사본 삭제 | `docs/agents/*.md`, `README.md`, 디렉토리 `CLAUDE.md` | Sonnet | 주제별 정본 표를 PR 설명에 첨부, 선행 확인 3 |
-| 6 | 문단형 줄 분해, 과거 서사 삭제(이유 보존) | 자동 로드 문서 13개 | Opus | `awk 'length > 800' docs/agents/*.md \| wc -l` 0, 선행 확인 1에서 목표 수치의 1단계분 달성 |
-| 7 | memory 정리 | memory 4개 파일, `MEMORY.md` | Sonnet | 인덱스와 파일 일치 |
+| 5 | 중복 정리와 정본 지정(R1~R15), README 사본 삭제(**완료 2026-11-29**, PROGRESS "S6 실행 기록") | `docs/agents/*.md`, `README.md`, 디렉토리 `CLAUDE.md` | Sonnet | 주제별 정본 표를 PR 설명에 첨부, 선행 확인 3 |
+| 6 | 문단형 줄 분해, 과거 서사 삭제(이유 보존)(**완료 2026-11-29**) | 자동 로드 문서 13개 | Opus | `awk 'length > 800' docs/agents/*.md \| wc -l` 0, 선행 확인 1에서 목표 수치의 1단계분 달성 |
+| 7 | memory 정리(**완료 2026-11-29**) | memory 4개 파일, `MEMORY.md` | Sonnet | 인덱스와 파일 일치 |
 
 ### 2단계 — 대응 코드 지침서 완료 후
 

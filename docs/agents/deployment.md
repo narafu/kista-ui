@@ -3,8 +3,7 @@
 목록은 `.env.example`이 SSOT다(`NEXT_PUBLIC_*` 9개: 카카오 클라이언트 ID, kista-api 도메인 `NEXT_PUBLIC_API_BASE_URL`, Firebase FCM 7개).
 
 - 새 `NEXT_PUBLIC_*` 추가 시 `.env.example`과 레포 루트 `.env.production.public`(평문 커밋, 빌드 타임 로드용) 동기화 필수
-- Docker에서는 `NEXT_PUBLIC_*`가 빌드 타임 인라인되므로 `Dockerfile`의 `ARG`/`ENV`와 `docker-compose.yml` 전달을 함께 맞춰야 한다.
-
+- `NEXT_PUBLIC_*`는 빌드 타임 인라인이라 `Dockerfile`의 `ARG`/`ENV`와 `docker-compose.yml` 전달을 함께 맞춘다. 값은 `.env.production.public`에서 로드되고(공개 클라이언트 번들에 노출되는 값이라 평문 커밋이 안전하다는 판단), GitHub Secrets는 쓰지 않는다.
 - `DEPLOYMENT_VERSION`(빌드 인자, `server-deploy.yml`이 커밋 SHA로 전달)는 `next.config.ts`의 `deploymentId`로 쓰인다 — 배포 뒤 열려 있던 탭이 옛 청크를 요청하면 Next가 전체 새로고침으로 복구한다. 그래도 `ChunkLoadError`가 나면 `useReloadOnChunkError`가 30초 안에 1회 새로고침한다. 로컬 개발은 미설정.
 
 ## CORS / API 연동
@@ -12,23 +11,19 @@
 - Server Component fetch도 서버 간 호출이므로 CORS 영향이 있다.
 - kista-api 로그에 요청이 없는데 403이면 CORS 필터 차단 가능성을 먼저 본다
 - `CORS_ALLOWED_ORIGINS`에 UI 도메인(`https://kista-app.com`)이 등록돼 있어야 한다 — SSOT는 `kista-infra` 레포의 `secrets/kista-api.env.gpg`(`scripts/env.sh edit kista-api`로 편집), kista-api 서버 `.env` 직접 수정은 다음 배포 때 덮어써져 무효
-- `kista-api` 연동 변경이 있으면 `../kista-api/CLAUDE.md`와 함께 확인한다.
 - `/api/meta` 계약이 바뀌는 배포(거래소·종목 메타 추가 등)는 kista-api를 먼저 배포하고 kista-ui를 나중에 배포한다 — UI가 새 필드(`enabled`·`fields`·`approvalRequired`·`benchmarkEtf` 등)를 필수로 읽어, 구 API에 새 UI가 붙으면 화면이 깨진다. UI 서버는 메타를 캐시하지 않으므로(`getMetaBundle`, `cache: 'no-store'`) API 배포 직후 바로 새 메타가 반영된다.
 ## Docker
 
 설정:
-- `NEXT_PUBLIC_*` 빌드 타임 인라인 → `Dockerfile` `ARG`/`ENV` 필수
 - API URL: `API_BASE_URL=http://host.docker.internal:8080` + `docker-compose.yml` `extra_hosts: host-gateway` 설정
 - Node.js 22 고정 필수 (undici v8 호환, 20으로 다운그레이드 금지)
 - 세부 쿠키, 프록시, Route Handler quirk는 `app/CLAUDE.md` 참고
 
 ## OCI 배포
 
-kista-ui는 OCI(Oracle Cloud, arm64) 단일 인스턴스 `kista-api-server`에서 `kista-api`와 함께 운영된다(2026-08-07 `kista-ui-server` 인스턴스 통합 완료). 토폴로지 상세는 `deploy/server/README.md` 참고.
+kista-ui는 OCI(Oracle Cloud, arm64) 단일 인스턴스 `kista-api-server`에서 `kista-api`와 함께 운영된다. 토폴로지 상세는 `deploy/server/README.md` 참고.
 
 - 배포 파일·롤백 runbook: `deploy/server/README.md`가 SSOT, 워크플로는 `.github/workflows/server-deploy.yml`
 - 도메인: apex `kista-app.com` (kista-api `api.kista-app.com`, fida `fida.kista-app.com`와 구분)
 - 헬스체크 대상: `app/api/health/route.ts` — 인증 불필요, Caddy·Docker healthcheck 공용
-- `NEXT_PUBLIC_*` 9개는 이미지 빌드 타임에 인라인되며, 레포 루트 `.env.production.public`(평문 커밋 — 공개 클라이언트 번들 노출값이라 평문 커밋이 안전하다는 판단)에서 로드된다. GitHub Secrets는 미사용
-- `server-deploy.yml` 트리거는 `push: main`(kista-api/fida와 동일)
 - 세부 절차는 `deploy/server/README.md`가 SSOT — 이 문서에는 요약만 유지

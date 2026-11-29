@@ -25,7 +25,9 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 
 - **Docker standalone**: Route Handler(Node.js runtime)에서 origin → `request.headers.get('host')` + `request.headers.get('x-forwarded-proto')` 직접 구성. `request.url` 사용 금지
 - **API URL**: `getApiBaseUrl()`(`@shared/lib/env`) 경유 필수, `process.env.API_BASE_URL` 직접 참조 금지 — 상세는 `docs/agents/shared.md` `env.ts` 항목
-- **프록시 라우트 인증 게이트**: `createProxyRoute`(`@shared/lib/proxy/createProxyRoute`)의 `requireAuth` 옵션은 **기본값 `true`**(토큰 없으면 kista-api 호출 전에 401) — 실제로 공개(비인증) 엔드포인트를 프록시하려면 반드시 `requireAuth: false`를 명시해야 한다. `requireAuth: false`면 쿠키에 토큰이 있어도 Bearer를 붙이지 않는다(아래 무효 토큰 401 참고 — 붙이면 만료 AT가 남은 비회원이 공개 패널 401 → clientFetch 로그아웃·리로드를 맞는다). 그래서 로그인 여부로 응답이 달라지는 엔드포인트에는 쓰지 않는다. 신규 프록시 라우트 추가 시 kista-api 쪽 엔드포인트가 공개인지 반드시 확인하고 이 플래그를 맞출 것 — 안 맞추면 공개 엔드포인트인데도 401이 나거나, 반대로 인증 필요한 엔드포인트를 실수로 열어둘 위험이 있다
+- **프록시 라우트 인증 게이트**: `createProxyRoute`(`@shared/lib/proxy/createProxyRoute`)의 `requireAuth` 옵션은 **기본값 `true`**(토큰 없으면 kista-api 호출 전에 401). 공개(비인증) 엔드포인트를 프록시하려면 반드시 `requireAuth: false`를 명시한다.
+  - `requireAuth: false`면 쿠키에 토큰이 있어도 Bearer를 붙이지 않는다 — 붙이면 만료 AT가 남은 비회원이 공개 패널 401 → clientFetch 로그아웃·리로드를 맞는다. 그래서 로그인 여부로 응답이 달라지는 엔드포인트에는 쓰지 않는다.
+  - 신규 프록시 라우트를 추가하면 kista-api 쪽 엔드포인트가 공개인지 확인하고 이 플래그를 맞춘다 — 안 맞추면 공개 엔드포인트인데도 401이 나거나, 인증 필요한 엔드포인트를 실수로 열어둔다.
 - **SSE 인증**: 브라우저 `EventSource`는 커스텀 헤더 미지원 → Route Handler가 Bearer 토큰 포함 후 kista-api로 중계 (`app/api/auth/status-stream/route.ts` 참고)
 - **SSE 인증 실패 → 401 응답 금지**: `EventSource`는 4xx를 `onerror`로만 받아 상태 코드를 알 수 없음 → 클라이언트가 무한 재연결 루프에 빠짐. 토큰 없을 때 200 SSE 스트림으로 `event: auth-error` 보내고 클라이언트가 이를 받아 재연결 중단 (`app/api/trades/stream/route.ts` 참고)
 - **SSE `request.signal` 필수**: 미전달 시 클라이언트가 EventSource 닫아도 스트림 파이핑 계속 → `UND_ERR_SOCKET` 에러. `GET(request: NextRequest)` + `fetch(url, { signal: request.signal })`
@@ -33,17 +35,17 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 
 ## Next.js quirk
 
-- **에러 페이지**: `app/error.tsx`(전체화면) + `app/(main)/error.tsx`(사이드바 유지) 모두 `'use client'`. 재시도 버튼은 `reset` 대신 `unstable_retry`(Next 16.2, `router.refresh()` + `reset()`)를 쓴다 — `reset()`은 에러 상태만 지워 RSC를 다시 받지 않아 네트워크 실패(iOS "Load failed")로 난 오류가 복구되지 않는다. 실험 prop이라 `unstable_retry ?? reset`으로 폴백한다. `app/global-error.tsx`는 `<html><body>` 직접 포함
+- **에러 페이지**: `app/error.tsx`(전체화면) + `app/(main)/error.tsx`(사이드바 유지) 모두 `'use client'`. 재시도 버튼은 `reset` 대신 `unstable_retry`를 쓴다(`router.refresh()` 허용 근거는 `shared.md`). 실험 prop이라 `unstable_retry ?? reset`으로 폴백한다. `app/global-error.tsx`는 `<html><body>` 직접 포함
 - **Next.js Image + Tailwind preflight**: `img { height: auto }` preflight + 비정사각형 이미지를 정사각형으로 지정 시 경고. 해결: `<Image>` 컴포넌트 `style` prop에 `height: N, width: N` 직접 명시
 - **`loading.tsx`**: `app/**/loading.tsx`(main·admin·pending·rejected) — `shared/ui/skeletons` 재수출 한 줄, 또는 `Skeleton`·`CardSkeleton` 조각으로 실제 레이아웃을 모방한 골격. 새 라우트를 추가하면 같이 둔다
-- **인증 레이아웃의 동적 렌더링 명시 필요**: `(main)/layout.tsx`는 proxy가 `/me` 응답으로 캐싱한 `ROLE_COOKIE`를 직접 읽어 `getMe()` SSR 왕복을 건너뛴다(쿠키 없을 때만 폴백 호출). 이처럼 레이아웃에서 `cookies()`/`getAuthToken()` 등 동적 API 호출을 모두 제거하면 Next.js가 정적 프리렌더 대상으로 오인해 빌드 타임에 인증 없는 fetch가 실행되며 빌드가 깨질 수 있다(`(admin)/layout.tsx` 회귀 사례) — `(admin)/layout.tsx`는 `export const dynamic = 'force-dynamic'`을 명시하고, `(main)/layout.tsx`는 export 없이 `cookies()` 호출로 동적 렌더된다
-- **폼 형태는 다이얼로그 아니면 페이지**: 한 화면에 들어오고 하위 뷰·단계가 없는 폼은 `shared/ui/FormDialog`(PC 가운데, 모바일 전체 화면 시트)로 그 자리에서 연다 — 투자금 추가·인출, 예산. 섹션이 여럿이거나 하위 뷰·단계가 있는 폼은 일반 페이지다 — 전략 등록·수정, VR 재설정, 자산 기록, 계좌 등록·수정, 일괄 등록. 인터셉트 라우트(`@modal`)·`?dialog=` 같은 라우트 장치로 다이얼로그를 URL에 묶지 않는다 — 깊은 링크가 필요하면 그 폼은 페이지다(2026-11 인터셉트 라우트 폐지, `docs/superpowers/fable-review/guides/04-routes-and-forms.md` 결정 1).
+- **인증 레이아웃의 동적 렌더링 명시 필요**: 레이아웃에서 `cookies()`/`getAuthToken()` 등 동적 API 호출을 모두 제거하면 Next.js가 정적 프리렌더 대상으로 오인해 빌드 타임에 인증 없는 fetch가 실행되며 빌드가 깨질 수 있다. `(admin)/layout.tsx`는 `export const dynamic = 'force-dynamic'`을 명시하고, `(main)/layout.tsx`는 export 없이 `cookies()` 호출(proxy가 캐싱한 `ROLE_COOKIE`를 직접 읽어 `getMe()` SSR 왕복을 건너뛴다)로 동적 렌더된다
+- **폼 형태는 다이얼로그 아니면 페이지**: 한 화면에 들어오고 하위 뷰·단계가 없는 폼은 `shared/ui/FormDialog`(PC 가운데, 모바일 전체 화면 시트)로 그 자리에서 연다 — 투자금 추가·인출, 예산. 섹션이 여럿이거나 하위 뷰·단계가 있는 폼은 일반 페이지다 — 전략 등록·수정, VR 재설정, 자산 기록, 계좌 등록·수정, 일괄 등록. 인터셉트 라우트(`@modal`)·`?dialog=` 같은 라우트 장치로 다이얼로그를 URL에 묶지 않는다 — 깊은 링크가 필요하면 그 폼은 페이지다(`docs/superpowers/fable-review/guides/04-routes-and-forms.md` 결정 1).
 - **`FormDialog` 닫기와 뒤로 가기**: 열 때 `shared/lib/subviewHistory`로 이력 한 칸을 쌓아 모바일 뒤로 가기가 폼만 닫는다. 폼은 children 함수가 넘기는 `close`로만 닫는다(X·ESC·배경과 같은 `history.back()` 경로) — 부모가 open을 직접 false로 내리면 쌓은 칸이 남는다. 본문은 열려 있는 동안만 마운트돼 열 때마다 초기값이 새로 잡힌다. 페이지 폼 안 하위 뷰(DCA 규칙 편집)도 같은 훅을 쓴다.
 
 ## 캐싱 (Server Component)
 
 - **가변 인증 데이터**: `accounts`·`strategies`·`me`는 Next.js persistent cache 없이 요청별 `createQueryClient()` + `prefetchQuery()` + `<HydrationBoundary>`로 넘기고 Client Content가 목록/빈 상태를 결정한다. 서버용 query options factory는 `'use client'` hook 파일이 아니라 `entities/*/model/queryOptions.ts`에 둔다
-- **`HydrationBoundary`는 `@shared/lib/query` 래퍼를 쓴다**: TanStack 원본은 캐시에 이미 있는 쿼리를 useEffect에서야 채운다. 레이아웃의 `FcmBridge`가 `useMeQuery()`로 `me`를 먼저 만들면(레이아웃은 페이지 Suspense 구간보다 먼저 hydrate된다) 브라우저 첫 렌더에 데이터가 없어 hydration 불일치가 났다(`/settings`·`/finance/settings`, 2026-11). 래퍼는 이미 있지만 데이터가 없는 쿼리만 렌더 중에 채운다
+- **`HydrationBoundary`는 `@shared/lib/query` 래퍼를 쓴다**: TanStack 원본은 캐시에 이미 있는 쿼리를 useEffect에서야 채운다. 레이아웃의 `FcmBridge`가 `useMeQuery()`로 `me`를 먼저 만들면(레이아웃은 페이지 Suspense 구간보다 먼저 hydrate된다) 브라우저 첫 렌더에 데이터가 없어 hydration 불일치가 난다(`/settings`·`/finance/settings`). 래퍼는 이미 있지만 데이터가 없는 쿼리만 렌더 중에 채운다
 - **Next.js persistent cache**: 쓰지 않는다 — meta(`getMetaBundle`)도 관리자 운영 설정이 실려 `cache: 'no-store'`다. market holidays는 React Query 소유다. 세부 기준은 `docs/agents/entities.md`·`docs/agents/shared.md`
 
 ## Toaster · UI 전역

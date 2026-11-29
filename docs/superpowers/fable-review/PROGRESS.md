@@ -707,3 +707,13 @@ api `003051a53`(cross-repo N절, 미배포)과 짝. **같은 날 배포** — ap
 - a11y-check: 첫 실행에 전략 등록 폼 포커스 링 4건(첫 컴파일 지연), 그 경로만 재실행 0건.
 - 리뷰(`/code-review medium`) 6건: e2e가 계좌 목록에서 전략 링크를 찾던 결함(계좌 카드는 상세 링크 하나)과 선택 prop·ui-audit 예시는 고쳤다. 308 대신 307, `getStrategyOrderPreviewsById` 삭제는 지침서 문장(영구 리다이렉트, 태스크 12가 쓴다)대로 두었다.
 - 확인할 것: 여러 계좌에서 한 번에 "전략 추가"하던 진입점이 사라졌다. 이제 계좌 상세에서 추가한다(10의 기본값: `/strategies`를 되살리지 않는다).
+
+## S6 실행 기록 — 문서 1단계 (지침서 08의 5·6·7, 2026-11-29, 기준 `b5b3f56a`)
+
+- 08 결정 4·5는 로드맵 4-6 기본값: `.claude`의 나머지 도구는 두었고, 전역 `~/.claude/CLAUDE.md`와 겹치는 레포 쪽 문장(루트 `CLAUDE.md` 공통 작업 방식 요약, `constraints.md`의 기회적 리팩토링 제안, `react-query.md`의 즉시 리팩토링 제안)을 지웠다. `copy.md`의 "일괄 치환은 사용자 확인"은 이미 없었다. 전역 파일은 고치지 않았다.
+- 태스크 5(정본 지정): R1 FSD 규칙 `architecture.md`, R2 필수 Read 블록은 레이어 문서마다 한 줄, R3 `onError` 토스트 `entities.md`(copy.md는 경로), R5 `showIndicator` 두 줄 삭제(코드 0건), R6 `shared.md`, R7 `constraints.md`(widgets 고유 예외 한 구절), R9·R15 README의 아키텍처·인증 시퀀스·SSE·검증 표 사본 삭제(개요·스택·실행·배포만, README에만 있던 kista-api·kista-trading 경로 분기는 `architecture.md`로), R10 `entities.md`, R11 `shared.md`, R12 `entities.md`(strategy.md는 DCA 고유만). R14(문서 대 memory)는 건드리지 않았다. 루트 `CLAUDE.md`의 README 드리프트 규칙은 배지 버전·배포 방식 한 구절로 줄였고, `finance.md`가 가계부 디렉토리에서는 자동 로드된다는 사실을 "필요시 Read" 줄에 적었다.
+- 태스크 6: 800자 초과 줄 40 → 0(`awk 'length > 800' docs/agents/*.md`). 과거 서사(날짜·커밋·"예전에는")를 지우고 이유는 한 구절로 남겼다. 디렉토리 트리·import 예시·타입 필드 설명처럼 코드가 말하는 것은 지웠다. 줄을 쪼개 strategy.md 44 → 189줄, finance.md 21 → 94줄처럼 줄 수는 늘었다.
+- 수치(줄 / 바이트): 루트+`docs/agents` 18파일 141,656 → 131,618B. 매 세션 로드(루트 + @import 3개) 139줄 12,341B → 137줄 12,143B로 목표(110줄·8KB)에 못 미친다. 남은 감량은 2단계(레이어 문서 폐지, 02·06 뒤 규칙 삭제) 몫이고, 목표를 맞추려 유효한 규칙을 지우지 않았다(08 보정 기본값).
+- 그대로 둔 것: `shared.md` stale time 표(02 뒤 9), `normalizeStrategy` 서술(01 뒤 8), `app.md:40` 폼 형태(04 몫), 슬라이스 `CLAUDE.md` 7개의 그룹 공유 중복 여부(2단계 13에서 합친다).
+- 태스크 7(memory, 레포 밖): `project_done_do_not_redo.md`에서 DCA 완료 기록 삭제(코드가 말함), `project_ios_pwa_viewport_bugs.md`에서 해결된 Bug A 이력 삭제·Bug B의 낡은 How to apply 정정, `MEMORY.md` 인덱스 맞춤. `verify_local_api_constraint`·`commands.md`의 e2e 주어는 이미 "사용자가 기동한"이다. `feedback_orchestrate_subagents`의 "FSD 영역별"은 03 뒤.
+- 확인: 문서가 가리키는 `docs/agents/*.md` 경로가 모두 있다(`ui-api-contract.md`는 kista-api 쪽에 있음). 문서 전용이라 코드 리뷰·화면 검증은 없다.

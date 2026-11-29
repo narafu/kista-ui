@@ -1,17 +1,11 @@
 # widgets/ — 페이지 합성 단위
 
-페이지를 구성하는 독립 UI 블록. `features/`, `entities/`, `shared/`를 import 가능하며 `app/` 라우트 페이지에서 직접 사용하는 최상위 UI 단위다.
+페이지를 구성하는 독립 UI 블록. `app/` 라우트 페이지에서 직접 사용하는 최상위 UI 단위다.
 
-- **가계부(finance) 작업 시 docs/agents/finance.md 필수 Read** — 화면은 docs/agents/finance-widgets.md — 관련: `/finance` 탭 구조, `asset-overview`, `asset-trend`, `asset-composition`, `asset-record-check`, `asset-record-list`, `asset-settings/AssetSettingsPanel`, `FinanceHeader`, `use-amount-hidden`
-- **전략·DCA·브로커 분기 작업 시 docs/agents/strategy.md 필수 Read** — 관련: `strategy-card`, `strategy-detail`, 서버 `warnings` 배지, `isScheduledStart`, DCA 분기, `dca-executions`
+- **가계부(finance)**: `docs/agents/finance.md` 필수 Read, 화면은 `finance-widgets.md` — 관련: `/finance` 탭 구조, `asset-*`, `FinanceHeader`, `use-amount-hidden`
+- **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `strategy-card`, `strategy-detail`, `dca-executions`
 
-## 의존성 규칙
-
-```text
-widgets/{slice}  ->  features/  ->  entities/  ->  shared/
-```
-
-widget 슬라이스끼리 cross-import 금지. **단, 아래 "대표 슬라이스"의 화이트리스트에 명시된 슬라이스만 다른 widget에서 import 허용**한다. 목록은 **닫혀 있다** — "등"으로 임의 확장하지 않는다. 목록에 없는 페이지 위젯을 조합해야 하면 widget끼리 import하지 말고 `app/` 라우트 페이지에서 slot으로 합성한다(하위 위젯은 `ReactNode` prop으로 주입).
+widget 슬라이스끼리 cross-import 금지(일반 계층 규칙은 `architecture.md`). **단, 아래 "대표 슬라이스" 화이트리스트에 명시된 슬라이스만 다른 widget에서 import 허용**한다. 목록은 **닫혀 있다** — "등"으로 임의 확장하지 않는다. 목록에 없는 페이지 위젯을 조합해야 하면 widget끼리 import하지 말고 `app/` 라우트 페이지에서 slot으로 합성한다(하위 위젯은 `ReactNode` prop으로 주입).
 
 화이트리스트에 리스트형 위젯(`account-card`, `strategy-card`, `cycle-history`, `strategy-list`)이 포함되는 근거: 이들은 특정 페이지 전용이 아니라 여러 상위 위젯(예: `account-detail` 탭이 `strategy-list`·`cycle-history`를, `accounts-grid`가 `account-card`를)에서 재사용되는 표시 단위다.
 
@@ -26,7 +20,7 @@ widget 슬라이스끼리 cross-import 금지. **단, 아래 "대표 슬라이�
 
 ## shadcn / UI 컴포넌트
 
-- **shadcn v4**: `asChild` 대신 `cn(buttonVariants({ variant, size }))` 패턴 사용. raw `<button>`에 색·높이를 직접 지정하지 않는다 — variant/size 체계와 사용 기준은 `docs/agents/shared.md` "CTA 버튼 위계"
+- **shadcn v4**: `asChild` 대신 `cn(buttonVariants({ variant, size }))` 패턴 사용. raw `<button>`에 색·높이를 직접 지정하지 않는다 — 사용 기준은 `docs/agents/shared.md` "CTA 버튼 위계"
 - **Base UI Select**: `items` prop을 사용할 때 각 항목에 `value`와 표시용 `label` 메타데이터를 함께 제공한다
 - **AlertDialog**: `open`/`onOpenChange` 직접 제어 필요. 모달 트리거의 `disabled` 처리는 `docs/agents/a11y.md` 참고
 - **disabled 버튼 툴팁**: wrapper `div` + `group-hover` 패턴 사용
@@ -37,7 +31,10 @@ widget 슬라이스끼리 cross-import 금지. **단, 아래 "대표 슬라이�
 - **시맨틱 토큰 용도**: `--info`/`--info-bg`(대기·일반 정보성 상태 — 사이클 투자금 MAX, 주문 PLACED/LOC 등) · `--admin-fg`/`--admin-bg`(관리자 전용 액센트, 골드 계열) · `--status-error`/`--status-error-bg`(실패·에러, FAILED 배지 등).
 - `--gold`는 다크 오버라이드 존재(`.dark { --gold: ... }`) — 휴장 표시 등 라이트 전용 골드값을 다크에서 그대로 쓰지 않는다
 - 거래내역 테이블 헤더는 전용 클래스 패턴 유지
-- **테이블 정렬·열 폭**: `DataList`(`@shared/ui/data-list/DataList`)를 쓰는 표는 `DataList`가 한다. 아직 전환되지 않은 표는 다음 규칙을 따른다. 열 헤더(`TableHeadCell`·`SortableHeadCell`)와 데이터 셀(`TableDataCell`)은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮어쓰지 않는다(2026-11 사용자 결정: 열 간격을 고르게 하는 쪽을 택해, 길이가 다른 금액의 자릿수 어긋남은 감수한다). 숫자 셀은 `tabular-nums whitespace-nowrap`. 헤더는 전부 줄바꿈하지 않는다(`TableHeadCell` 기본값, `numeric` prop은 스타일 없는 표시용). 열 폭은 `<table>`에 `evenColumnsClass(n)`(`@shared/ui/TableHeadCell`)을 줘 균등 분배한다 — 안 주면 남는 폭이 내용이 긴 한 열(유형·티커 등)로 몰린다. 아이콘·체크박스·행 펼침처럼 내용 폭만 쓸 열은 헤더에 `w-px`를 주고 n에서 뺀다. 열 폭을 퍼센트로 직접 고정한 비교 표(`HousingBenchmarkSummary`)는 예외
+- **테이블 정렬·열 폭**: `DataList`(`@shared/ui/data-list/DataList`)를 쓰는 표는 `DataList`가 한다. 아직 전환되지 않은 표는 다음 규칙을 따른다.
+  - 열 헤더(`TableHeadCell`·`SortableHeadCell`)와 데이터 셀(`TableDataCell`)은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮어쓰지 않는다. 이유: 사용자 결정 — 열 간격을 고르게 하는 쪽을 택해, 길이가 다른 금액의 자릿수 어긋남은 감수한다.
+  - 숫자 셀은 `tabular-nums whitespace-nowrap`. 헤더는 전부 줄바꿈하지 않는다(`TableHeadCell` 기본값, `numeric` prop은 스타일 없는 표시용).
+  - 열 폭은 `<table>`에 `evenColumnsClass(n)`(`@shared/ui/TableHeadCell`)을 줘 균등 분배한다 — 안 주면 남는 폭이 내용이 긴 한 열(유형·티커 등)로 몰린다. 아이콘·체크박스·행 펼침처럼 내용 폭만 쓸 열은 헤더에 `w-px`를 주고 n에서 뺀다. 열 폭을 퍼센트로 직접 고정한 비교 표(`HousingBenchmarkSummary`)는 예외
 - **수량 표기**: 주식 수량은 표·카드·문구 모두 `fmtShares`(`@shared/lib/format`, "12주")로 표기한다 — 숫자만 쓰거나 `${n}주`를 손으로 잇지 않는다
 - **주문 유형 표기**: 화면의 주문 유형은 괄호 설명 없는 코드형 이름("LOC", "LIMIT VWAP")이다 — `useMeta().labelOf('orderTypes', …)`가 서버 라벨의 `(…)`를 떼므로 호출부에서 다시 가공하지 않는다
 - 로즈골드/다크모드 gradient는 `globals.css` 오버라이드 기준으로 맞춘다
@@ -53,7 +50,7 @@ widget 슬라이스끼리 cross-import 금지. **단, 아래 "대표 슬라이�
 - 인터랙션 추가 시 Client Component를 분리하고 페이지 전체를 `'use client'`로 바꾸지 않는다
 - "방금 동작 결과"는 toast, "현재 상태 경고"는 고정 텍스트로 남긴다
 - JSX 내 IIFE 금지
-- **아이콘 전용 버튼 44px 히트영역**: `shared/ui/IconButton.tsx` 사용 (`<button>` 전용, `aria-label` 필수 prop). `<Link>` 아이콘 버튼은 `ICON_LINK_GHOST_CLASS` 사용 — 상세는 `docs/agents/shared.md` ui 절
+- **아이콘 전용 버튼 44px 히트영역**: `docs/agents/shared.md` ui 절(`IconButton`·`ICON_LINK_GHOST_CLASS`)
 
 ## 주요 슬라이스 quirk
 
