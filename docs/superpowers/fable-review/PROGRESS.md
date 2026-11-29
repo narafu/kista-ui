@@ -793,3 +793,15 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - e2e: 해소(위 "e2e 대기", setup 1건 + chromium 15건 통과).
 - 배포 실패와 수정(`096cfc0e`): push 뒤 CI와 Server Deploy가 실패했다. 원인은 `GlobalErrorReporter` 테스트의 언마운트 케이스다. vitest jsdom은 사용자 `error` 리스너가 0개일 때 dispatch된 `ErrorEvent`를 uncaughtException으로 올린다. 그러면 테스트는 전부 통과로 보여도 실행이 `Errors 1 error`로 실패한다. 그 케이스에 자리만 지키는 리스너를 두어 고쳤다. **교훈: 전체 vitest 결과를 거를 때 `Test Files|Tests `만 보지 말고 `Unhandled|Errors`도 함께 본다**(`grep -E "Unhandled|Errors|FAIL|Test Files|Tests "`). 로컬 실행에서도 재현됐는데 필터가 그 줄을 걸러내 놓쳤다.
 
+
+## S7 실행 기록 — 타입 SSOT 세션 1 (지침서 01의 1·2·3a·3b, 2026-11-29, 기준 `3678f9a0`, 커밋 `fd7178fa`)
+
+- 세션 분할(사용자 승인): 세션 1은 T1·T2·3a·3b, 세션 2(새 세션)는 3c(order·strategy, Opus)·4·5·6. 착수 전 확인으로 01은 시작된 태스크가 없었다.
+- T1: 로컬 api(main `7b017d621`, `KISTA_ROLE=all`, :8080 — api 세션이 기동)로 `fetch:spec`·`gen:types`. diff 0건. 판정을 "응답 스키마의 null 없는 optional 수"(26개)로 바꿨다(01 "실행 중 보정").
+- T2: `shared/lib/api-schema.ts`에 `Schema<K>`. admin의 로컬 `Schema`(`Required<>`)·`NullableFields` 삭제, null 때문에 깨진 필드 0건.
+- 3a(Sonnet 3개 병렬, finance / stats·backtest·market / meta·runtime-config·admin-settings·user·privacy·error-log)와 3b(Sonnet, account·trade): 수기 DTO를 별칭으로. 함께 지운 것 — finance 일괄 등록 미리보기 null→undefined 층(`toGroupNode`), `normalizePortfolio`, account `toNum`·`*Raw`, `MetaProvider.labelOf` description 폴백(카테고리 타입을 label 있는 배열로 좁힘, `tickers`는 `@ts-expect-error`로 고정). `getPrices`는 시세 null 종목을 0이 아니라 맵에서 뺀다(새 테스트).
+- 서버에 넘긴 것: enum이 string인 응답 필드 목록과 `VrRampParams` 표기 누락을 api `cross-repo.md` B절에 적었다(급하지 않음).
+- 감량: `entities/*/model/types.ts` 1,049 → 629줄.
+- 리뷰: `/code-review medium` 버그 0건, nit 5건 중 4건 반영(픽스처 broker 통화 USD, `labelOf` 카테고리 좁힘, `docs/agents/entities.md` 두 문장, `AdminSettings.auth`를 `AuthResponse`로). 반영 안 함: 포트폴리오 빈 응답 테스트 — 스펙상 `positions`·`summary`가 required이고 소비처의 `?.`는 해롭지 않아 둔다.
+- 검증: typecheck·lint·knip 0건, vitest 266파일 2090건 통과(expected fail 1). 화면 흐름·문구 변경이 없어 e2e는 돌리지 않았다(배포: ui 단독, 01 보정 절대로 "화면이 같다").
+- 다음: 세션 2 — 01 "실행 중 보정" 마지막 줄의 남은 것.

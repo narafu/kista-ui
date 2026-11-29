@@ -144,3 +144,14 @@ export const listStrategies = (accountId: string, token?: string) =>
 중단 조건의 대체 경로: 76행("optional 비율이 그대로면 실행할 수 없다")은 위 기본값 첫 줄로 바꾼다. 80행(로컬 api)은 로드맵 4-5의 2.
 
 배포: ui 단독. 화면이 같다.
+
+## 실행 중 보정 (2026-11-29, S7 세션 1 — T1·T2·T3a·T3b)
+
+- **T1 판정을 바꿨다.** `grep -c '?:'`는 재생성 뒤에도 2,542(기준 2,200 초과)다. 그러나 스키마 프로퍼티 962개 중 optional 315개의 289개는 `?: T | null` — T1 규칙(null 가능 컴포넌트는 optional+nullable)에 맞는 정상 표기다. 표기가 빠진 것은 null 없는 optional 26개뿐이다(`VrRampParams` 8, `StrategyFieldSettingsObject` 3, Telegram 외부 DTO 10, 그 밖 5). 판정은 "응답 스키마의 null 없는 optional 수"로 본다. 재생성 diff는 0건이었다(api `7b017d621`, 스펙이 이미 최신).
+- **T2**: admin의 `Required<>`·`NullableFields`는 필요 없었다. nullable 표기가 정확해 공용 `Schema<K>`로 바꾼 뒤 null 때문에 깨진 필드는 0건이다. 남은 좁힘은 전부 스펙이 enum을 string으로 내보내는 필드다(아래 목록). `AdminAccountStrategy`는 `AdminStrategy`와 같아 합쳤다.
+- **3a에서 함께 지운 null→undefined 층**: `entities/finance/api`의 `toGroupNode`(일괄 등록 미리보기). 등록 요청 스키마(`AssetItem`·`TransactionItem`)가 nullable이라 null을 그대로 실어도 된다. `MetaProvider.labelOf`의 description 폴백은 `StrategyTypeMeta.label`이 필수가 되어(로컬 api 실응답으로도 확인) 지웠다.
+- **3b**: `getPrices`의 배열→Record 변환은 남겼고, 시세 null 종목은 0이 아니라 맵에서 뺀다(소비처가 이미 `?? null`로 "가격 모름"을 다룬다. 전에는 `toNum(null)`이 0을 만들었다).
+- **`Required<>`가 남은 곳**: `entities/meta/model/types.ts:23`의 `VrRampParams`. 스펙이 8필드를 null 없는 optional로 내보낸다(서버 표기 누락). T5에서 `Pick`으로 합칠 때 서버 표기를 먼저 요청한다.
+- **스펙이 enum 대신 string인 필드(UI가 `Omit & {…}`로 좁힘, 서버 표기 요청 목록 — api `cross-repo.md` B절에 적었다)**: `AdminStrategyResponse.status`, `AdminTradeResponse.direction·orderType·status`, `AssetSnapshotResponse.assetClass·market`, `Item.assetClass·market`(일괄 등록 미리보기), `BrokerMeta.apiKeyExpirySource`, `AdminPrivacyBaseOrderLine.direction·orderType`, `AccountResponse.broker`, `AccountLedgerTotalsResponse.currency`. 반대로 `ItemDto.currency`·`CurrencyDto.currency`는 스펙 enum에 JPY가 있어 UI `Currency`(USD·KRW)로 좁혔다 — T4에서 `Currency`를 생성 타입 파생으로 바꿀 때 다시 본다.
+- 감량(세션 1): `entities/*/model/types.ts` 1,049 → 629줄. 전체 diff 45파일 +211/−739.
+- 남은 것(세션 2): 3c(order·strategy, Opus, visual-diff 3화면, `scripts/visual-diff/fixtures` 숫자), 4, 5, 6. `shared/lib/normalize.ts`·`toNum`은 strategy·order가 아직 쓴다.
