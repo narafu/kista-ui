@@ -8,7 +8,7 @@ import { findProxyRoute, type ProxyRoute, upstreamBaseUrl } from '@shared/lib/pr
 export async function apiProxy(request: NextRequest): Promise<NextResponse> {
   // 인코딩된 원래 경로를 그대로 넘긴다(FCM 토큰 등 경로 값의 `:`·`%2F`를 다시 조립하지 않는다)
   const { pathname, search } = request.nextUrl
-  const route = findProxyRoute(pathname)
+  const route = isSafePath(pathname) ? findProxyRoute(pathname) : undefined
   if (!route) return NextResponse.json({ error: 'Not Found' }, { status: 404 })
   const method = request.method as HttpMethod
   if (!route.methods.includes(method)) {
@@ -18,6 +18,14 @@ export async function apiProxy(request: NextRequest): Promise<NextResponse> {
   const response = await forward(request, route, method, pathname, search)
   if (route.noStore) response.headers.set('Cache-Control', 'no-store')
   return response
+}
+
+// 인코딩된 경로를 그대로 넘기므로 매칭한 문자열과 백엔드가 해석하는 경로가 달라질 여지를 막는다:
+// 경로 구분자·dot 세그먼트의 인코딩, 매트릭스 파라미터(;), 역슬래시, 빈 세그먼트
+const UNSAFE_PATH = /;|\\|%2f|%5c|%2e|\/\/|\/\.\.?(\/|$)/i
+
+function isSafePath(pathname: string): boolean {
+  return !UNSAFE_PATH.test(pathname)
 }
 
 async function forward(
@@ -50,8 +58,13 @@ async function forward(
 
   if (!res.ok) return relayUpstreamError(res, label, method)
   if (res.status === 204) return noContent()
-  // 본문은 그대로 넘긴다 — 빈 200·JSON 아닌 응답에서 파싱 예외로 500이 나지 않게
+  // 빈 200은 빈 응답으로(파싱 예외로 500이 나지 않게). 본문은 JSON만 넘긴다 — 다른 타입을 그대로 내보내면
+  // 같은 출처 응답으로 렌더될 수 있다
   const text = await res.text()
   if (!text) return new NextResponse(null, { status: res.status })
-  return new NextResponse(text, { status: res.status, headers: { 'Content-Type': res.headers.get('content-type') ?? 'application/json' } })
+  if (!res.headers.get('content-type')?.includes('json')) {
+    console.error(`[${label}] non-JSON ${res.status} response`)
+    return NextResponse.json({ error: 'Failed' }, { status: 502 })
+  }
+  return new NextResponse(text, { status: res.status, headers: { 'Content-Type': 'application/json' } })
 }

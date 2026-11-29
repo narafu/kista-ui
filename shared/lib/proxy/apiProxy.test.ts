@@ -137,7 +137,7 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
   })
 
   it('FCM 토큰 삭제는 인코딩된 토큰을 그대로 업스트림에 싣고 204를 돌려준다', async () => {
-    const token = 'abc:DEF_1-2/3'
+    const token = 'eXy1:APA91b_DEF-2'
     const response = await dispatch('DELETE', `/api/fcm/tokens/${encodeURIComponent(token)}`)
 
     expect(response.status).toBe(204)
@@ -149,6 +149,27 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     const response = await dispatch('GET', '/api/finance/accounts')
     expect(response.status).toBe(401)
     expect(await response.json()).toEqual({ error: 'TOKEN_BLACKLISTED' })
+  })
+
+  it.each([
+    '/api/finance/..;/internal/jobs',
+    '/api/finance;x=1/accounts',
+    '/api/finance/%2e%2e/internal',
+    '/api/finance%2F..%2Finternal',
+    '/api/finance/a%5c..%5cinternal',
+    '/api/finance//accounts',
+  ])('경로 해석이 갈릴 수 있는 %s는 업스트림으로 보내지 않고 404', async (path) => {
+    const response = await apiProxy(new NextRequest(new URL(`https://kista.test${path}`)))
+    expect(response.status).toBe(404)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('JSON이 아닌 2xx 본문은 넘기지 않고 502로 숨긴다', async () => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    fetchMock.mockResolvedValueOnce(new Response('<script>alert(1)</script>', { status: 200, headers: { 'Content-Type': 'text/html' } }))
+    const response = await dispatch('GET', '/api/finance/accounts')
+    expect(response.status).toBe(502)
+    expect(await response.json()).toEqual({ error: 'Failed' })
   })
 
   it('본문 없는 200은 파싱 예외 없이 빈 응답으로 넘긴다', async () => {
