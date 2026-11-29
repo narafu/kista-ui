@@ -2,7 +2,6 @@
 
 import { cn } from '@shared/lib/utils'
 import { fmtShares, fmtUsd } from '@shared/lib/format'
-import { toNum } from '@shared/lib/utils'
 import { directionBadgeClass } from '@entities/trade'
 import { useMeta } from '@entities/meta'
 import { Badge } from '@shared/ui/Badge'
@@ -20,7 +19,7 @@ interface OrderRowData {
   orderType: string
   timing?: string
   quantity: number
-  price: string
+  price: number
   status?: string
 }
 
@@ -40,8 +39,8 @@ function TimingNote({ orderType, timing }: { orderType: string; timing?: string 
 }
 
 // 시장가(MOC·MOO)는 가격 없이 접수된다 — API가 주는 0이 "$0.00"으로 보이지 않게 "-"로 표시
-function fmtOrderPrice(orderType: string, price: string) {
-  return orderType === 'MOC' || orderType === 'MOO' ? '-' : `$${fmtUsd(toNum(price))}`
+function fmtOrderPrice(orderType: string, price: number) {
+  return orderType === 'MOC' || orderType === 'MOO' ? '-' : `$${fmtUsd(price)}`
 }
 
 type SortKey = 'default' | 'direction' | 'orderType' | 'ticker' | 'price' | 'quantity'
@@ -66,7 +65,7 @@ export function OrderRows({ orders, onCancelOne, cancellingId, cancelPending }: 
     if (sortKey === 'orderType') return dir * labelOf('orderTypes', a.orderType).localeCompare(labelOf('orderTypes', b.orderType), 'ko')
     if (sortKey === 'ticker') return dir * a.ticker.localeCompare(b.ticker, 'ko')
     if (sortKey === 'quantity') return dir * (a.quantity - b.quantity)
-    return dir * (toNum(a.price) - toNum(b.price))
+    return dir * (a.price - b.price)
   })
 
   return (

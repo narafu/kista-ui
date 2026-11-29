@@ -149,7 +149,7 @@ export function InjectSection({ form, disabled }: Omit<SectionProps, 'vr'>) {
   )
 }
 
-export function WithdrawSection({ form, disabled, ledgerDeposit }: Omit<SectionProps, 'vr'> & { ledgerDeposit?: number }) {
+export function WithdrawSection({ form, disabled, ledgerDeposit }: Omit<SectionProps, 'vr'> & { ledgerDeposit?: number | null }) {
   const sharesError = fieldError(form, 'withdrawShares')
   const depositError = fieldError(form, 'withdrawDeposit')
 

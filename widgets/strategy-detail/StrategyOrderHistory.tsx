@@ -17,7 +17,7 @@ import { evenColumnsClass, TableHeadCell } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
 import { fmtDate, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
-import { cn, groupConsecutiveBy, toNum } from '@shared/lib/utils'
+import { cn, groupConsecutiveBy } from '@shared/lib/utils'
 import { resolveRangeStrict } from '@shared/lib/date-range'
 import { useRangeFilterState } from '@shared/lib/hooks/use-range-filter-state'
 import { ALL_FILTER_VALUE, OrderHistoryFilters, type OrderHistoryFilterValue } from './OrderHistoryFilters'
@@ -134,10 +134,10 @@ export function StrategyOrderHistory({ strategyId }: Props) {
                       </div>
                       <div className="flex items-center justify-between gap-2 text-sm">
                         <span className="text-muted-foreground">
-                          주문가 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">${fmtUsd(toNum(o.price))}</span> · 수량 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground"><OrderQuantity o={o} /></span>
+                          주문가 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">${fmtUsd(o.price)}</span> · 수량 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground"><OrderQuantity o={o} /></span>
                         </span>
                         <span className="shrink-0 whitespace-nowrap text-muted-foreground">
-                          체결가 <span className="tabular-nums font-semibold text-foreground">{o.filledPrice != null ? `$${fmtUsd(toNum(o.filledPrice))}` : '-'}</span>
+                          체결가 <span className="tabular-nums font-semibold text-foreground">{o.filledPrice != null ? `$${fmtUsd(o.filledPrice)}` : '-'}</span>
                         </span>
                       </div>
                     </div>
@@ -177,12 +177,12 @@ export function StrategyOrderHistory({ strategyId }: Props) {
                             {labelOf('orderTypes', o.orderType)}
                           </Badge>
                         </TableDataCell>
-                        <TableDataCell className="tabular-nums whitespace-nowrap">${fmtUsd(toNum(o.price))}</TableDataCell>
+                        <TableDataCell className="tabular-nums whitespace-nowrap">${fmtUsd(o.price)}</TableDataCell>
                         <TableDataCell className="tabular-nums whitespace-nowrap">
                           <OrderQuantity o={o} />
                         </TableDataCell>
                         <TableDataCell className="tabular-nums whitespace-nowrap">
-                          {o.filledPrice != null ? `$${fmtUsd(toNum(o.filledPrice))}` : <span className="text-muted-foreground">-</span>}
+                          {o.filledPrice != null ? `$${fmtUsd(o.filledPrice)}` : <span className="text-muted-foreground">-</span>}
                         </TableDataCell>
                         <TableDataCell className="whitespace-nowrap">
                           <Badge tone="none" size="sm" className={orderStatusBadgeClass(o.status)}>

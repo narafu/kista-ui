@@ -19,10 +19,10 @@ vi.mock('next/navigation', () => ({
 }))
 
 const ORDERS: StrategyOrder[] = [
-  { id: '1', tradeDate: '2026-07-29', direction: 'BUY', orderType: 'LIMIT', quantity: 1, price: '100', status: 'PLANNED', filledQuantity: null, filledPrice: null },
-  { id: '2', tradeDate: '2026-07-29', direction: 'SELL', orderType: 'LOC', quantity: 2, price: '110', status: 'PLACED', filledQuantity: null, filledPrice: null },
-  { id: '3', tradeDate: '2026-07-28', direction: 'BUY', orderType: 'MOC', quantity: 3, price: '120', status: 'FILLED', filledQuantity: 3, filledPrice: '119' },
-  { id: '4', tradeDate: '2026-07-28', direction: 'SELL', orderType: 'LIMIT', quantity: 4, price: '130', status: 'FAILED', filledQuantity: null, filledPrice: null },
+  { id: '1', tradeDate: '2026-07-29', direction: 'BUY', orderType: 'LIMIT', quantity: 1, price: 100, status: 'PLANNED', filledQuantity: null, filledPrice: null },
+  { id: '2', tradeDate: '2026-07-29', direction: 'SELL', orderType: 'LOC', quantity: 2, price: 110, status: 'PLACED', filledQuantity: null, filledPrice: null },
+  { id: '3', tradeDate: '2026-07-28', direction: 'BUY', orderType: 'MOC', quantity: 3, price: 120, status: 'FILLED', filledQuantity: 3, filledPrice: 119 },
+  { id: '4', tradeDate: '2026-07-28', direction: 'SELL', orderType: 'LIMIT', quantity: 4, price: 130, status: 'FAILED', filledQuantity: null, filledPrice: null },
 ]
 
 let currentOrders = ORDERS
@@ -143,8 +143,8 @@ describe('StrategyOrderHistory filters', () => {
 
   it('체결 0건으로 취소된 주문은 주문 수량만, 부분 체결 후 취소는 체결/주문 수량을 표시한다', async () => {
     mockOrders([
-      { id: 'c0', tradeDate: '2026-07-30', direction: 'BUY', orderType: 'LOC', quantity: 5, price: '140', status: 'CANCELLED', filledQuantity: 0, filledPrice: null },
-      { id: 'c3', tradeDate: '2026-07-30', direction: 'BUY', orderType: 'LOC', quantity: 7, price: '150', status: 'CANCELLED', filledQuantity: 3, filledPrice: '149' },
+      { id: 'c0', tradeDate: '2026-07-30', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 140, status: 'CANCELLED', filledQuantity: 0, filledPrice: null },
+      { id: 'c3', tradeDate: '2026-07-30', direction: 'BUY', orderType: 'LOC', quantity: 7, price: 150, status: 'CANCELLED', filledQuantity: 3, filledPrice: 149 },
     ])
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 

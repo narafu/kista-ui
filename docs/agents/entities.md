@@ -4,7 +4,7 @@
 router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 따른다.
 
 - **가계부(finance)**: `docs/agents/finance.md` 필수 Read — 관련: `entities/finance`, `financeKeys`, `useFinanceQueries`, `isMonthClosed`
-- **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `TradingCycleResponse`, `normalizeStrategy`, `isScheduledStart`
+- **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `TradingCycleResponse`, `isScheduledStart`
 
 ## 훅 작성 패턴
 
@@ -48,7 +48,7 @@ router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 �
 
 ## 증권사 live API quirk
 
-- **필드명 대조**: 증권사 live 응답은 UI 타입과 필드명이 다를 수 있다 — 새 엔드포인트를 소비할 때 실제 응답과 필드명을 대조하고, 불일치는 `entities/*/api`의 normalizer에서 변환한다
+- **필드명 대조**: 증권사 live 응답은 UI 타입과 필드명이 다를 수 있다 — 새 엔드포인트를 소비할 때 실제 응답과 필드명을 대조하고, 불일치는 `gen:types`로 생성 스키마를 갱신해 맞추고, 수기 변환 층을 두지 않는다(응답 모양을 실제로 바꾸는 변환 — 배열 → Record인 `getPrices`의 `PriceMap` — 만 api 함수에 남긴다)
 - **`getPrices` 쿼리 직렬화**: 반복 파라미터만 허용
 - **MultiPriceResponse**: 응답 `{ prices: [{ticker, price}] }`를 `PriceMap`으로 정규화해야 함
 - **통화 주의**: `positions[].evalAmountUsd`는 USD, `summary.totalAsset`/`totalEvalProfit`은 KRW

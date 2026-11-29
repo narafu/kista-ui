@@ -26,20 +26,17 @@ export type StrategyAction = components['schemas']['BlockedAction']['action']
 export type OrderStatus = NonNullable<components['schemas']['TodayOrderItem']['status']>
 // 매수/매도 방향은 일별 체결 응답(ItemDto.direction)의 enum 제약에서 파생한다.
 export type OrderDirection = NonNullable<components['schemas']['ItemDto']['direction']>
-// 주문 유형은 서버가 order 도메인 응답 DTO에서 enum을 걷어내고 자유 문자열로 직렬화하도록 바뀌었다
-// (TodayOrderItem/OrderItem/AdminTradeResponse 모두 String). 스펙에 남은 유일한 enum 앵커는 fida 도메인
-// (FidaPlannedOrder.orderType)뿐이라 도메인 결합을 피해 여기서 수기로 정의한다 — 값 집합은 kista-api
-// shared.kernel.OrderType과 같게 유지한다(LIMIT_VWAP: PRIVACY 장마감 30분 전 지정가 VWAP, 메리츠·MOCK 전용).
-export type OrderType = 'LOC' | 'MOC' | 'LIMIT' | 'MOO' | 'LIMIT_VWAP'
+// 주문 유형은 주문 미리보기 응답(NextOrderItem.orderType)의 enum 제약에서 파생한다
+// (TodayOrderItem·StrategyOrderResponse·AdminTradeResponse는 string이라 이 타입으로 좁힌다).
+export type OrderType = components['schemas']['NextOrderItem']['orderType']
 
-// TodayOrderItem/ItemDto가 order 도메인 DTO라 서버가 Order 스키마에 한 것처럼 enum을 걷어내면
-// 위 파생 타입이 소리 없이 string으로 붕괴한다(스키마 제거·개명은 gen:types에서 시끄럽게 깨지지만
-// enum만 사라지는 회귀는 조용하다). 값 집합이 바뀌면 typecheck가 깨지도록 컴파일 타임에 고정한다.
+// 파생 타입은 서버가 enum을 걷어내면 소리 없이 string으로 붕괴한다 — 값 집합이 바뀌면 typecheck가 깨지도록 고정한다.
 type ExactUnion<A, B> = [A] extends [B] ? ([B] extends [A] ? true : never) : never
 const _orderEnumPin: [
   ExactUnion<OrderDirection, 'BUY' | 'SELL'>,
   ExactUnion<OrderStatus, 'PLANNED' | 'SUBMITTING' | 'PLACED' | 'FILLED' | 'PARTIALLY_FILLED' | 'FAILED' | 'CANCELLED'>,
-] = [true, true]
+  ExactUnion<OrderType, 'LOC' | 'MOC' | 'LIMIT' | 'MOO' | 'LIMIT_VWAP'>,
+] = [true, true, true]
 void _orderEnumPin
 
 export type SkipReason = NonNullable<components['schemas']['NextOrdersResponse']['skipReason']>
@@ -58,6 +55,7 @@ export function isMockBroker(broker: string | null | undefined): boolean {
   return broker === 'MOCK'
 }
 
+// 스펙의 통화 enum(ItemDto.currency 등)은 JPY까지 3값이라 UI가 다루는 두 통화로 수기 정의한다
 export type Currency = 'USD' | 'KRW'
 
 // 앱키 하나에 계좌 하나가 묶여 계좌번호를 받지 않는 broker(메리츠). 계좌 등록 흐름에서 계좌번호 입력을 건너뛰는 기준

@@ -3,8 +3,8 @@ import { StrategyFieldLabel } from '../StrategyFieldLabel'
 
 interface Props {
   type: string
-  initialDeposit?: number
-  ledgerDeposit?: number
+  initialDeposit?: number | null
+  ledgerDeposit?: number | null
 }
 
 export function ReadOnlySeedSection({ type, initialDeposit, ledgerDeposit }: Props) {

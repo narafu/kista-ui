@@ -22,9 +22,9 @@ const OK: LedgerCheck = { remainingLedger: 500, requiredBuyUsd: 100, sufficient:
 
 let previewState = {
   data: {
-    orders: [] as Array<{ direction: string; price: string; quantity: number }>,
+    orders: [] as Array<{ direction: string; price: number; quantity: number }>,
     todayOrders: [] as Array<{ status: 'PLANNED' | 'PLACED'; direction: 'BUY' | 'SELL' }>,
-    otherStrategiesPlannedBuyUsd: '0',
+    otherStrategiesPlannedBuyUsd: 0,
     ledgerCheck: null as LedgerCheck | null,
     accountCashCheck: null as { availableUsd: number; requiredBuyUsd: number; correctionBuyUsd: number; sufficient: boolean } | null,
     accountHoldingsCheck: null as { availableQuantity: number; requiredSellQuantity: number; sufficient: boolean } | null,
@@ -92,7 +92,7 @@ describe('StrategyCard mobile row', () => {
       data: {
         orders: [],
         todayOrders: [],
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         accountCashCheck: null,
         accountHoldingsCheck: null,
@@ -198,7 +198,7 @@ describe('StrategyCard mobile row', () => {
       ...previewState,
       data: {
         ...previewState.data,
-        orders: [{ direction: 'BUY', price: '1200', quantity: 1 }],
+        orders: [{ direction: 'BUY', price: 1200, quantity: 1 }],
         todayOrders: [{ status: 'PLACED', direction: 'BUY' }],
         ledgerCheck: OK,
       },
@@ -216,7 +216,7 @@ describe('StrategyCard mobile row', () => {
       ...previewState,
       data: {
         ...previewState.data,
-        orders: [{ direction: 'BUY', price: '1200', quantity: 1 }],
+        orders: [{ direction: 'BUY', price: 1200, quantity: 1 }],
         todayOrders: [],
         ledgerCheck: SHORT, accountCashCheck: null, accountHoldingsCheck: null,
         warnings: [w('LEDGER_SHORTFALL')],
@@ -235,7 +235,7 @@ describe('StrategyCard mobile row', () => {
       ...previewState,
       data: {
         ...previewState.data,
-        orders: [{ direction: 'BUY', price: '1200', quantity: 1 }],
+        orders: [{ direction: 'BUY', price: 1200, quantity: 1 }],
         todayOrders: [],
         ledgerCheck: OK,
         accountCashCheck: { availableUsd: 300, requiredBuyUsd: 1200, correctionBuyUsd: 0, sufficient: false },
@@ -254,7 +254,7 @@ describe('StrategyCard mobile row', () => {
       ...previewState,
       data: {
         ...previewState.data,
-        orders: [{ direction: 'BUY', price: '326.41', quantity: 1 }],
+        orders: [{ direction: 'BUY', price: 326.41, quantity: 1 }],
         todayOrders: [],
         ledgerCheck: OK,
         accountCashCheck: { availableUsd: 250, requiredBuyUsd: 326.41, correctionBuyUsd: 115.6, sufficient: false },
@@ -273,7 +273,7 @@ describe('StrategyCard mobile row', () => {
       ...previewState,
       data: {
         ...previewState.data,
-        orders: [{ direction: 'SELL', price: '1300', quantity: 12 }],
+        orders: [{ direction: 'SELL', price: 1300, quantity: 12 }],
         todayOrders: [],
         accountHoldingsCheck: { availableQuantity: 5, requiredSellQuantity: 12, sufficient: false },
         warnings: [w('HOLDINGS_SHORTFALL')],
@@ -292,8 +292,8 @@ describe('StrategyCard mobile row', () => {
       data: {
         ...previewState.data,
         orders: [
-          { direction: 'BUY', price: '1200', quantity: 1 },
-          { direction: 'SELL', price: '1300', quantity: 1 },
+          { direction: 'BUY', price: 1200, quantity: 1 },
+          { direction: 'SELL', price: 1300, quantity: 1 },
         ],
         todayOrders: [{ status: 'PLACED', direction: 'SELL' }],
         ledgerCheck: SHORT, accountCashCheck: null, accountHoldingsCheck: null,
@@ -312,8 +312,8 @@ describe('StrategyCard mobile row', () => {
       data: {
         ...previewState.data,
         orders: [
-          { direction: 'BUY', price: '1200', quantity: 1 },
-          { direction: 'SELL', price: '1300', quantity: 1 },
+          { direction: 'BUY', price: 1200, quantity: 1 },
+          { direction: 'SELL', price: 1300, quantity: 1 },
         ],
         todayOrders: [{ status: 'PLACED', direction: 'SELL' }],
         ledgerCheck: OK,
@@ -334,8 +334,8 @@ describe('StrategyCard mobile row', () => {
       data: {
         ...previewState.data,
         orders: [
-          { direction: 'BUY', price: '155', quantity: 21 },
-          { direction: 'SELL', price: '160', quantity: 9 },
+          { direction: 'BUY', price: 155, quantity: 21 },
+          { direction: 'SELL', price: 160, quantity: 9 },
         ],
         todayOrders: [{ status: 'PLACED', direction: 'BUY' }],
         warnings: [w('SELL_UNPLACED')],
@@ -355,8 +355,8 @@ describe('StrategyCard mobile row', () => {
       data: {
         ...previewState.data,
         orders: [
-          { direction: 'BUY', price: '1200', quantity: 1 },
-          { direction: 'SELL', price: '1300', quantity: 1 },
+          { direction: 'BUY', price: 1200, quantity: 1 },
+          { direction: 'SELL', price: 1300, quantity: 1 },
         ],
         todayOrders: [{ status: 'PLACED', direction: 'SELL' }],
         ledgerCheck: OK,
@@ -372,7 +372,7 @@ describe('StrategyCard mobile row', () => {
   it('picks the highest-priority warning (ledger over holdings) and ignores warnings from missing fields', () => {
     previewState = {
       ...previewState,
-      data: { ...previewState.data, orders: [{ direction: 'BUY', price: '1', quantity: 1 }], todayOrders: [], warnings: [w('HOLDINGS_SHORTFALL'), w('LEDGER_SHORTFALL')] },
+      data: { ...previewState.data, orders: [{ direction: 'BUY', price: 1, quantity: 1 }], todayOrders: [], warnings: [w('HOLDINGS_SHORTFALL'), w('LEDGER_SHORTFALL')] },
     }
 
     render(<StrategyCard accountId="account-1" strategy={strategy} />)
@@ -384,7 +384,7 @@ describe('StrategyCard mobile row', () => {
   it('shows no border or badge when there are no warnings and nothing was placed (older responses without warnings behave the same)', () => {
     previewState = {
       ...previewState,
-      data: { ...previewState.data, orders: [{ direction: 'BUY', price: '1', quantity: 1 }], todayOrders: [], ledgerCheck: SHORT, warnings: undefined as unknown as OrderWarning[] },
+      data: { ...previewState.data, orders: [{ direction: 'BUY', price: 1, quantity: 1 }], todayOrders: [], ledgerCheck: SHORT, warnings: undefined as unknown as OrderWarning[] },
     }
 
     render(<StrategyCard accountId="account-1" strategy={strategy} />)
@@ -415,7 +415,7 @@ describe('StrategyCard scheduled start badge', () => {
       data: {
         orders: [],
         todayOrders: [],
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         accountCashCheck: null,
         accountHoldingsCheck: null,
@@ -458,7 +458,7 @@ describe('StrategyCard status', () => {
       data: {
         orders: [],
         todayOrders: [],
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         accountCashCheck: null,
         accountHoldingsCheck: null,
@@ -478,9 +478,9 @@ describe('StrategyCard status', () => {
   it('hides the order border for a paused strategy even when the preview reports a deficit', () => {
     previewState = {
       data: {
-        orders: [{ direction: 'BUY', price: '0', quantity: 1 }],
+        orders: [{ direction: 'BUY', price: 0, quantity: 1 }],
         todayOrders: [],
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: SHORT, accountCashCheck: null, accountHoldingsCheck: null,
         warnings: [w('LEDGER_SHORTFALL')],
       },

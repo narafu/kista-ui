@@ -6,7 +6,8 @@ import { ratioToPercent, percentToRatio } from '@shared/lib/format'
 import { SelectionCard } from '@shared/ui/selection-card'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { applyGStepWeeksChange, applyPStepWeeksChange } from '../model/poolLimitRamp'
-import { VR_RECURRING_MODE_LABEL, type VrRampValues, type VrRecurringMode } from '../model/vrRamp'
+import { VR_RECURRING_MODE_LABEL, type VrRampDefaults, type VrRampValues, type VrRecurringMode } from '../model/vrRamp'
+import type { Schema } from '@shared/lib/api-schema'
 
 // VR 설정 입력 컨트롤 — 전략 등록 폼(features/strategy/create-strategy)과 백테스트 폼(features/backtest)이 공유한다
 
@@ -146,17 +147,9 @@ export function VrRampFields({
   setField: (field: keyof VrRampValues, value: number | null) => void
   disabled: boolean
   // 램프 파라미터 미입력 시 실제 적용되는 값 — placeholder에 표시
-  rampDefaults: {
-    initialGradient: number
-    gMax: number
-    initialPoolLimitRate: number
-    poolLimitFloor: number
+  rampDefaults: VrRampDefaults &
     // 단계주기·유예 placeholder — 생략 시 신규 생성 기본값(26/52)
-    gGraceWeeks?: number
-    gStepWeeks?: number
-    pGraceWeeks?: number
-    pStepWeeks?: number
-  }
+    Partial<Pick<Schema<'VrRampParams'>, 'gGraceWeeks' | 'gStepWeeks' | 'pGraceWeeks' | 'pStepWeeks'>>
   // 필드 아래에 표시할 오류 문구 — 재설정 폼처럼 필드 단위 검증 메시지가 있는 곳에서만 넘긴다
   errors?: Partial<Record<keyof VrRampValues, string>>
 }) {

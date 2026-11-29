@@ -1,5 +1,5 @@
 import { fmtMoney } from '@shared/lib/format'
-import type { DcaCondition, DcaRule, DcaRuleExecution, DcaRuleRequest, DcaSizing, DcaWeekday } from './types'
+import type { DcaCondition, DcaRule, DcaRuleRequest, DcaWeekday } from './types'
 
 // java DayOfWeek 이름이라 메타에 없음 — 요일 한글명만 로컬 상수
 export const WEEKDAY_LABEL: Record<DcaWeekday, string> = {
@@ -45,9 +45,9 @@ export type DcaLabelOf = (category: 'orderDirections' | 'dcaFrequencies' | 'orde
 export type DcaRuleSummaryInput = Pick<DcaRuleRequest, 'direction' | 'frequency' | 'dayOfWeek' | 'dayOfMonth' | 'orderType' | 'sizing'>
 
 // 금액은 주식 계좌 통화(USD)
-export function formatDcaSizing(sizing: DcaSizing): string {
+export function formatDcaSizing(sizing: DcaRule['sizing']): string {
   return sizing.type === 'HOLDING_PERCENT'
-    ? `보유 ${sizing.percent}%`
+    ? `보유 ${sizing.percent ?? '-'}%`
     : fmtMoney(sizing.amount ?? 0, 'USD')
 }
 
@@ -68,8 +68,8 @@ export function earliestNextExecution(rules: DcaRule[]): DcaRule | null {
   return best
 }
 
-export function latestLastExecution(rules: DcaRule[]): DcaRuleExecution | null {
-  let best: DcaRuleExecution | null = null
+export function latestLastExecution(rules: DcaRule[]): NonNullable<DcaRule['lastExecution']> | null {
+  let best: NonNullable<DcaRule['lastExecution']> | null = null
   for (const r of rules) {
     if (r.lastExecution && (!best || r.lastExecution.kstTradeDate > best.kstTradeDate)) best = r.lastExecution
   }

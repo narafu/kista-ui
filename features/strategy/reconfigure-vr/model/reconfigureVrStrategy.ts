@@ -5,5 +5,5 @@ import type { Strategy, StrategyVrSummary } from '@entities/strategy'
 export type ReconfigureVrStrategy = Strategy & { vr: StrategyVrSummary }
 
 export function hasVr(strategy: Strategy): strategy is ReconfigureVrStrategy {
-  return strategy.vr !== undefined
+  return strategy.vr != null
 }

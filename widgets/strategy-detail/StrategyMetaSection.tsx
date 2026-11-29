@@ -5,7 +5,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { KpiCard } from '@widgets/kpi-card'
 import { seedBadgeClass, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import { useMeta } from '@entities/meta'
-import { cn, toNum } from '@shared/lib/utils'
+import { cn } from '@shared/lib/utils'
 import { fmtDate, fmtUsd, fmtDecimal, fmtPercent } from '@shared/lib/format'
 import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
@@ -183,9 +183,9 @@ function PositionGrid({ preview, isLoadingPreview, isPreviewError }: PositionGri
       {position ? (
         <>
           <KpiCard label="회차(T)" value={`${fmtDecimal(position.currentRound, 1)}회차`} valueClassName={TILE_VALUE} />
-          <KpiCard label="단위금액(회)" value={<Amount value={toNum(position.unitAmount)} currency="USD" />} valueClassName={TILE_VALUE} />
-          <KpiCard label="기준가" value={`$${fmtUsd(toNum(position.referencePrice))}`} valueClassName={TILE_VALUE} />
-          <KpiCard label="목표가" value={`$${fmtUsd(toNum(position.targetPrice))}`} valueClassName={TILE_VALUE} />
+          <KpiCard label="단위금액(회)" value={<Amount value={position.unitAmount} currency="USD" />} valueClassName={TILE_VALUE} />
+          <KpiCard label="기준가" value={`$${fmtUsd(position.referencePrice)}`} valueClassName={TILE_VALUE} />
+          <KpiCard label="목표가" value={`$${fmtUsd(position.targetPrice)}`} valueClassName={TILE_VALUE} />
         </>
       ) : isLoadingPreview ? (
         <>

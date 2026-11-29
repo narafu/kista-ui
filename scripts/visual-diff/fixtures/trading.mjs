@@ -11,16 +11,16 @@ export const setMode = (m) => {
 
 const ord = (ticker, direction, quantity, price, orderType = 'LOC', timing = 'AT_CLOSE') => ({ ticker, orderType, timing, direction, quantity, price })
 const placed = (id, ticker, direction, quantity, price, status = 'PLACED') => ({ id, ticker, direction, orderType: 'LOC', timing: 'AT_CLOSE', quantity, price, status })
-const pos = (ticker) => ({ ticker, holdings: 42, averagePrice: '28.1500', deposit: '1234.56', totalAssets: '3773.53', priceOffsetRate: '10.0', currentRound: 31.8, unitAmount: '125.00', referencePrice: '28.15', targetPrice: '30.97' })
+const pos = (ticker) => ({ ticker, holdings: 42, averagePrice: 28.15, deposit: 1234.56, totalAssets: 3773.53, priceOffsetRate: 10, currentRound: 31.8, unitAmount: 125, referencePrice: 28.15, targetPrice: 30.97 })
 const okLedger = { remainingLedger: 1234.56, requiredBuyUsd: 250, sufficient: true, trimmed: false }
 
 function preview(ticker) {
-  const orders = [ord(ticker, 'BUY', 4, '28.15'), ord(ticker, 'BUY', 5, '27.50'), ord(ticker, 'SELL', 42, '30.97', 'LIMIT', 'AT_OPEN')] // INFINITE 목표가 매도 = LIMIT 개장 선접수
-  const base = { tradeDate: '2026-10-05', position: pos(ticker), orders, skipReason: null, todayOrders: [], otherStrategiesPlannedBuyUsd: '100.00', ledgerCheck: okLedger }
+  const orders = [ord(ticker, 'BUY', 4, 28.15), ord(ticker, 'BUY', 5, 27.5), ord(ticker, 'SELL', 42, 30.97, 'LIMIT', 'AT_OPEN')] // INFINITE 목표가 매도 = LIMIT 개장 선접수
+  const base = { tradeDate: '2026-10-05', position: pos(ticker), orders, skipReason: null, todayOrders: [], otherStrategiesPlannedBuyUsd: 100, ledgerCheck: okLedger, accountCashCheck: null, accountHoldingsCheck: null, warnings: [], marketClosedToday: false }
   switch (mode) {
     case 'deficit': return { ...base, ledgerCheck: { ...okLedger, remainingLedger: 177, requiredBuyUsd: 304, sufficient: false } }
     case 'trimmed': return { ...base, ledgerCheck: { ...okLedger, trimmed: true } }
-    case 'executed': return { ...base, todayOrders: [placed('p1', ticker, 'BUY', 4, '28.15'), placed('p2', ticker, 'BUY', 5, '27.50', 'FILLED')] }
+    case 'executed': return { ...base, todayOrders: [placed('p1', ticker, 'BUY', 4, 28.15), placed('p2', ticker, 'BUY', 5, 27.5, 'FILLED')] }
     case 'skip': return { ...base, orders: [], skipReason: 'SCHEDULED_START_NOT_REACHED' }
     case 'empty': return { ...base, orders: [] }
     default: throw new Error(`no fixture for mode ${mode}`)
@@ -37,10 +37,10 @@ const dcaRule = (ruleKey, direction, orderType, sizing, conditions, nextDate, fr
 const STOCK_DCA_ID = '00000000-0000-4000-8000-0000000c0172'
 const stockAccountId = seed.infinite.accountId
 const stockDca = () => ({
-  id: STOCK_DCA_ID, accountId: stockAccountId, type: 'DCA', status: 'ACTIVE', ticker: 'UPRO', cycleSeedType: 'NONE', isReverseMode: false,
+  id: STOCK_DCA_ID, accountId: stockAccountId, type: 'DCA', status: 'ACTIVE', ticker: 'UPRO', cycleSeedType: 'NONE', isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
   dca: {
-    currentHoldings: '3', avgPrice: '80.00',
-    rules: [dcaRule('s-buy', 'BUY', 'MOC', { type: 'AMOUNT', amount: '300.00', percent: null }, [], '2026-10-10', 'WEEKLY')],
+    currentHoldings: 3, avgPrice: 80,
+    rules: [dcaRule('s-buy', 'BUY', 'MOC', { type: 'AMOUNT', amount: 300, percent: null }, [], '2026-10-10', 'WEEKLY')],
   },
 })
 // 실패를 []로 삼키지 않는다 — 던지면 프록시의 catch가 502로 응답하고 proxy.log에 남긴다
@@ -58,7 +58,7 @@ export async function route(url, req, { upstream }) {
     if (p === `/api/accounts/${stockAccountId}/trading-cycles`) return { body: { items: [...(await upstreamList(url, req, upstream)).items, stockDca()] } }
     // 같은 날 현재 규칙 1건 + 삭제된 규칙 1건 — 이력의 규칙 열·"삭제된 규칙" 표시 확인용
     if (p === `/api/trading-cycles/${STOCK_DCA_ID}/dca-executions`) return { body: { hasMore: false, items: [
-      { ruleKey: 's-buy', direction: 'BUY', kstTradeDate: '2026-10-03', usSessionDate: '2026-10-02', status: 'ORDERED', skipReason: null, detail: null, referencePrice: '98.50', quantity: 3, order: null },
+      { ruleKey: 's-buy', direction: 'BUY', kstTradeDate: '2026-10-03', usSessionDate: '2026-10-02', status: 'ORDERED', skipReason: null, detail: null, referencePrice: 98.5, quantity: 3, order: null },
       { ruleKey: 'gone', direction: 'SELL', kstTradeDate: '2026-10-03', usSessionDate: '2026-10-02', status: 'SKIPPED', skipReason: 'INSUFFICIENT_HOLDINGS', detail: null, referencePrice: null, quantity: null, order: null },
     ] } }
     return

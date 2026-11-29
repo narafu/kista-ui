@@ -15,7 +15,7 @@ import type { NextOrderPreview, OrderWarning } from '@entities/order'
 import { CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE, directionUnplacedMessage, estimateSubtitle, pausedSkipReasonLabel, previewErrorMsg, SKIP_REASON_LABELS } from './orderBannerCopy'
 import { OrderRows } from './OrderRows'
 import { Button } from '@/components/ui/button'
-import { isMockBroker } from '@shared/lib/api-schema'
+import { isMockBroker, type OrderDirection } from '@shared/lib/api-schema'
 import { useMeta } from '@entities/meta'
 import { useMediaQuery } from '@shared/lib/hooks/use-media-query'
 import { useScrolledToEnd } from '@shared/lib/hooks/use-scrolled-to-end'
@@ -33,7 +33,7 @@ interface Props {
 }
 
 // executed 모드에서만 의미 있음: preview 모드는 "아직 시도 안 함"과 "전량 거절"을 구분할 수 없다
-function getUnplacedDirections(mode: 'preview' | 'executed', preview: NextOrderPreview | undefined): Array<'BUY' | 'SELL'> {
+function getUnplacedDirections(mode: 'preview' | 'executed', preview: NextOrderPreview | undefined): OrderDirection[] {
   if (mode !== 'executed') return []
   return [...(hasWarning(preview, 'BUY_UNPLACED') ? (['BUY'] as const) : []), ...(hasWarning(preview, 'SELL_UNPLACED') ? (['SELL'] as const) : [])]
 }
@@ -41,7 +41,7 @@ function getUnplacedDirections(mode: 'preview' | 'executed', preview: NextOrderP
 interface ExecutedBodyProps {
   placedOrders: NextOrderPreview['todayOrders']
   orders: NextOrderPreview['orders']
-  unplacedDirections: Array<'BUY' | 'SELL'>
+  unplacedDirections: OrderDirection[]
   warnings: OrderWarning[]
   onCancelAll: () => void
   cancelAllPending: boolean

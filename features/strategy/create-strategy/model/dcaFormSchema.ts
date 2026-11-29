@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { todayKst } from '@shared/lib/format'
-import { STOCK_WEEKDAYS, type DcaRule, type Strategy } from '@entities/strategy'
+import { STOCK_WEEKDAYS, type DcaOrderType, type DcaRule, type Strategy } from '@entities/strategy'
 
 export const LAST_DAY = 'LAST' // 매월 말일 — payload에서 dayOfMonth null로 직렬화
 export const DAY_OPTIONS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), LAST_DAY]
@@ -122,13 +122,14 @@ function ruleToFormValue(r: DcaRule): DcaRuleFormValues {
   return {
     ruleKey: r.ruleKey,
     direction: r.direction,
-    orderType: r.orderType,
+    // DCA 폼은 MOO·MOC만 고른다 — 스펙은 공용 OrderType 5값이라 좁힌다(그 밖의 값은 제출 시 zod가 거부)
+    orderType: r.orderType as DcaOrderType,
     frequency: r.frequency,
-    dayOfWeek: r.dayOfWeek,
+    dayOfWeek: r.dayOfWeek ?? null,
     dayOfMonth: r.frequency === 'MONTHLY' ? (r.dayOfMonth == null ? LAST_DAY : String(r.dayOfMonth)) : null,
     sizingType: r.sizing.type,
-    amount: r.sizing.amount,
-    percent: r.sizing.percent,
+    amount: r.sizing.amount ?? null,
+    percent: r.sizing.percent ?? null,
     shortfall: r.shortfall,
     conditions: r.conditions.map((c) => ({
       indicator: c.indicator, operator: c.operator, threshold: c.threshold ?? null, smaPeriod: c.smaPeriod ?? null,

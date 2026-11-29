@@ -19,7 +19,7 @@ const positiveInt = () => z.number().int(INTEGER).positive(POSITIVE).nullable().
 const nonnegativeInt = () => z.number().int(INTEGER).nonnegative(NONNEGATIVE).nullable().optional()
 const nonnegativeAmount = () => z.number().nonnegative(NONNEGATIVE).nullable().optional()
 
-export function createReconfigureVrFormSchema(current?: CurrentVrRamp, ledgerDeposit?: number) {
+export function createReconfigureVrFormSchema(current?: CurrentVrRamp, ledgerDeposit?: number | null) {
   // 인출 한도는 현재 장부 예수금 — 서버는 같은 요청의 추가 예수금을 합치지 않는다(validateCapitalAdjustment). 모르면 서버에 맡긴다
   return z
   .object({

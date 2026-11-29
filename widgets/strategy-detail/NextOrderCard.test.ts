@@ -1,5 +1,7 @@
 import { describe, expect, it } from 'vitest'
-import type { PlacedOrder } from '@shared/model/placed-order'
+import type { NextOrderPreview } from '@entities/order'
+
+type PlacedOrder = NextOrderPreview['todayOrders'][number]
 import { executedHeaderLabel } from './NextOrderCard'
 
 const order = (status: PlacedOrder['status']) => ({ status }) as PlacedOrder

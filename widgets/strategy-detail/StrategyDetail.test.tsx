@@ -91,7 +91,7 @@ vi.mock('@features/strategy/manage-strategy', async (orig) => ({
 }))
 
 const mockPreviewQuery = vi.fn(() => ({
-  data: { todayOrders: [], position: null, orders: [], skipReason: 'NO_CYCLE_HISTORY', otherStrategiesPlannedBuyUsd: '0', ledgerCheck: null } as Partial<NextOrderPreview> | undefined,
+  data: { todayOrders: [], position: null, orders: [], skipReason: 'NO_CYCLE_HISTORY', otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null } as Partial<NextOrderPreview> | undefined,
   isLoading: false,
   isError: false,
   error: null as unknown,
@@ -145,7 +145,7 @@ const baseStrategy: Strategy = {
   accountId: 'account-1',
   type: 'INFINITE',
   status: 'ACTIVE',
-  ticker: 'TSLA',
+  ticker: 'TQQQ',
   cycleSeedType: 'MAX',
   initialDeposit: 1200,
   divisionCount: 20,
@@ -221,7 +221,7 @@ describe('StrategyDetail header card', () => {
 
     it('일시중지 + 사이클 종료 사유는 다음 주문 카드에만 보이고 전략 정보에는 없다', () => {
       mockPreviewQuery.mockReturnValue({
-        data: { todayOrders: [], position: null, orders: [], skipReason: 'CYCLE_ENDED', otherStrategiesPlannedBuyUsd: '0', ledgerCheck: null } as Partial<NextOrderPreview>,
+        data: { todayOrders: [], position: null, orders: [], skipReason: 'CYCLE_ENDED', otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null } as Partial<NextOrderPreview>,
         isLoading: false,
         isError: false,
         error: null,
@@ -464,9 +464,9 @@ describe('StrategyDetail server trading day (KST 토요일 새벽 = 미국 금�
     data: {
       todayOrders: [],
       position: null,
-      orders: [{ ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 1, price: '20.00' }],
+      orders: [{ ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 1, price: 20 } as const],
       skipReason: null,
-      otherStrategiesPlannedBuyUsd: '0',
+      otherStrategiesPlannedBuyUsd: 0,
       ledgerCheck: null,
       warnings: [],
     },
@@ -532,9 +532,9 @@ describe('StrategyDetail market-holiday failure', () => {
       data: {
         todayOrders: [],
         position: null,
-        orders: [{ ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 1, price: '20.00' }],
+        orders: [{ ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 1, price: 20 }],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -554,9 +554,9 @@ describe('StrategyDetail market-holiday failure', () => {
       data: {
         todayOrders: [],
         position: null,
-        orders: [{ ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 1, price: '20.00' }],
+        orders: [{ ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 1, price: 20 }],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -576,9 +576,9 @@ describe('StrategyDetail market-holiday failure', () => {
       data: {
         todayOrders: [],
         position: null,
-        orders: [{ ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 1, price: '20.00' }],
+        orders: [{ ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 1, price: 20 }],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -598,15 +598,15 @@ describe('StrategyDetail unplaced order banner', () => {
     mockPreviewQuery.mockReturnValueOnce({
       data: {
         todayOrders: [
-          { id: 'o1', ticker: 'TSLA', direction: 'SELL', orderType: 'LIMIT', timing: 'AT_OPEN', quantity: 1, price: '25.00', status: 'PLACED' },
+          { id: 'o1', ticker: 'TQQQ', direction: 'SELL', orderType: 'LIMIT', timing: 'AT_OPEN', quantity: 1, price: 25, status: 'PLACED' },
         ],
         position: null,
         orders: [
-          { ticker: 'TSLA', orderType: 'LOC', timing: 'AT_CLOSE', direction: 'BUY', quantity: 5, price: '20.00' },
-          { ticker: 'TSLA', orderType: 'LIMIT', timing: 'AT_OPEN', direction: 'SELL', quantity: 1, price: '25.00' },
+          { ticker: 'TQQQ', orderType: 'LOC', timing: 'AT_CLOSE', direction: 'BUY', quantity: 5, price: 20 },
+          { ticker: 'TQQQ', orderType: 'LIMIT', timing: 'AT_OPEN', direction: 'SELL', quantity: 1, price: 25 },
         ],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -621,23 +621,23 @@ describe('StrategyDetail unplaced order banner', () => {
     expect(screen.getByText('장마감 30분 전 접수 예정')).toBeInTheDocument()
     const orderTables = screen.getAllByTestId('order-rows')
     expect(orderTables).toHaveLength(2)
-    expect(orderTables[0]).toHaveTextContent('SELL-TSLA')
-    expect(orderTables[1]).toHaveTextContent('BUY-TSLA')
+    expect(orderTables[0]).toHaveTextContent('SELL-TQQQ')
+    expect(orderTables[1]).toHaveTextContent('BUY-TQQQ')
   })
 
   it('shows a buy-unplaced banner when today plan has BUY but no BUY was placed', () => {
     mockPreviewQuery.mockReturnValueOnce({
       data: {
         todayOrders: [
-          { id: 'o1', ticker: 'TSLA', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: '25.00', status: 'PLACED' },
+          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: 25, status: 'PLACED' },
         ],
         position: null,
         orders: [
-          { ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 5, price: '20.00' },
-          { ticker: 'TSLA', orderType: 'LIMIT', direction: 'SELL', quantity: 1, price: '25.00' },
+          { ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 5, price: 20 },
+          { ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LIMIT', direction: 'SELL', quantity: 1, price: 25 },
         ],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: { remainingLedger: 100, requiredBuyUsd: 200, sufficient: false, trimmed: false },
         warnings: [
           { code: 'LEDGER_SHORTFALL', detail: '전략 원장 예수금이 부족해 매수가 접수되지 않습니다(원장 $100.00 / 필요 $200.00).' },
@@ -658,24 +658,24 @@ describe('StrategyDetail unplaced order banner', () => {
     // 접수 테이블엔 SELL만, 미접수 테이블엔 BUY만 들어가는지 실제 필터 결과로 검증
     const orderTables = screen.getAllByTestId('order-rows')
     expect(orderTables).toHaveLength(2)
-    expect(orderTables[0]).toHaveTextContent('SELL-TSLA')
-    expect(orderTables[1]).toHaveTextContent('BUY-TSLA')
+    expect(orderTables[0]).toHaveTextContent('SELL-TQQQ')
+    expect(orderTables[1]).toHaveTextContent('BUY-TQQQ')
   })
 
   it('does not show a banner when every planned direction was placed', () => {
     mockPreviewQuery.mockReturnValueOnce({
       data: {
         todayOrders: [
-          { id: 'o1', ticker: 'TSLA', direction: 'BUY', orderType: 'LOC', quantity: 5, price: '20.00', status: 'PLACED' },
-          { id: 'o2', ticker: 'TSLA', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: '25.00', status: 'PLACED' },
+          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
+          { id: 'o2', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: 25, status: 'PLACED' },
         ],
         position: null,
         orders: [
-          { ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 5, price: '20.00' },
-          { ticker: 'TSLA', orderType: 'LIMIT', direction: 'SELL', quantity: 1, price: '25.00' },
+          { ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 5, price: 20 },
+          { ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LIMIT', direction: 'SELL', quantity: 1, price: 25 },
         ],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -695,9 +695,9 @@ describe('StrategyDetail unplaced order banner', () => {
       data: {
         todayOrders: [],
         position: null,
-        orders: [{ ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 5, price: '20.00' }],
+        orders: [{ ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 5, price: 20 }],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -717,12 +717,12 @@ describe('StrategyDetail cancel-all toast', () => {
     mockPreviewQuery.mockReturnValueOnce({
       data: {
         todayOrders: [
-          { id: 'o1', ticker: 'TSLA', direction: 'BUY', orderType: 'LOC', quantity: 5, price: '20.00', status: 'PLANNED' },
+          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' },
         ],
         position: null,
         orders: [],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -742,12 +742,12 @@ describe('StrategyDetail cancel-all toast', () => {
     mockPreviewQuery.mockReturnValueOnce({
       data: {
         todayOrders: [
-          { id: 'o1', ticker: 'TSLA', direction: 'BUY', orderType: 'LOC', quantity: 5, price: '20.00', status: 'PLACED' },
+          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
         ],
         position: null,
         orders: [],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -767,12 +767,12 @@ describe('StrategyDetail cancel-all toast', () => {
     mockPreviewQuery.mockReturnValueOnce({
       data: {
         todayOrders: [
-          { id: 'o1', ticker: 'TSLA', direction: 'BUY', orderType: 'LOC', quantity: 5, price: '20.00', status: 'PLACED' },
+          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
         ],
         position: null,
         orders: [],
         skipReason: null,
-        otherStrategiesPlannedBuyUsd: '0',
+        otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: null,
         warnings: [],
       },
@@ -800,9 +800,9 @@ describe('StrategyDetail ledger check', () => {
     vi.useRealTimers()
   })
 
-  const BUY = { ticker: 'TSLA', orderType: 'LOC', direction: 'BUY', quantity: 5, price: '20.00' }
-  const SELL = { ticker: 'TSLA', orderType: 'LIMIT', direction: 'SELL', quantity: 1, price: '25.00' }
-  const PLACED_SELL = { id: 'o1', ticker: 'TSLA', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: '25.00', status: 'PLACED' }
+  const BUY = { ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LOC', direction: 'BUY', quantity: 5, price: 20 } as const
+  const SELL = { ticker: 'TQQQ', timing: 'AT_OPEN', orderType: 'LIMIT', direction: 'SELL', quantity: 1, price: 25 } as const
+  const PLACED_SELL = { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: 25, status: 'PLACED' } as const
   const SHORT = { remainingLedger: 50, requiredBuyUsd: 100, sufficient: false, trimmed: false }
   // 서버가 SHORT 점검값에서 만든 경고 — 문장은 서버 그대로
   const LEDGER_WARNING = { code: 'LEDGER_SHORTFALL', detail: '전략 원장 예수금이 부족해 매수가 접수되지 않습니다(원장 $50.00 / 필요 $100.00).' }
@@ -810,7 +810,7 @@ describe('StrategyDetail ledger check', () => {
 
   function mockPreview(overrides: Record<string, unknown>) {
     mockPreviewQuery.mockReturnValueOnce({
-      data: { todayOrders: [], position: null, orders: [BUY], skipReason: null, otherStrategiesPlannedBuyUsd: '0', ledgerCheck: null, warnings: [], ...overrides },
+      data: { todayOrders: [], position: null, orders: [BUY], skipReason: null, otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null, warnings: [], ...overrides },
       isLoading: false,
       isError: false,
       error: null,
@@ -862,8 +862,8 @@ describe('StrategyDetail ledger check', () => {
     // 접수된 SELL 테이블 아래에 미접수 BUY 계획 주문 테이블이 따로 렌더된다
     const orderTables = screen.getAllByTestId('order-rows')
     expect(orderTables).toHaveLength(2)
-    expect(orderTables[0]).toHaveTextContent('SELL-TSLA')
-    expect(orderTables[1]).toHaveTextContent('BUY-TSLA')
+    expect(orderTables[0]).toHaveTextContent('SELL-TQQQ')
+    expect(orderTables[1]).toHaveTextContent('BUY-TQQQ')
   })
 
   it('executed 모드에서 원장이 충분한 미접수 BUY는 장 마감 시 매수 예정으로 안내한다', () => {
@@ -901,12 +901,12 @@ describe('StrategyDetail ledger check', () => {
     }
 
     it('휴장이면 배지·거래일 부제·점선 예상 주문을 보이고 휴장 배너는 겹치지 않는다', () => {
-      renderClosed({ warnings: [LEDGER_WARNING], position: { currentRound: 3, unitAmount: '100', referencePrice: '24.1', targetPrice: '26' } })
+      renderClosed({ warnings: [LEDGER_WARNING], position: { currentRound: 3, unitAmount: 100, referencePrice: 24.1, targetPrice: 26 } })
 
       expect(screen.getByText('휴장')).toBeInTheDocument()
       expect(screen.getByText(SUBTITLE)).toBeInTheDocument()
       expect(screen.getByTestId('estimated-orders')).toHaveClass('border-dashed')
-      expect(screen.getByTestId('estimated-orders')).toHaveTextContent('BUY-TSLA')
+      expect(screen.getByTestId('estimated-orders')).toHaveTextContent('BUY-TQQQ')
       expect(screen.getByText(LEDGER_WARNING.detail)).toBeInTheDocument()
       expect(screen.queryByText(BANNER)).not.toBeInTheDocument()
       expect(screen.getByText(/3\.0회차/)).toBeInTheDocument()

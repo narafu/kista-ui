@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useQueryClient } from '@tanstack/react-query'
 import { RAMP_DEFAULTS_BY_MODE, actionState, useStrategyValidationQuery } from '@entities/strategy'
-import type { Strategy, StrategyRequest, StrategyValidation, VrRecurringMode } from '@entities/strategy'
+import type { Strategy, StrategyRequest, StrategyValidation, VrRampDefaults, VrRampValues, VrRecurringMode } from '@entities/strategy'
 import { useAccountPricesQuery, type BrokerCode, type PriceMap } from '@entities/account'
 import type { StrategyFieldSettings } from '@entities/meta'
 import { useStrategyFormData } from './useStrategyFormData'
@@ -24,30 +24,15 @@ interface UseStrategyFormOptions {
 }
 
 // VR 전략 전용 폼 필드 (avgPrice·quantity는 "중간부터 시작" 공통 필드 — VR 외 전략도 사용)
-export interface VrFields {
+export interface VrFields extends VrRampValues {
   avgPrice: number | null
   quantity: number | null
   intervalWeeks: number | null
   bandWidth: number | null
   recurringAmount: number | null
   initialValue: number | null
-  initialGradient: number | null
-  gGraceWeeks: number | null
-  gStepWeeks: number | null
-  gMax: number | null
-  initialPoolLimitRate: number | null
-  pGraceWeeks: number | null
-  pStepWeeks: number | null
-  poolLimitFloor: number | null
 }
 
-// 램프 4필드 미입력("자동")의 실제값 — placeholder에 보이고 그대로 전송된다
-export interface VrRampDefaults {
-  initialGradient: number
-  gMax: number
-  initialPoolLimitRate: number
-  poolLimitFloor: number
-}
 
 // 현재가 조회의 서버 상한(종목 수) — 넘으면 400
 const MAX_PRICE_TICKERS = 10

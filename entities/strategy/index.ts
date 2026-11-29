@@ -1,4 +1,4 @@
-export type { CycleSeedType, DcaCondition, DcaConfigRequest, DcaDirection, DcaExecution, DcaIndicator, DcaOperator, DcaRule, DcaRuleRequest, DcaWeekday, Strategy, StrategyRequest, ReconfigureVrRequest, StrategyValidation, StrategyVrSummary } from './model/types'
+export type { CycleSeedType, DcaCondition, DcaConfigRequest, DcaDirection, DcaExecution, DcaIndicator, DcaOperator, DcaOrderType, DcaRule, DcaRuleRequest, DcaWeekday, Strategy, StrategyRequest, ReconfigureVrRequest, StrategyValidation, StrategyVrSummary } from './model/types'
 export { dcaIndicatorLabel, earliestNextExecution, formatDcaCondition, formatDcaSchedule, formatDcaSizing, latestLastExecution, STOCK_WEEKDAYS, WEEKDAY_LABEL } from './model/dcaFormat'
 export { DcaRuleSummaryLabel } from './ui/DcaRuleSummaryLabel'
 export { StrategyValidationWarnings } from './ui/StrategyValidationWarnings'
@@ -36,7 +36,7 @@ export {
   strategyListByAccountQueryOptions,
 } from './model/queryOptions'
 export { EMPTY_VR_RAMP, RAMP_DEFAULTS_BY_MODE, VR_RECURRING_MODE_LABEL } from './model/vrRamp'
-export type { VrRampValues, VrRecurringMode } from './model/vrRamp'
+export type { VrRampDefaults, VrRampValues, VrRecurringMode } from './model/vrRamp'
 export {
   ChoiceButton,
   OptionChoiceGroup,

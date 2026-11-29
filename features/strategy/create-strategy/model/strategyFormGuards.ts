@@ -3,7 +3,8 @@ import { vrRampInvalidReason } from '@entities/strategy'
 import type { Strategy, VrRecurringMode } from '@entities/strategy'
 import type { StrategyFieldSettings, StrategyTypeMeta } from '@entities/meta'
 import type { DivisionCount } from './strategyFormSchema'
-import type { VrFields, VrRampDefaults } from './useStrategyForm'
+import type { VrRampDefaults } from '@entities/strategy'
+import type { VrFields } from './useStrategyForm'
 import { signedRecurringAmount } from './strategyFormHelpers'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>

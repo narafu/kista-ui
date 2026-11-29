@@ -15,8 +15,8 @@ describe('OrderRows', () => {
     render(
       <OrderRows
         orders={[
-          { id: 'order-1', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: '250', status: 'PLANNED' },
-          { id: 'order-2', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: '255', status: 'PLACED' },
+          { id: 'order-1', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 250, status: 'PLANNED' },
+          { id: 'order-2', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 255, status: 'PLACED' },
         ]}
         onCancelOne={onCancelOne}
         cancelPending={false}
@@ -30,11 +30,11 @@ describe('OrderRows', () => {
     render(
       <OrderRows
         orders={[
-          { ticker: 'SOXL', direction: 'SELL', orderType: 'LIMIT', timing: 'AT_OPEN', quantity: 1, price: '30' },
-          { ticker: 'SOXL', direction: 'BUY', orderType: 'LOC', timing: 'AT_CLOSE', quantity: 1, price: '28' },
-          { ticker: 'SOXL', direction: 'SELL', orderType: 'LOC', timing: 'AT_CLOSE', quantity: 1, price: '31' },
-          { ticker: 'SOXL', direction: 'BUY', orderType: 'LIMIT', timing: 'AT_CLOSE', quantity: 1, price: '27' },
-          { ticker: 'SOXL', direction: 'SELL', orderType: 'LIMIT_VWAP', timing: 'AT_CLOSE', quantity: 1, price: '32' },
+          { ticker: 'SOXL', direction: 'SELL', orderType: 'LIMIT', timing: 'AT_OPEN', quantity: 1, price: 30 },
+          { ticker: 'SOXL', direction: 'BUY', orderType: 'LOC', timing: 'AT_CLOSE', quantity: 1, price: 28 },
+          { ticker: 'SOXL', direction: 'SELL', orderType: 'LOC', timing: 'AT_CLOSE', quantity: 1, price: 31 },
+          { ticker: 'SOXL', direction: 'BUY', orderType: 'LIMIT', timing: 'AT_CLOSE', quantity: 1, price: 27 },
+          { ticker: 'SOXL', direction: 'SELL', orderType: 'LIMIT_VWAP', timing: 'AT_CLOSE', quantity: 1, price: 32 },
         ]}
       />,
     )
@@ -45,7 +45,7 @@ describe('OrderRows', () => {
   })
 
   it('모바일 카드에 유형 라벨과 "주" 수량을 표시한다', () => {
-    render(<OrderRows orders={[{ ticker: 'SOXL', direction: 'BUY', orderType: 'LIMIT', quantity: 12, price: '30' }]} />)
+    render(<OrderRows orders={[{ ticker: 'SOXL', direction: 'BUY', orderType: 'LIMIT', quantity: 12, price: 30 }]} />)
     const card = screen.getByRole('listitem')
     expect(within(card).getByText('LIMIT(지정가)')).toBeInTheDocument()
     expect(within(card).getByText('12주')).toBeInTheDocument()
@@ -56,9 +56,9 @@ describe('OrderRows', () => {
     render(
       <OrderRows
         orders={[
-          { ticker: 'TQQQ', direction: 'SELL', orderType: 'MOC', quantity: 1, price: '0' },
-          { ticker: 'TQQQ', direction: 'BUY', orderType: 'MOO', quantity: 1, price: '0' },
-          { ticker: 'TQQQ', direction: 'BUY', orderType: 'LOC', quantity: 1, price: '50' },
+          { ticker: 'TQQQ', direction: 'SELL', orderType: 'MOC', quantity: 1, price: 0 },
+          { ticker: 'TQQQ', direction: 'BUY', orderType: 'MOO', quantity: 1, price: 0 },
+          { ticker: 'TQQQ', direction: 'BUY', orderType: 'LOC', quantity: 1, price: 50 },
         ]}
       />,
     )
@@ -73,9 +73,9 @@ describe('OrderRows', () => {
     render(
       <OrderRows
         orders={[
-          { id: 'a', ticker: 'AAA', direction: 'BUY', orderType: 'LOC', quantity: 1, price: '10' },
-          { id: 'b', ticker: 'BBB', direction: 'BUY', orderType: 'LOC', quantity: 1, price: '30' },
-          { id: 'c', ticker: 'CCC', direction: 'BUY', orderType: 'LOC', quantity: 1, price: '20' },
+          { id: 'a', ticker: 'AAA', direction: 'BUY', orderType: 'LOC', quantity: 1, price: 10 },
+          { id: 'b', ticker: 'BBB', direction: 'BUY', orderType: 'LOC', quantity: 1, price: 30 },
+          { id: 'c', ticker: 'CCC', direction: 'BUY', orderType: 'LOC', quantity: 1, price: 20 },
         ]}
       />,
     )

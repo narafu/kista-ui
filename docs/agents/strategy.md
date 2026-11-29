@@ -2,7 +2,7 @@
 
 ## entities
 
-- **TradingCycleResponse 필드 추가 시**: `entities/strategy/model/types.ts` + `entities/strategy/api/index.ts`의 `normalizeStrategy()`를 함께 수정
+- **TradingCycleResponse 필드 추가 시**: `npm run gen:types`로 끝난다 — `Strategy`는 생성 스키마 별칭이고 api 함수는 응답을 그대로 반환한다(정규화 층 없음)
 - **`Strategy.startDate`**: `startDate > todayKst()`면 매매 시작 전이다
   - 판정은 `isScheduledStart(strategy)`, "N월 N일 시작예정" 배지 라벨은 `scheduledStartBadgeLabel(startDate)`(둘 다 `entities/strategy` export)
   - `fmtMonthDay`는 ko-KR에서 "8. 1." 형식이라 이 문구엔 쓰지 않는다

@@ -3,7 +3,7 @@ import { fmtMoney } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
 
 // 서버 계약: amount > 0(계좌 통화). ledgerDeposit은 인출 가능액의 상한일 뿐(미체결 매수 주문분은 서버가 추가 차감)이라 알 때만 걸러 준다
-export const createWithdrawCapitalFormSchema = (ledgerDeposit?: number, currency: Currency = 'USD') => {
+export const createWithdrawCapitalFormSchema = (ledgerDeposit?: number | null, currency: Currency = 'USD') => {
   return z.object({
     amount: z
       .number('인출할 예수금을 입력하세요.')

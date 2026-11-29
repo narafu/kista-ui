@@ -1,5 +1,6 @@
 import type { SkipReason, OrderWarning, OrderWarningCode } from '@entities/order'
 import { ApiError, apiMsg } from '@shared/lib/api-client'
+import type { OrderDirection } from '@shared/lib/api-schema'
 
 export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
   NO_CYCLE_HISTORY: '첫 매매 전입니다.\n사이클 정보가 아직 없습니다.',
@@ -30,7 +31,7 @@ export function pausedSkipReasonLabel(reason: SkipReason): string {
 
 // "미접수" 목록 문구 — 사유는 서버 경고 코드로 분기한다. BUY는 원장 부족이면 재시도 없이 거절되고, 계좌 예수금 부족(조회 시점 추정)이면 증권사가 거절할 수 있어 사유를 안내한다.
 // 금액이 담긴 서버 문장(detail)은 상단 배너가 이미 보여주므로 여기선 방향별 짧은 상태만 둔다. 그 외 미접수는 장 마감 시 재시도된다
-export function directionUnplacedMessage(direction: 'BUY' | 'SELL', warnings: OrderWarning[]): string {
+export function directionUnplacedMessage(direction: OrderDirection, warnings: OrderWarning[]): string {
   const has = (code: OrderWarningCode) => warnings.some((w) => w.code === code)
   if (direction === 'SELL') return has('HOLDINGS_SHORTFALL') ? '보유 수량 부족으로 매도 거절 가능' : '장 마감 시 매도 재시도 예정'
   if (has('LEDGER_SHORTFALL')) return '전략 원장 예수금 부족으로 매수 미접수'
@@ -43,7 +44,7 @@ export function directionUnplacedMessage(direction: 'BUY' | 'SELL', warnings: Or
 const UNPLACED_CODES: readonly OrderWarningCode[] = ['BUY_UNPLACED', 'SELL_UNPLACED']
 
 // 카드 상단 배너 문구 — 서버가 marketClosedToday를 주면 휴장 표시는 카드 배지가 맡는다.
-// 필드가 없는 구서버 응답만 클라 판정 휴장일이면 휴장 안내, 아니면 서버 경고(원장·계좌 예수금·보유 수량 부족)의 detail을 그대로 이어 붙인다.
+// 미리보기가 아직 없을 때(로딩·실패)만 클라 판정 휴장일이면 휴장 안내, 아니면 서버 경고(원장·계좌 예수금·보유 수량 부족)의 detail을 그대로 이어 붙인다.
 // 원장 거절은 재시도가 없어 preview·executed 모두 "장 마감 시 매수 예정" 같은 약속 문구를 붙이지 않는다
 export function nextOrderBannerText(canExecute: boolean, mode: 'preview' | 'executed', isHoliday: boolean, marketStatusMessage: string | null, warnings: OrderWarning[], marketClosedToday?: boolean): string | null {
   if (!canExecute) return null
