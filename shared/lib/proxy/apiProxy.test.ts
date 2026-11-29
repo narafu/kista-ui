@@ -19,13 +19,11 @@ function dispatch(method: Method, path: string, body?: string): Promise<Response
 }
 
 const API = 'https://kista-api.test'
-const TRADING = 'https://kista-trading.test'
 let fetchMock: ReturnType<typeof vi.fn>
 
 beforeEach(() => {
   vi.clearAllMocks()
   vi.stubEnv('API_BASE_URL', API)
-  vi.stubEnv('TRADING_API_BASE_URL', TRADING)
   vi.mocked(getAuthToken).mockResolvedValue('test-token')
   fetchMock = vi.fn(async (_url: string, init: RequestInit) =>
     init.method === 'DELETE' || String(_url).includes('/fcm/') ? new Response(null, { status: 204 }) : Response.json({ ok: true }))
@@ -40,27 +38,27 @@ afterEach(() => {
 
 // [메서드, 경로, 업스트림 base, Bearer 부착 여부]
 const ROUTED: [Method, string, string, boolean][] = [
-  ['GET', '/api/accounts', TRADING, true],
-  ['POST', '/api/accounts/a1/strategies', TRADING, true],
-  ['DELETE', '/api/accounts/a1', TRADING, true],
+  ['GET', '/api/accounts', API, true],
+  ['POST', '/api/accounts/a1/strategies', API, true],
+  ['DELETE', '/api/accounts/a1', API, true],
   ['GET', '/api/admin/users?status=PENDING', API, true],
   ['PUT', '/api/admin/settings', API, true],
-  ['GET', '/api/backtest?ticker=TQQQ', TRADING, true],
+  ['GET', '/api/backtest?ticker=TQQQ', API, true],
   ['POST', '/api/client-errors', API, false],
-  ['GET', '/api/daily-trades?from=2026-07-13&to=2026-07-14', TRADING, true],
+  ['GET', '/api/daily-trades?from=2026-07-13&to=2026-07-14', API, true],
   ['POST', '/api/fcm/tokens', API, true],
   ['GET', '/api/finance/transactions?cursor=abc', API, true],
   ['PATCH', '/api/finance/transactions/t1/share', API, true],
   ['GET', '/api/market/holidays', API, false],
-  ['GET', '/api/orders', TRADING, true],
-  ['DELETE', '/api/orders/o1', TRADING, true],
+  ['GET', '/api/orders', API, true],
+  ['DELETE', '/api/orders/o1', API, true],
   ['GET', '/api/settings/notification', API, true],
   ['POST', '/api/settings/telegram', API, true],
-  ['GET', '/api/stats/summary', TRADING, true],
+  ['GET', '/api/stats/summary', API, true],
   ['GET', '/api/stats/housing-benchmark?scope=STRATEGY&strategyId=strategy-1&regionCode=1100000000&from=2021-07-01&to=2026-07-01', API, true],
   ['GET', '/api/stats/housing-benchmark/etf-series?region=11', API, true],
-  ['GET', '/api/trading-cycles/c1', TRADING, true],
-  ['POST', '/api/trading-cycles/c1/pause', TRADING, true],
+  ['GET', '/api/trading-cycles/c1', API, true],
+  ['POST', '/api/trading-cycles/c1/pause', API, true],
 ]
 
 describe('단일 프록시 — 경로별 업스트림·인증', () => {

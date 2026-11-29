@@ -1,10 +1,11 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
+import { getApiBaseUrl } from '@shared/lib/env'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { fetchUpstream, type HttpMethod, noContent, relayUpstreamError, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
-import { findProxyRoute, type ProxyRoute, upstreamBaseUrl } from '@shared/lib/proxy/upstream'
+import { findProxyRoute, type ProxyRoute } from '@shared/lib/proxy/upstream'
 
-// 브라우저 → kista-api/kista-trading 단일 프록시(app/api/[[...path]]). 대상·허용 메서드·공개 여부는 upstream.ts 표
+// 브라우저 → kista-api 단일 프록시(app/api/[[...path]]). 허용 메서드·공개 여부는 upstream.ts 표
 export async function apiProxy(request: NextRequest): Promise<NextResponse> {
   // 인코딩된 원래 경로를 그대로 넘긴다(경로 값을 다시 조립하지 않는다). `/`·`.`가 인코딩된 값은 아래 isSafePath가 404로 막는다 —
   // FCM 토큰은 [A-Za-z0-9_:-]라 걸리지 않는다
@@ -50,7 +51,7 @@ async function forward(
     body = (await request.text()) || undefined
   }
 
-  const res = await fetchUpstream(`${upstreamBaseUrl(route.target)}${pathname}${search}`, {
+  const res = await fetchUpstream(`${getApiBaseUrl()}${pathname}${search}`, {
     method,
     headers,
     body,

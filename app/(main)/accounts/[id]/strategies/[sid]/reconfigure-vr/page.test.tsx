@@ -7,7 +7,7 @@ import ReconfigureVrPage from './page'
 vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'server-token' }) }) }))
 
 function render(actions: { allowedActions?: string[]; blockedActions?: Array<{ action: string; reasonCode: string }> }) {
-  vi.stubEnv('TRADING_API_BASE_URL', 'http://api.test')
+  vi.stubEnv('API_BASE_URL', 'http://api.test')
   mockApi({
     'GET /api/accounts/{accountId}/trading-cycles': { items: [{ id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'VR', status: 'ACTIVE', vr: {}, allowedActions: [], blockedActions: [], ...actions }] },
   } as never)

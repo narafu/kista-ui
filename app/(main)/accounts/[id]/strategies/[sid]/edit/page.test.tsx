@@ -18,7 +18,7 @@ function findBoundary(node: ReactNode): ReactElement<{ state: { queries: Array<{
 describe('EditStrategyPage', () => {
   it('seeds the strategy detail cache so the form reads trade-sensitive fields from React Query on first paint', async () => {
     const strategy = { id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'INFINITE', status: 'ACTIVE', currentHoldings: 2 }
-    vi.stubEnv('TRADING_API_BASE_URL', 'http://api.test')
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
     mockApi({
       'GET /api/accounts/{id}': { id: 'account-1', nickname: 'main', accountNoMasked: '1-***', broker: 'TOSS' },
       'GET /api/accounts/{accountId}/trading-cycles': { items: [strategy] },
@@ -33,7 +33,7 @@ describe('EditStrategyPage', () => {
   })
 
   it('VR 전략은 VR 재설정 화면으로 보낸다', async () => {
-    vi.stubEnv('TRADING_API_BASE_URL', 'http://api.test')
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
     mockApi({
       'GET /api/accounts/{id}': { id: 'account-1', nickname: 'main', accountNoMasked: '1-***', broker: 'TOSS' },
       'GET /api/accounts/{accountId}/trading-cycles': { items: [{ id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'VR', status: 'ACTIVE' }] },

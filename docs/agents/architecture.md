@@ -31,6 +31,6 @@
 - **Server Component → Client Component 캐시 이관**: 목록성 서버 상태는 `createQueryClient()` + `prefetchQuery()` + `<HydrationBoundary>`(`@shared/lib/query` 래퍼 — `@tanstack/react-query` 직접 import는 lint가 막는다)로 주입하고, 이후 빈 상태/목록 전환은 Client Component가 React Query 캐시를 SSOT로 소비한다
 - **Client Component**: token 없이 `entities/{domain}/api` 함수 → Route Handler 자동 경유
 - **Client Component에서 직접 kista-api 호출 전면 금지** (CORS + 쿠키 문제)
-- 백엔드는 프로세스가 둘이다: 호출 경로(prefix)에 따라 `kista-api`(`API_BASE_URL`) 또는 `kista-trading`(`TRADING_API_BASE_URL`)으로 보낸다 — `shared/lib/proxy/upstream.ts`의 표 하나가 분기 SSOT다(브라우저 프록시 `app/api/[[...path]]`와 서버 직결 `apiFetch`가 함께 쓴다)
+- 서버 측 호출은 `API_BASE_URL` 하나다. 브라우저 요청은 `app/api/[[...path]]` 단일 프록시가 `shared/lib/proxy/upstream.ts`의 allowlist 표로 받는다
 
 레이어별 세부 quirk는 각 FSD 디렉토리의 `CLAUDE.md` 참고 (CLAUDE.md 진입점에 목록).

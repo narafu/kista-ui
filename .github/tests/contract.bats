@@ -7,7 +7,7 @@ D="$BATS_TEST_DIRNAME/../../deploy/server"
   [ "$(cat "$D/roles")" = kista-ui ]
   [ ! -e "$D/required-env" ]
   grep -q 'API_BASE_URL: ${API_BASE_URL:?' "$D/docker-compose.yml"
-  grep -q 'TRADING_API_BASE_URL: ${TRADING_API_BASE_URL:?' "$D/docker-compose.yml"
+  [ "$(grep -c TRADING_API_BASE_URL "$D/docker-compose.yml")" = 0 ]
   grep -q 'image: ${KISTA_UI_IMAGE' "$D/docker-compose.yml"
 }
 

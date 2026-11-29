@@ -11,12 +11,11 @@ import { startProxy } from './proxy.mjs'
 import * as apiFixture from './fixtures/api.mjs'
 import * as tradingFixture from './fixtures/trading.mjs'
 import { scenarios as allScenarios } from './scenarios.mjs'
-import { API_BASE, TRADING_API_BASE, devToken } from '../shared/browser.mjs'
+import { API_BASE, devToken } from '../shared/browser.mjs'
 import { resolveContext } from '../shared/seed.mjs'
 import { shoot } from './shoot.mjs'
 
-const UPSTREAM = { api: API_BASE, trading: TRADING_API_BASE }
-const PORTS = { head: 3100, base: 3200, api: 8180, trading: 8181 }
+const PORTS = { head: 3100, base: 3200, api: 8180 }
 const READY_TIMEOUT_MS = 180_000
 
 const { positionals, values: opts } = parseArgs({
@@ -121,8 +120,9 @@ function startNext(label, dir, port) {
   const fd = openSync(logFile, 'a')
   // 셸 env가 .env보다 우선 — API 호출을 프록시로 돌린다
   // NEXT_PUBLIC_*도 덮는다 — 복사한 .env의 8080 직결 값으로 폴백해 GET 전용 프록시를 우회하는 경로를 막는다
-  const api = `http://localhost:${PORTS.api}`, trading = `http://localhost:${PORTS.trading}`
-  const env = { ...process.env, API_BASE_URL: api, NEXT_PUBLIC_API_BASE_URL: api, TRADING_API_BASE_URL: trading, NEXT_PUBLIC_TRADING_API_BASE_URL: trading }
+  const api = `http://localhost:${PORTS.api}`
+  // TRADING_*는 S8(02의 8) 이전 base-ref 호환용 — 옛 env.ts는 이 키가 없으면 throw하고, 셸에 남은 8081 값이 이기면 매매 경로가 프록시를 우회한다
+  const env = { ...process.env, API_BASE_URL: api, NEXT_PUBLIC_API_BASE_URL: api, TRADING_API_BASE_URL: api, NEXT_PUBLIC_TRADING_API_BASE_URL: api }
   const child = spawn(path.join(dir, 'node_modules/.bin/next'), ['dev', '--turbopack', '-p', String(port)], { cwd: dir, env, detached: true, stdio: ['ignore', fd, fd] })
   children.push(child)
   return { child, logFile }
@@ -180,9 +180,7 @@ try {
   if (opts.dirty && commits.head !== sha('HEAD')) throw new Error('--dirty는 --head가 현재 HEAD일 때만 쓸 수 있다(patch 기준이 작업 트리의 커밋)')
   const dirtyPatch = opts.dirty ? snapshotDirty(commits.head, opts.path ?? ['.']) : null
 
-  for (const [name, url] of Object.entries(UPSTREAM)) {
-    if (!(await reachable(url))) throw new Error(`${name}(${url}) 응답 없음 — 이 도구는 백엔드를 기동하지 않는다. 직접 띄운 뒤 다시 실행`)
-  }
+  if (!(await reachable(API_BASE))) throw new Error(`api(${API_BASE}) 응답 없음 — 이 도구는 백엔드를 기동하지 않는다. 직접 띄운 뒤 다시 실행`)
   for (const [name, port] of Object.entries(PORTS)) {
     if (await portInUse(port)) throw new Error(`포트 ${port}(${name}) 사용 중 — 다른 세션이 이 도구를 돌리는 중일 수 있다. 종료하지 않고 중단`)
   }
@@ -191,8 +189,9 @@ try {
   const ctx = { assetSnapshotId: resolved.assetSnapshotId ?? 'missing-asset-snapshot', assetSnapshotMonth: resolved.assetSnapshotMonth }
   const scenarios = selected.map((s) => ({ ...s, path: typeof s.path === 'function' ? s.path(ctx) : s.path }))
 
-  proxies.push(await startProxy({ name: 'apiproxy', port: PORTS.api, upstream: UPSTREAM.api, route: apiFixture.route, log: plog }))
-  proxies.push(await startProxy({ name: 'tradingproxy', port: PORTS.trading, upstream: UPSTREAM.trading, route: tradingFixture.route, log: plog }))
+  // 두 fixture의 라우트는 겹치지 않는다 — 하나라도 응답하면 그것을, 아니면 upstream으로 통과
+  const route = async (url, req, pctx) => (await apiFixture.route(url, req, pctx)) ?? tradingFixture.route(url, req, pctx)
+  proxies.push(await startProxy({ name: 'apiproxy', port: PORTS.api, upstream: API_BASE, route, log: plog }))
 
   log(`head ${commits.head.slice(0, 8)}${dirtyPatch ? '+dirty' : ''} vs base ${commits.base.slice(0, 8)} — 시나리오 ${scenarios.length}개, 작업 트리 구성 중`)
   const servers = {}

@@ -11,13 +11,6 @@ export function getApiBaseUrlOrNull(): string | null {
   return process.env.API_BASE_URL || process.env.NEXT_PUBLIC_API_BASE_URL || null
 }
 
-// kista-trading(8081) base URL 결정. 4a 단계로 trading-cycles/accounts/stats/backtest/dashboard/toss-statistics/statistics/order가 분리됨
-export function getTradingApiBaseUrl(): string {
-  const url = process.env.TRADING_API_BASE_URL || process.env.NEXT_PUBLIC_TRADING_API_BASE_URL
-  if (!url) throw new Error('TRADING_API_BASE_URL is not configured')
-  return url
-}
-
 // Firebase 웹 설정 SSOT — shared/lib/firebase.ts(SDK)와 firebase-messaging-sw.js route가 함께 쓴다(SW route는 SDK를 import하지 않으므로 여기 둔다)
 export const FIREBASE_CONFIG = {
   apiKey: process.env.NEXT_PUBLIC_FIREBASE_API_KEY ?? '',

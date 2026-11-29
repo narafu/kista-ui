@@ -15,7 +15,7 @@ Next.js 16 (App Router, Turbopack) · React 19 · TypeScript · Tailwind CSS 4 �
 ## 로컬 개발
 
 ```bash
-cp .env.example .env.local   # 값 채우기 (API_BASE_URL / TRADING_API_BASE_URL 등)
+cp .env.example .env.local   # 값 채우기 (API_BASE_URL 등)
 npm install
 npm run dev                  # http://localhost:3000
 ```
