@@ -106,7 +106,8 @@ describe('stats api', () => {
       currentExchangeRate: {
         midRate: 1365.2,
         fetchedAt: '2026-07-19T01:30:00Z',
-        source: 'TOSS_INVEST',
+        source: 'FRANKFURTER',
+        rateDate: '2026-07-17',
       },
     }
     fetchEitherMock.mockResolvedValueOnce(response)

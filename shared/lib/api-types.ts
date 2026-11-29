@@ -4515,8 +4515,10 @@ export interface components {
             midRate: number;
             /** Format: date-time */
             fetchedAt: string;
+            /** Format: date */
+            rateDate: string;
             /** @enum {string} */
-            source: "TOSS_INVEST";
+            source: "FRANKFURTER";
         };
         HousingBenchmarkDefinition: {
             assetType: string;
