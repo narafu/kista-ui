@@ -32,11 +32,8 @@
 
 ### 가계부 금액 감추기
 
-- **구성**: 설정 탭 토글(`features/finance/hide-amounts`, localStorage 영구)과 `FinanceHeader` 눈 아이콘(세션 한정 일시 공개, 가계부를 떠나면 해제)이 `shared/lib/hooks/use-amount-hidden.ts` 모듈 스토어(`useSyncExternalStore`)를 공유한다
-- **규칙**: 자산·수입·소비·저축 탭에서 금액을 표시하는 위젯은 `fmtKrw`/`fmtSignedKrw` 결과를 반드시 `maskIfHidden()`으로 감싼다(새 위젯·새 표시 지점 추가 시 누락 주의)
-  - KPI 요약은 `masked`일 때 `RevealableValue`로 값별 보기 버튼을 둔다
-  - 차트 Y축 눈금(만원 축약)과 탭 밖 화면(예산 관리·일괄 등록)은 의도적으로 마스킹하지 않는다
-- **SSR**: hydration 첫 렌더는 설정을 읽기 전(`hidden === null`)이라 가린 상태로 그린다. 이유: 실제 금액이 깜빡이지 않게 한다
+- 금액은 `Amount`(`shared.md`)로 그린다. 가계부 고유: `FinanceHeader` 눈 아이콘이 화면의 금액 전체를 세션 한정으로 공개하고 가계부를 떠나면 해제한다
+- 차트 Y축 눈금(만원 축약)과 탭 밖 화면(예산 관리·일괄 등록)은 의도적으로 가리지 않는다
 
 ### asset-settings/AssetSettingsPanel
 

@@ -1,9 +1,8 @@
 'use client'
 
-import type { ReactNode } from 'react'
-import { fmtKrw, fmtSignedKrw, pnlTextClass } from '@shared/lib/format'
+import { pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
-import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
+import { Amount } from '@shared/ui/Amount'
 import {
   SYSTEM_LOAN_CATEGORY_ID,
   assetCategoryColor,
@@ -16,7 +15,6 @@ import { KpiCard } from '@widgets/kpi-card'
 type Summary = AssetMonthlySummary
 type CategoryBreakdown = AssetMonthlySummary['categoryBreakdown']
 type AssetClassBreakdown = AssetMonthlySummary['assetClassBreakdown']
-type AmountValue = (display: string) => ReactNode
 type LabelOf = (category: 'assetClasses', code: string) => string
 
 interface BreakdownBarProps {
@@ -26,10 +24,11 @@ interface BreakdownBarProps {
   delta: number | null
   color: string
   isLiability?: boolean
+  // 행 전체가 버튼인 곳(카테고리 목록)에선 금액 보기 버튼을 중첩하지 않는다
+  revealable?: boolean
 }
 
-function BreakdownBar({ label, amount, percent, delta, color, isLiability = false }: BreakdownBarProps) {
-  const { maskIfHidden } = useAmountHiddenPreference()
+function BreakdownBar({ label, amount, percent, delta, color, isLiability = false, revealable = true }: BreakdownBarProps) {
   return (
     <span className="flex items-center gap-3">
       <span className="w-24 shrink-0 truncate text-sm text-muted-foreground">{label}</span>
@@ -40,59 +39,54 @@ function BreakdownBar({ label, amount, percent, delta, color, isLiability = fals
         />
       </span>
       <span className="flex w-32 shrink-0 flex-col items-end">
-        <span className="text-sm font-medium tabular-nums">{maskIfHidden(fmtKrw(amount))}</span>
+        <span className="text-sm font-medium tabular-nums"><Amount value={amount} currency="KRW" revealable={revealable} /></span>
         <span className={cn('text-xs tabular-nums', delta === null ? 'text-muted-foreground' : pnlTextClass(isLiability ? -delta : delta))}>
-          {delta === null ? '-' : maskIfHidden(fmtSignedKrw(delta))}
+          {delta === null ? '-' : <Amount value={delta} currency="KRW" signed revealable={revealable} />}
         </span>
       </span>
     </span>
   )
 }
 
-function summaryDeltaLabel(
-  delta: number,
-  amountValue: (display: string) => ReactNode,
-  { isLiability = false }: { isLiability?: boolean } = {},
-) {
+function summaryDeltaLabel(delta: number, { isLiability = false }: { isLiability?: boolean } = {}) {
   return (
     <span className={cn('tabular-nums', pnlTextClass(isLiability ? -delta : delta))}>
-      전월대비 {amountValue(fmtSignedKrw(delta))}
+      전월대비 <Amount value={delta} currency="KRW" signed />
     </span>
   )
 }
 
 const KPI_VALUE_CLASS = 'break-words text-base sm:text-2xl lg:text-3xl'
 
-export function SummaryKpis({ summary, previousSummary, amountValue, labelOf }: {
+export function SummaryKpis({ summary, previousSummary, labelOf }: {
   summary: Summary
   previousSummary: Summary | null
-  amountValue: AmountValue
   labelOf: LabelOf
 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <KpiCard
         label="순자산"
-        value={amountValue(fmtKrw(summary.netWorth))}
-        sub={previousSummary && summaryDeltaLabel(summary.netWorth - previousSummary.netWorth, amountValue)}
+        value={<Amount value={summary.netWorth} currency="KRW" />}
+        sub={previousSummary && summaryDeltaLabel(summary.netWorth - previousSummary.netWorth)}
         valueClassName={KPI_VALUE_CLASS}
       />
       <KpiCard
         label="총자산"
-        value={amountValue(fmtKrw(summary.totalAssets))}
-        sub={previousSummary && summaryDeltaLabel(summary.totalAssets - previousSummary.totalAssets, amountValue)}
+        value={<Amount value={summary.totalAssets} currency="KRW" />}
+        sub={previousSummary && summaryDeltaLabel(summary.totalAssets - previousSummary.totalAssets)}
         valueClassName={KPI_VALUE_CLASS}
       />
       <KpiCard
         label="총부채"
-        value={amountValue(fmtKrw(summary.totalLiabilities))}
-        sub={previousSummary && summaryDeltaLabel(summary.totalLiabilities - previousSummary.totalLiabilities, amountValue, { isLiability: true })}
+        value={<Amount value={summary.totalLiabilities} currency="KRW" />}
+        sub={previousSummary && summaryDeltaLabel(summary.totalLiabilities - previousSummary.totalLiabilities, { isLiability: true })}
         valueClassName={KPI_VALUE_CLASS}
       />
       <KpiCard
         label="가장 큰 자산군"
         value={summary.largestAssetClass ? labelOf('assetClasses', summary.largestAssetClass.assetClass) : '-'}
-        sub={summary.largestAssetClass ? amountValue(fmtKrw(summary.largestAssetClass.amount)) : undefined}
+        sub={summary.largestAssetClass ? <Amount value={summary.largestAssetClass.amount} currency="KRW" /> : undefined}
         valueClassName={KPI_VALUE_CLASS}
       />
     </div>
@@ -132,6 +126,7 @@ export function CategorySection({ breakdown, delta, selectedCategoryId, onCatego
               delta={delta(entry.categoryId, entry.amount)}
               color={assetCategoryColor(entry.categoryId)}
               isLiability={entry.categoryId === SYSTEM_LOAN_CATEGORY_ID}
+              revealable={false}
             />
             <span className="sr-only">내역 보기</span>
           </button>

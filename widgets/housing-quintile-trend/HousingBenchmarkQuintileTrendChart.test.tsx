@@ -19,7 +19,8 @@ vi.mock('@entities/stats', async (importOriginal) => {
   }
 })
 
-vi.mock('recharts', () => ({
+vi.mock('recharts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('recharts')>()),
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   LineChart: ({ children, data }: { children: ReactNode; data: unknown[] }) => (
     <div data-testid="housing-benchmark-quintile-trend-chart" data-points={JSON.stringify(data)}>{children}</div>
@@ -100,15 +101,15 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
     useHousingBenchmarkSeriesQueryMock.mockReturnValue({ data: undefined, isLoading: true, isError: false })
     render(<HousingBenchmarkQuintileTrendChart enabled />)
 
-    expect(screen.getByTestId('housing-benchmark-quintile-trend-skeleton')).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: '차트 불러오는 중' })).toBeInTheDocument()
     expect(screen.queryByTestId('housing-benchmark-quintile-trend-chart')).not.toBeInTheDocument()
   })
 
-  it('오류 시 SectionError를 alert로 표시한다', () => {
+  it('오류 시 SectionError를 표시한다', () => {
     useHousingBenchmarkSeriesQueryMock.mockReturnValue({ data: undefined, isLoading: false, isError: true })
     render(<HousingBenchmarkQuintileTrendChart enabled />)
 
-    expect(screen.getByRole('alert')).toHaveTextContent('서울 아파트 5분위 시세를 불러오지 못했습니다.')
+    expect(screen.getByText('서울 아파트 5분위 시세를 불러오지 못했습니다.')).toBeInTheDocument()
   })
 
   it('points가 비어있으면 EmptyState를 표시한다', () => {

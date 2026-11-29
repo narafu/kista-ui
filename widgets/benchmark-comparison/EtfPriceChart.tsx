@@ -1,15 +1,11 @@
 'use client'
 
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
-import { TOOLTIP_CONTENT_STYLE } from '@shared/lib/chart/tooltip'
 import { useMemo } from 'react'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartFrame, Line } from '@shared/ui/chart'
+import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useEtfPriceSeriesQuery } from '@entities/stats'
-import { EmptyState } from '@shared/ui/EmptyState'
-import { SectionError } from '@shared/ui/SectionError'
 import { fmtUsd, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import {
@@ -24,14 +20,6 @@ interface Props {
   to?: string
   symbol: string
   label: string
-}
-
-function EtfChartLoading() {
-  return (
-    <div role="status" aria-live="polite" aria-label="ETF 가격 불러오는 중">
-      <Skeleton data-testid="etf-price-skeleton" className="min-h-[240px] sm:min-h-[300px]" />
-    </div>
-  )
 }
 
 // 전략(투자 기록) 비교 없이 선택 ETF의 일별 종가 원본만 보여준다 — "없음" 선택 전용
@@ -56,60 +44,39 @@ export function EtfPriceChart({ enabled, from, to, symbol, label }: Props) {
         </p>
       </div>
       <div className="px-2 pb-4 sm:px-6 sm:pb-6">
-        {query.isLoading ? (
-          <EtfChartLoading />
-        ) : query.isError && !data ? (
-          <div role="alert" aria-live="assertive">
-            <SectionError message={`${label} 가격을 불러오지 못했습니다.`} />
-          </div>
-        ) : points.length === 0 ? (
-          <EmptyState message={`표시할 ${label} 가격 데이터가 없습니다.`} />
-        ) : (
-          <>
-            <figure
-              className="h-[240px] min-h-[240px] w-full sm:h-[320px]"
-              aria-label={`${label} 일별 종가 선 차트`}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer title={`${label} 일별 종가`}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis
-                    dataKey="tradeDate"
-                    tickFormatter={formatHousingBenchmarkAxisDate}
-                    tick={AXIS_TICK}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={28}
-                  />
-                  <YAxis
-                    tickFormatter={(value) => fmtUsd(Number(value), 0)}
-                    tick={AXIS_TICK}
-                    tickLine={false}
-                    axisLine={false}
-                    width={44}
-                    domain={['auto', 'auto']}
-                  />
-                  <Tooltip
-                    labelFormatter={(tickLabel) => formatHousingBenchmarkDate(String(tickLabel))}
-                    formatter={(value) => fmtUsd(Number(value))}
-                    contentStyle={TOOLTIP_CONTENT_STYLE}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="close"
-                    name="종가"
-                    stroke="var(--chart-2)"
-                    strokeWidth={2.5}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </figure>
-            <p className="mt-2 text-xs text-muted-foreground">
-              데이터 출처: Alpaca Market Data (일별 종가)
-            </p>
-          </>
-        )}
+        <AsyncSection
+          data={data}
+          isLoading={query.isLoading}
+          isError={query.isError}
+          error={query.error}
+          errorMessage={`${label} 가격을 불러오지 못했습니다.`}
+          isEmpty={() => points.length === 0}
+          empty={`표시할 ${label} 가격 데이터가 없습니다.`}
+          skeleton="chart"
+          fallbackClassName="h-[240px] sm:h-[320px]"
+        >
+          {() => (
+            <>
+              <ChartFrame
+                data={points}
+                x="tradeDate"
+                title={`${label} 일별 종가`}
+                height="lg"
+                xFormat={formatHousingBenchmarkAxisDate}
+                yFormat={(value) => fmtUsd(value, 0)}
+                tooltip={{
+                  labelFormatter: (tickLabel) => formatHousingBenchmarkDate(String(tickLabel)),
+                  formatter: (value) => fmtUsd(Number(value)),
+                }}
+              >
+                <Line type="monotone" dataKey="close" name="종가" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} />
+              </ChartFrame>
+              <p className="mt-2 text-xs text-muted-foreground">
+                데이터 출처: Alpaca Market Data (일별 종가)
+              </p>
+            </>
+          )}
+        </AsyncSection>
       </div>
     </Surface>
   )

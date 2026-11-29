@@ -4,7 +4,8 @@ import { Badge } from '@shared/ui/Badge'
 import { Button } from '@/components/ui/button'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import { SeedAmountInput } from './SeedAmountInput'
-import { fmtMoney, roundDecimal } from '@shared/lib/format'
+import { roundDecimal } from '@shared/lib/format'
+import { Amount } from '@shared/ui/Amount'
 
 const FILL_PERCENTS = [25, 50, 75, 100]
 
@@ -29,8 +30,7 @@ function fillAmount(availableCash: number, percent: number) {
 // 호출부 힌트(수정 모드 안내 등)가 있어도 가용 예수금은 함께 보여야 비율 버튼의 기준을 알 수 있다
 function seedHint(hint: string | undefined, availableCash: number | null, mockBadgeLabel?: string) {
   if (availableCash !== null) {
-    const cash = `가용 예수금 ${fmtMoney(availableCash, 'USD')}`
-    return hint ? `${hint} · ${cash}` : cash
+    return <>{hint && `${hint} · `}가용 예수금 <Amount value={availableCash} currency="USD" /></>
   }
   if (hint) return hint
   if (mockBadgeLabel) return <Badge tone="brand" size="md">{mockBadgeLabel}</Badge>

@@ -6,11 +6,8 @@ import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
-import { maskAmount } from '@shared/lib/format'
-import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { useMeta } from '@entities/meta'
 import { useAssetSummaryQuery } from '@entities/finance'
-import { RevealableValue } from '@widgets/revealable-value'
 import { AssetClassSection, CategorySection, SummaryKpis } from './AssetOverviewParts'
 
 interface Props {
@@ -28,13 +25,6 @@ export function AssetOverview({ month, summaryMonth, onMonthChange, today, selec
   // 선택 월 요약과 전월(기록이 있는 직전 달) 요약을 서버가 함께 준다.
   const { data, isLoading, isError, isPlaceholderData } = useAssetSummaryQuery(summaryMonth)
   const { labelOf } = useMeta()
-  const { hidden, masked } = useAmountHiddenPreference()
-
-  function amountValue(display: string) {
-    if (!masked) return display
-    // 설정을 읽기 전(hidden === null)엔 보기 버튼 없이 가리기만 한다
-    return hidden ? <RevealableValue value={display} hiddenDisplay={maskAmount(display)} /> : maskAmount(display)
-  }
 
   const summary = data?.current ?? null
   const previousSummary = data?.previous ?? null
@@ -64,7 +54,7 @@ export function AssetOverview({ month, summaryMonth, onMonthChange, today, selec
           <p className="py-8 text-center text-sm text-muted-foreground">표시할 자산 기록이 없습니다.</p>
         ) : (
           <div className="space-y-6">
-            <SummaryKpis summary={summary} previousSummary={previousSummary} amountValue={amountValue} labelOf={labelOf} />
+            <SummaryKpis summary={summary} previousSummary={previousSummary} labelOf={labelOf} />
             <CategorySection breakdown={summary.categoryBreakdown} delta={categoryDelta} selectedCategoryId={selectedCategoryId} onCategorySelect={onCategorySelect} />
             <AssetClassSection breakdown={summary.assetClassBreakdown} delta={assetClassDelta} labelOf={labelOf} />
           </div>

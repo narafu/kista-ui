@@ -6,7 +6,6 @@ vi.mock('@features/finance/manage-categories', () => ({ CategoryManager: () => n
 vi.mock('@features/finance/manage-accounts', () => ({ AccountManager: () => null }))
 vi.mock('@features/finance/manage-strategy-suggestions', () => ({ StrategySuggestionManager: () => null }))
 vi.mock('@features/finance/manage-group', () => ({ GroupManager: () => null }))
-vi.mock('@features/finance/hide-amounts', () => ({ HideAmountsToggle: () => null }))
 
 describe('AssetSettingsPanel', () => {
   it('최상단에 일괄 등록 버튼이 /finance/bulk-register 로 연결된다', () => {

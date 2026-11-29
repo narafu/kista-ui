@@ -3,10 +3,11 @@ import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { Badge } from '@shared/ui/Badge'
+import { Amount } from '@shared/ui/Amount'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { cn } from '@shared/lib/utils'
-import { fmtDate, fmtSignedMoney, pnlTextClass, fmtSignedPercent, roundMoney } from '@shared/lib/format'
+import { fmtDate, pnlTextClass, fmtSignedPercent, roundMoney } from '@shared/lib/format'
 import type { CyclePerformance } from '@entities/stats'
 import { useMeta } from '@entities/meta'
 import type { Account } from '@entities/account'
@@ -26,9 +27,8 @@ function pnlMoneyClass(pnl: CyclePerformance['pnl']) {
 }
 
 // 행 통화는 주식 계좌 통화(USD)다
-function pnlText(pnl: CyclePerformance['pnl']) {
-  if (pnl == null) return '-'
-  return fmtSignedMoney(pnl, 'USD')
+function PnlText({ pnl }: { pnl: CyclePerformance['pnl'] }) {
+  return <Amount value={pnl} currency="USD" signed />
 }
 
 // 날짜 안에서는 줄을 바꾸지 않는다 — PC 반쪽 폭에서도 "~" 앞뒤로만 나뉜다
@@ -78,7 +78,7 @@ function CycleTable({ cycles, accountsById }: Props) {
                 <Period cycle={cycle} />
               </TableDataCell>
               <TableDataCell className={cn('tabular-nums whitespace-nowrap', pnlMoneyClass(cycle.pnl))}>
-                {pnlText(cycle.pnl)}
+                <PnlText pnl={cycle.pnl} />
               </TableDataCell>
               <TableDataCell className={cn('tabular-nums whitespace-nowrap', pnlClass(cycle.returnRate))}>
                 {fmtSignedPercent(cycle.returnRate)}
@@ -116,7 +116,7 @@ function CycleCardList({ cycles, accountsById }: Props) {
               <span>
                 손익{' '}
                 <span className={pnlMoneyClass(cycle.pnl)}>
-                  {pnlText(cycle.pnl)}
+                  <PnlText pnl={cycle.pnl} />
                 </span>
               </span>
               <span>

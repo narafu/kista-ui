@@ -7,7 +7,7 @@ import type { MouseHandlerDataParam } from 'recharts'
 // 도달 가능성을 보지 않고 recharts import를 정적으로만 감지해 분리 구조와 무관하게 항상 발화한다
 // (asset-trend/AssetTrendInner.tsx 등 기존 recharts 위젯과 동일한 처리).
 import { Area, Brush, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
+import { AXIS_TICK } from '@shared/ui/chart'
 import { fmtMonthDay, fmtSignedPercent, fmtSignedUsd, fmtUsd, pnlTextClass, fmtPercent } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { CASH_THRESHOLD, LegendItems, PANEL_HEIGHT, PANEL_LEGEND, SWATCH, Swatch, avgGapLevel, useIsNarrow } from './privacyChartParts'

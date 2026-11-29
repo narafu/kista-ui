@@ -1,21 +1,20 @@
 'use client'
 
 import { useSyncExternalStore } from 'react'
-import { maskAmount } from '@shared/lib/format'
 
 const STORAGE_KEY = 'kista-amount-hidden'
 
 interface AmountHiddenState {
   // null = 아직 localStorage를 읽지 않음(SSR·hydration 첫 렌더) — 이때도 가린 상태로 렌더해 실제 금액이 깜빡이지 않게 한다
   hidden: boolean | null
-  // 가계부 헤더의 "금액 보기" — 저장하지 않는 세션 한정 일시 공개
+  // 가계부 헤더의 "금액 보기"(화면의 금액 전체) — 저장하지 않는 세션 한정 일시 공개
   revealed: boolean
 }
 
 const SERVER_STATE: AmountHiddenState = { hidden: null, revealed: false }
 
-// 가계부 금액 마스킹 상태 — 설정 탭 토글(영구, localStorage)과 헤더 보기 버튼(일시)이 같은 화면의
-// 여러 위젯과 상태를 공유해야 해서 모듈 스토어 + useSyncExternalStore로 둔다.
+// 금액 감추기 상태 — 계정 설정의 토글(영구, localStorage)과 가계부 헤더 보기 버튼(일시)을 화면의 모든
+// `Amount`(shared/ui)가 공유해야 해서 모듈 스토어 + useSyncExternalStore로 둔다.
 let state: AmountHiddenState | null = null
 const listeners = new Set<() => void>()
 let storageListening = false
@@ -81,7 +80,5 @@ export function useAmountHiddenPreference() {
     masked,
     setAmountHidden,
     setAmountRevealed,
-    /** 금액 표시 문자열을 현재 마스킹 상태에 맞춰 반환 */
-    maskIfHidden: (display: string) => (masked ? maskAmount(display) : display),
   }
 }

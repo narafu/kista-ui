@@ -1,13 +1,11 @@
 'use client'
 
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
-import { TOOLTIP_CONTENT_STYLE } from '@shared/lib/chart/tooltip'
 import { useMemo, useState } from 'react'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartFrame, Line } from '@shared/ui/chart'
+import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Skeleton } from '@/components/ui/skeleton'
 import {
   DEFAULT_HOUSING_REGION_CODE,
   DEFAULT_HOUSING_REGION_NAME,
@@ -15,8 +13,6 @@ import {
   useHousingBenchmarkSeriesQuery,
 } from '@entities/stats'
 import type { HousingBenchmarkRegion } from '@entities/stats'
-import { EmptyState } from '@shared/ui/EmptyState'
-import { SectionError } from '@shared/ui/SectionError'
 import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
 import {
@@ -48,18 +44,6 @@ const QUINTILE_SERIES = [
   { dataKey: 'fourthQuintilePrice', cagrKey: 'fourthQuintile', color: 'var(--quintile-4)', label: '4분위' },
   { dataKey: 'fifthQuintilePrice', cagrKey: 'fifthQuintile', color: 'var(--quintile-5)', label: '5분위' },
 ] as const
-
-function TrendLoading() {
-  return (
-    <div
-      role="status"
-      aria-live="polite"
-      aria-label="아파트 5분위 가격 추이 불러오는 중"
-    >
-      <Skeleton data-testid="housing-benchmark-quintile-trend-skeleton" className="min-h-[240px] sm:min-h-[300px]" />
-    </div>
-  )
-}
 
 export function HousingBenchmarkQuintileTrendChart({ enabled, from, to, onRegionChange }: Props) {
   const [regionCode, setRegionCode] = useState(DEFAULT_HOUSING_REGION_CODE)
@@ -132,62 +116,51 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, from, to, onRegion
         </div>
       </div>
       <div className="px-2 pb-4 sm:px-6 sm:pb-6">
-        {query.isLoading ? (
-          <TrendLoading />
-        ) : query.isError && !data ? (
-          <div role="alert" aria-live="assertive">
-            <SectionError message={`${regionLabel} 아파트 5분위 시세를 불러오지 못했습니다.`} />
-          </div>
-        ) : points.length === 0 ? (
-          <EmptyState message={`표시할 ${regionLabel} 아파트 시세 데이터가 없습니다.`} />
-        ) : (
-          <>
-            <figure className="h-[240px] min-h-[240px] w-full sm:h-[320px]" aria-label={`${regionLabel} 아파트 5분위 월별 매매평균가격 선 차트`}>
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer title={`${regionLabel} 아파트 5분위 가격 추이`}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis
-                    dataKey="baseMonth"
-                    tickFormatter={formatHousingBenchmarkAxisMonth}
-                    tick={AXIS_TICK}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={28}
+        <AsyncSection
+          data={data}
+          isLoading={query.isLoading}
+          isError={query.isError}
+          error={query.error}
+          errorMessage={`${regionLabel} 아파트 5분위 시세를 불러오지 못했습니다.`}
+          isEmpty={() => points.length === 0}
+          empty={`표시할 ${regionLabel} 아파트 시세 데이터가 없습니다.`}
+          skeleton="chart"
+          fallbackClassName="h-[240px] sm:h-[320px]"
+        >
+          {() => (
+            <>
+              <ChartFrame
+                data={points}
+                x="baseMonth"
+                title={`${regionLabel} 아파트 5분위 월별 매매평균가격 선 차트`}
+                height="lg"
+                xFormat={formatHousingBenchmarkAxisMonth}
+                yFormat={(value) => fmtKrwEok(value, 0)}
+                tooltip={{
+                  labelFormatter: (label) => formatHousingBenchmarkMonth(String(label)),
+                  formatter: (value) => fmtKrwEok(Number(value)),
+                  itemSorter: (item) => -Number(item.value),
+                }}
+              >
+                {QUINTILE_SERIES.map((series) => (
+                  <Line
+                    key={series.dataKey}
+                    type="monotone"
+                    dataKey={series.dataKey}
+                    name={series.label}
+                    stroke={series.color}
+                    strokeWidth={2}
+                    dot={false}
                   />
-                  <YAxis
-                    tickFormatter={(value) => fmtKrwEok(Number(value), 0)}
-                    tick={AXIS_TICK}
-                    tickLine={false}
-                    axisLine={false}
-                    width={44}
-                    domain={['auto', 'auto']}
-                  />
-                  <Tooltip
-                    labelFormatter={(label) => formatHousingBenchmarkMonth(String(label))}
-                    formatter={(value) => fmtKrwEok(Number(value))}
-                    itemSorter={(item) => -Number(item.value)}
-                    contentStyle={TOOLTIP_CONTENT_STYLE}
-                  />
-                  {QUINTILE_SERIES.map((series) => (
-                    <Line
-                      key={series.dataKey}
-                      type="monotone"
-                      dataKey={series.dataKey}
-                      name={series.label}
-                      stroke={series.color}
-                      strokeWidth={2}
-                      dot={false}
-                    />
-                  ))}
-                </LineChart>
-              </ResponsiveContainer>
-            </figure>
-            <p className="mt-2 text-xs text-muted-foreground">
-              데이터 출처: KB Land {regionLabel} 아파트 5분위 매매평균가격
-              {data?.sourceUpdatedDate ? ` · 업데이트 ${fmtDate(data.sourceUpdatedDate)}` : ''}
-            </p>
-          </>
-        )}
+                ))}
+              </ChartFrame>
+              <p className="mt-2 text-xs text-muted-foreground">
+                데이터 출처: KB Land {regionLabel} 아파트 5분위 매매평균가격
+                {data?.sourceUpdatedDate ? ` · 업데이트 ${fmtDate(data.sourceUpdatedDate)}` : ''}
+              </p>
+            </>
+          )}
+        </AsyncSection>
       </div>
     </Surface>
   )

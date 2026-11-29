@@ -16,7 +16,6 @@ describe('useAmountHiddenPreference', () => {
     const { result } = renderHook(() => useAmountHiddenPreference())
 
     expect(result.current.masked).toBe(true)
-    expect(result.current.maskIfHidden('1,234원')).toBe('●,●●●원')
   })
 
   it('일시 공개는 같은 스토어를 쓰는 다른 소비자에도 반영되고, 설정을 바꾸면 초기화된다', async () => {
@@ -26,7 +25,7 @@ describe('useAmountHiddenPreference', () => {
     const widget = renderHook(() => useAmountHiddenPreference())
 
     act(() => header.result.current.setAmountRevealed(true))
-    expect(widget.result.current.maskIfHidden('1,234원')).toBe('1,234원')
+    expect(widget.result.current.masked).toBe(false)
 
     act(() => header.result.current.setAmountHidden(true))
     expect(widget.result.current.masked).toBe(true)
@@ -50,6 +49,5 @@ describe('useAmountHiddenPreference', () => {
     const { result } = renderHook(() => useAmountHiddenPreference())
 
     expect(result.current.masked).toBe(false)
-    expect(result.current.maskIfHidden('1,234원')).toBe('1,234원')
   })
 })

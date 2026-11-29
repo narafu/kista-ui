@@ -1,9 +1,7 @@
 'use client'
 
-// 아래 AssetComposition.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다. 룰은 파일 간
-// 도달 가능성을 보지 않고 recharts import를 정적으로만 감지해 분리 구조와 무관하게 항상 발화한다
-// (EquityCurveChart.tsx 등 기존 recharts 위젯과 동일한 처리).
-import { ResponsiveContainer, BarChart, Bar, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
+// 아래 AssetComposition.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
+import { Bar, ChartFrame } from '@shared/ui/chart'
 import {
   ASSET_CLASS_ORDER,
   ASSET_L1_CATEGORY_IDS,
@@ -17,11 +15,9 @@ import {
 } from '@entities/finance'
 import { useMeta } from '@entities/meta'
 import { Skeleton } from '@/components/ui/skeleton'
-import { fmtKrw, fmtShortYearMonth, fmtDecimal } from '@shared/lib/format'
-import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
+import { fmtShortYearMonth, fmtDecimal } from '@shared/lib/format'
+import { Amount } from '@shared/ui/Amount'
 import { SectionError } from '@shared/ui/SectionError'
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
-import { TOOLTIP_CONTENT_STYLE } from '@shared/lib/chart/tooltip'
 
 // Tailwind `sm` 브레이크포인트(640px)와 동일 기준 — globals.css 변경 시 함께 맞출 것.
 const MOBILE_BREAKPOINT_PX = 640
@@ -69,7 +65,6 @@ interface CompositionChartProps {
 }
 
 function CompositionChart({ title, columns, segments, labelFor, colorFor }: CompositionChartProps) {
-  const { maskIfHidden } = useAmountHiddenPreference()
   const rows = toChartRows(columns)
 
   return (
@@ -81,56 +76,52 @@ function CompositionChart({ title, columns, segments, labelFor, colorFor }: Comp
         </div>
       ) : (
         <>
-          <div className="h-[240px] w-full sm:h-[280px]">
-            <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={200}>
-              <BarChart data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} title={title}>
-                <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                <XAxis
-                  dataKey="month"
-                  tickFormatter={fmtShortYearMonth}
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  minTickGap={16}
-                />
-                <YAxis
-                  tick={AXIS_TICK}
-                  tickLine={false}
-                  axisLine={false}
-                  width={32}
-                  // 항목별 비율 합이 부동소수 오차로 100을 살짝 넘으면(100.00000000000001) recharts가 domain을 늘려
-                  // 맨 위 눈금이 긴 소수로 그려지고 32px 축에서 앞자리가 잘려 "001%"처럼 보인다 — 0~100에 고정한다.
-                  domain={[0, 100]}
-                  allowDataOverflow
-                  ticks={[0, 25, 50, 75, 100]}
-                  tickFormatter={(value: number) => `${value}%`}
-                />
-                <Tooltip
-                  cursor={{ fill: 'var(--muted)' }}
-                  labelFormatter={(label) => fmtShortYearMonth(String(label))}
-                  formatter={(value, name, item) => {
-                    const percent = typeof value === 'number' ? fmtDecimal(value, 1) : String(value)
-                    const isMobile = typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX
-                    const amount = isMobile ? undefined : amountFromPayload(item?.payload, String(name))
-                    const amountLabel = typeof amount === 'number' ? ` (${maskIfHidden(fmtKrw(amount))})` : ''
-                    return [`${percent}%${amountLabel}`, labelFor(String(name))]
-                  }}
-                  contentStyle={TOOLTIP_CONTENT_STYLE}
-                />
-                {segments.map((segment) => (
-                  <Bar
-                    key={segment}
-                    dataKey={segment}
-                    name={segment}
-                    stackId="composition"
-                    fill={colorFor(segment)}
-                    animationDuration={500}
-                    animationEasing="ease-out"
-                  />
-                ))}
-              </BarChart>
-            </ResponsiveContainer>
-          </div>
+          <ChartFrame
+            kind="bar"
+            data={rows}
+            x="month"
+            title={title}
+            xFormat={fmtShortYearMonth}
+            yWidth={32}
+            yFormat={(value) => `${value}%`}
+            // 항목별 비율 합이 부동소수 오차로 100을 살짝 넘으면(100.00000000000001) recharts가 domain을 늘려
+            // 맨 위 눈금이 긴 소수로 그려지고 32px 축에서 앞자리가 잘려 "001%"처럼 보인다 — 0~100에 고정한다.
+            yAxis={{ domain: [0, 100], allowDataOverflow: true, ticks: [0, 25, 50, 75, 100] }}
+            tooltip={{
+              cursor: { fill: 'var(--muted)' },
+              labelFormatter: (label) => fmtShortYearMonth(String(label)),
+              formatter: (value, name, item) => {
+                const percent = typeof value === 'number' ? fmtDecimal(value, 1) : String(value)
+                const isMobile = typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX
+                const amount = isMobile ? undefined : amountFromPayload(item?.payload, String(name))
+                return [
+                  <>
+                    {percent}%
+                    {typeof amount === 'number' && (
+                      <>
+                        {' ('}
+                        <Amount value={amount} currency="KRW" revealable={false} />
+                        {')'}
+                      </>
+                    )}
+                  </>,
+                  labelFor(String(name)),
+                ]
+              },
+            }}
+          >
+            {segments.map((segment) => (
+              <Bar
+                key={segment}
+                dataKey={segment}
+                name={segment}
+                stackId="composition"
+                fill={colorFor(segment)}
+                animationDuration={500}
+                animationEasing="ease-out"
+              />
+            ))}
+          </ChartFrame>
           <div className="flex flex-wrap items-center gap-x-4 gap-y-1.5 text-xs text-muted-foreground">
             {segments.map((segment) => (
               <span key={segment} className="flex items-center gap-1.5">

@@ -4,12 +4,12 @@ import type { ReactNode } from 'react'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
 import { YearSelect } from '@shared/ui/YearSelect'
-import { fmtKrw, fmtSignedKrw, pnlTextClass, ratioToPercent } from '@shared/lib/format'
+import { pnlTextClass, ratioToPercent } from '@shared/lib/format'
+import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import type { FinanceCategoryType, Period, PeriodMode } from '@entities/finance'
 import { KpiCard } from '@widgets/kpi-card'
 
-type AmountValue = (display: string) => ReactNode
 
 const MODE_OPTIONS: { value: PeriodMode; label: string }[] = [
   { value: 'monthly', label: '월간' },
@@ -51,10 +51,10 @@ export function PeriodControls({ period, onPeriodChange, today }: {
 }
 
 // 소비는 늘어난 게 나쁜 신호라 색상 부호를 뒤집는다(AssetOverview의 부채 델타 반전과 동일 이유).
-function deltaLabel(label: string, delta: number, type: FinanceCategoryType, amountValue: AmountValue) {
+function deltaLabel(label: string, delta: number, type: FinanceCategoryType) {
   return (
     <span className={cn('tabular-nums', pnlTextClass(type === 'EXPENSE' ? -delta : delta))}>
-      {label} {amountValue(fmtSignedKrw(delta))}
+      {label} <Amount value={delta} currency="KRW" signed />
     </span>
   )
 }
@@ -64,14 +64,13 @@ function totalSub(
   previousDelta: number | null,
   previousYearDelta: number | null,
   type: FinanceCategoryType,
-  amountValue: AmountValue,
 ): ReactNode {
-  if (mode === 'monthly' && previousDelta !== null) return deltaLabel('전월대비', previousDelta, type, amountValue)
-  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel('전년대비', previousYearDelta, type, amountValue)
+  if (mode === 'monthly' && previousDelta !== null) return deltaLabel('전월대비', previousDelta, type)
+  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel('전년대비', previousYearDelta, type)
   return undefined
 }
 
-export function FinanceKpis({ type, mode, total, count, previousDelta, previousYearDelta, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel, amountValue }: {
+export function FinanceKpis({ type, mode, total, count, previousDelta, previousYearDelta, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel }: {
   type: FinanceCategoryType
   mode: PeriodMode
   total: number
@@ -82,14 +81,13 @@ export function FinanceKpis({ type, mode, total, count, previousDelta, previousY
   remainingAmount: number | null
   yearlyAverage: number
   yearlyAverageLabel: string
-  amountValue: AmountValue
 }) {
   return (
     <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
       <KpiCard
         label="합계"
-        value={amountValue(fmtKrw(total))}
-        sub={totalSub(mode, previousDelta, previousYearDelta, type, amountValue)}
+        value={<Amount value={total} currency="KRW" />}
+        sub={totalSub(mode, previousDelta, previousYearDelta, type)}
         valueClassName={KPI_VALUE_CLASS}
       />
       {incomeRatio !== null && (
@@ -100,11 +98,11 @@ export function FinanceKpis({ type, mode, total, count, previousDelta, previousY
       {remainingAmount !== null && (
         <KpiCard
           label="남은 금액"
-          value={amountValue(fmtSignedKrw(remainingAmount))}
+          value={<Amount value={remainingAmount} currency="KRW" signed />}
           valueClassName={cn(KPI_VALUE_CLASS, pnlTextClass(remainingAmount))}
         />
       )}
-      <KpiCard label={yearlyAverageLabel} value={amountValue(fmtKrw(yearlyAverage))} valueClassName={KPI_VALUE_CLASS} />
+      <KpiCard label={yearlyAverageLabel} value={<Amount value={yearlyAverage} currency="KRW" />} valueClassName={KPI_VALUE_CLASS} />
       <KpiCard label="거래건수" value={`${count}건`} valueClassName={KPI_VALUE_CLASS} />
     </div>
   )

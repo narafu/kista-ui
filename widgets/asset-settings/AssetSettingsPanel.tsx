@@ -4,7 +4,6 @@ import { CategoryManager } from '@features/finance/manage-categories'
 import { AccountManager } from '@features/finance/manage-accounts'
 import { StrategySuggestionManager } from '@features/finance/manage-strategy-suggestions'
 import { GroupManager } from '@features/finance/manage-group'
-import { HideAmountsToggle } from '@features/finance/hide-amounts'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -32,10 +31,6 @@ export function AssetSettingsPanel() {
           <Plus className="size-3.5" />
           일괄 등록
         </Link>
-      </Surface>
-
-      <Surface as="section">
-        <HideAmountsToggle />
       </Surface>
 
       <Surface as="section">

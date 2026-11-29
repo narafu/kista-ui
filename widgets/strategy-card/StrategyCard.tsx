@@ -3,13 +3,14 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { fmtUsd, fmtDecimal } from '@shared/lib/format'
+import { fmtDecimal } from '@shared/lib/format'
 import { useMeta } from '@entities/meta'
 import { useStrategyOrderPreviewQuery } from '@entities/order'
 import type { OrderWarning, OrderWarningCode } from '@entities/order'
 import { seedBadgeClass, strategyStatusAccent, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import type { Strategy } from '@entities/strategy'
 import { Badge } from '@shared/ui/Badge'
+import { Amount } from '@shared/ui/Amount'
 import { DcaStrategyCard } from './DcaStrategyCard'
 
 interface Props {
@@ -94,7 +95,7 @@ function MobileLayout({ strategy, accountLabel, usesDivisionCount, isVr, schedul
         {/* VR 전략 compact V값 배지 */}
         {isVr && strategy.vr && (
           <Badge tone="neutral" size="sm" className="text-foreground">
-            V ${fmtUsd(strategy.vr.value)}
+            V <Amount value={strategy.vr.value} currency="USD" revealable={false} />
           </Badge>
         )}
         {usesDivisionCount && (strategy.currentRound ?? 0) > 0 && (
@@ -125,7 +126,7 @@ function PcLayout({ strategy, accountLabel, usesDivisionCount, isVr, scheduledSt
             {/* VR 전략 compact V값 배지 */}
             {isVr && strategy.vr && (
               <Badge tone="neutral" size="sm" className="h-[22px] text-foreground">
-                V ${fmtUsd(strategy.vr.value)}
+                V <Amount value={strategy.vr.value} currency="USD" revealable={false} />
               </Badge>
             )}
             {strategy.isReverseMode && (

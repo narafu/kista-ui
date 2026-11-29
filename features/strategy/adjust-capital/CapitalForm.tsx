@@ -9,7 +9,8 @@ import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { useAppForm } from '@shared/ui/form/useAppForm'
 import { AmountInput } from '@shared/ui/AmountInput'
-import { currencyUnit, fmtMoney } from '@shared/lib/format'
+import { currencyUnit } from '@shared/lib/format'
+import { Amount } from '@shared/ui/Amount'
 import { type Currency } from '@shared/lib/api-schema'
 import { orderKeys } from '@entities/order'
 import { statsKeys } from '@entities/stats'
@@ -98,7 +99,7 @@ export function CapitalForm({ kind, accountId, strategy, currency, onDone }: Pro
     // 검증을 통과했을 때만 확인 다이얼로그를 연다. 실패 시 handleSubmit이 오류 칸으로 포커스를 옮긴다
     <form onSubmit={form.handleSubmit(() => setConfirmOpen(true))} className="space-y-6">
       <div className="space-y-1 text-sm text-muted-foreground">
-        {kind === 'withdraw' && strategy.ledgerDeposit != null && <p>현재 장부 예수금 {fmtMoney(strategy.ledgerDeposit, currency)}</p>}
+        {kind === 'withdraw' && strategy.ledgerDeposit != null && <p>현재 장부 예수금 <Amount value={strategy.ledgerDeposit} currency={currency} /></p>}
         <p>{timing}부터 반영되고, 이번 사이클 수익률에서는 {c.part}이 빠집니다. {effectCaption}</p>
       </div>
 
@@ -119,7 +120,7 @@ export function CapitalForm({ kind, accountId, strategy, currency, onDone }: Pro
         onOpenChange={setConfirmOpen}
         destructive={false}
         title={c.confirmTitle}
-        description={`예수금 ${fmtMoney(value ?? 0, currency)}을(를) ${c.confirmVerb}. ${timing}부터 반영되며, 이 작업은 되돌릴 수 없습니다.`}
+        description={<>예수금 <Amount value={value ?? 0} currency={currency} revealable={false} />을(를) {c.confirmVerb}. {timing}부터 반영되며, 이 작업은 되돌릴 수 없습니다.</>}
         confirmLabel={`${c.action} 확정`}
         pendingLabel={`${c.action} 중…`}
         onConfirm={() => form.submit()}

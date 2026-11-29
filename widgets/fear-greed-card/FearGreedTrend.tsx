@@ -1,12 +1,10 @@
 'use client'
 
 import { useId } from 'react'
-import { ResponsiveContainer, AreaChart, Area, XAxis, YAxis, Tooltip, CartesianGrid } from 'recharts'
+import { Area, ChartFrame } from '@shared/ui/chart'
 import type { FearGreedPoint } from '@entities/market'
 import { zoneOf } from './fearGreedZones'
 import { fmtMonthDay, toKstDateString } from '@shared/lib/format'
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
-import { TOOLTIP_CONTENT_STYLE } from '@shared/lib/chart/tooltip'
 
 interface Props {
   history: FearGreedPoint[]
@@ -48,39 +46,39 @@ export function FearGreedTrend({ history, title, withYear = false }: Props) {
   const currentColor = history.length > 0 ? zoneOf(history[history.length - 1].value).color : 'var(--muted-foreground)'
 
   return (
-    <ResponsiveContainer width="100%" height={120}>
-      <AreaChart data={data} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} title={title}>
-        <defs>
-          <linearGradient id={`fg-line-${gradientId}`} x1="0" y1="0" x2="1" y2="0">
-            {lineStops.map((stop, index) => (
-              <stop key={`${stop.offset}-${index}`} offset={stop.offset} stopColor={stop.color} />
-            ))}
-          </linearGradient>
-          <linearGradient id={`fg-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
-            <stop offset="0%" stopColor={currentColor} stopOpacity={0.22} />
-            <stop offset="100%" stopColor={currentColor} stopOpacity={0} />
-          </linearGradient>
-        </defs>
-        <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-        <XAxis dataKey="date" tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} tickFormatter={withYear ? (v: string) => v.slice(0, 7) : undefined} />
-        <YAxis domain={[0, 100]} ticks={[0, 25, 50, 75, 100]} tick={AXIS_TICK} tickLine={false} axisLine={false} width={28} />
-        <Tooltip
-          formatter={(v) => [String(v), '지수']}
-          labelStyle={{ fontSize: 12 }}
-          contentStyle={TOOLTIP_CONTENT_STYLE}
-        />
-        <Area
-          type="monotone"
-          dataKey="value"
-          stroke={`url(#fg-line-${gradientId})`}
-          strokeWidth={2}
-          fill={`url(#fg-fill-${gradientId})`}
-          dot={false}
-          activeDot={({ cx, cy, payload }) => (
-            <circle cx={cx} cy={cy} r={4} fill={zoneOf(payload.value).color} stroke="var(--card)" strokeWidth={1.5} />
-          )}
-        />
-      </AreaChart>
-    </ResponsiveContainer>
+    <ChartFrame
+      kind="area"
+      data={data}
+      x="date"
+      title={title}
+      height="sm"
+      xFormat={withYear ? (v) => v.slice(0, 7) : undefined}
+      yWidth={28}
+      yAxis={{ domain: [0, 100], ticks: [0, 25, 50, 75, 100] }}
+      tooltip={{ formatter: (v) => [String(v), '지수'], labelStyle: { fontSize: 12 } }}
+    >
+      <defs>
+        <linearGradient id={`fg-line-${gradientId}`} x1="0" y1="0" x2="1" y2="0">
+          {lineStops.map((stop, index) => (
+            <stop key={`${stop.offset}-${index}`} offset={stop.offset} stopColor={stop.color} />
+          ))}
+        </linearGradient>
+        <linearGradient id={`fg-fill-${gradientId}`} x1="0" y1="0" x2="0" y2="1">
+          <stop offset="0%" stopColor={currentColor} stopOpacity={0.22} />
+          <stop offset="100%" stopColor={currentColor} stopOpacity={0} />
+        </linearGradient>
+      </defs>
+      <Area
+        type="monotone"
+        dataKey="value"
+        stroke={`url(#fg-line-${gradientId})`}
+        strokeWidth={2}
+        fill={`url(#fg-fill-${gradientId})`}
+        dot={false}
+        activeDot={({ cx, cy, payload }) => (
+          <circle cx={cx} cy={cy} r={4} fill={zoneOf(payload.value).color} stroke="var(--card)" strokeWidth={1.5} />
+        )}
+      />
+    </ChartFrame>
   )
 }

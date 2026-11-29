@@ -64,15 +64,15 @@ describe('directionUnplacedMessage', () => {
 
 describe('recurringModeLabel', () => {
   it('labels a positive recurring amount as saving mode with the amount', () => {
-    expect(recurringModeLabel(200)).toBe('적립식($200.00)')
+    expect(recurringModeLabel(200)).toEqual({ label: '적립식', amount: 200 })
   })
 
   it('labels a zero recurring amount as hold mode', () => {
-    expect(recurringModeLabel(0)).toBe('거치식')
+    expect(recurringModeLabel(0)).toEqual({ label: '거치식', amount: null })
   })
 
   it('labels a negative recurring amount as withdrawal mode with the absolute amount', () => {
-    expect(recurringModeLabel(-100)).toBe('인출식($100.00)')
+    expect(recurringModeLabel(-100)).toEqual({ label: '인출식', amount: 100 })
   })
 })
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo } from 'react'
-import { RevealableValue } from '@widgets/revealable-value'
+import { RevealableValue } from '@shared/ui/RevealableValue'
 import type { AdminAnomalyAccount } from '@entities/admin'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'

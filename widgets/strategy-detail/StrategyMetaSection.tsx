@@ -8,6 +8,7 @@ import { useMeta } from '@entities/meta'
 import { cn, toNum } from '@shared/lib/utils'
 import { fmtDate, fmtUsd, fmtDecimal, fmtPercent } from '@shared/lib/format'
 import { Badge } from '@shared/ui/Badge'
+import { Amount } from '@shared/ui/Amount'
 import type { Strategy } from '@entities/strategy'
 import type { NextOrderPreview } from '@entities/order'
 import { recurringModeLabel } from './orderBannerCopy'
@@ -57,14 +58,15 @@ interface TopGridProps {
 }
 
 /** "적립식($200.00)" — 금액 중간에서 끊기지 않게 "(" 앞에서만 줄바꿈 */
-function RecurringModeValue({ label }: { label: string }) {
-  const i = label.indexOf('(')
-  if (i < 0) return <span className="font-bold">{label}</span>
+function RecurringModeValue({ label, amount }: { label: string; amount: number | null }) {
+  if (amount == null) return <span className="font-bold">{label}</span>
   return (
     <span className="font-bold">
-      {label.slice(0, i)}
+      {label}
       <wbr />
-      <span className="whitespace-nowrap">{label.slice(i)}</span>
+      <span className="whitespace-nowrap">
+        (<Amount value={amount} currency="USD" />)
+      </span>
     </span>
   )
 }
@@ -83,7 +85,7 @@ function TopGrid({ strategy, cycleSeedLabel }: TopGridProps) {
       {strategy.vr ? (
         <KpiCard
           label="운용 방식"
-          value={<RecurringModeValue label={recurringModeLabel(strategy.vr.recurringAmount)} />}
+          value={<RecurringModeValue {...recurringModeLabel(strategy.vr.recurringAmount)} />}
           className="p-4 lg:p-5"
           valueClassName={TILE_VALUE}
         />
@@ -114,7 +116,7 @@ function SummaryGrid({ strategy, usesDivisionCount }: { strategy: Strategy; uses
         label="시작 예수금"
         value={
           strategy.initialDeposit != null ? (
-            <span className="inline-flex items-center font-bold">{`$${fmtUsd(strategy.initialDeposit)}`}</span>
+            <span className="inline-flex items-center font-bold"><Amount value={strategy.initialDeposit} currency="USD" /></span>
           ) : (
             <span className="inline-flex items-center text-muted-foreground font-normal">미설정</span>
           )
@@ -143,12 +145,12 @@ function VrGrid({ vr, startDate }: { vr: NonNullable<Strategy['vr']>; startDate:
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 gap-3">
         <KpiCard label="G" value={`${vr.gradient}`} valueClassName={TILE_VALUE} />
-        <KpiCard label="V" value={`$${fmtUsd(vr.value)}`} valueClassName={TILE_VALUE} />
+        <KpiCard label="V" value={<Amount value={vr.value} currency="USD" />} valueClassName={TILE_VALUE} />
         <KpiCard
           label="pool"
           value={
             vr.currentPool != null ? (
-              `$${fmtUsd(vr.currentPool)}`
+              <Amount value={vr.currentPool} currency="USD" />
             ) : (
               <span className="inline-flex items-center text-muted-foreground font-normal">미설정</span>
             )
@@ -157,7 +159,7 @@ function VrGrid({ vr, startDate }: { vr: NonNullable<Strategy['vr']>; startDate:
         />
         <KpiCard
           label="pool 상한"
-          value={`$${fmtUsd(vr.poolLimit)}`}
+          value={<Amount value={vr.poolLimit} currency="USD" />}
           sub={fmtPercent(vr.poolLimitRate)}
           valueClassName={TILE_VALUE}
         />
@@ -181,7 +183,7 @@ function PositionGrid({ preview, isLoadingPreview, isPreviewError }: PositionGri
       {position ? (
         <>
           <KpiCard label="회차(T)" value={`${fmtDecimal(position.currentRound, 1)}회차`} valueClassName={TILE_VALUE} />
-          <KpiCard label="단위금액(회)" value={`$${fmtUsd(toNum(position.unitAmount))}`} valueClassName={TILE_VALUE} />
+          <KpiCard label="단위금액(회)" value={<Amount value={toNum(position.unitAmount)} currency="USD" />} valueClassName={TILE_VALUE} />
           <KpiCard label="기준가" value={`$${fmtUsd(toNum(position.referencePrice))}`} valueClassName={TILE_VALUE} />
           <KpiCard label="목표가" value={`$${fmtUsd(toNum(position.targetPrice))}`} valueClassName={TILE_VALUE} />
         </>

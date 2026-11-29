@@ -115,11 +115,6 @@ export function fmtKrw(n: number): string {
   return `${krwNumberFormat.format(n)}원`
 }
 
-/** 부호 포함 원화 금액 — 양수는 +, 음수는 - */
-export function fmtSignedKrw(n: number): string {
-  return n >= 0 ? `+${fmtKrw(n)}` : `-${fmtKrw(Math.abs(n))}`
-}
-
 /** 계좌 통화 금액 — USD는 "$1,234.50", KRW는 "1,234원" */
 export function fmtMoney(n: number, currency: Currency): string {
   // 서버가 KRW 합계를 소수 2자리로 줄 수 있다 — 원 단위로 반올림한다(-0은 0으로)

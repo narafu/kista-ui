@@ -5,12 +5,9 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { maskAmount } from '@shared/lib/format'
-import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { useMeta } from '@entities/meta'
 import { useFlowSummaryQuery } from '@entities/finance'
 import type { FinanceCategoryType, Period } from '@entities/finance'
-import { RevealableValue } from '@widgets/revealable-value'
 import { FinanceKpis, PeriodControls } from './FinanceSummaryParts'
 
 interface Props {
@@ -26,13 +23,6 @@ interface Props {
 
 export function FinanceSummary({ type, isLoading, period, onPeriodChange, today }: Props) {
   const { labelOf } = useMeta()
-  const { hidden, masked } = useAmountHiddenPreference()
-
-  function amountValue(display: string) {
-    if (!masked) return display
-    // 설정을 읽기 전(hidden === null)엔 보기 버튼 없이 가리기만 한다
-    return hidden ? <RevealableValue value={display} hiddenDisplay={maskAmount(display)} /> : maskAmount(display)
-  }
 
   // 합계·건수·전월/전년 동기간 합·선택 연도 월평균·남은 금액(수입)·수입 대비 비율(수입 외)을 서버가 한 번에 준다.
   const summaryQuery = useFlowSummaryQuery(type, period, { enabled: !isLoading })
@@ -71,7 +61,6 @@ export function FinanceSummary({ type, isLoading, period, onPeriodChange, today 
             remainingAmount={summary.remaining ?? null}
             yearlyAverage={summary.yearlyAverage}
             yearlyAverageLabel={yearlyAverageLabel}
-            amountValue={amountValue}
           />
         )}
       </div>

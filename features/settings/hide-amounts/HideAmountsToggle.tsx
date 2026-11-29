@@ -2,17 +2,17 @@
 
 import { Switch } from '@/components/ui/switch'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
-import { SectionTitle } from '@shared/ui/SectionTitle'
 
+// 환경설정 섹션 안의 행 — 알림 토글 행(SettingsPageContent)과 같은 레이아웃
 export function HideAmountsToggle() {
   const { hidden, setAmountHidden } = useAmountHiddenPreference()
 
   return (
-    <div className="flex items-start justify-between gap-4">
+    <div className="flex items-center gap-[14px] py-3 border-t border-border">
       <div className="flex-1">
-        <SectionTitle>금액 감추기</SectionTitle>
+        <div className="text-sm font-bold">금액 감추기</div>
         <div className="text-sm text-muted-foreground mt-0.5">
-          켜면 자산·수입·소비·저축 탭의 모든 금액이 가려지고, 상단 보기 버튼으로 잠깐 확인할 수 있습니다.
+          가계부·계좌·전략·통계 금액을 ●로 가림, 누르면 그 금액만 표시
         </div>
       </div>
       <Switch checked={hidden === true} onCheckedChange={setAmountHidden} aria-label="금액 감추기" />

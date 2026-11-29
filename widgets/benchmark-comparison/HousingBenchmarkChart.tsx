@@ -1,9 +1,7 @@
 'use client'
 
 import type { Currency } from '@shared/lib/api-schema'
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
-import { TOOLTIP_CONTENT_STYLE } from '@shared/lib/chart/tooltip'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartFrame, Line } from '@shared/ui/chart'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import type { HousingBenchmark, HousingBenchmarkPoint } from '@entities/stats'
@@ -57,64 +55,42 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
         </div>
       </div>
       <div className="px-2 pb-4 sm:px-6 sm:pb-6">
-        <figure
-          className="h-[240px] min-h-[240px] w-full sm:h-[320px]"
-          aria-label={`투자와 ${benchmarkLabel} ${isDaily ? '일별' : '주별'} 누적 성과 선 차트`}
+        <ChartFrame
+          data={points}
+          x="baseDate"
+          title={`투자와 ${benchmarkLabel} ${isDaily ? '일별' : '주별'} 누적 성과 선 차트`}
+          height="lg"
+          xFormat={formatAxisLabel}
+          yWidth={36}
+          tooltip={{
+            labelFormatter: (label) => formatTooltipLabel(String(label)),
+            formatter: (value, name, item) => {
+              const point = item.payload as HousingBenchmarkPoint
+              return [
+                formatHousingBenchmarkTooltipValue(value, item.dataKey as HousingBenchmarkSeriesKey, point, isDaily),
+                String(name),
+              ]
+            },
+          }}
         >
-          <ResponsiveContainer width="100%" height="100%">
-            <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer title={isDaily ? '일별 누적지수' : '주별 누적지수'}>
-              <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-              <XAxis
-                dataKey="baseDate"
-                tickFormatter={formatAxisLabel}
-                tick={AXIS_TICK}
-                tickLine={false}
-                axisLine={false}
-                minTickGap={28}
-              />
-              <YAxis
-                tick={AXIS_TICK}
-                tickLine={false}
-                axisLine={false}
-                width={36}
-                domain={['auto', 'auto']}
-              />
-              <Tooltip
-                labelFormatter={(label) => formatTooltipLabel(String(label))}
-                formatter={(value, name, item) => {
-                  const point = item.payload as HousingBenchmarkPoint
-                  return [
-                    formatHousingBenchmarkTooltipValue(
-                      value,
-                      item.dataKey as HousingBenchmarkSeriesKey,
-                      point,
-                      isDaily,
-                    ),
-                    String(name),
-                  ]
-                }}
-                contentStyle={TOOLTIP_CONTENT_STYLE}
-              />
-              <Line
-                type="monotone"
-                dataKey="investmentIndex"
-                name={formatHousingBenchmarkSeriesLabel(investmentLabel, investmentCurrency)}
-                stroke="var(--chart-1)"
-                strokeWidth={2.5}
-                dot={false}
-              />
-              <Line
-                type="monotone"
-                dataKey="benchmarkIndex"
-                name={formatHousingBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
-                stroke="var(--chart-2)"
-                strokeWidth={2.5}
-                strokeDasharray="6 4"
-                dot={false}
-              />
-            </LineChart>
-          </ResponsiveContainer>
-        </figure>
+          <Line
+            type="monotone"
+            dataKey="investmentIndex"
+            name={formatHousingBenchmarkSeriesLabel(investmentLabel, investmentCurrency)}
+            stroke="var(--chart-1)"
+            strokeWidth={2.5}
+            dot={false}
+          />
+          <Line
+            type="monotone"
+            dataKey="benchmarkIndex"
+            name={formatHousingBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
+            stroke="var(--chart-2)"
+            strokeWidth={2.5}
+            strokeDasharray="6 4"
+            dot={false}
+          />
+        </ChartFrame>
         <p className="mt-2 text-xs text-muted-foreground">
           {housingBenchmarkChartNotice(isDaily)}
           {points[0]?.baseDate ? ` 비교 시작일은 ${formatTooltipLabel(points[0].baseDate)}입니다.` : ''}

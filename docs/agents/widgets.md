@@ -15,7 +15,7 @@ widget 슬라이스끼리 cross-import 금지(일반 계층 규칙은 `architect
 
 페이지 위젯 목록은 `ls widgets/`로 확인한다.
 
-- cross-import 허용 화이트리스트(공용 UI 위젯): `layout`, `page-header`, `kpi-card`, `revealable-value`, `glass-card`, `theme-toggle`, `timeline`, `pull-to-refresh`, `account-card`, `strategy-card`, `cycle-history`, `strategy-list`
+- cross-import 허용 화이트리스트(공용 UI 위젯): `layout`, `page-header`, `kpi-card`, `glass-card`, `theme-toggle`, `timeline`, `pull-to-refresh`, `account-card`, `strategy-card`, `cycle-history`, `strategy-list`
 - `stepper`·`SectionError`는 도메인 무관 UI로 `shared/ui`에 있다 (이동 배경 → `docs/agents/shared.md`)
 
 ## shadcn / UI 컴포넌트
@@ -56,7 +56,6 @@ widget 슬라이스끼리 cross-import 금지(일반 계층 규칙은 `architect
 
 - 슬라이스 전용 quirk는 `widgets/<slice>/CLAUDE.md`에 둔다(해당 디렉토리 작업 시 자동 로드): dashboard, stats-overview, housing-quintile-trend, benchmark-comparison, accounts-grid, cycle-history
 - **`kpi-card`**: `<KpiCard />` 그리드 패턴 유지
-- **`revealable-value`**: 마스킹 값 공개 토글
 - **`admin-log-list`**: 이상감지 카드(`AnomaliesSection`)는 `AdminAnomalies { pausedAccounts, inactiveAccounts }`
 - **`market-holiday-calendar/WeeklyMarketCalendar`**: 주간/월간 데이터를 여러 쿼리로 조합. 일별 체결의 통화별 합계는 서버 응답 `byCurrency`를 그대로 그리고(다른 통화 금액은 합치지 않음) 주말·휴장일 칸에도 배지를 그린다. "대기"만 주식 계좌 기준
 - **`glass-card`**, **`pull-to-refresh`**: 동적 계산(픽셀 위치, `rotate()` 각도 등) 인라인 style 유지

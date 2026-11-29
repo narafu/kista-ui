@@ -1,9 +1,8 @@
 'use client'
 
-import { ResponsiveContainer, LineChart, Line, XAxis, YAxis, Tooltip, CartesianGrid, ReferenceLine } from 'recharts'
+import { Line, ReferenceLine } from 'recharts'
 import { fmtMonthDay, fmtDate, fmtDecimal } from '@shared/lib/format'
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
-import { TOOLTIP_CONTENT_STYLE } from '@shared/lib/chart/tooltip'
+import { ChartFrame } from './ChartFrame'
 
 interface EquityLineChartRow {
   date: string
@@ -14,7 +13,7 @@ interface EquityLineChartRow {
 interface Props {
   rows: EquityLineChartRow[]
   /** 차트 svg의 접근 가능한 이름 — recharts accessibilityLayer가 svg를 탭 순서에 넣으므로 필요 */
-  title?: string
+  title: string
   assetLabel?: string
   principalLabel?: string
   /** 툴팁에 표시할 값 포맷터. 기본값은 기존 동작(소수 1자리)을 그대로 유지한다 */
@@ -64,37 +63,22 @@ export function EquityLineChart({
           </span>
         )}
       </div>
-      <div className="h-[240px] w-full sm:h-[280px]">
-        <ResponsiveContainer width="100%" height="100%">
-          <LineChart data={rows} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} title={title}>
-            <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-            <XAxis
-              dataKey="date"
-              tickFormatter={(value: string) => dateTickFormatter(value)}
-              tick={AXIS_TICK}
-              tickLine={false}
-              axisLine={false}
-              minTickGap={24}
-            />
-            <YAxis
-              tick={AXIS_TICK}
-              tickLine={false}
-              axisLine={false}
-              width={yAxisWidth}
-              domain={['auto', 'auto']}
-              tickFormatter={yAxisTickFormatter}
-            />
-            <Tooltip
-              labelFormatter={(label) => fmtDate(String(label))}
-              formatter={(value, name) => [typeof value === 'number' ? valueFormatter(value) : String(value), String(name)]}
-              contentStyle={TOOLTIP_CONTENT_STYLE}
-            />
-            {markerDates.map((d) => <ReferenceLine key={d} x={d} stroke="var(--muted-foreground)" strokeDasharray="2 4" />)}
-            <Line type="monotone" dataKey="principal" name={principalLabel} stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={false} />
-            <Line type="monotone" dataKey="asset" name={assetLabel} stroke="var(--chart-1)" strokeWidth={2.5} dot={false} />
-          </LineChart>
-        </ResponsiveContainer>
-      </div>
+      <ChartFrame
+        data={rows}
+        x="date"
+        title={title}
+        xFormat={dateTickFormatter}
+        yFormat={yAxisTickFormatter}
+        yWidth={yAxisWidth}
+        tooltip={{
+          labelFormatter: (label) => fmtDate(String(label)),
+          formatter: (value, name) => [typeof value === 'number' ? valueFormatter(value) : String(value), String(name)],
+        }}
+      >
+        {markerDates.map((d) => <ReferenceLine key={d} x={d} stroke="var(--muted-foreground)" strokeDasharray="2 4" />)}
+        <Line type="monotone" dataKey="principal" name={principalLabel} stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={false} />
+        <Line type="monotone" dataKey="asset" name={assetLabel} stroke="var(--chart-1)" strokeWidth={2.5} dot={false} />
+      </ChartFrame>
     </div>
   )
 }

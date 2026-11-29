@@ -7,6 +7,7 @@ import { DeleteAccountButton } from '@features/settings/delete-user-account'
 import { TelegramSection } from '@features/settings/telegram-connect'
 import { NotificationSettings } from '@features/settings/notification-channel'
 import { ThemeCards } from '@features/settings/theme-select'
+import { HideAmountsToggle } from '@features/settings/hide-amounts'
 import { TradingAlertToggle } from '@features/settings/notification-prefs'
 import { NicknameEditor } from '@features/settings/edit-nickname'
 import { SectionError } from '@shared/ui/SectionError'
@@ -62,9 +63,10 @@ export function SettingsPageContent() {
 
       <Surface as="section" id="preferences">
         <SectionTitle className="mb-0.5">환경설정</SectionTitle>
-        <div className="text-sm text-muted-foreground mb-[18px]">테마를 설정합니다.</div>
+        <div className="text-sm text-muted-foreground mb-[18px]">테마와 금액 표시를 설정합니다.</div>
         <div className="text-sm font-semibold text-muted-foreground mb-2">테마</div>
         <ThemeCards />
+        <div className="mt-4"><HideAmountsToggle /></div>
       </Surface>
 
       <section id="danger" className="rounded-xl border border-status-error-border bg-status-error-bg p-6">

@@ -730,3 +730,14 @@ api `72b509fca`(cross-repo O절, 미배포)과 짝. **같은 날 배포** — ap
 - 그대로 둔 것: `shared.md` stale time 표(02 뒤 9), `normalizeStrategy` 서술(01 뒤 8), `app.md:40` 폼 형태(04 몫), 슬라이스 `CLAUDE.md` 7개의 그룹 공유 중복 여부(2단계 13에서 합친다).
 - 태스크 7(memory, 레포 밖): `project_done_do_not_redo.md`에서 DCA 완료 기록 삭제(코드가 말함), `project_ios_pwa_viewport_bugs.md`에서 해결된 Bug A 이력 삭제·Bug B의 낡은 How to apply 정정, `MEMORY.md` 인덱스 맞춤. `verify_local_api_constraint`·`commands.md`의 e2e 주어는 이미 "사용자가 기동한"이다. `feedback_orchestrate_subagents`의 "FSD 영역별"은 03 뒤.
 - 확인: 문서가 가리키는 `docs/agents/*.md` 경로가 모두 있다(`ui-api-contract.md`는 kista-api 쪽에 있음). 문서 전용이라 코드 리뷰·화면 검증은 없다.
+
+## S4b 실행 기록 — 금액 가림·차트 틀 (지침서 11의 8·10, 2026-11-29, 기준 `41b30749`)
+
+- 판단과 판정 명령은 11 끝의 "S4b 실행 보정"에 있다. 틀은 시범 2개(`EquityLineChart`, `EtfPriceChart`)를 직접 옮겨 API를 정한 뒤 나머지 7파일을 Sonnet에 맡겼고, 금액 가림은 `Amount`와 테스트를 먼저 쓴 뒤 소비처를 Sonnet에 맡겼다(가계부 차트 3개는 차트 쪽 위임에 묶어 파일이 겹치지 않게 했다).
+- 11의 8: `shared/ui/Amount`가 전역 설정을 읽어 가리고 누르면 그 값만 보인다. 매매 화면(계좌 요약·사이클 이력·전략 카드·전략 상세·DCA 상세·통계)과 전략 폼의 예수금 안내·투자금 확인 문구, 주간 캘린더 체결 배지까지 넓혔다(E1). 스위치는 계정 설정으로 옮겼다. `maskIfHidden`과 `fmtSignedKrw`(소비처 0)는 지웠다.
+- 11의 10: `shared/ui/chart`의 `ChartFrame`으로 9개 차트를 옮겼고 `shared/lib/chart`를 지웠다. recharts import는 틀 폴더 밖에 3패널·게이지 2파일만 남는다.
+- 리뷰(`/code-review medium`) 5건: 가려지지 않은 사용자 금액 6곳(투자금 폼·VR 재설정·시드 입력·캘린더 배지), 토글 설명의 카피 규칙·"잠깐" 표현, 보인 금액 버튼의 이름이 바뀌며 `aria-pressed`와 겹치던 것은 고쳤다. 벤치마크 차트 실패가 `role="alert"`로 알려지지 않게 된 것은 다른 `SectionError` 구역과 같은 동작이라 그대로 두었다.
+- 검증: typecheck·lint·knip 통과, vitest 265파일 1990건 통과(+ `Amount` 5건, `StatsKpiRow` 2건). 변이 확인: 서버 스냅샷을 `hidden: false`로 바꾸면 "서버 렌더는 가린 채" 테스트가 실패한다.
+- visual-diff(`HEAD --dirty`, 리뷰 수정 전 트리): 112샷 중 13샷이 다르다. 벤치마크 4샷은 차트 위 여백·눈금 간격(의도), 가계부 지출 5샷은 차트 100픽셀 안팎(여백), 가계부 설정 4샷은 금액 감추기 토글이 빠져 높이가 준 것이다. 리뷰 수정분은 설정이 꺼진 상태에서 글자가 같다.
+- 금액 가림 화면 확인(설정 켠 상태, 쓰기 차단): 계좌 상세·전략 상세·통계·가계부에 "금액 보기" 버튼이 4·5·9·17개, 누르면 이름이 "<금액> 숨기기"가 된다. 화면에 남은 `$` 금액은 평단가·주문 가격(의도)뿐이다. 스크린샷 `/private/tmp/claude-501/-Users-phs-workspace-kista-kista-ui/2cb448a6-221f-4dff-9d69-b5eb822f9c01/scratchpad/masked/`.
+- a11y-check: 위반 3건(전략 종료·투자금 추가 다이얼로그 "aria-modal 없음")은 기준 커밋 `41b30749`의 worktree에서도 같게 나와 이번 변경과 무관하다. Base UI가 본문 대신 `data-base-ui-inert`만 걸어 도구의 판정(`main`의 `inert`·`aria-hidden` 조상)에 걸리지 않는다. 원인 조사는 하지 않았다.

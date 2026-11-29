@@ -1,15 +1,11 @@
 'use client'
 
-import { AXIS_TICK } from '@shared/lib/chart/axisTick'
-import { TOOLTIP_CONTENT_STYLE } from '@shared/lib/chart/tooltip'
 import { useMemo } from 'react'
-import { CartesianGrid, Line, LineChart, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
+import { ChartFrame, Line } from '@shared/ui/chart'
+import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { Skeleton } from '@/components/ui/skeleton'
 import { useHousingPriceIndexSeriesQuery } from '@entities/stats'
-import { EmptyState } from '@shared/ui/EmptyState'
-import { SectionError } from '@shared/ui/SectionError'
 import { fmtDate, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import {
@@ -25,14 +21,6 @@ interface Props {
   to?: string
   regionCode: string
   regionLabel: string
-}
-
-function IndexChartLoading() {
-  return (
-    <div role="status" aria-live="polite" aria-label="아파트 매매가격지수 불러오는 중">
-      <Skeleton data-testid="housing-price-index-skeleton" className="min-h-[240px] sm:min-h-[300px]" />
-    </div>
-  )
 }
 
 // 전략(투자 기록) 비교 없이 선택 지역의 KB Land 주간 매매가격지수 원본만 보여준다 — "없음" 선택 전용
@@ -57,60 +45,40 @@ export function HousingPriceIndexChart({ enabled, from, to, regionCode, regionLa
         </p>
       </div>
       <div className="px-2 pb-4 sm:px-6 sm:pb-6">
-        {query.isLoading ? (
-          <IndexChartLoading />
-        ) : query.isError && !data ? (
-          <div role="alert" aria-live="assertive">
-            <SectionError message={`${regionLabel} 아파트 매매가격지수를 불러오지 못했습니다.`} />
-          </div>
-        ) : points.length === 0 ? (
-          <EmptyState message={`표시할 ${regionLabel} 아파트 매매가격지수 데이터가 없습니다.`} />
-        ) : (
-          <>
-            <figure
-              className="h-[240px] min-h-[240px] w-full sm:h-[320px]"
-              aria-label={`${regionLabel} 아파트 매매가격지수 선 차트`}
-            >
-              <ResponsiveContainer width="100%" height="100%">
-                <LineChart data={points} margin={{ top: 8, right: 8, left: 0, bottom: 0 }} accessibilityLayer title={`${regionLabel} 아파트 매매가격지수`}>
-                  <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
-                  <XAxis
-                    dataKey="baseDate"
-                    tickFormatter={formatHousingBenchmarkAxisWeek}
-                    tick={AXIS_TICK}
-                    tickLine={false}
-                    axisLine={false}
-                    minTickGap={28}
-                  />
-                  <YAxis
-                    tick={AXIS_TICK}
-                    tickLine={false}
-                    axisLine={false}
-                    width={36}
-                    domain={['auto', 'auto']}
-                  />
-                  <Tooltip
-                    labelFormatter={(label) => formatHousingBenchmarkDate(String(label))}
-                    formatter={(value) => formatHousingIndexValue(value)}
-                    contentStyle={TOOLTIP_CONTENT_STYLE}
-                  />
-                  <Line
-                    type="monotone"
-                    dataKey="indexValue"
-                    name="매매가격지수"
-                    stroke="var(--chart-2)"
-                    strokeWidth={2.5}
-                    dot={false}
-                  />
-                </LineChart>
-              </ResponsiveContainer>
-            </figure>
-            <p className="mt-2 text-xs text-muted-foreground">
-              데이터 출처: KB Land {regionLabel} 아파트 주간 매매가격지수
-              {data?.sourceUpdatedDate ? ` · 업데이트 ${fmtDate(data.sourceUpdatedDate)}` : ''}
-            </p>
-          </>
-        )}
+        <AsyncSection
+          data={data}
+          isLoading={query.isLoading}
+          isError={query.isError}
+          error={query.error}
+          errorMessage={`${regionLabel} 아파트 매매가격지수를 불러오지 못했습니다.`}
+          isEmpty={() => points.length === 0}
+          empty={`표시할 ${regionLabel} 아파트 매매가격지수 데이터가 없습니다.`}
+          skeleton="chart"
+          fallbackClassName="h-[240px] sm:h-[320px]"
+        >
+          {() => (
+            <>
+              <ChartFrame
+                data={points}
+                x="baseDate"
+                title={`${regionLabel} 아파트 매매가격지수 선 차트`}
+                height="lg"
+                xFormat={formatHousingBenchmarkAxisWeek}
+                yWidth={36}
+                tooltip={{
+                  labelFormatter: (label) => formatHousingBenchmarkDate(String(label)),
+                  formatter: (value) => formatHousingIndexValue(value),
+                }}
+              >
+                <Line type="monotone" dataKey="indexValue" name="매매가격지수" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} />
+              </ChartFrame>
+              <p className="mt-2 text-xs text-muted-foreground">
+                데이터 출처: KB Land {regionLabel} 아파트 주간 매매가격지수
+                {data?.sourceUpdatedDate ? ` · 업데이트 ${fmtDate(data.sourceUpdatedDate)}` : ''}
+              </p>
+            </>
+          )}
+        </AsyncSection>
       </div>
     </Surface>
   )

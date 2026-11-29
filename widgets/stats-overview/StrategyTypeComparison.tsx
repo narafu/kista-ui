@@ -3,7 +3,8 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { DataList, useDataListSort, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { Badge } from '@shared/ui/Badge'
-import { fmtSignedMoney, pnlTextClass, fmtSignedPercent, roundMoney, fmtDecimal } from '@shared/lib/format'
+import { Amount } from '@shared/ui/Amount'
+import { pnlTextClass, fmtSignedPercent, roundMoney, fmtDecimal } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
 import type { StrategyTypeStats } from '@entities/stats'
 import { useMeta } from '@entities/meta'
@@ -53,7 +54,7 @@ export function StrategyTypeComparison({ byType, currency }: Props) {
       numeric: true,
       className: (t) => `font-medium ${pnlTextClass(roundMoney(t.realizedPnl, currency))}`,
       sortBy: (t) => t.realizedPnl,
-      cell: (t) => fmtSignedMoney(t.realizedPnl, currency),
+      cell: (t) => <Amount value={t.realizedPnl} currency={currency} signed />,
     },
     {
       key: 'unrealizedPnl',
@@ -61,7 +62,7 @@ export function StrategyTypeComparison({ byType, currency }: Props) {
       numeric: true,
       className: (t) => `font-medium ${pnlTextClass(roundMoney(t.unrealizedPnl, currency))}`,
       sortBy: (t) => t.unrealizedPnl,
-      cell: (t) => fmtSignedMoney(t.unrealizedPnl, currency),
+      cell: (t) => <Amount value={t.unrealizedPnl} currency={currency} signed />,
     },
   ]
   const sort = useDataListSort(byType, columns)

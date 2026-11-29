@@ -5,7 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { BacktestForm, useBacktestForm } from '@features/backtest/run-backtest'
 import { fmtDate, fmtUsd } from '@shared/lib/format'
 import { Surface } from '@shared/ui/Surface'
-import { EquityLineChart } from '@shared/ui/EquityLineChart'
+import { EquityLineChart } from '@shared/ui/chart'
 import { BacktestSummaryCards } from './BacktestSummaryCards'
 import { BacktestWarnings } from './BacktestWarnings'
 

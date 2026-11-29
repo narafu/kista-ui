@@ -12,6 +12,7 @@ import type { Strategy } from '@entities/strategy'
 import { useAccountPricesQuery } from '@entities/account'
 import { directionBadgeClass } from '@entities/trade'
 import { Badge } from '@shared/ui/Badge'
+import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import { fmtDate, fmtMoneyOrDash, fmtShares, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
 import { StrategyInfoCard } from './StrategyMetaSection'
@@ -46,12 +47,11 @@ function DcaHoldingGrid({ accountId, strategy }: { accountId: string; strategy: 
   const loading = holdings != null && !priced && !settled
   const unavailable = holdings != null && !priced && settled
   const avgText = fmtMoneyOrDash(avg, 'USD')
-  const evalText = fmtMoneyOrDash(evalAmount, 'USD')
   return (
     <div className="grid grid-cols-2 gap-3 lg:grid-cols-4">
       <KpiCard label="보유 수량" value={holdings != null ? fmtShares(holdings) : '-'} {...TILE} />
       <KpiCard label="평단가" value={avgText} {...TILE} />
-      <KpiCard label="평가금액" value={unavailable ? UNAVAILABLE : evalText} skeleton={loading} {...TILE} />
+      <KpiCard label="평가금액" value={unavailable ? UNAVAILABLE : <Amount value={evalAmount} currency="USD" />} skeleton={loading} {...TILE} />
       <KpiCard
         label="수익률"
         value={unavailable ? UNAVAILABLE : returnRatio != null ? <span className={pnlTextClass(returnRatio)}>{fmtSignedPercent(returnRatio)}</span> : '-'}
@@ -78,7 +78,6 @@ function RuleField({ label, className, inline, children }: { label: string; clas
 export function DcaStrategyDetail({ accountId, broker, strategy }: Props) {
   const { push } = useRouter()
   const { labelOf } = useMeta()
-  const deposit = fmtMoneyOrDash(strategy.ledgerDeposit ?? null, 'USD')
   const [closeOpen, setCloseOpen] = useState(false)
   const { dca } = strategy
   const { pause, resume, remove, archive, isPausing, isResuming, isDeleting, isArchiving } = useManageStrategyMutations({
@@ -94,7 +93,7 @@ export function DcaStrategyDetail({ accountId, broker, strategy }: Props) {
       <StrategyInfoCard strategy={strategy}>
         <div className="grid grid-cols-2 gap-3">
           <KpiCard label="전략타입" value={labelOf('strategyTypes', strategy.type)} {...TILE} />
-          <KpiCard label="예수금" value={deposit} {...TILE} />
+          <KpiCard label="예수금" value={<Amount value={strategy.ledgerDeposit} currency="USD" />} {...TILE} />
         </div>
         <DcaHoldingGrid accountId={accountId} strategy={strategy} />
       </StrategyInfoCard>

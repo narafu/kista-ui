@@ -8,8 +8,8 @@ import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { cn } from '@shared/lib/utils'
-import { fmtDate, fmtKrw } from '@shared/lib/format'
-import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
+import { fmtDate } from '@shared/lib/format'
+import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@entities/meta'
 import { assetCategoryBadgeTone } from '@entities/finance'
 import type { AssetSnapshot } from '@entities/finance'
@@ -86,7 +86,6 @@ function RowCheckbox({ snapshot, row, className }: { snapshot: AssetSnapshot; ro
 }
 
 function DesktopRow({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowContext }) {
-  const { maskIfHidden } = useAmountHiddenPreference()
   const { labelOf } = row
   return (
     <tr className="border-t hover:bg-muted/30 transition-colors">
@@ -108,7 +107,7 @@ function DesktopRow({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
       <TableDataCell>{labelOf('assetClasses', snapshot.assetClass)}</TableDataCell>
       {/* 부채는 카테고리 배지로 구분한다 — 금액을 빨강으로 칠하면 요약의 상승(text-pos)과 같은 색이 돼 뜻이 섞인다 */}
       <TableDataCell className="tabular-nums whitespace-nowrap">
-        {maskIfHidden(fmtKrw(snapshot.amount))}
+        <Amount value={snapshot.amount} currency="KRW" />
       </TableDataCell>
       <TableDataCell title={snapshot.memo} className={cn('max-w-48 truncate', !snapshot.memo && 'text-muted-foreground')}>{snapshot.memo ?? '-'}</TableDataCell>
       <TableDataCell>
@@ -171,7 +170,6 @@ export function AssetRecordTable({ rows, row, sortKey, sortDirection, onSort, al
 }
 
 function MobileItem({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowContext }) {
-  const { maskIfHidden } = useAmountHiddenPreference()
   const { labelOf } = row
   const accountLine = [snapshot.accountOwner, snapshot.accountInstitution, snapshot.accountName, snapshot.strategy].filter(Boolean).join(' · ')
   return (
@@ -187,7 +185,7 @@ function MobileItem({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
           <div className="flex items-baseline justify-between gap-2">
             <p className="min-w-0 truncate text-sm text-muted-foreground">{snapshot.memo}</p>
             <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums">
-              {maskIfHidden(fmtKrw(snapshot.amount))}
+              <Amount value={snapshot.amount} currency="KRW" />
             </span>
           </div>
           {/* 소유자·기관·계좌명·전략은 길어 작업 버튼과 같은 줄에 두면 거의 항상 잘린다 — 버튼 없는 별도 줄로 분리한다.

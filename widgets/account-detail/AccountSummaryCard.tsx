@@ -3,10 +3,10 @@
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { KpiCard } from '@widgets/kpi-card'
-import { fmtMoneyOrDash, fmtUsd } from '@shared/lib/format'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { Badge } from '@shared/ui/Badge'
-import { RevealableValue } from '@widgets/revealable-value'
+import { RevealableValue } from '@shared/ui/RevealableValue'
+import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@entities/meta'
 import type { Account, AccountLedgerTotals } from '@entities/account'
 
@@ -26,13 +26,9 @@ export function AccountSummaryCard({ account, deposit, posEvalUsd, ledgerTotals,
   const brokerLabel = labelOf('brokers', account.broker)
   const isMock = isMockBroker(account.broker)
   const expiry = account.apiKeyExpiry?.status === 'EXPIRED' || account.apiKeyExpiry?.status === 'EXPIRING' ? account.apiKeyExpiry.status : null
-  // 조회 중·실패(undefined)와 서버가 null로 준 값(조회 실패)은 모두 "-"(fmtMoneyOrDash)
+  // 조회 중·실패(undefined)와 서버가 null로 준 값(조회 실패)은 모두 "-"(Amount)
   // 통화는 서버 필드 우선, 없으면(로딩·실패) USD
   const ledgerCurrency = ledgerTotals?.currency ?? 'USD'
-  const ledgerMoney = (v: number | null | undefined) =>
-    fmtMoneyOrDash(ledgerTotals ? v : null, ledgerCurrency)
-  const ledgerDeposit = ledgerMoney(ledgerTotals?.deposit)
-  const ledgerEval = ledgerMoney(ledgerTotals?.evaluation)
 
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
@@ -59,16 +55,16 @@ export function AccountSummaryCard({ account, deposit, posEvalUsd, ledgerTotals,
           )}
           <KpiCard label="증권사" className={account.accountNoMasked == null ? 'col-span-2' : undefined} value={brokerLabel} valueClassName={TILE_VALUE} />
           <p className="col-span-2 mt-1 text-xs font-medium text-muted-foreground">전략 기준</p>
-          <KpiCard label="예수금" value={ledgerDeposit} valueClassName={TILE_VALUE} />
-          <KpiCard label="평가금" value={ledgerEval} valueClassName={TILE_VALUE} />
+          <KpiCard label="예수금" value={<Amount value={ledgerTotals?.deposit} currency={ledgerCurrency} />} valueClassName={TILE_VALUE} />
+          <KpiCard label="평가금" value={<Amount value={ledgerTotals?.evaluation} currency={ledgerCurrency} />} valueClassName={TILE_VALUE} />
           {ledgerTotalsError && (
             <p role="status" className="col-span-2 text-xs text-muted-foreground">전략 기준 금액을 불러오지 못했습니다.</p>
           )}
           {!isMock && (
             <>
               <p className="col-span-2 mt-1 text-xs font-medium text-muted-foreground">증권사 기준</p>
-              <KpiCard label="예수금" value={`$${fmtUsd(deposit)}`} valueClassName={TILE_VALUE} />
-              <KpiCard label="평가금" value={`$${fmtUsd(posEvalUsd)}`} valueClassName={TILE_VALUE} />
+              <KpiCard label="예수금" value={<Amount value={deposit} currency="USD" />} valueClassName={TILE_VALUE} />
+              <KpiCard label="평가금" value={<Amount value={posEvalUsd} currency="USD" />} valueClassName={TILE_VALUE} />
             </>
           )}
         </div>

@@ -8,8 +8,7 @@ import { Button } from '@/components/ui/button'
 import { BudgetFormDialog } from '@features/finance/manage-budgets'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { fmtKrw } from '@shared/lib/format'
-import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
+import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import { useMeta } from '@entities/meta'
 import { flowCategoryColor, sortCategoryTree, useBudgetProgressQuery } from '@entities/finance'
@@ -46,7 +45,6 @@ interface BreakdownBarProps {
 // 시맨틱을 예산 대비용(우측: 실적/할당, 잔여·초과)으로 바꿨다 — widget 간 import 금지 규칙에 따라
 // 각 위젯이 각자 복제한다.
 function BreakdownBar({ label, actual, allocated, remaining, percent, color, isGroup = false, overIsGood }: BreakdownBarProps) {
-  const { maskIfHidden } = useAmountHiddenPreference()
   const isOver = remaining < 0
   // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 금액 열이 폭을 다 써서 막대가 거의 사라진다.
   return (
@@ -62,7 +60,7 @@ function BreakdownBar({ label, actual, allocated, remaining, percent, color, isG
         <span className="text-sm font-medium tabular-nums">
           {/* Σ는 스크린리더가 "시그마"로 읽으므로 시각용으로만 두고 뜻은 sr-only로 전한다 */}
           {isGroup && <><span aria-hidden>Σ </span><span className="sr-only">하위 합계 </span></>}
-          <span>{`${maskIfHidden(fmtKrw(actual))} / ${maskIfHidden(fmtKrw(allocated))}`}</span>
+          <span><Amount value={actual} currency="KRW" revealable={false} /> / <Amount value={allocated} currency="KRW" revealable={false} /></span>
         </span>
         <span
           className={cn(
@@ -70,9 +68,11 @@ function BreakdownBar({ label, actual, allocated, remaining, percent, color, isG
             !isOver ? 'text-muted-foreground' : overIsGood ? 'text-status-ok' : 'text-destructive',
           )}
         >
-          {isOver
-            ? `${overIsGood ? '초과 달성' : '초과'} ${maskIfHidden(fmtKrw(Math.abs(remaining)))}`
-            : `잔여 ${maskIfHidden(fmtKrw(remaining))}`}
+          {isOver ? (
+            <>{overIsGood ? '초과 달성' : '초과'} <Amount value={Math.abs(remaining)} currency="KRW" revealable={false} /></>
+          ) : (
+            <>잔여 <Amount value={remaining} currency="KRW" revealable={false} /></>
+          )}
         </span>
       </span>
     </span>
@@ -122,7 +122,6 @@ function BudgetTreeRow({ node, orderedRootIds, index, onSelect, overIsGood }: Bu
 
 export function FinanceBudgetProgress({ type, categoryTree, index, period, isLoading, isError, onCategorySelect }: Props) {
   const { labelOf } = useMeta()
-  const { maskIfHidden } = useAmountHiddenPreference()
   // 예산 미설정 카테고리 빠른 등록 대상 — 닫힘 애니메이션 동안 본문이 바뀌지 않게 닫혀도 남겨 둔다
   const [addCategoryId, setAddCategoryId] = useState<string>()
   const [addOpen, setAddOpen] = useState(false)
@@ -167,7 +166,7 @@ export function FinanceBudgetProgress({ type, categoryTree, index, period, isLoa
                       >
                         {entry.categoryName}
                       </button>
-                      <span className="shrink-0 text-sm tabular-nums text-muted-foreground">{maskIfHidden(fmtKrw(entry.amount))}</span>
+                      <span className="shrink-0 text-sm tabular-nums text-muted-foreground"><Amount value={entry.amount} currency="KRW" /></span>
                       {/* 예산 없이 실적만 있는 카테고리 즉석 등록 — 카테고리만 프리필, 날짜·금액은 사용자가 입력 */}
                       <Button
                         type="button"

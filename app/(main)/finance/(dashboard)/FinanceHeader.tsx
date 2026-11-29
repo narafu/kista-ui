@@ -48,7 +48,7 @@ export function FinanceHeader() {
   useEffect(() => () => setAmountRevealed(false), [setAmountRevealed])
   // 금액 감추기를 켠 경우에만, 금액이 있는 자산·수입·소비·저축 탭에서 이 화면의 금액을 한꺼번에 잠깐 공개한다
   const revealToggle = hidden ? (
-    <IconButton aria-label={revealed ? '금액 숨기기' : '금액 보기'} onClick={() => setAmountRevealed(!revealed)}>
+    <IconButton aria-label={revealed ? '모든 금액 숨기기' : '모든 금액 보기'} onClick={() => setAmountRevealed(!revealed)}>
       {revealed ? <EyeOff className="size-4" /> : <Eye className="size-4" />}
     </IconButton>
   ) : null

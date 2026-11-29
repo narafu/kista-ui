@@ -495,3 +495,14 @@ landingPath({ status, role }, pathname): string | null                 // 가야
   - `app/global-error.tsx`의 토큰 리터럴 인라인 `style` 2곳(`var(--primary)`, `var(--pos)` 배지)은 남겼다. 루트 레이아웃 밖에서 렌더돼 전역 CSS가 붙는다는 보장이 없다. 태스크 7이 이 파일을 정리할 때 다시 본다.
   - Pretendard는 npm `pretendard@1.3.9`의 `pretendardvariable-dynamic-subset.css`를 `globals.css`에서 import한다(자체 호스팅). jsdelivr 외부 요청이 없어졌다.
   - visual-diff는 라이트만 돌렸다. 도구에 다크 옵션이 없다.
+
+- **S4b 실행 보정(2026-11-29, 태스크 8·10)**:
+  - 태스크 8 전제 정정: `RevealableValue` 4파일 중 2개(`AccountSummaryCard`, 관리자 `AccountTable`)는 금액이 아니라 계좌번호(서버가 가린 값의 보기 토글)다. 금액 설정에 묶으면 설정 기본값(꺼짐)에서 계좌번호가 드러나므로 `shared/ui/RevealableValue`로 옮겨(같은 계층 cross-import 해소) 남겼다. 판정은 `git grep -n -E "RevealableValue|maskIfHidden" -- '*.ts' '*.tsx' ':!*.test.*'`가 `shared/ui/RevealableValue.tsx`와 계좌번호 소비 2파일뿐이면 통과다.
+  - `Amount`의 입력은 본문의 `value`·`currency` + `signed`·`revealable`이다(포매터는 안에서 `fmtMoneyOrDash`·`fmtSignedMoney`). `sensitive` prop은 두지 않았다 — 사용자 자신의 금액에만 쓰는 컴포넌트라 항상 가림 대상이다. 가리지 않는 것: 주당 가격(평단가·주문가·기준가·목표가), 시장 시세(벤치마크), 퍼센트, 백테스트 결과, 대시보드 지수 차트(100 기준 정규화), 차트 Y축 눈금.
+  - 가린 값을 누르면 그 값만 보이고 다시 누를 때까지 유지한다(타이머 없음). 링크·버튼 안과 차트 툴팁은 `revealable={false}`. 가계부 헤더의 "모든 금액 보기"(일시 전체 공개)는 그대로 두고 이름만 "모든 금액 …"으로 바꿔 값별 "금액 보기"와 구분했다.
+  - 축약 표기·`title` 문자열이라 `Amount`로 못 그리는 곳은 주간 캘린더 체결 배지 하나이고 `masked` + `maskAmount`로 가린다.
+  - 스위치는 계정 설정 `#preferences`(`features/settings/hide-amounts`), 가계부 설정 탭에서 뺐다(E1). 저장 키·기본값(꺼짐)은 그대로다.
+  - 태스크 10: 틀은 `shared/ui/chart/ChartFrame`(+ 계열 재수출 `index.ts`, 축·툴팁 상수 `styles.ts`, `EquityLineChart`도 이 폴더로)이다. 본문의 `LineChartFrame`·`BarChartFrame` 대신 `kind`(`line`·`area`·`bar`) 하나로 뒀다. 높이 프리셋 `sm`·`md`·`lg`·`fill`, 축·툴팁은 `xAxis`·`yAxis`·`tooltip` 덮어쓰기. `title` 필수(svg 이름 + `figure` `aria-label`).
+  - 판정: `git grep -l "from 'recharts'" -- '*.ts' '*.tsx' | grep -v shared/ui/chart`가 `PrivacyBaseChartInner`·`FearGreedGauge` 2파일. 차트 9파일 +434 −490줄(틀 3파일은 별도). 감량이 본문 추정(350~450)보다 작은 것은 범례·조작 행·스켈레톤 분기가 차트마다 달라 틀로 옮기지 않았기 때문이다.
+  - `AsyncSection`으로 옮긴 것은 단일 쿼리 차트 3개(`EtfPriceChart`, `HousingPriceIndexChart`, `HousingBenchmarkQuintileTrendChart`)다. 조작 행·두 쿼리·`aria-busy`가 있는 가계부 차트 3개는 기존 상태 코드를 두었다. 이 셋의 실패 표시는 `role="alert"` 래퍼가 빠졌다(다른 `SectionError` 구역과 같아짐).
+  - 의도한 통일: 위 여백 8 → 4px, `minTickGap` 28·16 → 24, `accessibilityLayer`는 recharts 3 기본값이라 명시를 뺐다(가계부·대시보드 차트도 이제 키보드로 값을 읽는다).

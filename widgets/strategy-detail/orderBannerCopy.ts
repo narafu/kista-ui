@@ -1,5 +1,4 @@
 import type { SkipReason, OrderWarning, OrderWarningCode } from '@entities/order'
-import { fmtUsd } from '@shared/lib/format'
 import { ApiError, apiMsg } from '@shared/lib/api-client'
 
 export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
@@ -64,8 +63,9 @@ export function previewErrorMsg(error: unknown): string {
 }
 
 // VR 정기 입출금 부호별 라벨 — 카드 자체가 "운용 방식"을 겸하므로 별도 recurringMode 필드 없이 amount 부호로만 판정한다
-export function recurringModeLabel(recurringAmount: number): string {
-  if (recurringAmount > 0) return `적립식($${fmtUsd(recurringAmount)})`
-  if (recurringAmount === 0) return '거치식'
-  return `인출식($${fmtUsd(Math.abs(recurringAmount))})`
+// 금액은 문자열에 섞지 않고 따로 돌려준다 — 호출부가 <Amount>로 그려 "금액 감추기"를 따른다
+export function recurringModeLabel(recurringAmount: number): { label: string; amount: number | null } {
+  if (recurringAmount > 0) return { label: '적립식', amount: recurringAmount }
+  if (recurringAmount === 0) return { label: '거치식', amount: null }
+  return { label: '인출식', amount: Math.abs(recurringAmount) }
 }

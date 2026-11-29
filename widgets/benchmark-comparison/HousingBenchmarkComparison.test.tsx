@@ -51,7 +51,8 @@ vi.mock('@entities/account', async (importOriginal) => {
   return { ...actual, useAccountsQuery: useAccountsQueryMock }
 })
 
-vi.mock('recharts', () => ({
+vi.mock('recharts', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('recharts')>()),
   ResponsiveContainer: ({ children }: { children: ReactNode }) => <div>{children}</div>,
   LineChart: ({ children, data }: { children: ReactNode; data: unknown[] }) => (
     <div data-testid="housing-benchmark-chart" data-points={JSON.stringify(data)}>{children}</div>
