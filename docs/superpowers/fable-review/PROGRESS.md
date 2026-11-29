@@ -791,4 +791,5 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - **의도하지 않은 쓰기 1행**: 2026-11-29T13:15:51Z `No QueryClient set …`(`source: server`, `/dashboard`). 원인은 이렇다. 서브에이전트가 `instrumentation.ts`를 만든 뒤 떠 있던 dev 서버가 그것을 핫 로드했다. 그 상태에서 후 스크린샷용 임시 global throw가 서버 오류를 로컬 api(:8080)로 보냈다. 사용자에게 보고했고, 사용자 지시로 그 행 하나만 id로 지웠다(2026-11-29). 판정 2행만 남았다. 교훈: instrumentation을 추가하면 떠 있는 dev 서버도 즉시 서버 오류를 보낸다. 쓰기 금지 구간에서는 dev 서버의 `API_BASE_URL`을 캡처 서버로 돌린다.
 - 검증: typecheck·lint(경로 검사 포함)·knip 0건, vitest 266파일 2091건 통과(리뷰 반영 뒤 대상 5파일 17건 재통과). `/code-review medium` 6건 중 4건을 반영했다(전송 상한(중요), 프로토타입 없는 reason, deep import 예외 주석, 글꼴 모듈을 `app/` 밖으로). 2건은 nit라 남겼다(11 보정 절).
 - e2e: 해소(위 "e2e 대기", setup 1건 + chromium 15건 통과).
+- 배포 실패와 수정(`096cfc0e`): push 뒤 CI와 Server Deploy가 실패했다. 원인은 `GlobalErrorReporter` 테스트의 언마운트 케이스다. vitest jsdom은 사용자 `error` 리스너가 0개일 때 dispatch된 `ErrorEvent`를 uncaughtException으로 올린다. 그러면 테스트는 전부 통과로 보여도 실행이 `Errors 1 error`로 실패한다. 그 케이스에 자리만 지키는 리스너를 두어 고쳤다. **교훈: 전체 vitest 결과를 거를 때 `Test Files|Tests `만 보지 말고 `Unhandled|Errors`도 함께 본다**(`grep -E "Unhandled|Errors|FAIL|Test Files|Tests "`). 로컬 실행에서도 재현됐는데 필터가 그 줄을 걸러내 놓쳤다.
 
