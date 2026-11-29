@@ -45,6 +45,33 @@ describe('jsonBody', () => {
 })
 
 describe('apiFetch', () => {
+  // Route Handler 프록시(app/api/[[...path]])와 같은 표로 프로세스를 고른다
+  it.each([
+    ['/api/accounts', 'trading'],
+    ['/api/accounts/a1/portfolio', 'trading'],
+    ['/api/trading-cycles?includeArchived=true', 'trading'],
+    ['/api/backtest?ticker=TQQQ', 'trading'],
+    ['/api/daily-trades?from=2026-07-13', 'trading'],
+    ['/api/orders/o1', 'trading'],
+    ['/api/stats/summary', 'trading'],
+    ['/api/stats/housing-benchmark', 'api'],
+    ['/api/stats/housing-benchmark/regions', 'api'],
+    ['/api/finance/accounts', 'api'],
+    ['/api/admin/users', 'api'],
+    ['/api/market/holidays?year=2026', 'api'],
+    ['/api/meta', 'api'],
+    ['/api/users/me', 'api'],
+  ])('%s → %s', async (path, target) => {
+    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+    vi.stubEnv('TRADING_API_BASE_URL', 'https://kista-trading.test')
+    const fetchMock = vi.fn().mockResolvedValueOnce(jsonResponse(200, {}))
+    vi.stubGlobal('fetch', fetchMock)
+
+    await apiFetch(path, {}, 'token')
+
+    expect(fetchMock.mock.calls[0][0]).toBe(`https://kista-${target}.test${path}`)
+  })
+
   it('baseUrl이 설정되지 않으면 에러를 던진다', async () => {
     await expect(apiFetch('/foo', {}, 'token')).rejects.toThrow()
   })

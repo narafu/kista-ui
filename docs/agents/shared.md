@@ -89,9 +89,9 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 ## proxy
 
-`createProxyRoute`는 catch-all 및 정적 Route Handler에서 kista-api 요청 프록시와 인증 토큰 포함을 공통화한다.
+`apiProxy`(`app/api/[[...path]]`가 쓰는 단일 프록시)가 `upstream.ts` 표로 대상 프로세스·허용 메서드·공개 여부·`no-store`를 정하고 인증 토큰을 붙인다. 표는 allowlist다 — 표에 없는 경로는 백엔드로 보내지 않는다.
 
-- 업스트림 연결 실패는 `fetchUpstream`이 502로 바꾼다(직접 fetch 하는 Route Handler도 이것을 쓴다). 모든 upstream fetch는 `cache: 'no-store'`이며, route context가 없는 정적 Route Handler는 `basePath`를 그대로 사용한다.
+- 업스트림 연결 실패는 `fetchUpstream`이 502로 바꾼다(직접 fetch 하는 Route Handler도 이것을 쓴다). 모든 upstream fetch는 `cache: 'no-store'`이고, 경로는 브라우저가 보낸 인코딩 그대로 넘긴다.
 - 업스트림 에러는 `relayUpstreamError`가 매핑한다 — 4xx는 JSON body를 그대로 relay, 5xx는 `{ error: 'Failed' }`로 숨긴다.
 - **예외: 사용자용 고정 문구 503** — 증권사 장애(`BROKER_UNAVAILABLE`, 모든 메서드)와 엔진 재시작(`ENGINE_RESTARTING`, Caddy `handle_errors`가 싣는다, GET만 — 쓰기에 재시도 문구를 띄우지 않는다)만 `title`/`detail`/`status`/`code`를 골라 relay한다.
 - 이유: 다른 503(`Trading Core Unavailable` 등)은 `detail`에 내부 호스트가 담긴 예외 메시지가 올 수 있어 숨긴다. kista-api가 이 code를 바꾸면 UI도 함께 바꾼다(422 자격증명 오류·429 호출 한도는 4xx라 원래 relay됨).
