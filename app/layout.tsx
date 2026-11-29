@@ -1,17 +1,10 @@
 import type { Metadata, Viewport } from "next";
-import { GeistMono } from 'geist/font/mono'
-import { Bricolage_Grotesque } from 'next/font/google'
 import { Toaster } from "@/components/ui/sonner";
+import { GlobalErrorReporter } from '@entities/error-log'
 import { Providers } from '@shared/providers/Providers'
 import { TITLE_TEMPLATE } from '@shared/lib/metadata'
 import "./globals.css";
-
-const bricolageGrotesque = Bricolage_Grotesque({
-  subsets: ['latin'],
-  weight: ['600', '700'],
-  variable: '--font-bricolage',
-  display: 'swap',
-})
+import { FONT_VARIABLES } from '@shared/lib/fonts'
 
 export const metadata: Metadata = {
   // 하위 화면은 title에 이름만 쓴다 — 접미사는 TITLE_TEMPLATE이 붙인다
@@ -38,9 +31,10 @@ export default function RootLayout({
   children: React.ReactNode;
 }>) {
   return (
-    <html lang="ko" suppressHydrationWarning className={`${GeistMono.variable} ${bricolageGrotesque.variable}`}>
+    <html lang="ko" suppressHydrationWarning className={FONT_VARIABLES}>
       <body className="antialiased">
         <Providers>
+          <GlobalErrorReporter />
           {children}
           <Toaster richColors position="top-right" />
         </Providers>
