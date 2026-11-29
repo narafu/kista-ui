@@ -25,7 +25,7 @@ let accountCacheLock: AccountCacheLock | undefined
 async function listAccounts(request: APIRequestContext): Promise<TestAccount[]> {
   const response = await request.get('/api/accounts')
   expect(response.ok(), `계좌 목록 준비 실패: ${response.status()} ${await response.text()}`).toBe(true)
-  return response.json() as Promise<TestAccount[]>
+  return ((await response.json()) as { items: TestAccount[] }).items
 }
 
 async function verifyAccountCacheIdentity(request: APIRequestContext) {

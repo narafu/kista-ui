@@ -3,13 +3,15 @@ import { describe, expect, it, vi } from 'vitest'
 import { useEquityCurveQuery, useStatsCyclesQuery, useStatsSummaryQuery } from './useStatsQueries'
 import { statsKeys } from '../model/queryKeys'
 
-const { useQueryMock, getStatsCyclesMock } = vi.hoisted(() => ({
+const { useQueryMock, useInfiniteQueryMock, getStatsCyclesMock } = vi.hoisted(() => ({
   useQueryMock: vi.fn(),
+  useInfiniteQueryMock: vi.fn(),
   getStatsCyclesMock: vi.fn(),
 }))
 
 vi.mock('@tanstack/react-query', () => ({
   useQuery: useQueryMock,
+  useInfiniteQuery: useInfiniteQueryMock,
   queryOptions: (options: unknown) => options,
 }))
 
@@ -41,19 +43,19 @@ describe('stats query freshness and error handling', () => {
     }))
   })
 
-  it('keeps cycle performance fresh for one minute and propagates request failures', async () => {
+  it('keeps cycle performance fresh for one minute, sends the cursor and propagates request failures', async () => {
     const failure = new Error('stats cycles failed')
     getStatsCyclesMock.mockRejectedValueOnce(failure)
-    useQueryMock.mockReturnValue({ data: undefined })
+    useInfiniteQueryMock.mockReturnValue({ data: undefined })
 
-    renderHook(() => useStatsCyclesQuery({ type: 'VR', status: 'ACTIVE', page: 2, size: 10 }))
+    renderHook(() => useStatsCyclesQuery({ type: 'VR', status: 'ACTIVE', size: 10 }))
 
-    const options = useQueryMock.mock.calls.at(-1)?.[0]
+    const options = useInfiniteQueryMock.mock.calls.at(-1)?.[0]
     expect(options).toEqual(expect.objectContaining({
-      queryKey: statsKeys.cycles({ type: 'VR', status: 'ACTIVE', page: 2, size: 10 }),
+      queryKey: statsKeys.cycles({ type: 'VR', status: 'ACTIVE', size: 10 }),
       staleTime: 60_000,
     }))
-    await expect(options.queryFn()).rejects.toThrow(failure)
-    expect(getStatsCyclesMock).toHaveBeenCalledWith({ type: 'VR', status: 'ACTIVE', page: 2, size: 10 })
+    await expect(options.queryFn({ pageParam: 'c1' })).rejects.toThrow(failure)
+    expect(getStatsCyclesMock).toHaveBeenCalledWith({ type: 'VR', status: 'ACTIVE', size: 10, cursor: 'c1' })
   })
 })

@@ -26,6 +26,8 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 `createQueryClient()`가 React Query 클라이언트 기본값을 중앙 관리한다. 기본 정책: `staleTime=30s`, `gcTime=10m`, `retry=0`, `refetchOnWindowFocus=false`. 기본값은 이 파일에서만 바꾸고(다른 곳에서 `new QueryClient` 생성 금지), 바꿀 때는 이 파일과 테스트를 함께 수정한다. 개별 override는 데이터 성격을 설명하는 주석 또는 테스트가 있어야 한다.
 
+`useCursorInfiniteQuery`는 kista-api 커서 페이지형(`CursorPage<T>` = `{items, nextCursor?, hasMore}`) 목록의 공용 훅이다. 조건이 바뀐 새 키의 첫 응답 전(placeholder)에는 `hasNextPage`를 꺼 이전 조건의 커서로 이어 받지 않고, "더 보기" 실패 안내는 조건이 바뀔 때까지 유지한다. 커서 목록(가계부 거래·사이클 이력·전략 주문·DCA 실행 이력·사이클 성과)은 이것과 `LoadMoreButton`을 쓴다.
+
 ### Stale Time
 
 코드와 대조 검증된 resource별 `staleTime` 기준값:

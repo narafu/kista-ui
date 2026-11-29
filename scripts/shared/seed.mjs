@@ -38,12 +38,12 @@ async function resolveFromApi() {
       if (!r.ok) throw new Error(`${path} ${r.status}`)
       return r.json()
     }
-    const accounts = await get('/api/accounts')
+    const { items: accounts } = await get('/api/accounts')
     // TOSS 시드 계좌는 MOCK과 따로 찾는다 — 한쪽이 없어도 다른 쪽은 조회값을 쓴다
     const tossResolved = { accounts: {} }
     const toss = accounts.find((a) => a.broker === 'TOSS' && a.nickname === '[시드] 토스 계좌')
     if (toss) {
-      const tossStrategies = await get(`/api/accounts/${toss.id}/trading-cycles`)
+      const { items: tossStrategies } = await get(`/api/accounts/${toss.id}/trading-cycles`)
       tossResolved.toss = { accountId: toss.id }
       tossResolved.accounts[toss.id] = Object.fromEntries(tossStrategies.map((s) => [s.id, s.ticker]))
       const paused = tossStrategies.find((s) => s.status === 'PAUSED')
@@ -55,7 +55,7 @@ async function resolveFromApi() {
       console.warn('[seed] MOCK 시드 계좌 없음 — 기본 ID 사용(kista-api scripts/dev-seed/seed.sh 확인)')
       return { ...tossResolved, accounts: { ...defaults.accounts, ...tossResolved.accounts } }
     }
-    const strategies = await get(`/api/accounts/${account.id}/trading-cycles`)
+    const { items: strategies } = await get(`/api/accounts/${account.id}/trading-cycles`)
     // seed.sh 기준 ticker(SOXL·TQQQ)의 ACTIVE를 우선하고, 없으면 같은 type의 ACTIVE, 그다음 아무 상태
     const pick = (match, ticker) =>
       [(s) => s.ticker === ticker && s.status === 'ACTIVE', (s) => s.status === 'ACTIVE', () => true]

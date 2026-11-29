@@ -13,7 +13,8 @@ export interface AccountLedgerTotals {
 }
 
 export async function listAccounts(token?: string): Promise<Account[]> {
-  return fetchEither<Account[]>('/api/accounts', { method: 'GET' }, token)
+  const raw = await fetchEither<{ items: Account[] }>('/api/accounts', { method: 'GET' }, token)
+  return raw.items
 }
 
 // 없는 계좌(404)는 null — 호출부가 notFound로 분기한다. 그 외 실패는 던진다

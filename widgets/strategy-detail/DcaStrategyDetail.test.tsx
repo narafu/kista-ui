@@ -21,10 +21,11 @@ vi.mock('@features/strategy/manage-strategy', async (orig) => ({
 vi.mock('@entities/strategy', async (orig) => ({
   ...(await orig<typeof import('@entities/strategy')>()),
   useDcaExecutionsQuery: () => ({
-    data: { content: [
+    ...{ isPlaceholderData: false, hasNextPage: false, isFetchingNextPage: false, isFetchNextPageError: false, fetchNextPage: () => {} },
+    items: [
       { ruleKey: 'r1', direction: 'BUY', kstTradeDate: '2026-09-30', status: 'ORDERED', skipReason: null, detail: null, quantity: 3, order: { id: 'o1', status: 'FILLED', filledQuantity: 3, filledPrice: 87.4 } },
       { ruleKey: 'gone', direction: 'SELL', kstTradeDate: '2026-08-29', status: 'SKIPPED', skipReason: 'CONDITION_NOT_MET', detail: 'RSI(14) 48.20 > 35', referencePrice: 86.5, order: null },
-    ], page: 0, size: 20, totalElements: 2 },
+    ],
     isLoading: false, isError: false,
   }),
 }))

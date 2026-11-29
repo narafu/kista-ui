@@ -2,7 +2,8 @@ import { ApiError, apiFieldErrors, apiMsg, fetchEither, jsonBody } from '@shared
 import { toNum } from '@shared/lib/utils'
 import { optDec, optNum, optStr } from '@shared/lib/normalize'
 import { buildQueryString } from '@shared/lib/query-string'
-import type { CycleSeedType, DcaCondition, CapitalInjectionRequest, CapitalWithdrawalRequest, DcaConfigRequest, DcaDirection, DcaExecution, DcaExecutionFilters, DcaExecutionPage, DcaFrequency, DcaIndicator, DcaOperator, DcaOrderType, DcaRule, DcaShortfallPolicy, DcaSizing, DcaSizingType, DcaWeekday, ReconfigureVrRequest, Strategy, StrategyDcaSummary, StrategyRequest, StrategyValidation, StrategyValidationTarget, StrategyVrSummary } from '../model/types'
+import type { CursorPage } from '@shared/lib/query'
+import type { CycleSeedType, DcaCondition, CapitalInjectionRequest, CapitalWithdrawalRequest, DcaConfigRequest, DcaDirection, DcaExecution, DcaExecutionFilters, DcaFrequency, DcaIndicator, DcaOperator, DcaOrderType, DcaRule, DcaShortfallPolicy, DcaSizing, DcaSizingType, DcaWeekday, ReconfigureVrRequest, Strategy, StrategyDcaSummary, StrategyRequest, StrategyValidation, StrategyValidationTarget, StrategyVrSummary } from '../model/types'
 import { WEEKDAY_LABEL } from '../model/dcaFormat'
 
 // VR 요약 숫자 문자열 → number 변환
@@ -126,13 +127,13 @@ function normalizeStrategy(raw: unknown): Strategy {
 
 export async function listAllStrategies(token?: string, includeArchived = false): Promise<Strategy[]> {
   const qs = buildQueryString({ includeArchived: includeArchived ? 'true' : undefined })
-  const raw = await fetchEither<unknown[]>(`/api/trading-cycles${qs}`, undefined, token)
-  return raw.map(normalizeStrategy)
+  const raw = await fetchEither<{ items: unknown[] }>(`/api/trading-cycles${qs}`, undefined, token)
+  return raw.items.map(normalizeStrategy)
 }
 
 export async function listStrategies(accountId: string, token?: string): Promise<Strategy[]> {
-  const raw = await fetchEither<unknown[]>(`/api/accounts/${accountId}/trading-cycles`, undefined, token)
-  return raw.map(normalizeStrategy)
+  const raw = await fetchEither<{ items: unknown[] }>(`/api/accounts/${accountId}/trading-cycles`, undefined, token)
+  return raw.items.map(normalizeStrategy)
 }
 
 // 단건 조회 엔드포인트가 없어 계좌 전략 목록에서 찾는다. 조회 실패는 던지고, 없으면 null.
@@ -170,15 +171,10 @@ export async function reconfigureDca(id: string, data: DcaConfigRequest, token?:
   return normalizeStrategy(raw)
 }
 
-export async function listDcaExecutions(id: string, page: number, size: number, filters?: DcaExecutionFilters, token?: string): Promise<DcaExecutionPage> {
-  const qs = buildQueryString({ page, size, from: filters?.from, to: filters?.to, direction: filters?.direction, ruleKey: filters?.ruleKey })
-  const raw = await fetchEither<Record<string, unknown>>(`/api/trading-cycles/${id}/dca-executions${qs}`, undefined, token)
-  return {
-    content: ((raw.content as unknown[] | undefined) ?? []).map(normalizeDcaExecution),
-    page: Number(raw.page),
-    size: Number(raw.size),
-    totalElements: Number(raw.totalElements),
-  }
+export async function listDcaExecutions(id: string, params: DcaExecutionFilters & { cursor?: string; size?: number }, token?: string): Promise<CursorPage<DcaExecution>> {
+  const qs = buildQueryString({ cursor: params.cursor, size: params.size, from: params.from, to: params.to, direction: params.direction, ruleKey: params.ruleKey })
+  const raw = await fetchEither<{ items: unknown[]; nextCursor?: string | null; hasMore: boolean }>(`/api/trading-cycles/${id}/dca-executions${qs}`, undefined, token)
+  return { items: raw.items.map(normalizeDcaExecution), nextCursor: raw.nextCursor, hasMore: raw.hasMore }
 }
 
 export async function deleteStrategy(id: string, token?: string): Promise<void> {

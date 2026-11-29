@@ -6,9 +6,9 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { useMeta } from '@entities/meta'
 import { dcaIndicatorLabel, formatDcaCondition, formatDcaSchedule, useDcaExecutionsQuery } from '@entities/strategy'
-import type { DcaRule } from '@entities/strategy'
+import type { DcaExecution, DcaRule } from '@entities/strategy'
 import { directionBadgeClass } from '@entities/trade'
-import { PaginationBar } from '@shared/ui/PaginationBar'
+import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { Badge } from '@shared/ui/Badge'
@@ -25,45 +25,25 @@ import { DcaExecutionFilters } from './DcaExecutionFilters'
 import { ALL_FILTER_VALUE } from './OrderHistoryFilters'
 import { OrderQuantity } from './StrategyOrderHistory'
 
-type ExecutionItem = NonNullable<ReturnType<typeof useDcaExecutionsQuery>['data']>['content'][number]
+type ExecutionItem = DcaExecution
 
 export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string; rules: DcaRule[] }) {
   const { labelOf } = useMeta()
-  const range$ = useRangeFilterState()
-  const { rangeType, customFrom, customTo, pageSize } = range$
-  const [direction, setDirectionRaw] = useState(ALL_FILTER_VALUE)
-  const [ruleKey, setRuleKeyRaw] = useState(ALL_FILTER_VALUE)
-  const [page, setPage] = useState(1) // PaginationBar는 1-base, API는 0-base
-  // 필터·페이지 크기 변경 핸들러에서 페이지를 함께 1로 리셋 (effect는 한 렌더 늦어 page>1 + 새 필터로 먼저 요청이 나간다)
-  const resetPage = <T,>(set: (v: T) => void) => (v: T) => { set(v); setPage(1) }
-  const setRangeType = resetPage(range$.setRangeType)
-  const setCustomFrom = resetPage(range$.setCustomFrom)
-  const setCustomTo = resetPage(range$.setCustomTo)
-  const setPageSize = resetPage(range$.setPageSize)
-  const setDirection = resetPage(setDirectionRaw)
-  const setRuleKey = resetPage(setRuleKeyRaw)
+  const { rangeType, setRangeType, customFrom, setCustomFrom, customTo, setCustomTo, pageSize, setPageSize } = useRangeFilterState()
+  const [direction, setDirection] = useState(ALL_FILTER_VALUE)
+  const [ruleKey, setRuleKey] = useState(ALL_FILTER_VALUE)
   const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
-  const size = Number(pageSize)
-  const { data, isLoading, isError, isPlaceholderData } = useDcaExecutionsQuery(
-    strategyId, page - 1, size,
-    { from: range?.from, to: range?.to, direction: direction === ALL_FILTER_VALUE ? undefined : direction, ruleKey: ruleKey === ALL_FILTER_VALUE ? undefined : ruleKey },
+  const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDcaExecutionsQuery(
+    strategyId,
+    { from: range?.from, to: range?.to, direction: direction === ALL_FILTER_VALUE ? undefined : direction, ruleKey: ruleKey === ALL_FILTER_VALUE ? undefined : ruleKey, size: Number(pageSize) },
     { enabled: range !== null },
   )
+  // 커스텀 기간이 미완성이면 쿼리가 꺼져 키가 '전체' 기간과 같아지므로 캐시된 전체 목록을 보이지 않는다
+  const rows = range ? items : []
   // 서버 필터라 원본 유무는 모른다 — 걸린 조건(방향·규칙 → 기간) 순으로 빈 결과를 설명한다
   const emptyMessage = direction !== ALL_FILTER_VALUE || ruleKey !== ALL_FILTER_VALUE
     ? '조건에 맞는 실행 이력이 없습니다.'
     : rangeType !== 'all' ? '해당 기간에 실행 이력이 없습니다.' : '아직 실행된 회차가 없습니다.'
-  // API는 같은 거래일 안에서 기록 역순으로 준다 — 날짜 내림차순은 유지하고 같은 날 안에서는 규칙 카드 순서로, 삭제된 규칙은 맨 뒤로
-  // ponytail: 페이지 단위 정렬 — 한 거래일이 페이지 경계에 걸치면 경계 너머 순서는 못 맞춘다(같은 날 행 수 ≤ 규칙 수라 드묾). 필요해지면 API 정렬 키로 이관
-  const ruleRank = (key: string) => {
-    const i = rules.findIndex((x) => x.ruleKey === key)
-    return i === -1 ? rules.length : i
-  }
-  const rows = [...(data?.content ?? [])].sort(
-    (a, b) => b.kstTradeDate.localeCompare(a.kstTradeDate) || ruleRank(a.ruleKey) - ruleRank(b.ruleKey),
-  )
-  const totalPages = Math.ceil((data?.totalElements ?? 0) / size)
-
   // 방향·주기·조건을 따로 그린다(PC 표 칸, 모바일 카드 줄) — 삭제된 규칙은 응답의 방향만 남는다
   const directionBadge = (r: ExecutionItem) => (
     <Badge tone="none" size="sm" className={directionBadgeClass(r.direction)}>{labelOf('orderDirections', r.direction)}</Badge>
@@ -112,7 +92,7 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
       <div>
         {isLoading ? (
           <LoadingRow />
-        ) : isError && !data ? (
+        ) : isError ? (
           <div className="px-6 pb-6"><SectionError message="실행 이력을 불러오지 못했습니다." /></div>
         ) : rows.length === 0 ? (
           <EmptyState variant="text" message={emptyMessage} />
@@ -195,11 +175,7 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
             </div>
           </div>
         )}
-        {totalPages > 1 && (
-          <div className="px-4 pb-4">
-            <PaginationBar page={page} totalPages={totalPages} onPageChange={setPage} />
-          </div>
-        )}
+        {rows.length > 0 && <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />}
       </div>
     </Surface>
   )

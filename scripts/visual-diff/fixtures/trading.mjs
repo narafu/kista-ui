@@ -43,7 +43,6 @@ const stockDca = () => ({
     rules: [dcaRule('s-buy', 'BUY', 'MOC', { type: 'AMOUNT', amount: '300.00', percent: null }, [], '2026-10-10', 'WEEKLY')],
   },
 })
-const emptyPage = { content: [], page: 0, size: 20, totalElements: 0, totalPages: 0, last: true, hasNext: false }
 // 실패를 []로 삼키지 않는다 — 던지면 프록시의 catch가 502로 응답하고 proxy.log에 남긴다
 const upstreamList = async (url, req, upstream) => {
   const headers = { authorization: req.headers.authorization ?? '', cookie: req.headers.cookie ?? '' }
@@ -55,10 +54,10 @@ const upstreamList = async (url, req, upstream) => {
 export async function route(url, req, { upstream }) {
   if (mode === 'dca') {
     const p = url.pathname
-    if (p === '/api/trading-cycles') return { body: [...(await upstreamList(url, req, upstream)), stockDca()] }
-    if (p === `/api/accounts/${stockAccountId}/trading-cycles`) return { body: [...(await upstreamList(url, req, upstream)), stockDca()] }
+    if (p === '/api/trading-cycles') return { body: { items: [...(await upstreamList(url, req, upstream)).items, stockDca()] } }
+    if (p === `/api/accounts/${stockAccountId}/trading-cycles`) return { body: { items: [...(await upstreamList(url, req, upstream)).items, stockDca()] } }
     // 같은 날 현재 규칙 1건 + 삭제된 규칙 1건 — 이력의 규칙 열·"삭제된 규칙" 표시 확인용
-    if (p === `/api/trading-cycles/${STOCK_DCA_ID}/dca-executions`) return { body: { ...emptyPage, totalElements: 2, content: [
+    if (p === `/api/trading-cycles/${STOCK_DCA_ID}/dca-executions`) return { body: { hasMore: false, items: [
       { ruleKey: 's-buy', direction: 'BUY', kstTradeDate: '2026-10-03', usSessionDate: '2026-10-02', status: 'ORDERED', skipReason: null, detail: null, referencePrice: '98.50', quantity: 3, order: null },
       { ruleKey: 'gone', direction: 'SELL', kstTradeDate: '2026-10-03', usSessionDate: '2026-10-02', status: 'SKIPPED', skipReason: 'INSUFFICIENT_HOLDINGS', detail: null, referencePrice: null, quantity: null, order: null },
     ] } }

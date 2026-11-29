@@ -7,9 +7,10 @@ import { useStatsCyclesQuery, type CycleStatusFilter } from '@entities/stats'
 import { useAccountsQuery } from '@entities/account'
 import { useAllStrategiesWithArchivedQuery } from '@entities/strategy'
 import { useMemo, useState } from 'react'
-import { PaginationBar } from '@shared/ui/PaginationBar'
+import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
 import { Badge } from '@shared/ui/Badge'
+import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { ArchivedStrategies } from './ArchivedStrategies'
 import { CycleListBody, FilterSelect } from './CycleRows'
 
@@ -30,18 +31,7 @@ export function CyclePerformanceList({ typeFilter }: Props) {
   const [selectedAccountId, setAccountId] = useState(ALL)
   const [selectedTicker, setTicker] = useState(ALL)
   const [status, setStatus] = useState('ACTIVE')
-  const [page, setPage] = useState(1)
   const [size, setSize] = useState('10')
-  // 전략 타입 탭(typeFilter)이 바뀌어도 1페이지부터 다시 본다 — 부모 prop이라 렌더 중 이전 값과 비교해 리셋
-  const [prevTypeFilter, setPrevTypeFilter] = useState(typeFilter)
-  if (prevTypeFilter !== typeFilter) {
-    setPrevTypeFilter(typeFilter)
-    setPage(1)
-  }
-  const withPageReset = (setter: (value: string) => void) => (value: string) => {
-    setter(value)
-    setPage(1)
-  }
   const accountsQuery = useAccountsQuery()
   const strategiesQuery = useAllStrategiesWithArchivedQuery()
   const accountsById = useMemo(
@@ -66,12 +56,11 @@ export function CyclePerformanceList({ typeFilter }: Props) {
     [strategiesQuery.data, typeFilter, accountId, ticker],
   )
   const filtered = accountId !== ALL || ticker !== ALL || status !== ALL
-  const { data, isLoading, isError } = useStatsCyclesQuery({
+  const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStatsCyclesQuery({
     type: typeFilter,
     accountId: accountId === ALL ? undefined : accountId,
     ticker: ticker === ALL ? undefined : ticker,
     status: status === ALL ? undefined : (status as CycleStatusFilter),
-    page: page - 1,
     size: Number(size),
   })
 
@@ -83,26 +72,25 @@ export function CyclePerformanceList({ typeFilter }: Props) {
             <SectionTitle>사이클 성과</SectionTitle>
             {/* 전략 타입 필터는 자산 추이 카드 헤더에 있지만 이 목록에도 걸린다 — 적용 중임을 여기서도 보여준다 */}
             {typeFilter && <Badge tone="brand" size="sm">{labelOf('strategyTypes', typeFilter)}</Badge>}
+            <RefreshingStatus active={isPlaceholderData} />
           </div>
           <div className="flex flex-wrap gap-2">
-            <FilterSelect items={STATUS_OPTIONS} value={status} onChange={withPageReset(setStatus)} ariaLabel="상태" triggerClassName="w-28" />
-            <FilterSelect items={accountOptions} value={accountId} onChange={withPageReset(setAccountId)} ariaLabel="계좌" triggerClassName="w-32" />
-            <FilterSelect items={tickerOptions} value={ticker} onChange={withPageReset(setTicker)} ariaLabel="종목" triggerClassName="w-28" />
-            <PageSizeSelector value={size} onChange={withPageReset(setSize)} />
+            <FilterSelect items={STATUS_OPTIONS} value={status} onChange={setStatus} ariaLabel="상태" triggerClassName="w-28" />
+            <FilterSelect items={accountOptions} value={accountId} onChange={setAccountId} ariaLabel="계좌" triggerClassName="w-32" />
+            <FilterSelect items={tickerOptions} value={ticker} onChange={setTicker} ariaLabel="종목" triggerClassName="w-28" />
+            <PageSizeSelector value={size} onChange={setSize} />
           </div>
         </div>
-        <div>
+        <div aria-busy={isPlaceholderData}>
           <CycleListBody
             isLoading={isLoading}
-            isError={isError && !data}
-            cycles={data?.items ?? []}
+            isError={isError}
+            cycles={items}
             accountsById={accountsById}
             filtered={filtered}
           />
-          {(data?.totalPages ?? 0) > 1 && (
-            <div className="px-4 pb-4">
-              <PaginationBar page={page} totalPages={data?.totalPages ?? 0} onPageChange={setPage} />
-            </div>
+          {items.length > 0 && (
+            <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
           )}
           {/* 요약·추이·전략 유형 비교는 모의계좌를 빼고 집계하므로, 이 목록과 숫자가 어긋나는 이유를 알린다 */}
           <p className="border-t px-4 py-3 text-xs text-muted-foreground">

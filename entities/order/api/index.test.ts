@@ -198,26 +198,33 @@ describe('order api', () => {
     expect(clientFetchMock).toHaveBeenCalledWith('/api/orders/order-1', { method: 'DELETE' })
   })
 
-  it('listStrategyOrders builds from/to query only when provided and normalizes items', async () => {
+  it('listStrategyOrders sends only provided params, unwraps the cursor envelope and normalizes items', async () => {
     const { listStrategyOrders } = await import('./index')
     clientFetchMock.mockResolvedValueOnce({
-      orders: [
+      items: [
         { id: 'o1', tradeDate: '2026-01-01', direction: 'BUY', orderType: 'LOC', quantity: 5, price: '20.00', status: 'FILLED', filledQuantity: 5, filledPrice: '20.00' },
         { id: 'o2', tradeDate: '2026-01-02', direction: 'SELL', orderType: 'MOC', quantity: 3, price: '21.00', status: 'PLANNED', filledQuantity: null, filledPrice: null },
       ],
+      nextCursor: 'c2',
+      hasMore: true,
     })
 
-    const result = await listStrategyOrders('strategy-1', '2026-01-01', '2026-01-31')
+    const result = await listStrategyOrders('strategy-1', { from: '2026-01-01', to: '2026-01-31', direction: 'BUY', orderType: 'LOC', status: 'FILLED', cursor: 'c1', size: 20 })
 
-    expect(clientFetchMock).toHaveBeenCalledWith('/api/trading-cycles/strategy-1/orders?from=2026-01-01&to=2026-01-31')
-    expect(result[0].filledQuantity).toBe(5)
-    expect(result[1].filledQuantity).toBeNull()
-    expect(result[1].filledPrice).toBeNull()
+    const url = clientFetchMock.mock.calls.at(-1)?.[0] as string
+    const qs = new URLSearchParams(url.split('?')[1])
+    expect(url.startsWith('/api/trading-cycles/strategy-1/orders?')).toBe(true)
+    expect(Object.fromEntries(qs)).toEqual({ from: '2026-01-01', to: '2026-01-31', direction: 'BUY', orderType: 'LOC', status: 'FILLED', cursor: 'c1', size: '20' })
+    expect(result.nextCursor).toBe('c2')
+    expect(result.hasMore).toBe(true)
+    expect(result.items[0].filledQuantity).toBe(5)
+    expect(result.items[1].filledQuantity).toBeNull()
+    expect(result.items[1].filledPrice).toBeNull()
   })
 
-  it('listStrategyOrders omits query string when no date range given', async () => {
+  it('listStrategyOrders omits query string when no params given', async () => {
     const { listStrategyOrders } = await import('./index')
-    clientFetchMock.mockResolvedValueOnce({ orders: [] })
+    clientFetchMock.mockResolvedValueOnce({ items: [], hasMore: false })
 
     await listStrategyOrders('strategy-1')
 
@@ -227,14 +234,15 @@ describe('order api', () => {
   it('listStrategyOrders excludes ticker field from normalized result', async () => {
     const { listStrategyOrders } = await import('./index')
     clientFetchMock.mockResolvedValueOnce({
-      orders: [
+      items: [
         { id: 'o1', ticker: 'TQQQ', tradeDate: '2026-01-01', direction: 'BUY', orderType: 'LOC', quantity: 5, price: '20.00', status: 'FILLED', filledQuantity: 5, filledPrice: '20.00' },
       ],
+      hasMore: false,
     })
 
-    const result = await listStrategyOrders('strategy-1')
+    const { items } = await listStrategyOrders('strategy-1')
 
-    expect(result[0]).toEqual({
+    expect(items[0]).toEqual({
       id: 'o1',
       tradeDate: '2026-01-01',
       direction: 'BUY',
@@ -245,7 +253,7 @@ describe('order api', () => {
       filledQuantity: 5,
       filledPrice: '20.00',
     })
-    expect(Object.keys(result[0])).not.toContain('ticker')
+    expect(Object.keys(items[0])).not.toContain('ticker')
   })
 
   it('normalizes a missing or null ledgerCheck to null', async () => {

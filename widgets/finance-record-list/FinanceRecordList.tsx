@@ -116,9 +116,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
 
   const cascadeLevels = useMemo(() => getCascadeLevels(categoryTree, categoryPath), [categoryTree, categoryPath])
 
-  // 정렬·필터가 바뀐 새 키의 첫 응답 전엔 이전 목록을 보이고(placeholder), 커서는 다른 sort와 섞이면 서버가 400이라
-  // 그동안 "더 보기"를 막는다.
-  const hasMore = hasNextPage && !isPlaceholderData
   // 필터 입력창이 타이핑 중 사라지면 포커스를 잃으므로, 필터가 하나라도 걸려 있거나 걸리는 중이면 빈 결과에도 필터 UI를 유지한다.
   const hasFilter = categoryPath.length > 0 || memo !== '' || trimmedMemo !== '' || isPlaceholderData
 
@@ -261,7 +258,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                 })}
               </ul>
 
-              <LoadMoreButton hasMore={hasMore} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
+              <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
             </div>
           )}
         </>

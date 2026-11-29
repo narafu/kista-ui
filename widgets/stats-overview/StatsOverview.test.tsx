@@ -92,8 +92,7 @@ describe('StatsOverview', () => {
             durationDays: 9,
             closed: false,
           }],
-          page: 0,
-          totalElements: 1, totalPages: 1,
+          hasMore: false,
         })
       }
       return Promise.reject(new Error(`unexpected url: ${url}`))
@@ -179,7 +178,7 @@ describe('StatsOverview', () => {
         undefined,
       )
       expect(fetchEitherMock).toHaveBeenCalledWith(
-        '/api/stats/cycles?type=INFINITE&status=ACTIVE&page=0&size=10',
+        '/api/stats/cycles?type=INFINITE&status=ACTIVE&size=10',
         { method: 'GET' },
         undefined,
       )
@@ -205,7 +204,7 @@ describe('StatsOverview', () => {
     fetchEitherMock.mockImplementation((url: string) => {
       if (url.startsWith('/api/stats/summary')) return Promise.reject(new Error('summary failed'))
       if (url.startsWith('/api/stats/equity-curve')) return Promise.resolve({ points: [] })
-      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], page: 0, totalElements: 0, totalPages: 0 })
+      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], hasMore: false })
       return Promise.reject(new Error(`unexpected url: ${url}`))
     })
 
@@ -223,8 +222,8 @@ describe('StatsOverview', () => {
     fetchEitherMock.mockImplementation((url: string) => {
       if (url.startsWith('/api/stats/summary')) return Promise.resolve({ ...SUMMARY, availableCurrencies: ['KRW', 'USD'] })
       if (url.startsWith('/api/stats/equity-curve')) return Promise.resolve(CURVE)
-      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], page: 0, totalElements: 0, totalPages: 0 })
-      if (url.startsWith('/api/accounts') || url.startsWith('/api/trading-cycles')) return Promise.resolve([])
+      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], hasMore: false })
+      if (url.startsWith('/api/accounts') || url.startsWith('/api/trading-cycles')) return Promise.resolve({ items: [] })
       return Promise.reject(new Error(`unexpected url: ${url}`))
     })
 
@@ -247,8 +246,8 @@ describe('StatsOverview', () => {
         byType: [{ ...SUMMARY.byType[0], realizedPnl: -0.22 }],
       })
       if (url.startsWith('/api/stats/equity-curve')) return Promise.resolve(CURVE)
-      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], page: 0, totalElements: 0, totalPages: 0 })
-      if (url.startsWith('/api/accounts') || url.startsWith('/api/trading-cycles')) return Promise.resolve([])
+      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], hasMore: false })
+      if (url.startsWith('/api/accounts') || url.startsWith('/api/trading-cycles')) return Promise.resolve({ items: [] })
       return Promise.reject(new Error(`unexpected url: ${url}`))
     })
 

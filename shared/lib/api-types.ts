@@ -937,7 +937,7 @@ export interface paths {
         };
         /**
          * 내 계좌 목록 조회
-         * @description 로그인한 사용자의 전체 계좌 목록 반환. 계좌번호는 마지막 4자리만 노출.
+         * @description [전량형: 사용자의 계좌 수 — 구조적으로 작다] 로그인한 사용자의 전체 계좌 목록 반환. 계좌번호는 마지막 4자리만 노출.
          */
         get: operations["list_6"];
         put?: never;
@@ -959,7 +959,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 거래 사이클 목록 조회 */
+        /**
+         * 거래 사이클 목록 조회
+         * @description [전량형: 계좌의 전략 수]
+         */
         get: operations["list_7"];
         put?: never;
         /** 거래 사이클 등록 */
@@ -1463,7 +1466,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 내 전체 거래 사이클 목록 */
+        /**
+         * 내 전체 거래 사이클 목록
+         * @description [전량형: 사용자의 전략 수 — 구조적으로 작다] 로그인 사용자의 전 계좌 전략.
+         */
         get: operations["listMine"];
         put?: never;
         post?: never;
@@ -1497,7 +1503,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 전략 주문 내역 조회 */
+        /**
+         * 전략 주문 내역 조회
+         * @description [페이지형] 전략 기준 주문 내역. 정렬: 매매일 내림차순, id 내림차순(id는 UUID v7이라 같은 날 주문은 대체로 생성 역순이며 2026-10-13 이전 v4 행은 id 순). 필터 from·to(매매일, 둘 다 포함)·direction·orderType·status는 전부 선택이고 서버 기본값이 없다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         */
         get: operations["getStrategyOrders"];
         put?: never;
         post?: never;
@@ -1516,7 +1525,7 @@ export interface paths {
         };
         /**
          * 전략 거래 이력 조회
-         * @description [페이지형] 전략(사이클) 기준 거래 이력, 최신순.
+         * @description [페이지형] 전략(사이클) 기준 거래 이력. 정렬: 기록 시각 내림차순, id 내림차순. from·to는 기록일(KST, 둘 다 포함) 필터이며 to는 모든 페이지에 적용된다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["getStrategyHistory"];
         put?: never;
@@ -1534,7 +1543,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** DCA 회차 이력 조회 */
+        /**
+         * DCA 회차 이력 조회
+         * @description [페이지형] DCA 회차 이력(미주문 사유 포함). 정렬: 거래일 내림차순, 같은 날은 현재 전략 버전의 규칙 순서(삭제된 규칙은 맨 뒤), id 내림차순. 필터 from·to(거래일, 둘 다 포함)·direction·ruleKey는 전부 선택. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         */
         get: operations["listDcaExecutions"];
         put?: never;
         post?: never;
@@ -1713,7 +1725,7 @@ export interface paths {
         };
         /**
          * 사이클 성과 목록
-         * @description 종료·진행 중 사이클의 손익/수익률/소요일 (번호 페이지네이션, page 0-based). type/accountId/ticker/status는 AND 조합(status 생략 시 전체), 타 사용자 accountId는 빈 결과.
+         * @description [페이지형] 종료·진행 중 사이클의 손익/수익률/소요일. 정렬: 사이클 생성 시각 내림차순, id 내림차순. type/accountId/ticker/status는 AND 조합(status 생략 시 전체), 타 사용자 accountId는 빈 결과. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["getCycles"];
         put?: never;
@@ -1770,7 +1782,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 월별 미국 시장 휴장일 조회 */
+        /**
+         * 월별 미국 시장 휴장일 조회
+         * @description [전량형: 월 단위 휴장일]
+         */
         get: operations["getHolidays"];
         put?: never;
         post?: never;
@@ -1806,7 +1821,7 @@ export interface paths {
         };
         /**
          * 종목 일봉 캔들 조회 (계좌 무관 공용 시세)
-         * @description from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회 — 200개 한도 없음. 없으면 최신 count개(최대 600)
+         * @description [전량형: count ≤ 600 또는 기간 ≤ 5년] from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회 — 200개 한도 없음. 없으면 최신 count개(최대 600)
          */
         get: operations["getCandles"];
         put?: never;
@@ -2046,7 +2061,7 @@ export interface paths {
         };
         /**
          * 유저 스코프 일별 거래내역 조회
-         * @description 지정 기간 동안 요청자가 보유한 전체 계좌의 체결 내역을 계좌 구분 없이 합쳐 반환.
+         * @description [전량형: 기간 필수, 최대 92일] 지정 기간(from·to 둘 다 포함, 최대 92일) 동안 요청자가 보유한 전체 계좌의 체결 내역을 계좌 구분 없이 합쳐 반환.
          */
         get: operations["getDailyTransactions"];
         put?: never;
@@ -2282,7 +2297,10 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** 계좌 내 전략 전체 다음 주문 미리보기 일괄 조회 */
+        /**
+         * 계좌 내 전략 전체 다음 주문 미리보기 일괄 조회
+         * @description [전량형: 계좌의 전략 수 — 전략 id → 미리보기 맵]
+         */
         get: operations["previewBatch"];
         put?: never;
         post?: never;
@@ -2375,7 +2393,7 @@ export interface paths {
         };
         /**
          * 사이클 이력 조회
-         * @description [페이지형] DB의 strategy_cycle 기반 계좌 거래 이력 조회.
+         * @description [페이지형] DB의 strategy_cycle 기반 계좌 거래 이력 조회. 정렬: 기록 시각 내림차순, id 내림차순. from·to는 기록일(KST, 둘 다 포함) 필터이며 to는 모든 페이지에 적용된다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["getCycleHistory"];
         put?: never;
@@ -4190,6 +4208,9 @@ export interface components {
              */
             status?: "ACTIVE" | "PAUSED" | "ARCHIVED" | null;
         };
+        ItemsTradingCycleResponse: {
+            items: components["schemas"]["TradingCycleResponse"][];
+        };
         AccountCashCheckSummary: {
             /** @description 증권사 USD 주문가능금액 (조회 시점, 접수 완료 주문은 증권사가 차감) */
             availableUsd: number;
@@ -4358,7 +4379,13 @@ export interface components {
              */
             timing: "AT_CLOSE" | "AT_OPEN";
         };
-        StrategyOrderItem: {
+        CursorPageStrategyOrderResponse: {
+            items: components["schemas"]["StrategyOrderResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        /** @description 전략 주문 내역 항목 */
+        StrategyOrderResponse: {
             /**
              * Format: uuid
              * @description 주문 고유 ID
@@ -4393,10 +4420,6 @@ export interface components {
             /** @description 체결 가격 (미체결이면 null) */
             filledPrice?: number | null;
         };
-        StrategyOrdersResponse: {
-            /** @description 전략의 주문 목록 */
-            orders: components["schemas"]["StrategyOrderItem"][];
-        };
         CursorPageCycleHistoryResponse: {
             items: components["schemas"]["CycleHistoryResponse"][];
             nextCursor?: string | null;
@@ -4424,7 +4447,12 @@ export interface components {
             /** @description 통합주문가능금액 */
             deposit: number;
         };
-        DcaExecutionItem: {
+        CursorPageDcaExecutionResponse: {
+            items: components["schemas"]["DcaExecutionResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        DcaExecutionResponse: {
             ruleKey: string;
             /** @enum {string} */
             direction: "BUY" | "SELL";
@@ -4438,15 +4466,6 @@ export interface components {
             referencePrice?: number | null;
             quantity?: number | null;
             order?: components["schemas"]["OrderSummary"] | null;
-        };
-        DcaExecutionPageResponse: {
-            content: components["schemas"]["DcaExecutionItem"][];
-            /** Format: int32 */
-            page: number;
-            /** Format: int32 */
-            size: number;
-            /** Format: int64 */
-            totalElements: number;
         };
         OrderSummary: {
             /** Format: uuid */
@@ -4603,7 +4622,12 @@ export interface components {
         EquityCurveResponse: {
             points: components["schemas"]["EquityCurvePoint"][];
         };
-        CyclePerformanceItem: {
+        CursorPageCyclePerformanceResponse: {
+            items: components["schemas"]["CyclePerformanceResponse"][];
+            nextCursor?: string | null;
+            hasMore: boolean;
+        };
+        CyclePerformanceResponse: {
             /** Format: uuid */
             cycleId: string;
             /** Format: uuid */
@@ -4621,15 +4645,6 @@ export interface components {
             /** Format: int32 */
             durationDays: number;
             closed: boolean;
-        };
-        CyclePerformancePageResponse: {
-            items: components["schemas"]["CyclePerformanceItem"][];
-            /** Format: int32 */
-            page: number;
-            /** Format: int64 */
-            totalElements: number;
-            /** Format: int32 */
-            totalPages: number;
         };
         BenchmarkEtfMeta: {
             /** @description 허용 값 목록 */
@@ -4839,6 +4854,9 @@ export interface components {
             /** @description tradeDateKst에 미국 장이 열리는지 (휴장일·주말이면 false) */
             tradingDay: boolean;
         };
+        ItemsString: {
+            items: string[];
+        };
         FearGreedResponse: {
             /** @description CNN 공포탐욕지수 현재값 + 추이 이력 */
             cnn: components["schemas"]["SourceView"];
@@ -4865,6 +4883,9 @@ export interface components {
             current?: components["schemas"]["Point"] | null;
             /** @description 추이 이력 (오름차순 정렬) */
             history: components["schemas"]["Point"][];
+        };
+        ItemsTossCandleResponse: {
+            items: components["schemas"]["TossCandleResponse"][];
         };
         TossCandleResponse: {
             /**
@@ -5531,6 +5552,9 @@ export interface components {
              * @example NONE
              */
             cycleSeedType: string;
+        };
+        ItemsAccountResponse: {
+            items: components["schemas"]["AccountResponse"][];
         };
         StrategySeedPreviewResponse: {
             /**
@@ -7654,7 +7678,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["AccountResponse"][];
+                    "*/*": components["schemas"]["ItemsAccountResponse"];
                 };
             };
         };
@@ -7718,7 +7742,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TradingCycleResponse"][];
+                    "*/*": components["schemas"]["ItemsTradingCycleResponse"];
                 };
             };
         };
@@ -8615,7 +8639,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TradingCycleResponse"][];
+                    "*/*": components["schemas"]["ItemsTradingCycleResponse"];
                 };
             };
         };
@@ -8647,6 +8671,11 @@ export interface operations {
             query?: {
                 from?: string;
                 to?: string;
+                direction?: "BUY" | "SELL";
+                orderType?: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
+                status?: "PLANNED" | "SUBMITTING" | "PLACED" | "FILLED" | "PARTIALLY_FILLED" | "FAILED" | "CANCELLED";
+                cursor?: string;
+                size?: number;
             };
             header?: never;
             path: {
@@ -8662,7 +8691,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["StrategyOrdersResponse"];
+                    "*/*": components["schemas"]["CursorPageStrategyOrderResponse"];
                 };
             };
         };
@@ -8701,7 +8730,7 @@ export interface operations {
                 to?: string;
                 direction?: "BUY" | "SELL";
                 ruleKey?: string;
-                page?: number;
+                cursor?: string;
                 size?: number;
             };
             header?: never;
@@ -8718,7 +8747,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["DcaExecutionPageResponse"];
+                    "*/*": components["schemas"]["CursorPageDcaExecutionResponse"];
                 };
             };
         };
@@ -8918,7 +8947,7 @@ export interface operations {
                 accountId?: string;
                 ticker?: "MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH";
                 status?: "ACTIVE" | "CLOSED";
-                page?: number;
+                cursor?: string;
                 size?: number;
             };
             header?: never;
@@ -8933,7 +8962,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["CyclePerformancePageResponse"];
+                    "*/*": components["schemas"]["CursorPageCyclePerformanceResponse"];
                 };
             };
         };
@@ -9004,7 +9033,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": string[];
+                    "*/*": components["schemas"]["ItemsString"];
                 };
             };
         };
@@ -9071,7 +9100,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "*/*": components["schemas"]["TossCandleResponse"][];
+                    "*/*": components["schemas"]["ItemsTossCandleResponse"];
                 };
             };
         };

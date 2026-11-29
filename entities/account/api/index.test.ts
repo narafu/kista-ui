@@ -19,25 +19,25 @@ describe('listAccounts', () => {
 
   it('calls kista-api directly with the token when provided (Server Component)', async () => {
     const accounts = [{ id: 'a1', nickname: 'Main', accountNoMasked: '111-***', broker: 'MOCK' }]
-    apiFetchMock.mockResolvedValueOnce(accounts)
+    apiFetchMock.mockResolvedValueOnce({ items: accounts })
 
     const { listAccounts } = await import('./index')
     const result = await listAccounts('token-abc')
 
     expect(apiFetchMock).toHaveBeenCalledWith('/api/accounts', { method: 'GET' }, 'token-abc')
     expect(clientFetchMock).not.toHaveBeenCalled()
-    expect(result).toBe(accounts)
+    expect(result).toEqual(accounts)
   })
 
   it('routes through the client proxy when no token is given (Client Component)', async () => {
     const accounts = [{ id: 'a1', nickname: 'Main', accountNoMasked: '111-***', broker: 'MOCK' }]
-    clientFetchMock.mockResolvedValueOnce(accounts)
+    clientFetchMock.mockResolvedValueOnce({ items: accounts })
 
     const { listAccounts } = await import('./index')
     const result = await listAccounts()
 
     expect(clientFetchMock).toHaveBeenCalledWith('/api/accounts', { method: 'GET' })
     expect(apiFetchMock).not.toHaveBeenCalled()
-    expect(result).toBe(accounts)
+    expect(result).toEqual(accounts)
   })
 })

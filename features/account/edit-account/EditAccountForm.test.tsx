@@ -13,7 +13,7 @@ const account: Account = { id: 'acc-1', nickname: '메인 계좌', accountNoMask
 const meritzAccount: Account = { id: 'm1', nickname: '메리츠', accountNoMasked: null, broker: 'MERITZ', apiKeyExpiresAt: null }
 
 // 저장·삭제 뒤 계좌 목록 동기화가 부르는 조회까지 한 객체로 등록한다
-const base = { 'GET /api/accounts': [] as never }
+const base = { 'GET /api/accounts': { items: [] } as never }
 const expiryLabel = /^API 키 만료일/
 
 describe('EditAccountForm', () => {

@@ -13,8 +13,7 @@
   - 한 전략이 `rules[]`(규칙별 `ruleKey`·`direction`·`sizing`·`shortfall`)를 갖고, 보유 수량·평단은 원장 값 `currentHoldings`·`avgPrice`다(`StrategyDcaSummary`). 실행 이력 `DcaExecution`은 `ruleKey`·`direction`을 갖는다
   - 라벨은 `entities.md`의 `labelOf` 규칙을 따른다. DCA 고유: 요일명만 로컬 상수(`WEEKDAY_LABEL`, java DayOfWeek), 주문 유형도 메타 `labelOf('orderTypes')`("MOC(종가시장가)" 형식), 금액 방식·부족 시 정책은 메타 키 `dcaSizingTypes`·`dcaShortfallPolicies`
   - `MetaProvider.labelOf`는 누락된 메타 키를 가드한다. 이유: 1h 메타 캐시가 새 키보다 오래됐을 수 있다
-  - `useDcaExecutionsQuery`는 `placeholderData`로 이전 페이지를 유지한다
-  - 실행 이력(`DcaExecutionHistory`)은 기간·방향·규칙 필터와 페이지 크기를 서버 필터(`from`·`to`·`direction`·`ruleKey`, `DcaExecutionFilters`)로 보낸다
+  - 실행 이력(`DcaExecutionHistory`)은 기간·방향·규칙 필터와 페이지 크기(`size`)를 서버 파라미터(`from`·`to`·`direction`·`ruleKey`, `DcaExecutionFilters`)로 보내는 커서 목록이다. 같은 날 안의 규칙 카드 순서(삭제 규칙은 맨 뒤)도 서버 정렬이라 화면에서 다시 정렬하지 않는다
   - 런타임 설정 `strategies.DCA`는 기본 enabled=false이며 관리자 폼은 DCA 키 누락을 가드한다
 - **DCA 금액**: 규칙의 금액은 `sizing`(방식+값)이고 금액 계열 필드는 `amount`(계좌 통화)다. `amountUsd`는 요청·응답 모두 없다
 

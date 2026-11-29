@@ -16,7 +16,7 @@ vi.mock('@shared/lib/utils', () => ({
 describe('strategy api normalization', () => {
   it('normalizes VR summary numbers including ramp fields, and preserves null divisionCount as undefined-like UI data', async () => {
     const { listStrategies } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce([
+    fetchEitherMock.mockResolvedValueOnce({ items: [
       {
         id: 'strategy-1',
         accountId: 'account-1',
@@ -49,7 +49,7 @@ describe('strategy api normalization', () => {
           poolLimitFloor: '0.50',
         },
       },
-    ])
+    ] })
 
     const result = await listStrategies('account-1')
 
@@ -84,7 +84,7 @@ describe('strategy api normalization', () => {
 describe('strategy cycleInProgress', () => {
   it('누락되면 false로 정규화한다', async () => {
     const { listStrategies } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce([{ id: 's1', accountId: 'a1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TQQQ', cycleSeedType: 'MAX', isReverseMode: false }])
+    fetchEitherMock.mockResolvedValueOnce({ items: [{ id: 's1', accountId: 'a1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TQQQ', cycleSeedType: 'MAX', isReverseMode: false }] })
     expect((await listStrategies('a1'))[0].cycleInProgress).toBe(false)
   })
 })
@@ -93,7 +93,7 @@ describe('DCA api', () => {
   const rawRule = { ruleKey: 'k1', direction: 'BUY', frequency: 'MONTHLY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOC', sizing: { type: 'AMOUNT', amount: '300.00', percent: null }, shortfall: 'PARTIAL', conditions: [], nextExecution: null, lastExecution: null }
   const dcaOf = async (rule: Record<string, unknown>, top: Record<string, unknown> = {}) => {
     const { listStrategies } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce([{ id: 's9', accountId: 'a1', type: 'DCA', status: 'ACTIVE', ticker: 'UPRO', cycleSeedType: 'NONE', isReverseMode: false, dca: { rules: [{ ...rawRule, ...rule }], currentHoldings: null, avgPrice: null, ...top } }])
+    fetchEitherMock.mockResolvedValueOnce({ items: [{ id: 's9', accountId: 'a1', type: 'DCA', status: 'ACTIVE', ticker: 'UPRO', cycleSeedType: 'NONE', isReverseMode: false, dca: { rules: [{ ...rawRule, ...rule }], currentHoldings: null, avgPrice: null, ...top } }] })
     return (await listStrategies('a1'))[0].dca
   }
 
@@ -129,7 +129,7 @@ describe('DCA api', () => {
 
   it('비DCA 응답은 dca undefined', async () => {
     const { listStrategies } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce([{ id: 's2', accountId: 'a1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TQQQ', cycleSeedType: 'MAX', isReverseMode: false, dca: null }])
+    fetchEitherMock.mockResolvedValueOnce({ items: [{ id: 's2', accountId: 'a1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TQQQ', cycleSeedType: 'MAX', isReverseMode: false, dca: null }] })
     const [s] = await listStrategies('a1')
     expect(s.dca).toBeUndefined()
   })
@@ -146,28 +146,28 @@ describe('DCA api', () => {
     )
   })
 
-  it('listDcaExecutions는 필터를 쿼리에 싣고 빈 값은 뺀다', async () => {
+  it('listDcaExecutions는 커서·필터를 쿼리에 싣고 빈 값은 뺀다', async () => {
     const { listDcaExecutions } = await import('./index')
-    fetchEitherMock.mockResolvedValue({ content: [], page: 0, size: 10, totalElements: 0 })
-    await listDcaExecutions('s1', 0, 10, { from: '2026-01-01', to: '2026-01-31', direction: 'SELL', ruleKey: 'k1' }, 'tok')
-    expect(fetchEitherMock).toHaveBeenLastCalledWith('/api/trading-cycles/s1/dca-executions?page=0&size=10&from=2026-01-01&to=2026-01-31&direction=SELL&ruleKey=k1', undefined, 'tok')
-    await listDcaExecutions('s1', 0, 10, { from: undefined, ruleKey: '' })
-    expect(fetchEitherMock).toHaveBeenLastCalledWith('/api/trading-cycles/s1/dca-executions?page=0&size=10', undefined, undefined)
+    fetchEitherMock.mockResolvedValue({ items: [], hasMore: false })
+    await listDcaExecutions('s1', { size: 10, cursor: 'c1', from: '2026-01-01', to: '2026-01-31', direction: 'SELL', ruleKey: 'k1' }, 'tok')
+    expect(fetchEitherMock).toHaveBeenLastCalledWith('/api/trading-cycles/s1/dca-executions?cursor=c1&size=10&from=2026-01-01&to=2026-01-31&direction=SELL&ruleKey=k1', undefined, 'tok')
+    await listDcaExecutions('s1', { size: 10, from: undefined, ruleKey: '' })
+    expect(fetchEitherMock).toHaveBeenLastCalledWith('/api/trading-cycles/s1/dca-executions?size=10', undefined, undefined)
   })
 
-  it('listDcaExecutions는 page·size 쿼리로 조회하고 숫자를 정규화한다', async () => {
+  it('listDcaExecutions는 커서 봉투를 풀고 숫자를 정규화한다', async () => {
     const { listDcaExecutions } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce({ content: [
+    fetchEitherMock.mockResolvedValueOnce({ items: [
       { ruleKey: 'k1', direction: 'BUY', kstTradeDate: '2026-09-30', usSessionDate: '2026-09-29', status: 'ORDERED', skipReason: null, detail: null, referencePrice: null, quantity: 3, order: { id: 'o1', status: 'FILLED', filledQuantity: 3, filledPrice: '87.40' } },
       { ruleKey: 'k2', direction: 'SELL', kstTradeDate: '2026-08-29', usSessionDate: '2026-08-28', status: 'SKIPPED', skipReason: 'CONDITION_NOT_MET', detail: 'RSI(14) 48.20 > 35', referencePrice: '86.50', quantity: null, order: null },
-    ], page: 0, size: 20, totalElements: 2 })
-    const res = await listDcaExecutions('s1', 0, 20)
-    expect(fetchEitherMock).toHaveBeenLastCalledWith('/api/trading-cycles/s1/dca-executions?page=0&size=20', undefined, undefined)
-    // referencePrice는 주문 기준가(매수: max(전일 종가, 배치 시점 현재가), 매도: 전일 종가) — null은 기존 주문 복구 경로의 ORDERED 행뿐(content[0]이 그 경우)
-    expect(res.content[1]).toMatchObject({ ruleKey: 'k2', direction: 'SELL' })
-    expect(res.content[0]).toMatchObject({ ruleKey: 'k1', direction: 'BUY', referencePrice: undefined, quantity: 3, order: { filledPrice: 87.4 } })
-    expect(res.content[1]).toMatchObject({ referencePrice: 86.5, quantity: undefined, order: null })
-    expect(res.totalElements).toBe(2)
+    ], nextCursor: 'next1', hasMore: true })
+    const res = await listDcaExecutions('s1', { size: 20 })
+    expect(fetchEitherMock).toHaveBeenLastCalledWith('/api/trading-cycles/s1/dca-executions?size=20', undefined, undefined)
+    // referencePrice는 주문 기준가(매수: max(전일 종가, 배치 시점 현재가), 매도: 전일 종가) — null은 기존 주문 복구 경로의 ORDERED 행뿐(items[0]이 그 경우)
+    expect(res.items[0]).toMatchObject({ ruleKey: 'k1', direction: 'BUY', referencePrice: undefined, quantity: 3, order: { filledPrice: 87.4 } })
+    expect(res.items[1]).toMatchObject({ ruleKey: 'k2', direction: 'SELL', referencePrice: 86.5, quantity: undefined, order: null })
+    expect(res.nextCursor).toBe('next1')
+    expect(res.hasMore).toBe(true)
   })
 })
 
@@ -305,7 +305,7 @@ describe('withdrawCapital', () => {
 describe('strategy api archive', () => {
   it('listAllStrategies adds includeArchived only when requested', async () => {
     const { listAllStrategies } = await import('./index')
-    fetchEitherMock.mockResolvedValue([])
+    fetchEitherMock.mockResolvedValue({ items: [] })
     await listAllStrategies()
     await listAllStrategies(undefined, true)
     expect(fetchEitherMock).toHaveBeenCalledWith('/api/trading-cycles', undefined, undefined)

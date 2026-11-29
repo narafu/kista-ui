@@ -4,11 +4,11 @@ import { apiError, mockApi } from './mockApi'
 describe('mockApi', () => {
   it('경로 템플릿에 맞는 요청에 등록한 응답을 주고 요청을 기록한다', async () => {
     const api = mockApi({
-      'GET /api/accounts': [],
+      'GET /api/accounts': { items: [] },
       'PUT /api/accounts/{id}/credentials': (req) => ({ id: req.params.id }) as never,
     })
 
-    await expect(fetch('/api/accounts').then((r) => r.json())).resolves.toEqual([])
+    await expect(fetch('/api/accounts').then((r) => r.json())).resolves.toEqual({ items: [] })
     const res = await fetch('http://api:8080/api/accounts/a%201/credentials?x=1', { method: 'PUT', body: JSON.stringify({ appKey: 'k' }) })
 
     await expect(res.json()).resolves.toEqual({ id: 'a 1' })
@@ -39,7 +39,7 @@ describe('mockApi', () => {
       mockApi({ 'GET /api/nope': [] })
       // @ts-expect-error 스펙에 없는 메서드
       mockApi({ 'PATCH /api/accounts': [] })
-      // @ts-expect-error AccountResponse[]가 아니다
+      // @ts-expect-error 목록 봉투가 아니다
       mockApi({ 'GET /api/accounts': [{ wrong: 1 }] })
     }
     expect(_typeOnly).toBeTypeOf('function')
@@ -47,7 +47,7 @@ describe('mockApi', () => {
 
   // React Query·refresh가 reject를 삼켜도 테스트 종료 검사가 실패시키는지 — 이 테스트는 실패해야 통과한다
   it.fails('등록하지 않은 요청이 삼켜져도 테스트 종료 시 실패시킨다', async () => {
-    mockApi({ 'GET /api/accounts': [] })
+    mockApi({ 'GET /api/accounts': { items: [] } })
     await fetch('/api/accounts', { method: 'POST' }).catch(() => {})
   })
 })

@@ -61,14 +61,14 @@ describe('stats api', () => {
     expect(fetchEitherMock).toHaveBeenCalledWith('/api/stats/equity-curve', { method: 'GET' }, undefined)
   })
 
-  it('getStatsCycles builds type/status/page/size query string', async () => {
+  it('getStatsCycles builds type/status/cursor/size query string', async () => {
     const { getStatsCycles } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce({ items: [], page: 0, totalElements: 0, totalPages: 0 })
+    fetchEitherMock.mockResolvedValueOnce({ items: [], hasMore: false })
 
-    await getStatsCycles({ type: 'INFINITE', status: 'ACTIVE', page: 1, size: 20 })
+    await getStatsCycles({ type: 'INFINITE', status: 'ACTIVE', cursor: 'c1', size: 20 })
 
     expect(fetchEitherMock).toHaveBeenCalledWith(
-      '/api/stats/cycles?type=INFINITE&status=ACTIVE&page=1&size=20',
+      '/api/stats/cycles?type=INFINITE&status=ACTIVE&cursor=c1&size=20',
       { method: 'GET' },
       undefined
     )
@@ -76,7 +76,7 @@ describe('stats api', () => {
 
   it('getStatsCycles forwards accountId/ticker filters', async () => {
     const { getStatsCycles } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce({ items: [], page: 0, totalElements: 0, totalPages: 0 })
+    fetchEitherMock.mockResolvedValueOnce({ items: [], hasMore: false })
 
     await getStatsCycles({ type: 'VR', accountId: 'account-1', ticker: 'SOXL' })
 
@@ -85,7 +85,7 @@ describe('stats api', () => {
 
   it('getStatsCycles omits query string when no params given', async () => {
     const { getStatsCycles } = await import('./index')
-    fetchEitherMock.mockResolvedValueOnce({ items: [], page: 0, totalElements: 0, totalPages: 0 })
+    fetchEitherMock.mockResolvedValueOnce({ items: [], hasMore: false })
 
     await getStatsCycles({})
 

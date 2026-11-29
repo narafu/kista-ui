@@ -26,7 +26,7 @@ const initial: Strategy = {
 
 // 폼이 시드 미리보기를 읽는다(전략 정책은 renderApp의 meta)
 const formApi = {
-  'GET /api/accounts/{accountId}/trading-cycles': [initial],
+  'GET /api/accounts/{accountId}/trading-cycles': { items: [initial] },
   'GET /api/accounts/{accountId}/prices': { prices: [] },
   'POST /api/trading-cycles/{id}/update-validations': { fieldErrors: [], warnings: [], derived: { minSeed: 100 } },
 } as never

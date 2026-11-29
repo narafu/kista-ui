@@ -1,5 +1,6 @@
 import { clientFetch, fetchEither } from '@shared/lib/api-client'
 import { buildQueryString } from '@shared/lib/query-string'
+import type { CursorPage } from '@shared/lib/query'
 import { normalizePlacedOrderBase } from '@shared/model/placed-order'
 import type { PlacedOrder } from '@shared/model/placed-order'
 import { toNum } from '@shared/lib/utils'
@@ -121,15 +122,21 @@ export async function cancelOneOrder(orderId: string): Promise<void> {
   await clientFetch<void>(`/api/orders/${orderId}`, { method: 'DELETE' })
 }
 
-// 전략 주문 내역 조회 — GET /api/trading-cycles/{id}/orders
-export async function listStrategyOrders(
-  strategyId: string,
-  from?: string,
-  to?: string,
-): Promise<StrategyOrder[]> {
-  const query = buildQueryString({ from, to })
-  const raw = await clientFetch<{ orders: unknown[] }>(`/api/trading-cycles/${strategyId}/orders${query}`)
-  return raw.orders.map((o) => {
+export interface StrategyOrdersParams {
+  from?: string
+  to?: string
+  direction?: string
+  orderType?: string
+  status?: string
+  cursor?: string
+  size?: number
+}
+
+// 전략 주문 내역 조회(커서 페이지) — GET /api/trading-cycles/{id}/orders. 정렬은 서버 고정(trade_date DESC, id DESC)
+export async function listStrategyOrders(strategyId: string, params: StrategyOrdersParams = {}): Promise<CursorPage<StrategyOrder>> {
+  const query = buildQueryString({ ...params })
+  const raw = await clientFetch<{ items: unknown[]; nextCursor?: string | null; hasMore: boolean }>(`/api/trading-cycles/${strategyId}/orders${query}`)
+  const items = raw.items.map((o) => {
     const item = o as Record<string, unknown>
     // 전략 주문 내역 응답(Item)에는 ticker 필드가 없다 — base의 ticker는 버리고 나머지 공통 필드만 재사용한다
     const { ticker: _ticker, ...base } = normalizePlacedOrderBase(item)
@@ -140,4 +147,5 @@ export async function listStrategyOrders(
       filledPrice: item.filledPrice != null ? String(item.filledPrice) : null,
     }
   })
+  return { items, nextCursor: raw.nextCursor, hasMore: raw.hasMore }
 }

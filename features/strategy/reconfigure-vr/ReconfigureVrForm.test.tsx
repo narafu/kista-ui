@@ -51,8 +51,8 @@ function renderForm(target: ReconfigureVrStrategy = strategy, validation: ApiHan
     'POST /api/trading-cycles/{id}/vr-config-validations': validation,
     'PUT /api/trading-cycles/{id}/vr-config': strategy as never,
     // 저장 뒤 훅이 전략 목록을 다시 맞춘다
-    'GET /api/trading-cycles': [strategy] as never,
-    'GET /api/accounts/{accountId}/trading-cycles': [strategy] as never,
+    'GET /api/trading-cycles': { items: [strategy] } as never,
+    'GET /api/accounts/{accountId}/trading-cycles': { items: [strategy] } as never,
   }))
   return renderApp(<ReconfigureVrForm accountId="account-1" strategy={target} />)
 }

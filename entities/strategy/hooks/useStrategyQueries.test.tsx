@@ -1,5 +1,5 @@
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook, waitFor } from '@testing-library/react'
+import { act, renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
@@ -318,33 +318,32 @@ describe('strategy mutations', () => {
 })
 
 describe('useDcaExecutionsQuery', () => {
-  it('페이지 전환 중에도 이전 페이지 데이터를 유지한다', async () => {
-    const page0 = { content: [], page: 0, size: 20, totalElements: 40 }
-    let resolve1!: (v: unknown) => void
-    listDcaExecutionsMock.mockResolvedValueOnce(page0).mockReturnValueOnce(new Promise((r) => { resolve1 = r }))
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    const { result, rerender } = renderHook(({ page }) => useDcaExecutionsQuery('s1', page, 20), { wrapper, initialProps: { page: 0 } })
-    await waitFor(() => expect(result.current.data).toEqual(page0))
+  const wrapperOf = (client: QueryClient) => ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
 
-    rerender({ page: 1 })
+  it('더 보기는 받은 커서를 싣고 페이지를 이어 붙인다', async () => {
+    listDcaExecutionsMock
+      .mockResolvedValueOnce({ items: ['a'], nextCursor: 'c1', hasMore: true })
+      .mockResolvedValueOnce({ items: ['b'], hasMore: false })
+    const { result } = renderHook(() => useDcaExecutionsQuery('s1', { size: 20 }), { wrapper: wrapperOf(newClient()) })
+    await waitFor(() => expect(result.current.items).toEqual(['a']))
+    expect(result.current.hasNextPage).toBe(true)
 
-    expect(result.current.data).toEqual(page0)
-    expect(result.current.isPlaceholderData).toBe(true)
-    resolve1({ ...page0, page: 1 })
-    await waitFor(() => expect(result.current.data?.page).toBe(1))
+    await act(async () => { await result.current.fetchNextPage() })
+
+    expect(listDcaExecutionsMock).toHaveBeenLastCalledWith('s1', { size: 20, cursor: 'c1' })
+    expect(result.current.items).toEqual(['a', 'b'])
+    expect(result.current.hasNextPage).toBe(false)
   })
 
-  it('필터가 바뀌면 키가 분리돼 새로 호출하고 필터를 API에 넘긴다', async () => {
-    const empty = { content: [], page: 0, size: 10, totalElements: 0 }
-    listDcaExecutionsMock.mockResolvedValue(empty)
-    const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-    const { result, rerender } = renderHook(({ direction }: { direction?: string }) => useDcaExecutionsQuery('s1', 0, 10, { direction }), { wrapper, initialProps: {} as { direction?: string } })
-    await waitFor(() => expect(result.current.data).toEqual(empty))
+  it('필터가 바뀌면 키가 분리돼 첫 페이지부터 새로 호출하고 필터를 API에 넘긴다', async () => {
+    listDcaExecutionsMock.mockResolvedValue({ items: [], hasMore: false })
+    const client = newClient()
+    const { result, rerender } = renderHook(({ direction }: { direction?: string }) => useDcaExecutionsQuery('s1', { size: 10, direction }), { wrapper: wrapperOf(client), initialProps: {} as { direction?: string } })
+    await waitFor(() => expect(result.current.isLoading).toBe(false))
     rerender({ direction: 'SELL' })
-    await waitFor(() => expect(listDcaExecutionsMock).toHaveBeenLastCalledWith('s1', 0, 10, { direction: 'SELL' }))
-    expect(client.getQueryData(strategyKeys.dcaExecutions('s1', 0, 10, { direction: 'SELL' }))).toEqual(empty)
+    await waitFor(() => expect(listDcaExecutionsMock).toHaveBeenLastCalledWith('s1', { size: 10, direction: 'SELL', cursor: undefined }))
+    expect(client.getQueryData(strategyKeys.dcaExecutions('s1', { size: 10, direction: 'SELL' }))).toBeDefined()
   })
 })
 

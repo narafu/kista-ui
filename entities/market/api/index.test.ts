@@ -27,7 +27,7 @@ describe('market api', () => {
 
   it('getMonthlyHolidaysClient requests via clientFetch (Route Handler proxy)', async () => {
     const { getMonthlyHolidaysClient } = await import('./index')
-    clientFetchMock.mockResolvedValueOnce(['2026-02-14'])
+    clientFetchMock.mockResolvedValueOnce({ items: ['2026-02-14'] })
 
     const result = await getMonthlyHolidaysClient(2026, 2)
 
@@ -37,7 +37,7 @@ describe('market api', () => {
 
   it('getMonthlyHolidaysPublic (unauthenticated) calls kista-api directly and returns json on success', async () => {
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', 'https://kista-api.fly.dev')
-    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve(['2026-03-01']) })
+    const fetchMock = vi.fn().mockResolvedValue({ ok: true, json: () => Promise.resolve({ items: ['2026-03-01'] }) })
     vi.stubGlobal('fetch', fetchMock)
 
     const { getMonthlyHolidaysPublic } = await import('./index')
@@ -59,11 +59,23 @@ describe('market api', () => {
 
   it('getCandlesClient defaults count to CHART_CANDLE_COUNT (600) and builds ticker query', async () => {
     const { getCandlesClient } = await import('./index')
-    clientFetchMock.mockResolvedValueOnce([])
+    const candles = [{ date: '2026-01-02', close: 1 }]
+    clientFetchMock.mockResolvedValueOnce({ items: candles })
 
-    await getCandlesClient('TQQQ')
+    const result = await getCandlesClient('TQQQ')
 
     expect(clientFetchMock).toHaveBeenCalledWith('/api/market/candles?ticker=TQQQ&count=600')
+    expect(result).toEqual(candles)
+  })
+
+  it('getCandlesRangeClient unwraps items', async () => {
+    const { getCandlesRangeClient } = await import('./index')
+    clientFetchMock.mockResolvedValueOnce({ items: [{ date: '2026-01-02' }] })
+
+    const result = await getCandlesRangeClient('TQQQ', '2026-01-01', '2026-01-31')
+
+    expect(clientFetchMock).toHaveBeenCalledWith('/api/market/candles?ticker=TQQQ&from=2026-01-01&to=2026-01-31')
+    expect(result).toEqual([{ date: '2026-01-02' }])
   })
 
   it('getFearGreedClient hits the fear-greed endpoint', async () => {

@@ -32,8 +32,8 @@ function renderForm(kind: CapitalKind, handlers: Parameters<typeof mockApi>[0] =
     'POST /api/trading-cycles/{id}/capital-injection': strategy as never,
     'POST /api/trading-cycles/{id}/capital-withdrawal': strategy as never,
     // 저장 뒤 훅이 전략 목록을 다시 맞춘다
-    'GET /api/trading-cycles': [strategy] as never,
-    'GET /api/accounts/{accountId}/trading-cycles': [strategy] as never,
+    'GET /api/trading-cycles': { items: [strategy] } as never,
+    'GET /api/accounts/{accountId}/trading-cycles': { items: [strategy] } as never,
     ...handlers,
   })
   const onDone = vi.fn()

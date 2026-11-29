@@ -1,12 +1,13 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useStrategyOrdersQuery, orderStatusBadgeClass } from '@entities/order'
 import { directionBadgeClass } from '@entities/trade'
 import { useMeta } from '@entities/meta'
-import { PaginationBar } from '@shared/ui/PaginationBar'
+import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
+import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
@@ -20,6 +21,8 @@ import { cn, groupConsecutiveBy, toNum } from '@shared/lib/utils'
 import { resolveRangeStrict } from '@shared/lib/date-range'
 import { useRangeFilterState } from '@shared/lib/hooks/use-range-filter-state'
 import { ALL_FILTER_VALUE, OrderHistoryFilters, type OrderHistoryFilterValue } from './OrderHistoryFilters'
+
+const DEFAULT_STATUS_FILTER = 'FILLED'
 
 interface Props {
   strategyId: string
@@ -40,33 +43,34 @@ export function OrderQuantity({ o }: { o: { quantity: number; filledQuantity?: n
 export function StrategyOrderHistory({ strategyId }: Props) {
   const { labelOf } = useMeta()
   const { rangeType, customFrom, customTo, pageSize, setRangeType, setCustomFrom, setCustomTo, setPageSize } = useRangeFilterState()
-  const [page, setPage] = useState(1)
   const [directionFilter, setDirectionFilter] = useState<OrderHistoryFilterValue>(ALL_FILTER_VALUE)
   const [orderTypeFilter, setOrderTypeFilter] = useState<OrderHistoryFilterValue>(ALL_FILTER_VALUE)
-  const [statusFilter, setStatusFilter] = useState<OrderHistoryFilterValue>('FILLED')
-  // 기간/커스텀 날짜/페이지 크기 변경 시 페이지를 1로 리셋 (기존 로컬 reducer 동작 재현)
-  useEffect(() => setPage(1), [rangeType, customFrom, customTo, pageSize, directionFilter, orderTypeFilter, statusFilter])
+  const [statusFilter, setStatusFilter] = useState<OrderHistoryFilterValue>(DEFAULT_STATUS_FILTER)
 
-  const range = resolveRangeStrict(rangeType, customFrom, customTo)
-  const { data, isLoading, isError, error } = useStrategyOrdersQuery(strategyId, range?.from, range?.to, { enabled: range !== null })
-  const orders = data ?? []
-
-  const size = Number(pageSize)
-  const filteredOrders = orders.filter((order) =>
-    (directionFilter === ALL_FILTER_VALUE || order.direction === directionFilter) &&
-    (orderTypeFilter === ALL_FILTER_VALUE || order.orderType === orderTypeFilter) &&
-    (statusFilter === ALL_FILTER_VALUE || order.status === statusFilter)
+  const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
+  const serverFilter = (v: OrderHistoryFilterValue) => (v === ALL_FILTER_VALUE ? undefined : v)
+  const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStrategyOrdersQuery(
+    strategyId,
+    { from: range?.from, to: range?.to, direction: serverFilter(directionFilter), orderType: serverFilter(orderTypeFilter), status: serverFilter(statusFilter), size: Number(pageSize) },
+    { enabled: range !== null },
   )
-  const totalPages = Math.ceil(filteredOrders.length / size)
-  const pageOrders = filteredOrders.slice((page - 1) * size, page * size)
+  // 커스텀 기간이 미완성이면 쿼리가 꺼져 키가 '전체' 기간과 같아지므로 캐시된 전체 목록을 보이지 않는다
+  const orders = range ? items : []
+  // 서버 필터라 원본 유무는 모른다 — 기본값에서 벗어난 조건(방향·유형·상태 → 기간) 순으로 빈 결과를 설명한다. 상태 '전체'는 기본(체결)보다 넓어 조건이 아니다
+  const emptyMessage = directionFilter !== ALL_FILTER_VALUE || orderTypeFilter !== ALL_FILTER_VALUE || (statusFilter !== ALL_FILTER_VALUE && statusFilter !== DEFAULT_STATUS_FILTER)
+    ? '조건에 맞는 주문이 없습니다.'
+    : rangeType === 'all' ? '주문 내역이 없습니다.' : '해당 기간에 주문 내역이 없습니다.'
   // 날짜(fmtDate 결과)별 그룹 — 입력 순서 유지
-  const groups = groupConsecutiveBy(pageOrders, (o) => fmtDate(o.tradeDate))
+  const groups = groupConsecutiveBy(orders, (o) => fmtDate(o.tradeDate))
 
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
       <div className="px-4 pb-3">
         <div className="space-y-2">
-          <SectionTitle>주문 내역</SectionTitle>
+          <div className="flex items-center gap-2">
+            <SectionTitle>주문 내역</SectionTitle>
+            <RefreshingStatus active={isPlaceholderData} />
+          </div>
           <RangeFilterControls
             rangeType={rangeType}
             onRangeChange={setRangeType}
@@ -102,14 +106,12 @@ export function StrategyOrderHistory({ strategyId }: Props) {
       <div>
         {isLoading ? (
           <LoadingRow />
-        ) : isError && !data ? (
+        ) : isError ? (
           <div className="px-6 pb-6"><SectionError message="주문 내역을 불러오지 못했습니다." error={error} /></div>
         ) : orders.length === 0 ? (
-          <EmptyState variant="text" message={rangeType === 'all' ? '주문 내역이 없습니다.' : '해당 기간에 주문 내역이 없습니다.'} />
-        ) : filteredOrders.length === 0 ? (
-          <EmptyState variant="text" message="조건에 맞는 주문이 없습니다." />
+          <EmptyState variant="text" message={emptyMessage} />
         ) : (
-          <div>
+          <div aria-busy={isPlaceholderData}>
             {/* 모바일: 카드 리스트 */}
             <div className="space-y-2 p-4 lg:hidden">
               {groups.map((g, i) => (
@@ -193,11 +195,7 @@ export function StrategyOrderHistory({ strategyId }: Props) {
                 ))}
               </table>
             </div>
-            {totalPages > 1 && (
-              <div className="px-4 pb-4">
-                <PaginationBar page={page} totalPages={totalPages} onPageChange={setPage} />
-              </div>
-            )}
+            <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
           </div>
         )}
       </div>

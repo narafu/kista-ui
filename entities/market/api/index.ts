@@ -12,24 +12,27 @@ export async function getMonthlyHolidaysPublic(year: number, month: number): Pro
     try { body = await response.json() } catch {}
     throw new ApiError(response.status, body)
   }
-  return response.json() as Promise<string[]>
+  return ((await response.json()) as { items: string[] }).items
 }
 
-export function getMonthlyHolidaysClient(year: number, month: number): Promise<string[]> {
-  return clientFetch<string[]>(`/api/market/holidays?year=${year}&month=${month}`)
+export async function getMonthlyHolidaysClient(year: number, month: number): Promise<string[]> {
+  const raw = await clientFetch<{ items: string[] }>(`/api/market/holidays?year=${year}&month=${month}`)
+  return raw.items
 }
 
 export function getMarketSessionClient(): Promise<MarketSession> {
   return clientFetch<MarketSession>('/api/market/session')
 }
 
-export function getCandlesClient(ticker: string, count = CHART_CANDLE_COUNT): Promise<Candle[]> {
-  return clientFetch<Candle[]>(`/api/market/candles?ticker=${ticker}&count=${count}`)
+export async function getCandlesClient(ticker: string, count = CHART_CANDLE_COUNT): Promise<Candle[]> {
+  const raw = await clientFetch<{ items: Candle[] }>(`/api/market/candles?ticker=${ticker}&count=${count}`)
+  return raw.items
 }
 
 // 기간 조회(양 끝 포함) — kista-api가 내부에서 200봉씩 페이징한다. 기간은 최대 5년(초과 시 400)
-export function getCandlesRangeClient(ticker: string, from: string, to: string): Promise<Candle[]> {
-  return clientFetch<Candle[]>(`/api/market/candles?ticker=${ticker}&from=${from}&to=${to}`)
+export async function getCandlesRangeClient(ticker: string, from: string, to: string): Promise<Candle[]> {
+  const raw = await clientFetch<{ items: Candle[] }>(`/api/market/candles?ticker=${ticker}&from=${from}&to=${to}`)
+  return raw.items
 }
 
 export function getFearGreedClient(days: number): Promise<FearGreed> {

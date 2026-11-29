@@ -64,15 +64,7 @@ export type StatsCyclesFilters = {
   accountId?: string
   ticker?: string
   status?: CycleStatusFilter
-  page?: number // 0-based
   size?: number
-}
-
-export interface CyclePerformancePage {
-  items: CyclePerformance[]
-  page: number
-  totalElements: number
-  totalPages: number
 }
 
 export type HousingBenchmarkParams =

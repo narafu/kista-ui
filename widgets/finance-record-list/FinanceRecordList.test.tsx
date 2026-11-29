@@ -158,8 +158,8 @@ describe('FinanceRecordList 표시', () => {
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
   })
 
-  it('정렬·필터가 바뀌어 이전 목록을 보이는 동안(placeholder)엔 더 보기를 숨기고 aria-busy를 건다', () => {
-    useInfiniteMock.mockReturnValue(result({ transactions: [tx('2026-08-10', 20000)], hasNextPage: true, isPlaceholderData: true }))
+  it('정렬·필터가 바뀌어 이전 목록을 보이는 동안(placeholder)엔 aria-busy를 걸고 더 보기를 숨긴다(훅이 placeholder 중 hasNextPage를 끈다)', () => {
+    useInfiniteMock.mockReturnValue(result({ transactions: [tx('2026-08-10', 20000)], hasNextPage: false, isPlaceholderData: true }))
     const { container } = renderList()
     expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
     expect(container.querySelector('[aria-busy="true"]')).not.toBeNull()

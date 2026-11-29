@@ -37,7 +37,7 @@ vi.mock('@entities/account', () => ({
 describe('CyclePerformanceList', () => {
   it('shows an error fallback instead of treating a failed request as empty cycle performance', () => {
     useStatsCyclesQueryMock.mockReturnValue({
-      data: undefined,
+      items: [],
       isLoading: false,
       isError: true,
     })
@@ -46,31 +46,23 @@ describe('CyclePerformanceList', () => {
     render(<CyclePerformanceList />)
 
     expect(screen.getByText('사이클 성과를 불러오지 못했습니다.')).toBeInTheDocument()
-    expect(useStatsCyclesQueryMock).toHaveBeenCalledWith({ type: undefined, accountId: undefined, ticker: undefined, status: 'ACTIVE', page: 0, size: 10 })
+    expect(useStatsCyclesQueryMock).toHaveBeenCalledWith({ type: undefined, accountId: undefined, ticker: undefined, status: 'ACTIVE', size: 10 })
     expect(screen.queryByText('사이클 내역이 없습니다.')).not.toBeInTheDocument()
   })
 
-  it('재조회가 실패해도 이미 받은 목록은 오류로 덮지 않는다', () => {
-    useStatsCyclesQueryMock.mockReturnValue({
-      data: { items: [], page: 0, totalElements: 0, totalPages: 0 },
-      isLoading: false,
-      isError: true,
-    })
+  it('placeholder(이전 조건 목록) 동안에는 "갱신 중"을 표시한다', () => {
+    useStatsCyclesQueryMock.mockReturnValue({ items: [], isLoading: false, isError: false, isPlaceholderData: true })
     useAccountsQueryMock.mockReturnValue({ data: [] })
+    useAllStrategiesQueryMock.mockReturnValue({ data: [] })
 
     render(<CyclePerformanceList />)
 
-    expect(screen.queryByText('사이클 성과를 불러오지 못했습니다.')).not.toBeInTheDocument()
-    expect(screen.getByText('조건에 맞는 사이클이 없습니다.')).toBeInTheDocument()
+    expect(screen.getByRole('status', { name: '갱신 중' })).toHaveTextContent('갱신 중')
   })
 
   it('전략 뱃지 앞에 계좌 닉네임 뱃지를 표시한다', () => {
     useStatsCyclesQueryMock.mockReturnValue({
-      data: {
-        page: 0,
-        totalElements: 1,
-        totalPages: 1,
-        items: [
+      items: [
         {
           cycleId: 'cycle-1',
           accountId: 'account-1',
@@ -85,8 +77,7 @@ describe('CyclePerformanceList', () => {
           durationDays: null,
           closed: false,
         },
-        ],
-      },
+      ],
       isLoading: false,
       isError: false,
     })
@@ -102,7 +93,7 @@ describe('CyclePerformanceList', () => {
   it('선택한 종목을 필터로 넘기고, 종목이 선택지에서 사라지면 전체로 되돌린다', async () => {
     const user = userEvent.setup()
     useStatsCyclesQueryMock.mockReturnValue({
-      data: { items: [], page: 0, totalElements: 0, totalPages: 0 },
+      items: [],
       isLoading: false,
       isError: false,
     })
@@ -114,19 +105,19 @@ describe('CyclePerformanceList', () => {
     await user.click(screen.getByRole('combobox', { name: '종목' }))
     await user.click(await screen.findByRole('option', { name: 'SOXL' }))
 
-    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith({ type: 'VR', accountId: undefined, ticker: 'SOXL', status: 'ACTIVE', page: 0, size: 10 })
+    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith({ type: 'VR', accountId: undefined, ticker: 'SOXL', status: 'ACTIVE', size: 10 })
     expect(screen.getByText('조건에 맞는 사이클이 없습니다.')).toBeInTheDocument()
 
     useAllStrategiesQueryMock.mockReturnValue({ data: [{ ticker: 'TQQQ' }] })
     rerender(<CyclePerformanceList typeFilter="VR" />)
 
-    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith({ type: 'VR', accountId: undefined, ticker: undefined, status: 'ACTIVE', page: 0, size: 10 })
+    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith({ type: 'VR', accountId: undefined, ticker: undefined, status: 'ACTIVE', size: 10 })
   })
 
   it('상태 기본값은 진행 중이고, 전체 상태를 고르면 status 없이 조회한다', async () => {
     const user = userEvent.setup()
     useStatsCyclesQueryMock.mockReturnValue({
-      data: { items: [], page: 0, totalElements: 0, totalPages: 0 },
+      items: [],
       isLoading: false,
       isError: false,
     })
@@ -139,44 +130,41 @@ describe('CyclePerformanceList', () => {
     await user.click(screen.getByRole('combobox', { name: '상태' }))
     await user.click(await screen.findByRole('option', { name: '전체 상태' }))
 
-    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith({ type: undefined, accountId: undefined, ticker: undefined, status: undefined, page: 0, size: 10 })
+    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith({ type: undefined, accountId: undefined, ticker: undefined, status: undefined, size: 10 })
     expect(screen.getByText('사이클 내역이 없습니다.')).toBeInTheDocument()
   })
 
-  it('페이지 번호를 누르면 0-based page로 조회하고, 필터를 바꾸면 첫 페이지로 돌아간다', async () => {
+  it('더 있으면 "더 보기"로 다음 커서를 받고, 없으면 버튼을 그리지 않는다', async () => {
     const user = userEvent.setup()
-    useStatsCyclesQueryMock.mockReturnValue({
-      data: { items: [], page: 0, totalElements: 50, totalPages: 3 },
-      isLoading: false,
-      isError: false,
-    })
+    const fetchNextPage = vi.fn()
+    const item = {
+      cycleId: 'c1', accountId: 'a1', strategyType: 'DCA', ticker: 'X', startDate: '2026-01-01', endDate: null,
+      startAmount: 1000, endAmount: null, pnl: null, returnRate: null, durationDays: null, closed: false,
+    }
+    useStatsCyclesQueryMock.mockReturnValue({ items: [item], isLoading: false, isError: false, hasNextPage: true, fetchNextPage })
     useAccountsQueryMock.mockReturnValue({ data: [] })
     useAllStrategiesQueryMock.mockReturnValue({ data: [] })
 
-    render(<CyclePerformanceList />)
+    const { rerender } = render(<CyclePerformanceList />)
 
-    await user.click(screen.getByRole('button', { name: '2' }))
-    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith(expect.objectContaining({ page: 1 }))
+    await user.click(screen.getByRole('button', { name: '더 보기' }))
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
 
-    await user.click(screen.getByRole('combobox', { name: '상태' }))
-    await user.click(await screen.findByRole('option', { name: '종료' }))
-    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith(expect.objectContaining({ status: 'CLOSED', page: 0, size: 10 }))
-
-    await user.click(screen.getByRole('button', { name: '2' }))
     await user.click(screen.getByRole('combobox', { name: '페이지당 표시 개수' }))
     await user.click(await screen.findByRole('option', { name: '30개' }))
-    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith(expect.objectContaining({ page: 0, size: 30 }))
+    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith(expect.objectContaining({ size: 30 }))
+
+    useStatsCyclesQueryMock.mockReturnValue({ items: [item], isLoading: false, isError: false, hasNextPage: false, fetchNextPage })
+    rerender(<CyclePerformanceList />)
+    expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
   })
 
   it('반올림하면 0이 되는 손실은 음수 색 없이 "+$0.00"으로 보여준다', () => {
     useStatsCyclesQueryMock.mockReturnValue({
-      data: {
-        items: [{
+      items: [{
           cycleId: 'c1', accountId: 'a1', strategyType: 'DCA', ticker: 'X', startDate: '2026-01-01', endDate: null,
           startAmount: 1000, endAmount: null, pnl: -0.004, returnRate: 0, durationDays: null, closed: false,
         }],
-        page: 0, totalElements: 1, totalPages: 1,
-      },
       isLoading: false,
       isError: false,
     })
@@ -191,7 +179,7 @@ describe('CyclePerformanceList', () => {
   })
 
   it('보관된 전략만 "보관된 전략" 섹션에 종목·유형·계좌와 삭제 버튼으로 보여 준다', () => {
-    useStatsCyclesQueryMock.mockReturnValue({ data: { items: [], page: 0, totalElements: 0, totalPages: 0 }, isLoading: false, isError: false })
+    useStatsCyclesQueryMock.mockReturnValue({ items: [], isLoading: false, isError: false })
     useAccountsQueryMock.mockReturnValue({ data: [{ id: 'account-1', nickname: '메인', broker: 'TOSS' }] })
     useAllStrategiesQueryMock.mockReturnValue({ data: [
       { id: 's1', accountId: 'account-1', type: 'INFINITE', status: 'ARCHIVED', ticker: 'SOXL' },
@@ -206,7 +194,7 @@ describe('CyclePerformanceList', () => {
   })
 
   it('보관된 전략이 없으면 섹션을 그리지 않는다', () => {
-    useStatsCyclesQueryMock.mockReturnValue({ data: { items: [], page: 0, totalElements: 0, totalPages: 0 }, isLoading: false, isError: false })
+    useStatsCyclesQueryMock.mockReturnValue({ items: [], isLoading: false, isError: false })
     useAccountsQueryMock.mockReturnValue({ data: [] })
     useAllStrategiesQueryMock.mockReturnValue({ data: [] })
 

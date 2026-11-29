@@ -11,8 +11,8 @@
   - 이유: React Query는 데이터가 있는 상태에서 재조회가 실패해도 `isError=true`이고 `data`는 남는다. `isError`만 보면 멀쩡한 데이터를 버리고 `SectionError`를 띄운다.
   - RQ 5.101의 `isLoadingError`도 같은 뜻이지만 훅 mock이 `{ data, isError }`만 반환하므로 `isError && !data`로 쓴다.
   - `data: x = []`처럼 기본값을 채우면 "아직 못 받음"과 "빈 목록"을 구분할 수 없다. 원본 `data`를 남겨 두고 파생한다(`useMemo(() => data ?? [], [data])`, 훅 deps에 들어가지 않으면 `data ?? []`로 충분하다).
-  - 위젯이 기본값이 채워진 배열과 `isError` prop만 받으면 위젯 안에서는 판정할 수 없다. `data` 유무를 아는 훅이나 호출부에서 계산해 넘긴다(`useFinanceFlowData`, `CyclePerformanceList` 참고).
+  - 위젯이 기본값이 채워진 배열과 `isError` prop만 받으면 위젯 안에서는 판정할 수 없다. `data` 유무를 아는 훅이나 호출부에서 계산해 넘긴다(`useFinanceFlowData` 참고).
   - 예외: 금액 계산처럼 이전 값을 쓰면 위험한 곳은 재조회가 실패해도 "확인 불가"로 둔다.
-- **무한 쿼리는 "더 보기" 실패도 `isError`가 된다**: 목록 오류는 `isError && !data`로 막고, 다음 페이지 실패는 `isFetchNextPageError`로 목록 아래에 따로 안내한다(`useCycleHistory`·`CycleHistoryTable`).
-  - RQ의 `isFetchNextPageError`는 포커스·무효화 같은 다른 재조회가 일어나면 꺼진다. 그래서 `useCycleHistory`는 "더 보기" 결과를 직접 기록해 다음 시도나 조회 조건 변경 전까지 안내를 유지한다.
+- **무한 쿼리는 "더 보기" 실패도 `isError`가 된다**: 목록 오류는 `isError && !data`로 막고, 다음 페이지 실패는 `isFetchNextPageError`로 목록 아래에 따로 안내한다(`useCursorInfiniteQuery`).
+  - RQ의 `isFetchNextPageError`는 포커스·무효화 같은 다른 재조회가 일어나면 꺼진다. 그래서 공용 `useCursorInfiniteQuery`(`@shared/lib/query`)는 "더 보기" 결과를 직접 기록해 다음 시도나 조회 조건 변경 전까지 안내를 유지한다.
 - `Promise.all`의 독립 호출은 fail-fast 방지를 위해 각 항목에 `.catch(() => null)`을 붙인다

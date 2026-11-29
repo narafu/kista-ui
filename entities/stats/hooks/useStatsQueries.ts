@@ -12,7 +12,6 @@ import {
 import { equityCurveQueryOptions, statsSummaryQueryOptions } from '../model/queryOptions'
 import { statsKeys } from '../model/queryKeys'
 import type {
-  CyclePerformancePage,
   StatsCyclesFilters,
   EtfPriceSeries,
   HousingBenchmarkComparison,
@@ -23,6 +22,7 @@ import type {
   EquityCurveParams,
 } from '../model/types'
 import type { Currency } from '@shared/lib/api-schema'
+import { useCursorInfiniteQuery } from '@shared/lib/query'
 
 export function useStatsSummaryQuery(currency: Currency) {
   return useQuery(statsSummaryQueryOptions(currency))
@@ -98,10 +98,9 @@ export function useHousingBenchmarkRegionsQuery(enabled: boolean) {
 }
 
 export function useStatsCyclesQuery(filters: StatsCyclesFilters = {}) {
-  return useQuery<CyclePerformancePage>({
+  return useCursorInfiniteQuery({
     queryKey: statsKeys.cycles(filters),
-    queryFn: () => getStatsCycles(filters),
-    placeholderData: (prev) => prev,
+    fetchPage: (cursor) => getStatsCycles({ ...filters, cursor }),
     staleTime: 60_000,
   })
 }

@@ -1,9 +1,10 @@
 'use client'
 
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query'
+import { useCursorInfiniteQuery } from '@shared/lib/query'
 import { toast } from 'sonner'
-import { cancelAllOrders, cancelOneOrder, listStrategyOrders } from '../api'
-import type { NextOrderPreview, StrategyOrder } from '../model/types'
+import { cancelAllOrders, cancelOneOrder, listStrategyOrders, type StrategyOrdersParams } from '../api'
+import type { NextOrderPreview } from '../model/types'
 import { orderKeys } from '../model/queryKeys'
 import { orderPreviewQueryOptions } from '../model/queryOptions'
 
@@ -38,13 +39,12 @@ export function useCancelOneOrderMutation(strategyId: string) {
 
 export function useStrategyOrdersQuery(
   strategyId: string,
-  from: string | undefined,
-  to: string | undefined,
+  params: Omit<StrategyOrdersParams, 'cursor'>,
   options?: { enabled?: boolean },
 ) {
-  return useQuery<StrategyOrder[]>({
-    queryKey: orderKeys.history(strategyId, from, to),
-    queryFn: () => listStrategyOrders(strategyId, from, to),
+  return useCursorInfiniteQuery({
+    queryKey: orderKeys.history(strategyId, params),
+    fetchPage: (cursor) => listStrategyOrders(strategyId, { ...params, cursor }),
     enabled: options?.enabled !== false,
     staleTime: 1000 * 60, // 1분 — 과거 체결 이력, 매 마운트마다 재요청할 필요 없음
   })

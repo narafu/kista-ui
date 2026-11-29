@@ -27,42 +27,39 @@ const ORDERS: StrategyOrder[] = [
 
 let currentOrders = ORDERS
 let failed = false
+let hasNextPage = false
+const fetchNextPage = vi.fn()
 
-const mockOrdersQuery = vi.fn(() => ({
-  data: failed ? undefined : currentOrders,
+const mockOrdersQuery = vi.fn((_params: Record<string, unknown>) => ({
+  items: failed ? [] : currentOrders,
   isLoading: false,
   isError: failed,
   error: failed ? new Error('서버 원문') : null,
+  isPlaceholderData: false,
+  hasNextPage,
+  isFetchingNextPage: false,
+  isFetchNextPageError: false,
+  fetchNextPage,
 }))
 
 vi.mock('@entities/order', async () => {
   const actual = await vi.importActual<typeof import('@entities/order')>('@entities/order')
-  return { ...actual, useStrategyOrdersQuery: () => mockOrdersQuery() }
+  return { ...actual, useStrategyOrdersQuery: (_id: string, params: Record<string, unknown>) => mockOrdersQuery(params) }
 })
 
 afterEach(() => {
   currentOrders = ORDERS
   failed = false
+  hasNextPage = false
   mockOrdersQuery.mockClear()
+  fetchNextPage.mockClear()
 })
 
 function mockOrders(orders: StrategyOrder[]) {
   currentOrders = orders
 }
 
-function makeElevenOrders(): StrategyOrder[] {
-  return Array.from({ length: 11 }, (_, index) => ({
-    id: String(index + 1),
-    tradeDate: '2026-07-29',
-    direction: index === 10 ? 'SELL' : 'BUY',
-    orderType: 'LIMIT',
-    quantity: 1,
-    price: String(101 + index),
-    status: 'PLANNED',
-    filledQuantity: null,
-    filledPrice: null,
-  }))
-}
+const lastParams = () => mockOrdersQuery.mock.calls.at(-1)?.[0]
 
 // 데스크탑(hidden lg:block)/모바일(lg:hidden) 필터가 동시에 DOM에 존재하므로 첫 번째 인스턴스를 사용한다
 async function selectOption(label: string, option: string) {
@@ -72,11 +69,10 @@ async function selectOption(label: string, option: string) {
 }
 
 describe('StrategyOrderHistory filters', () => {
-  it('상태 필터 기본값은 체결이다', async () => {
+  it('상태 필터 기본값은 체결이라 status=FILLED를 서버에 보낸다', () => {
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 
-    expect(inTable().getByText('$120.00')).toBeInTheDocument()
-    expect(inTable().queryByText('$100.00')).not.toBeInTheDocument()
+    expect(lastParams()).toEqual(expect.objectContaining({ status: 'FILLED', direction: undefined, orderType: undefined, size: 10 }))
   })
 
   it('모바일 카드는 주문가 다음에 수량을 표시하고 표는 주문가 열이 수량 열보다 앞선다', () => {
@@ -87,78 +83,43 @@ describe('StrategyOrderHistory filters', () => {
     expect(screen.getAllByText(/주문가/).some((el) => /주문가\s*\$120\.00\s*·\s*수량/.test(el.textContent ?? ''))).toBe(true)
   })
 
-  // userEvent 연속 클릭 2회(Select 드롭다운 열기+옵션 선택 ×2) — 전체 스위트 동시 실행 시
-  // CPU 경합으로 기본 5000ms를 넘기는 사례가 있어 여유를 둔다.
-  it('전체 선택 시 모든 주문을 표시하고 방향 필터를 적용한다', async () => {
+  it('표는 날짜 열을 두고 같은 날짜 행을 날짜 셀 하나로 묶는다', () => {
     render(<StrategyOrderHistory strategyId="strategy-1" />)
-
-    await selectOption('상태', '전체')
-
-    expect(inTable().getByText('$100.00')).toBeInTheDocument()
-    expect(inTable().getByText('$110.00')).toBeInTheDocument()
-
-    await selectOption('방향', '매수')
-
-    expect(inTable().getByText('$100.00')).toBeInTheDocument()
-    expect(inTable().queryByText('$110.00')).not.toBeInTheDocument()
-  }, 15000)
-
-  it('표는 날짜 열을 두고 같은 날짜 행을 날짜 셀 하나로 묶는다', async () => {
-    render(<StrategyOrderHistory strategyId="strategy-1" />)
-    await selectOption('상태', '전체')
     expect(inTable().getByRole('columnheader', { name: '날짜' })).toBeInTheDocument()
-    const dateCells = inTable().getAllByRole('rowheader')
-    expect(dateCells).toHaveLength(2) // 07-29, 07-28 두 날짜
-  }, 15000)
-
-  it.each([
-    ['유형', 'LOC(종가지정가)', '$110.00', '$100.00'],
-    ['상태', '체결', '$120.00', '$110.00'],
-  ] as const)('%s 필터를 적용한다', async (label, option, visible, hidden) => {
-    render(<StrategyOrderHistory strategyId="strategy-1" />)
-
-    await selectOption('상태', '전체')
-    await selectOption(label, option)
-
-    expect(inTable().getByText(visible)).toBeInTheDocument()
-    expect(inTable().queryByText(hidden)).not.toBeInTheDocument()
+    expect(inTable().getAllByRole('rowheader')).toHaveLength(2) // 07-29, 07-28 두 날짜
   })
 
-  it('방향, 유형, 상태 필터를 AND 조건으로 결합한다', async () => {
+  it('필터 선택 시 요청 쿼리에 direction/orderType/status가 실리고 전체는 생략된다', async () => {
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 
     await selectOption('방향', '매도')
     await selectOption('유형', 'LOC(종가지정가)')
     await selectOption('상태', '접수')
-
-    expect(inTable().getByText('$110.00')).toBeInTheDocument()
-    expect(inTable().queryByText('$130.00')).not.toBeInTheDocument()
-  })
-
-  it('원본 주문은 있지만 필터 결과가 없으면 전용 빈 상태를 표시한다', async () => {
-    render(<StrategyOrderHistory strategyId="strategy-1" />)
+    expect(lastParams()).toEqual(expect.objectContaining({ direction: 'SELL', orderType: 'LOC', status: 'PLACED' }))
 
     await selectOption('상태', '전체')
-    await selectOption('방향', '매수')
-    await selectOption('유형', 'LOC(종가지정가)')
+    expect(lastParams()?.status).toBeUndefined()
+  }, 20000)
 
+  it('기본 필터(체결)의 빈 결과는 기간 문구, 기본에서 벗어난 조건이 걸리면 전용 문구를 표시한다', async () => {
+    mockOrders([])
+    render(<StrategyOrderHistory strategyId="strategy-1" />)
+    expect(screen.getByText('해당 기간에 주문 내역이 없습니다.')).toBeInTheDocument()
+    expect(screen.queryByText('조건에 맞는 주문이 없습니다.')).not.toBeInTheDocument()
+
+    await selectOption('방향', '매도')
     expect(screen.getByText('조건에 맞는 주문이 없습니다.')).toBeInTheDocument()
-    expect(screen.queryByText('주문 내역이 없습니다.')).not.toBeInTheDocument()
-  })
+  }, 15000)
 
-  it('필터 변경 시 첫 페이지로 돌아간다', async () => {
-    mockOrders(makeElevenOrders())
-    const user = userEvent.setup()
+  it('더 보기는 다음 페이지가 있을 때만 보이고 누르면 다음 페이지를 요청한다', async () => {
+    const { rerender } = render(<StrategyOrderHistory strategyId="strategy-1" />)
+    expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
 
-    render(<StrategyOrderHistory strategyId="strategy-1" />)
-    await selectOption('상태', '전체')
-    await user.click(screen.getByText('2'))
-    expect(inTable().getByText('$111.00')).toBeInTheDocument()
+    hasNextPage = true
+    rerender(<StrategyOrderHistory strategyId="strategy-1" />)
+    await userEvent.setup().click(screen.getByRole('button', { name: '더 보기' }))
 
-    await selectOption('방향', '매수')
-
-    expect(inTable().getByText('$101.00')).toBeInTheDocument()
-    expect(inTable().queryByText('$111.00')).not.toBeInTheDocument()
+    expect(fetchNextPage).toHaveBeenCalledTimes(1)
   })
 
   it('조회 실패는 서버 원문 없이 안내 문구와 다시 시도를 보여 준다', () => {
@@ -170,14 +131,15 @@ describe('StrategyOrderHistory filters', () => {
     expect(screen.queryByText(/서버 원문/)).not.toBeInTheDocument()
   })
 
-  it('빈 결과는 기본 7일 창이면 기간을, 전체면 내역 없음을 말한다', async () => {
+  it('조건 없는 빈 결과는 기본 7일 창이면 기간을, 전체면 내역 없음을 말한다', async () => {
     mockOrders([])
     render(<StrategyOrderHistory strategyId="strategy-1" />)
+    await selectOption('상태', '전체')
     expect(screen.getByText('해당 기간에 주문 내역이 없습니다.')).toBeInTheDocument()
 
     await userEvent.setup().click(screen.getByRole('button', { name: '전체' }))
     expect(screen.getByText('주문 내역이 없습니다.')).toBeInTheDocument()
-  })
+  }, 15000)
 
   it('체결 0건으로 취소된 주문은 주문 수량만, 부분 체결 후 취소는 체결/주문 수량을 표시한다', async () => {
     mockOrders([
@@ -185,7 +147,6 @@ describe('StrategyOrderHistory filters', () => {
       { id: 'c3', tradeDate: '2026-07-30', direction: 'BUY', orderType: 'LOC', quantity: 7, price: '150', status: 'CANCELLED', filledQuantity: 3, filledPrice: '149' },
     ])
     render(<StrategyOrderHistory strategyId="strategy-1" />)
-    await selectOption('상태', '전체')
 
     expect(inTable().queryByText('/5주')).not.toBeInTheDocument()
     expect(inTable().getByText('5주')).toBeInTheDocument()

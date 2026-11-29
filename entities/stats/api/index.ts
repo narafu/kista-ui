@@ -1,7 +1,7 @@
 import { fetchEither } from '@shared/lib/api-client'
 import { buildQueryString } from '@shared/lib/query-string'
 import type {
-  CyclePerformancePage,
+  CyclePerformance,
   StatsCyclesFilters,
   EquityCurve,
   EtfPriceSeries,
@@ -14,6 +14,7 @@ import type {
   EquityCurveParams,
 } from '../model/types'
 import type { Currency } from '@shared/lib/api-schema'
+import type { CursorPage } from '@shared/lib/query'
 
 export async function getStatsSummary(currency: Currency, token?: string): Promise<StatsSummary> {
   return fetchEither<StatsSummary>(`/api/stats/summary${buildQueryString({ currency })}`, { method: 'GET' }, token)
@@ -28,11 +29,11 @@ export async function getEquityCurve(
 }
 
 export async function getStatsCycles(
-  params: StatsCyclesFilters,
+  params: StatsCyclesFilters & { cursor?: string },
   token?: string
-): Promise<CyclePerformancePage> {
+): Promise<CursorPage<CyclePerformance>> {
   const qs = buildQueryString(params)
-  return fetchEither<CyclePerformancePage>(`/api/stats/cycles${qs}`, { method: 'GET' }, token)
+  return fetchEither<CursorPage<CyclePerformance>>(`/api/stats/cycles${qs}`, { method: 'GET' }, token)
 }
 
 export async function getHousingBenchmarkComparison(

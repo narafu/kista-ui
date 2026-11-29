@@ -11,8 +11,8 @@ export const statsKeys = {
   equityCurve: (from?: string, to?: string, type = 'ALL', currency: Currency = 'USD') =>
     [...statsKeys.equityCurveAll(), from ?? null, to ?? null, type, currency] as const,
   cyclesAll: () => [...statsKeys.all, 'cycles'] as const,
-  cycles: ({ type, accountId, ticker, status, page = 0, size }: StatsCyclesFilters = {}) =>
-    [...statsKeys.cyclesAll(), type ?? 'ALL', accountId ?? null, ticker ?? null, status ?? 'ALL', page, size ?? null] as const,
+  cycles: ({ type, accountId, ticker, status, size }: StatsCyclesFilters = {}) =>
+    [...statsKeys.cyclesAll(), type ?? 'ALL', accountId ?? null, ticker ?? null, status ?? 'ALL', size ?? null] as const,
   housingComparisonAll: () => [...statsKeys.all, 'housing-comparison'] as const,
   housingComparison: (params: HousingBenchmarkParams) => [
     ...statsKeys.housingComparisonAll(),

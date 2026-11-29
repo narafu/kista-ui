@@ -5,7 +5,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { ApiError, apiMsg } from '@shared/lib/api-client'
 import { useDebouncedValue } from '@shared/lib/hooks/use-debounced-value'
-import { upsertById, synchronizeListQueries } from '@shared/lib/query'
+import { upsertById, synchronizeListQueries, useCursorInfiniteQuery } from '@shared/lib/query'
 import {
   createStrategy,
   updateStrategy,
@@ -21,7 +21,7 @@ import {
   validateStrategy,
   getDcaAvailableCash,
 } from '../api'
-import type { CapitalInjectionRequest, CapitalWithdrawalRequest, DcaConfigRequest, DcaExecutionFilters, DcaExecutionPage, ReconfigureVrRequest, Strategy, StrategyRequest, StrategyValidation, StrategyValidationTarget } from '../model/types'
+import type { CapitalInjectionRequest, CapitalWithdrawalRequest, DcaConfigRequest, DcaExecutionFilters, ReconfigureVrRequest, Strategy, StrategyRequest, StrategyValidation, StrategyValidationTarget } from '../model/types'
 import { strategyKeys } from '../model/queryKeys'
 import {
   strategyDetailQueryOptions,
@@ -204,12 +204,11 @@ export function useReconfigureDcaMutation(strategyId: string, onSuccess?: () => 
   })
 }
 
-export function useDcaExecutionsQuery(strategyId: string, page: number, size: number, filters?: DcaExecutionFilters, options?: { enabled?: boolean }) {
-  return useQuery<DcaExecutionPage>({
-    queryKey: strategyKeys.dcaExecutions(strategyId, page, size, filters),
-    queryFn: () => listDcaExecutions(strategyId, page, size, filters),
+export function useDcaExecutionsQuery(strategyId: string, params: DcaExecutionFilters & { size: number }, options?: { enabled?: boolean }) {
+  return useCursorInfiniteQuery({
+    queryKey: strategyKeys.dcaExecutions(strategyId, params),
+    fetchPage: (cursor) => listDcaExecutions(strategyId, { ...params, cursor }),
     enabled: options?.enabled !== false,
-    placeholderData: (prev) => prev, // 페이지 전환 중 이전 페이지 유지 — 표·페이지네이션 깜빡임 방지
   })
 }
 
