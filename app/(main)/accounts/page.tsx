@@ -7,6 +7,7 @@ import { getAuthToken } from '@shared/lib/auth/token'
 import { accountKeys, accountListQueryOptions } from '@entities/account'
 import { strategyListByAccountQueryOptions } from '@entities/strategy'
 import { NewAccountButton } from '@features/account/create-account'
+import { AddStrategyButton } from '@features/strategy/create-strategy'
 import type { Account } from '@entities/account'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
@@ -33,14 +34,18 @@ export default async function AccountsPage() {
 
   return (
     <div>
-      <PageHeader
-        eyebrow="계좌"
-        title="계좌 목록"
-        actions={
-          <NewAccountButton>계좌 등록</NewAccountButton>
-        }
-      />
+      {/* 헤더의 전략 추가가 계좌 목록 캐시를 읽으므로 헤더도 HydrationBoundary 안에 둔다 */}
       <HydrationBoundary state={dehydrate(queryClient)}>
+        <PageHeader
+          eyebrow="계좌"
+          title="계좌 목록"
+          actions={
+            <>
+              <AddStrategyButton />
+              <NewAccountButton>계좌 등록</NewAccountButton>
+            </>
+          }
+        />
         <AccountsPageContent />
       </HydrationBoundary>
     </div>
