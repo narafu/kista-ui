@@ -54,7 +54,11 @@ describe('GlobalErrorReporter', () => {
   it('stops reporting after unmount', () => {
     const { unmount } = render(<GlobalErrorReporter />)
     unmount()
+    // 사용자 error 리스너가 0개면 vitest가 dispatch한 ErrorEvent를 처리되지 않은 예외로 올린다 — 자리만 지키는 리스너를 둔다
+    const keep = () => {}
+    window.addEventListener('error', keep)
     fire('boom-6')
+    window.removeEventListener('error', keep)
     expect(reportClientErrorMock).not.toHaveBeenCalled()
   })
 
