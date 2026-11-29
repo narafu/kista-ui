@@ -767,4 +767,4 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 리뷰(`/code-review high`) 7건 모두 반영: 권한 팝업을 닫은 `default`가 "차단"으로 뜨던 것(중요), 끄기가 구독을 새로 만들던 것, 실패 로그에 FCM 토큰이 남던 것, FCM 행이 옛 route보다 넓던 것, 낡은 문서 2곳, 서비스 워커 등록 실패의 처리되지 않은 rejection(기존), 빈 2xx 파싱 예외(기존). 커밋 뒤 자동 보안 리뷰 2건(경로 해석 차이, JSON 아닌 본문 전달)은 `ac9159b0`.
 - 검증: typecheck·lint·knip 0, vitest 263파일 2063건 통과(리뷰 반영 뒤 관련 파일 재실행 통과). 로컬 api(`031f87265`, `KISTA_ROLE=all`)에서 e2e(worktree, `ac9159b0`) setup 1 + chromium 15건 통과, visual-diff(`ff6e89c7` 대 `ac9159b0`) 112쌍 차이 0·상태 코드 전부 같음.
 - 확인하지 못한 것: 401 주입 → 갱신 1회 → 재시도의 화면 확인은 따로 하지 않았다. `clientFetch`는 바뀌지 않았고 프록시의 401 본문 전달(`TOKEN_BLACKLISTED`)은 표 테스트가 고정한다. FCM 실기기는 위 "e2e 대기".
-- api 05 단계 X(로컬 `031f87265`)는 `/api/market/{holidays,session,candles}`·`/api/admin/{accounts,trades}`를 엔진 경로로 옮긴다. 표는 둘 다 `api`라 X가 02의 8(한 호스트)보다 먼저 배포되면 그 행을 나눠야 한다(api 세션에 알림).
+- api 05 단계 X(로컬 `031f87265`)는 `/api/market/{holidays,session,candles}`·`/api/admin/{accounts,trades,privacy-trade-bases,settings}/**`(settings는 GET 포함, 2026-11-29 진행 중 Task 6/9 기준)를 엔진 경로로 옮긴다. 표는 둘 다 `api`라 X가 02의 8(한 호스트)보다 먼저 배포되면 그 행을 나눠야 한다(api 세션에 알림).
