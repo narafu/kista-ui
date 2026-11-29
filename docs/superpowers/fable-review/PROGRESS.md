@@ -436,7 +436,7 @@ Opus가 직접 맡을 핵심 태스크만 추리면: 07-2, 04-2, 04-4, 06-1, 06-
   - K1: 401+refresh 504 주입 시 로그아웃 없이 세션 유지(가짜 응답). 실제 `POST /api/auth/refresh` 1회 200. 운영에서 실제 갱신 실패는 재현하지 못했다.
   - visual-diff(`252cc6ae` 대 `bca7b4eb`): 판정 가능한 화면은 높이 차이 1~6px 중심이고 의도 변경(모서리 20→16px, 모바일 여백 24→16px)과 맞다. `admin-accounts`·`pending`·`rejected`·`not-found`는 차이 0. `finance-settings` 모바일 −139px·`finance-new` 모바일 −24px는 여백·줄바꿈 감소로 확인했고, `reconfigure-vr` PC +19px는 이유를 확인하지 못했다. `account-new`·`account-new-toss`·`account-new-mock`·`create-strategy`·`create-strategy-vr`·`create-strategy-vr-advanced`·`create-strategy-seed-cash`·`create-strategy-seed-fill`·`benchmark-etf`·`benchmark-apt` 10개 시나리오(PC·모바일)는 비회원 대시보드로 튕겨 판정하지 못했다. 구 UI가 `/api/runtime-config`를 부르는데 로컬 api(main, `09f5c3588`에서 이 엔드포인트 삭제)에서 401이 난 것으로 추정한다(`proxy.log`의 UPSTREAM 401, 직접 재현은 안 함). 벤치마크 카드는 S4 3차(`f3b9eaf2`)가 직접 바꾼 화면이라 판정에서 빠진 것이다.
   - 위 10개 시나리오의 visual-diff는 하지 않고 닫는다(사용자 결정, 2026-11-28). 이 화면들은 S7 후속 C 시점 e2e·실화면 확인으로 갈음한다. S7 후속 A의 볼 것(로그인 승인 안내·브로커 단계·대시보드 sma·rsi)은 운영 확인에서 보지 않았고, S7 C 시점 e2e 16건과 실화면으로 갈음했다.
-- `60c53e93`(S7 세션 2, 01의 3c): 로컬 api 미기동(api 세션에 기동 요청, 답 없음)으로 visual-diff를 못 돌렸다. 화면 흐름·문구 변경은 없어 e2e는 대상이 아니다. api(`KISTA_ROLE=all`, :8080)가 응답하면 `npm run visual-diff -- addd1084`를 `60c53e93`에서 돌린다(백그라운드, `diff !== 0`으로 센다. `--only '^(account-detail|detail|stock-dca)'`로 전략 상세·계좌 상세·주문 미리보기만 봐도 된다). 기대: 차이 0. 가짜 응답(`fixtures/trading.mjs`)은 base·head가 같은 파일을 쓴다. 차이가 나면 의도하지 않은 것이라 되돌린다(로드맵 4-5의 1).
+- `60c53e93`(S7 세션 2, 01의 3c): **해소(2026-11-30)**. 사용자가 로컬 api(`KISTA_ROLE=all`, :8080)를 띄운 뒤 `npm run visual-diff -- addd1084`(head `87f36caf`)를 돌렸다. 112샷 중 1샷만 다르다(`detail-vr` PC). base 쪽 잔고 이력·주문 내역 카드가 촬영 시점에 아직 "불러오는 중…"이었던 로딩 타이밍 차이이고, 전략 정보·다음 주문 표의 숫자는 같다. 화면 흐름·문구 변경이 없어 e2e는 대상이 아니다.
 
 ### S4 3차 후속 — 카드·제목 통일 (2026-11-25, 기준 `65c9102e`)
 
@@ -817,5 +817,5 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - T6: `shared/lib/normalize.ts`(+테스트)·`toNum` 삭제, `docs/agents/{shared,entities,strategy}.md` 정규화 문장 정리.
 - 감량: 45파일 +292/−1,167. `entities/*/model/types.ts` 629 → 453줄(세션 1 시작 1,049).
 - 리뷰: `/code-review medium` 6건(버그 0). 반영 5 — enum 고정 유지, DCA 보유 % 누락 시 '-'(전에도 'null%'로 찍히던 것), 배너 주석, `shared.md`·`entities.md` 예외 문장. 반영 안 함 — `dcaFormSchema`의 `orderType as DcaOrderType`(서버가 DCA에 MOO·MOC만 허용, 옛 정규화도 같은 단언).
-- 검증: typecheck·lint·knip 0건, 전체 vitest 264파일 2071건 통과(expected fail 1). 실패 1건은 `reconfigure-vr/page.test.tsx`의 mock이 서버 필수 필드 `allowedActions`·`blockedActions`를 빠뜨린 것(옛 정규화가 `[]`로 채웠다)이라 mock을 고쳤다. visual-diff는 "e2e 대기".
-- 다음: 로드맵상 S7 끝. visual-diff 대기 1건. 서버가 `VrRampParams` 필수·enum 표기를 넣으면 `Required<>`·`Omit` 좁힘을 지운다.
+- 검증: typecheck·lint·knip 0건, 전체 vitest 264파일 2071건 통과(expected fail 1). 실패 1건은 `reconfigure-vr/page.test.tsx`의 mock이 서버 필수 필드 `allowedActions`·`blockedActions`를 빠뜨린 것(옛 정규화가 `[]`로 채웠다)이라 mock을 고쳤다. visual-diff는 api 기동 뒤 112샷 중 차이 1샷(로딩 타이밍, "e2e 대기" 해소 기록).
+- 다음: 로드맵상 S7 끝. 서버가 `VrRampParams` 필수·enum 표기를 넣으면 `Required<>`·`Omit` 좁힘을 지운다.
