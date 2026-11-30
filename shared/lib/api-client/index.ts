@@ -1,6 +1,6 @@
 import { getApiBaseUrl } from '@shared/lib/env'
 import type { ErrorCode } from '@shared/lib/api-schema'
-import { logout, refreshSession } from '@shared/lib/auth/browserSession'
+import { fetchWithSession } from '@shared/lib/auth/browserSession'
 
 export class ApiError extends Error {
   constructor(
@@ -65,16 +65,6 @@ export function apiErrorCode(err: unknown): ErrorCode | undefined {
   return typeof code === 'string' ? (code as ErrorCode) : undefined
 }
 
-// 401 body에서 error 코드 추출 (body 소비)
-async function readErrorCode(res: Response): Promise<string | null> {
-  try {
-    const body = await res.json() as { error?: string }
-    return body.error ?? null
-  } catch {
-    return null
-  }
-}
-
 // !ok면 body를 방어적으로 json 파싱해 ApiError throw, 204/content-length 0이면 undefined, 그 외 json 반환
 async function parseApiResponse<T>(res: Response): Promise<T> {
   if (!res.ok) {
@@ -86,22 +76,9 @@ async function parseApiResponse<T>(res: Response): Promise<T> {
   return res.json()
 }
 
-// Client Component 전용 — Route Handler 경유 fetch.
-// 401 수신 시 RT로 AT 갱신 후 재시도. 갱신이 거절되면 로그아웃, 결과를 알 수 없으면 503 ApiError.
+// Client Component 전용 — Route Handler 경유 fetch. 401 갱신·로그아웃은 fetchWithSession(browserSession)
 export async function clientFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  const res = await fetch(path, options)
-  if (res.status === 401) {
-    // body 먼저 읽어서 이유 캡처 — refreshSession 이후엔 body 접근 불가
-    const errorCode = await readErrorCode(res)
-    const refreshed = await refreshSession()
-    if (refreshed === 'unavailable') throw new ApiError(503, null)
-    if (refreshed === 'rejected') return logout(errorCode === 'TOKEN_BLACKLISTED' ? 'token_blacklisted' : undefined)
-    // 갱신 성공 → 브라우저 쿠키가 이미 교체됐으므로 원래 요청 재시도
-    const retry = await fetch(path, options)
-    if (retry.status === 401) return logout()
-    return parseApiResponse<T>(retry)
-  }
-  return parseApiResponse<T>(res)
+  return parseApiResponse<T>(await fetchWithSession(() => fetch(path, options)))
 }
 
 export function jsonBody(method: string, body: unknown): RequestInit {

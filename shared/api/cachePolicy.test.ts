@@ -1,0 +1,95 @@
+import { describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { ApiError } from '@shared/lib/api-client'
+import { createQueryClient } from '@shared/lib/query'
+import { resourcePath } from './cachePolicy'
+
+describe('resourcePath', () => {
+  it.each([
+    ['/api/finance/transactions', '/api/finance/transactions'],
+    ['/api/finance/transactions/{id}', '/api/finance/transactions'],
+    ['/api/finance/transactions/{id}/share', '/api/finance/transactions'],
+    ['/api/trading-cycles/{id}/pause', '/api/trading-cycles'],
+    ['/api/admin/privacy-trade-bases/{baseId}/orders/{orderId}', '/api/admin/privacy-trade-bases/{baseId}/orders'],
+  ])('%s → %s', (path, expected) => {
+    expect(resourcePath(path)).toBe(expected)
+  })
+})
+
+// 전역 MutationCache 규칙 — $api mutation(키 [method, '/api/…'])에만 걸리고 옛 hook mutation은 건드리지 않는다
+describe('createQueryClient MutationCache', () => {
+  function setup() {
+    const qc = createQueryClient()
+    const keys = {
+      list: ['get', '/api/finance/transactions', { params: { query: { month: '2026-11' } } }],
+      detail: ['get', '/api/finance/transactions/{id}', { params: { path: { id: 't1' } } }],
+      lookalike: ['get', '/api/finance/transactions-summary'],
+      other: ['get', '/api/finance/budgets'],
+      legacy: ['finance', 'transactions'],
+    } as const
+    for (const key of Object.values(keys)) qc.setQueryData(key, 1)
+    const run = (mutationKey: readonly unknown[], opts: { meta?: Record<string, unknown>; fail?: unknown; variables?: unknown } = {}) =>
+      qc.getMutationCache().build(qc, {
+        mutationKey,
+        meta: opts.meta,
+        mutationFn: async () => { if (opts.fail) throw opts.fail; return null },
+      }).execute(opts.variables).catch(() => undefined)
+    const invalidated = () => Object.entries(keys).filter(([, k]) => qc.getQueryState(k)?.isInvalidated).map(([n]) => n)
+    const has = (name: keyof typeof keys) => qc.getQueryState(keys[name]) !== undefined
+    return { run, invalidated, has }
+  }
+
+  it('성공하면 리소스 경로로 시작하는 GET만 무효화한다(세그먼트 경계)', async () => {
+    const { run, invalidated } = setup()
+    await run(['patch', '/api/finance/transactions/{id}/share'])
+    expect(invalidated()).toEqual(['list', 'detail'])
+  })
+
+  it('meta.invalidates로 다른 리소스를 더하고, invalidate:false면 무효화하지 않는다', async () => {
+    const a = setup()
+    await a.run(['post', '/api/finance/transactions'], { meta: { invalidates: ['/api/finance/budgets'] } })
+    expect(a.invalidated()).toEqual(['list', 'detail', 'other'])
+    const b = setup()
+    await b.run(['post', '/api/finance/transactions'], { meta: { invalidate: false } })
+    expect(b.invalidated()).toEqual([])
+  })
+
+  it('DELETE는 지운 그 항목의 GET을 캐시에서 빼고(다시 받지 않는다) 나머지를 무효화한다', async () => {
+    const { run, invalidated, has } = setup()
+    await run(['delete', '/api/finance/transactions/{id}'], { variables: { params: { path: { id: 't1' } } } })
+    expect(has('detail')).toBe(false)
+    expect(invalidated()).toEqual(['list'])
+  })
+
+  it('호출부가 키에 원소를 더해도 $api mutation으로 본다', async () => {
+    const { run, invalidated } = setup()
+    await run(['post', '/api/finance/transactions', 'scope'])
+    expect(invalidated()).toEqual(['list', 'detail'])
+  })
+
+  it('옛 키 mutation에는 무효화도 토스트도 하지 않는다', async () => {
+    const spy = vi.spyOn(toast, 'error')
+    const { run, invalidated } = setup()
+    await run(['finance', 'save'])
+    await run(['finance', 'save'], { fail: new ApiError(400, { detail: 'x' }) })
+    expect(invalidated()).toEqual([])
+    await new Promise((r) => setTimeout(r, 0)) // 토스트는 sonner를 동적 import한 뒤에 뜬다
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+
+  it('실패하면 서버 detail을 토스트로 한 번 띄우고, silent면 띄우지 않는다', async () => {
+    const spy = vi.spyOn(toast, 'error')
+    const { run } = setup()
+    await run(['post', '/api/finance/transactions'], { fail: new ApiError(400, { detail: '예산을 넘었습니다.', fieldErrors: [{ field: 'amount', detail: 'x' }] }) })
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledExactlyOnceWith('예산을 넘었습니다.'))
+    spy.mockClear()
+    await run(['post', '/api/finance/transactions'], { fail: new ApiError(500, null) })
+    await vi.waitFor(() => expect(spy).toHaveBeenCalledExactlyOnceWith('요청을 처리하지 못했습니다.'))
+    spy.mockClear()
+    await run(['post', '/api/finance/transactions'], { fail: new ApiError(400, { detail: 'x' }), meta: { silent: true } })
+    await new Promise((r) => setTimeout(r, 0))
+    expect(spy).not.toHaveBeenCalled()
+    spy.mockRestore()
+  })
+})

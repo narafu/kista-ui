@@ -25,10 +25,11 @@
 
 ## API 계층
 
-- `shared/lib/api-client/`: `apiFetch` (Server Component 전용, token 필요) / `clientFetch` (Client Component, Route Handler 경유) / `ApiError`
-- `entities/{domain}/api/`: 도메인별 API 함수
+- `shared/api/client.ts`(새 경로, 02 지침서): OpenAPI 경로가 곧 요청·캐시 키다 — 클라이언트는 `$api.useQuery('get', '/api/…')`·`$api.useMutation(…)`, 서버 prefetch는 `createServerApi(token).queryOptions(…)`(키가 같아 hydration을 공유). mutation 성공 시 같은 리소스 경로 GET 자동 무효화와 실패 토스트는 `createQueryClient`의 `MutationCache`가 한다(`shared/api/cachePolicy.ts`, `meta.invalidates`·`invalidate: false`·`silent`). 도메인을 옮기는 동안(S8) 아래 옛 경로와 함께 산다
+- `shared/lib/api-client/`(옛 경로): `apiFetch` (Server Component 전용, token 필요) / `clientFetch` (Client Component, Route Handler 경유) / `ApiError`
+- `entities/{domain}/api/`: 도메인별 API 함수(옛 경로)
 - **Server Component**: `getAuthToken()` → token 취득 후 `apiFetch` 호출
-- **Server Component → Client Component 캐시 이관**: 목록성 서버 상태는 `createQueryClient()` + `prefetchQuery()` + `<HydrationBoundary>`(`@shared/lib/query` 래퍼 — `@tanstack/react-query` 직접 import는 lint가 막는다)로 주입하고, 이후 빈 상태/목록 전환은 Client Component가 React Query 캐시를 SSOT로 소비한다
+- **Server Component → Client Component 캐시 이관**: 목록성 서버 상태는 `createQueryClient()` + `prefetchQuery()` + `<HydrationBoundary>`(`@shared/lib/query` 래퍼 — `@tanstack/react-query`의 `HydrationBoundary` 직접 import는 lint가 막는다)로 주입하고, 이후 빈 상태/목록 전환은 Client Component가 React Query 캐시를 SSOT로 소비한다
 - **Client Component**: token 없이 `entities/{domain}/api` 함수 → Route Handler 자동 경유
 - **Client Component에서 직접 kista-api 호출 전면 금지** (CORS + 쿠키 문제)
 - 서버 측 호출은 `API_BASE_URL` 하나다. 브라우저 요청은 `app/api/[[...path]]` 단일 프록시가 `shared/lib/proxy/upstream.ts`의 allowlist 표로 받는다

@@ -88,7 +88,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 ## proxy
 
-`apiProxy`(`app/api/[[...path]]`가 쓰는 단일 프록시)가 `upstream.ts` 표로 대상 프로세스·허용 메서드·공개 여부·`no-store`를 정하고 인증 토큰을 붙인다. 표는 allowlist다 — 표에 없는 경로는 백엔드로 보내지 않는다.
+`apiProxy`(`app/api/[[...path]]`가 쓰는 단일 프록시)가 `upstream.ts` 표로 허용 메서드·공개 여부·`no-store`를 정하고 인증 토큰을 붙인다. 표는 allowlist다 — 표에 없는 경로는 백엔드로 보내지 않는다.
 
 - 업스트림 연결 실패는 `fetchUpstream`이 502로 바꾼다(직접 fetch 하는 Route Handler도 이것을 쓴다). 모든 upstream fetch는 `cache: 'no-store'`이고, 경로는 브라우저가 보낸 인코딩 그대로 넘긴다. 그래서 백엔드와 해석이 갈릴 수 있는 경로(`;`·`%2F`·`%2E`·`%5C`·`%3B`·`%25`·제어 문자·빈 세그먼트)는 표 매칭 전에 404다 — `/`·`.`가 든 값을 경로에 싣지 않는다.
 - 2xx 본문은 JSON만 넘기고(빈 본문은 빈 응답), 그 밖의 타입은 502 `{ error: 'Failed' }`로 숨긴다. SSE는 전용 Route Handler(`auth/status-stream`·`trades/stream`)라 여기 오지 않는다.

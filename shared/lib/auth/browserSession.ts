@@ -28,3 +28,28 @@ export async function logout(reason?: string): Promise<never> {
   await new Promise(() => {}) // 리다이렉트 완료 전까지 중단
   throw new Error('unreachable')
 }
+
+async function readErrorCode(res: Response): Promise<string | null> {
+  try {
+    return ((await res.json()) as { error?: string }).error ?? null
+  } catch {
+    return null
+  }
+}
+
+// 401 처리 한 곳 — clientFetch와 $api 브라우저 전송이 같이 쓴다. send는 같은 요청을 다시 만들 수 있어야 한다(재시도).
+// 401이면 갱신 한 번 뒤 재시도, 갱신 거절·재시도도 401이면 로그아웃, 갱신 결과를 알 수 없으면 빈 503 응답(로그아웃하지 않는다).
+// 403은 갱신하지 않는다(권한·상태 거절이라 갱신해도 같다)
+export async function fetchWithSession(send: () => Promise<Response>): Promise<Response> {
+  const res = await send()
+  if (res.status !== 401) return res
+  // body 먼저 읽어서 이유 캡처 — 갱신 이후엔 이 응답에 접근하지 않는다
+  const errorCode = await readErrorCode(res)
+  const refreshed = await refreshSession()
+  if (refreshed === 'unavailable') return new Response(null, { status: 503 })
+  if (refreshed === 'rejected') return logout(errorCode === 'TOKEN_BLACKLISTED' ? 'token_blacklisted' : undefined)
+  // 갱신 성공 → 브라우저 쿠키가 이미 교체됐으므로 원래 요청 재시도
+  const retry = await send()
+  if (retry.status === 401) return logout()
+  return retry
+}

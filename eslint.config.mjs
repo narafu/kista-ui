@@ -5,7 +5,7 @@ import tseslint from 'typescript-eslint'
 
 // 런타임 소스 구조 규칙(docs/agents/shared.md "cache"·"metadata"). no-restricted-syntax는 config 객체끼리 병합되지 않고
 // 뒤 객체가 덮어쓰므로, 파일 묶음마다 해당 selector를 모두 합쳐 건다.
-const runtimeFiles = ['app/**', 'widgets/**', 'features/**', 'entities/**']
+const runtimeFiles = ['app/**', 'widgets/**', 'features/**', 'entities/**', 'shared/api/**']
 const nonRuntimeFiles = ['**/*.{test,spec,docs,fixture}.*', '**/{__fixtures__,__tests__,docs,fixtures,test,tests}/**']
 const cacheSelectors = [
   { selector: 'Identifier[name=/^getCached(Accounts|Strategies|User)$/]', message: '가변 인증 데이터에 Next Data Cache 리더를 쓰지 않는다(docs/agents/shared.md "cache").' },
@@ -74,6 +74,8 @@ export default tseslint.config(
   { files: ['app/**/layout.tsx'], ignores: [...nonRuntimeFiles, 'app/layout.tsx'], rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors, ...titleSuffixSelectors, nestedLayoutTitleSelector) },
   { files: ['shared/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors) },
   { files: ['shared/ui/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors) },
+  // shared/** 객체가 no-restricted-syntax를 덮으므로 데이터 층은 그 뒤에 다시 건다
+  { files: ['shared/api/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
   {
     // shadcn 자동생성 파일 — 직접 수정 금지, false positive 스캔 제외
     ignores: ['node_modules/**', '.worktrees/**', '.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'components/ui/**'],
