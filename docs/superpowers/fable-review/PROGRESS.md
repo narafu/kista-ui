@@ -437,6 +437,7 @@ Opus가 직접 맡을 핵심 태스크만 추리면: 07-2, 04-2, 04-4, 06-1, 06-
   - visual-diff(`252cc6ae` 대 `bca7b4eb`): 판정 가능한 화면은 높이 차이 1~6px 중심이고 의도 변경(모서리 20→16px, 모바일 여백 24→16px)과 맞다. `admin-accounts`·`pending`·`rejected`·`not-found`는 차이 0. `finance-settings` 모바일 −139px·`finance-new` 모바일 −24px는 여백·줄바꿈 감소로 확인했고, `reconfigure-vr` PC +19px는 이유를 확인하지 못했다. `account-new`·`account-new-toss`·`account-new-mock`·`create-strategy`·`create-strategy-vr`·`create-strategy-vr-advanced`·`create-strategy-seed-cash`·`create-strategy-seed-fill`·`benchmark-etf`·`benchmark-apt` 10개 시나리오(PC·모바일)는 비회원 대시보드로 튕겨 판정하지 못했다. 구 UI가 `/api/runtime-config`를 부르는데 로컬 api(main, `09f5c3588`에서 이 엔드포인트 삭제)에서 401이 난 것으로 추정한다(`proxy.log`의 UPSTREAM 401, 직접 재현은 안 함). 벤치마크 카드는 S4 3차(`f3b9eaf2`)가 직접 바꾼 화면이라 판정에서 빠진 것이다.
   - 위 10개 시나리오의 visual-diff는 하지 않고 닫는다(사용자 결정, 2026-11-28). 이 화면들은 S7 후속 C 시점 e2e·실화면 확인으로 갈음한다. S7 후속 A의 볼 것(로그인 승인 안내·브로커 단계·대시보드 sma·rsi)은 운영 확인에서 보지 않았고, S7 C 시점 e2e 16건과 실화면으로 갈음했다.
 - `60c53e93`(S7 세션 2, 01의 3c): **해소(2026-11-30)**. 사용자가 로컬 api(`KISTA_ROLE=all`, :8080)를 띄운 뒤 `npm run visual-diff -- addd1084`(head `87f36caf`)를 돌렸다. 112샷 중 1샷만 다르다(`detail-vr` PC). base 쪽 잔고 이력·주문 내역 카드가 촬영 시점에 아직 "불러오는 중…"이었던 로딩 타이밍 차이이고, 전략 정보·다음 주문 표의 숫자는 같다. 화면 흐름·문구 변경이 없어 e2e는 대상이 아니다.
+- `2dd1937e`·`493b026c`·`18b9a1b1`(S8 세션 1, 인증·세션 쿠키·`$api`): 읽기 전용 e2e는 통과(위 S8 실행 기록). **남은 것**: 실제 로그인·토큰 갱신·로그아웃 1회씩(쓰기가 따르므로 사용자 확인 뒤, 또는 push 뒤 운영 계정으로) — 볼 것: 로그인 뒤 `kista-token`·`kista-user-status`(1시간)·`refresh_token` 쿠키 속성, `kista-user-role` 쿠키가 더 이상 생기지 않음, 관리자 계정의 관리자 메뉴·`/admin` 접근, 로그아웃 뒤 세 쿠키 삭제. 인증 코드라 이 확인 전에는 push를 요청하지 않는다(11 보정 절).
 
 ### S4 3차 후속 — 카드·제목 통일 (2026-11-25, 기준 `65c9102e`)
 
@@ -819,3 +820,19 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 리뷰: `/code-review medium` 6건(버그 0). 반영 5 — enum 고정 유지, DCA 보유 % 누락 시 '-'(전에도 'null%'로 찍히던 것), 배너 주석, `shared.md`·`entities.md` 예외 문장. 반영 안 함 — `dcaFormSchema`의 `orderType as DcaOrderType`(서버가 DCA에 MOO·MOC만 허용, 옛 정규화도 같은 단언).
 - 검증: typecheck·lint·knip 0건, 전체 vitest 264파일 2071건 통과(expected fail 1). 실패 1건은 `reconfigure-vr/page.test.tsx`의 mock이 서버 필수 필드 `allowedActions`·`blockedActions`를 빠뜨린 것(옛 정규화가 `[]`로 채웠다)이라 mock을 고쳤다. visual-diff는 api 기동 뒤 112샷 중 차이 1샷(로딩 타이밍, "e2e 대기" 해소 기록).
 - 다음: 로드맵상 S7 끝. 서버가 `VrRampParams` 필수·enum 표기를 넣으면 `Required<>`·`Omit` 좁힘을 지운다.
+
+
+## S8 실행 기록 — 데이터 층 세션 1 (지침서 02의 1·3·4·8, 11의 2·4, 2026-11-30, 기준 `8a7e8131`)
+
+- 세션 분할(사용자 승인): 세션 1 기반·인증(02의 1·3·4·8, 11의 2·4), 세션 2 도메인 전환 ①(02의 5a 가계부 → 5b 참조·통계·관리자, 지운 hook을 mock하던 테스트의 `mockApi` 전환 = 07의 6 일부), 세션 3 매매 영역·정리(02의 5c → 11의 5 → 02의 6 → 02의 7, 끝에 e2e·visual-diff).
+- 착수 전 측정: `findings/u-s8-premises.md`(코드 현황·라이브러리 확인), `findings/k-invalidation-map.md`(02의 4 무효화 대조표, mutation 70개). 02의 2는 S5에서 끝났고, 목록 봉투(02의 5의 서버 짝)는 api 10 T3·T4와 05의 5 묶음 ①②③으로 끝나 같은 날 배포 제약이 없다.
+- 서버 대기 건(별도 커밋 `b098842f`): api `70cf3ff0d`(B절 ①②)로 `fetch:spec`·`gen:types` 뒤 enum `Omit` 좁힘 12건·`Required<VrRampParams>` 삭제. `currency` 3곳(스펙 `KRW|USD|JPY`)·PRIVACY `orderType`은 좁힘 유지. JPY는 api에서 쓰지 않는 값이라 api `cross-repo.md`에 삭제 후보로 적었다(api `438a65c91`, 사용자 승인).
+- 커밋:
+  - `b0f62523` 02의 8 진입점 단일화 — `resolveUpstream`·`TRADING_API_BASE_URL` 삭제. 로드맵 순서(3 뒤)보다 먼저 했다(선행 M이 끝나 있었다). 운영 `.env` 키는 compose가 읽지 않는다 — kista-infra에서 롤백 창 뒤 삭제(사용자 결정). visual-diff는 옛 base-ref 호환으로 `TRADING_*` env를 계속 준다.
+  - `2dd1937e` 11의 2 세션 모듈 — `shared/lib/auth/session.ts`·`browserSession.ts`, 역할 캐시 쿠키 삭제(AT `role` 클레임). 의도한 동작 변경 4건은 11 보정 절.
+  - `493b026c` 02의 1·3 — `openapi-fetch`·`openapi-react-query`, `shared/api/{client,cachePolicy}.ts`, 전역 `MutationCache`(`$api` mutation만). 소비처는 아직 없다.
+  - `18b9a1b1` 11의 4 — 승인 대기 화면 `/me` 주기 조회, `status-stream` Route Handler 삭제(api U2는 이 배포 뒤).
+- 리뷰: 02의 8 medium(nit 4 + 어드바이저의 visual-diff base-ref 호환), 11의 2 high(nit 5), 02의 3 high(important 1 — DELETE가 지운 항목을 다시 받던 것, nit 7), 11의 4 medium(nit 5 중 3). 전부 커밋 전 반영.
+- 검증: 각 커밋을 index만 뽑은 격리 체크아웃에서 tsc·관련 vitest. HEAD `18b9a1b1`에서 typecheck·lint·knip 0, 전체 vitest 268파일 2112건 통과(expected fail 1, `Unhandled`·`Errors` 줄 없음). 로컬 api(`70cf3ff0d`, `KISTA_ROLE=all`, :8080 — api 세션 기동)로 e2e(worktree, 읽기 전용) setup 1 + chromium 15건 통과.
+- 확인하지 못한 것: 실제 로그인(카카오)·토큰 갱신·로그아웃의 수동 1회 확인(11 선행 테스트 4). 로그아웃·갱신은 로컬 api에 쓰기(RT 삭제·블랙리스트·회전)라 하지 않았다. 쿠키 속성은 계약 테스트가, 갱신·로그아웃 분기는 단위 테스트가 고정한다. 아래 "e2e 대기"에 적었다.
+- 세션 2가 먼저 할 것: 02 보정 절 "S8 실행 보정(태스크 1·3)"의 무효화 규칙 재채점(대조표 41/51 불일치) → 규칙 확정 → 5a.
