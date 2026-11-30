@@ -1,31 +1,63 @@
 'use client'
 
-import { useEffect, useEffectEvent, useRef } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
 import { TradeToast } from './TradeToast'
 import type { TradeEvent } from '@entities/trade'
 
-const RECONNECT_DELAY_MS = 5000
+// 끊기면 1초부터 두 배씩 늘려 30초까지 기다린 뒤 다시 연결한다. 열린 연결이 STABLE_MS 넘게 버텨야 처음 간격으로 돌린다
+// (열리자마자 끊기는 배포·재시작 중에 1초마다 다시 붙지 않게)
+const RECONNECT_BASE_MS = 1000
+const RECONNECT_MAX_MS = 30_000
+const STABLE_MS = 10_000
+// 다시 열린 뒤 이만큼 auth-error·끊김 없이 버티면 체결 의존 조회를 다시 받는다(인증 실패도 200 스트림으로 열린 뒤 auth-error가 온다)
+const RESYNC_DELAY_MS = 1000
+// 잠깐 다른 창·앱으로 갔다 오는 것은 끊지 않는다 — 이만큼 가려져 있어야 닫는다
+const HIDDEN_CLOSE_MS = 30_000
 
 interface Props {
-  // 체결로 바뀌는 타 도메인 캐시 무효화 — entities 간 cross-import를 피하려고 상위 계층(widgets)이 주입한다
+  // 체결로 바뀌는 타 도메인 캐시 무효화 — 체결 도메인 밖이라 상위 계층(widgets)이 주입한다
   onTrade?: (event: TradeEvent) => void
+  // 끊겼다가 다시 연결됐을 때 한 번 — 끊긴 동안의 이벤트를 따로 받지 않고 체결 의존 조회를 다시 받는다
+  onResync?: () => void
 }
 
-export function TradeNotificationProvider({ onTrade }: Props) {
+// 체결 스트림 구독. 화면이 오래 가려지면 닫고(모바일 백그라운드에서 끊긴 연결을 붙들지 않는다) 다시 보이면 연다.
+export function TradeNotificationProvider({ onTrade, onResync }: Props) {
   // 콜백 identity가 바뀌어도 EventSource를 재연결하지 않는다
   const handleTrade = useEffectEvent((event: TradeEvent) => onTrade?.(event))
-  const esRef = useRef<EventSource | null>(null)
-  const retryRef = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const handleResync = useEffectEvent(() => onResync?.())
 
   useEffect(() => {
+    let source: EventSource | null = null
+    let retry: ReturnType<typeof setTimeout> | undefined
+    let stable: ReturnType<typeof setTimeout> | undefined
+    let resync: ReturnType<typeof setTimeout> | undefined
+    let hiddenClose: ReturnType<typeof setTimeout> | undefined
+    let attempt = 0
+    let connectedOnce = false
+    // auth-error — 다시 보일 때까지 열지 않는다(무한 401 루프 방지). 가려진 사이 토큰이 갱신됐을 수 있어 다시 보이면 한 번 더 시도한다
     let stopped = false
 
+    function close() {
+      source?.close()
+      source = null
+      clearTimeout(retry)
+      clearTimeout(stable)
+      clearTimeout(resync)
+    }
+
     function connect() {
-      if (stopped) return
-      esRef.current?.close()
+      close()
+      if (stopped || document.visibilityState === 'hidden') return
       const es = new EventSource('/api/trades/stream')
-      esRef.current = es
+      source = es
+
+      es.onopen = () => {
+        stable = setTimeout(() => { attempt = 0 }, STABLE_MS)
+        if (connectedOnce) resync = setTimeout(handleResync, RESYNC_DELAY_MS)
+        connectedOnce = true
+      }
 
       es.addEventListener('trade', (e: MessageEvent) => {
         try {
@@ -41,23 +73,36 @@ export function TradeNotificationProvider({ onTrade }: Props) {
         }
       })
 
-      // 인증 실패 시 재연결 중단 (무한 401 루프 방지)
       es.addEventListener('auth-error', () => {
-        es.close()
         stopped = true
+        close()
       })
 
       es.onerror = () => {
-        es.close()
-        retryRef.current = setTimeout(connect, RECONNECT_DELAY_MS)
+        close()
+        const delay = Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS)
+        attempt += 1
+        retry = setTimeout(connect, delay)
       }
     }
 
+    function onVisibilityChange() {
+      clearTimeout(hiddenClose)
+      if (document.visibilityState === 'hidden') {
+        hiddenClose = setTimeout(close, HIDDEN_CLOSE_MS)
+        return
+      }
+      stopped = false
+      if (!source) connect()
+    }
+
     connect()
+    document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
-      esRef.current?.close()
-      if (retryRef.current) clearTimeout(retryRef.current)
+      document.removeEventListener('visibilitychange', onVisibilityChange)
+      clearTimeout(hiddenClose)
+      close()
     }
   }, [])
 

@@ -1,5 +1,5 @@
 import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { TradeNotificationProvider } from './TradeNotificationProvider'
 import type { TradeEvent } from '@entities/trade'
 import { TradeToast } from './TradeToast'
@@ -21,7 +21,14 @@ declare const EventSource: {
     url: string
     close: () => void
     emit: (type: string, data: string) => void
+    onopen: ((e: Event) => void) | null
+    onerror: ((e: Event) => void) | null
   }>
+}
+
+function setVisibility(state: 'hidden' | 'visible') {
+  Object.defineProperty(document, 'visibilityState', { configurable: true, get: () => state })
+  document.dispatchEvent(new Event('visibilitychange'))
 }
 
 describe('TradeNotificationProvider', () => {
@@ -94,6 +101,90 @@ describe('TradeNotificationProvider', () => {
     unmount()
 
     expect(closeSpy).toHaveBeenCalled()
+  })
+
+  describe('끊김 메우기', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => {
+      setVisibility('visible')
+      vi.useRealTimers()
+    })
+
+    it('잠깐 가려진 것은 끊지 않고, 30초 넘게 가려지면 닫는다', () => {
+      render(<TradeNotificationProvider />)
+      const closeSpy = vi.spyOn(EventSource.instances[0], 'close')
+
+      setVisibility('hidden')
+      vi.advanceTimersByTime(29_999)
+      setVisibility('visible')
+      vi.advanceTimersByTime(60_000)
+      expect(closeSpy).not.toHaveBeenCalled()
+
+      setVisibility('hidden')
+      vi.advanceTimersByTime(30_000)
+      expect(closeSpy).toHaveBeenCalled()
+    })
+
+    it('다시 보이면 재연결하고, 열려서 버티면 체결 의존 조회를 한 번 다시 받는다', () => {
+      const onResync = vi.fn()
+      render(<TradeNotificationProvider onResync={onResync} />)
+      EventSource.instances[0].onopen?.(new Event('open'))
+      vi.advanceTimersByTime(5_000)
+      expect(onResync).not.toHaveBeenCalled() // 첫 연결은 서버가 막 채운 값이라 다시 받지 않는다
+
+      setVisibility('hidden')
+      vi.advanceTimersByTime(30_000)
+      setVisibility('visible')
+
+      expect(EventSource.instances).toHaveLength(2)
+      EventSource.instances[1].onopen?.(new Event('open'))
+      expect(onResync).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(1_000)
+      expect(onResync).toHaveBeenCalledTimes(1)
+    })
+
+    it('다시 열리자마자 auth-error가 오면 다시 받지 않는다', () => {
+      const onResync = vi.fn()
+      render(<TradeNotificationProvider onResync={onResync} />)
+      EventSource.instances[0].onopen?.(new Event('open'))
+      EventSource.instances[0].onerror?.(new Event('error'))
+      vi.advanceTimersByTime(1_000)
+
+      EventSource.instances[1].onopen?.(new Event('open'))
+      EventSource.instances[1].emit('auth-error', '')
+      vi.advanceTimersByTime(5_000)
+
+      expect(onResync).not.toHaveBeenCalled()
+    })
+
+    it('끊기면 간격을 늘려 다시 연결한다(1초, 2초 …) — 열리자마자 끊기면 간격을 되돌리지 않는다', () => {
+      render(<TradeNotificationProvider />)
+
+      EventSource.instances[0].onerror?.(new Event('error'))
+      vi.advanceTimersByTime(999)
+      expect(EventSource.instances).toHaveLength(1)
+      vi.advanceTimersByTime(1)
+      expect(EventSource.instances).toHaveLength(2)
+
+      EventSource.instances[1].onopen?.(new Event('open'))
+      EventSource.instances[1].onerror?.(new Event('error'))
+      vi.advanceTimersByTime(1999)
+      expect(EventSource.instances).toHaveLength(2)
+      vi.advanceTimersByTime(1)
+      expect(EventSource.instances).toHaveLength(3)
+    })
+
+    it('auth-error 뒤에는 멈추고, 다시 보이면 한 번 더 시도한다(가려진 사이 토큰이 갱신됐을 수 있다)', () => {
+      render(<TradeNotificationProvider />)
+      EventSource.instances[0].emit('auth-error', '')
+      vi.advanceTimersByTime(60_000)
+      expect(EventSource.instances).toHaveLength(1)
+
+      setVisibility('hidden')
+      setVisibility('visible')
+
+      expect(EventSource.instances).toHaveLength(2)
+    })
   })
 })
 

@@ -9,7 +9,7 @@ vi.mock('sonner', () => ({
 
 // vitest.setup.ts의 MockEventSource 참조
 declare const EventSource: {
-  instances: Array<{ emit: (type: string, data: string) => void }>
+  instances: Array<{ emit: (type: string, data: string) => void; onopen: ((e: Event) => void) | null; onerror: ((e: Event) => void) | null }>
 }
 
 const INVALIDATED: QueryKey[] = [
@@ -61,6 +61,29 @@ describe('TradeNotificationBridge', () => {
     )
 
     EventSource.instances[0].emit('trade', JSON.stringify({ kind: 'BUY', ticker: 'TQQQ', time: 't', accountNickname: '계좌1' }))
+
+    for (const key of INVALIDATED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(true)
+    for (const key of PRESERVED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(false)
+  })
+
+  it('끊겼다 다시 연결되면 체결 관련 키를 같은 목록으로 무효화한다', () => {
+    vi.useFakeTimers()
+    EventSource.instances = []
+    const client = new QueryClient()
+    for (const key of [...INVALIDATED, ...PRESERVED]) client.setQueryData(key, {})
+    render(
+      <QueryClientProvider client={client}>
+        <TradeNotificationBridge />
+      </QueryClientProvider>,
+    )
+
+    EventSource.instances[0].onopen?.(new Event('open')) // 첫 연결 — 무효화 없음
+    expect(client.getQueryState(INVALIDATED[0])?.isInvalidated).toBe(false)
+    EventSource.instances[0].onerror?.(new Event('error'))
+    vi.advanceTimersByTime(1_000)
+    EventSource.instances[1].onopen?.(new Event('open'))
+    vi.advanceTimersByTime(1_000)
+    vi.useRealTimers()
 
     for (const key of INVALIDATED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(true)
     for (const key of PRESERVED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(false)
