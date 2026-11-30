@@ -868,3 +868,11 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 검증: HEAD `c9224571`에서 typecheck·lint·knip 0, 전체 vitest 244파일 1997건 통과(expected fail 1, `Unhandled`·`Errors` 줄 없음).
 - 바뀐 동작(화면이 같은 리팩토링 안의 것, 사용자 결정 범위): 실패 토스트가 서버 detail/공용 문구(취소·전략 상태 변경·계좌 수정·삭제), 계좌 삭제 성공 토스트가 종속 조회 재조회 뒤에 뜬다, 남의 전략·형식이 틀린 id(403·400)는 오류 화면 대신 not-found.
 - 남긴 것: 개별 주문 취소(`DELETE /api/orders/{orderId}`) 테스트 없음(전에도 없음), 클라이언트에서 상세 재조회가 404면 오류 경계(다른 탭 삭제 등 — 서버 진입은 not-found), 없는 계좌의 전략 URL은 전략 not-found가 뜬다.
+
+## 10의 1 보완 — 계좌 카드가 전략을 펼친다 + 차트 크기 경고 (2026-11-30, `d6c110e1`)
+
+- 계좌 카드: 머리(계좌 상세 링크) + 전략 줄(전략 상세 링크, 중첩 없음). 줄은 티커·유형·상태(운영중 외)·회차, DCA는 다음 판정일(없으면 "미정"). '계좌 상세 보기' 푸터 삭제, 계좌 단위 상태 띠 → 줄 단위 띠.
+- 사용자 결정: 다음 주문 요약(주문 신호)은 넣지 않는다 — 계좌 목록 page에 배치 미리보기 조회를 더하지 않는다.
+- 차트 경고: recharts 3.8.1 `SizeDetectorContainer`가 측정 전 `initialDimension`(-1×-1)으로 `w > 0 || h > 0` 경고를 낸다. `CHART_INITIAL_DIMENSION = { width: -1, height: 1 }`(ChartFrame·PrivacyBaseChartInner) — 경고만 통과, 첫 렌더는 여전히 비어 있다. dev 대시보드 경고 4 → 0(변이 확인).
+- 검증: vitest 245파일 통과, typecheck·lint·knip 0, visual-diff 112쌍 차이 0(`/accounts` 목록 시나리오는 없어 전후 스크린샷을 따로 봄), e2e 18 통과, `/code-review medium`(important 1 — 1×1 첫 렌더 → 위 값으로 교체, nit 반영).
+- 남긴 것: 카드 hover가 장미색 테두리 대신 줄별 배경(StrategyCard와 다름, 사용자 확인 전), visual-diff에 `/accounts` 목록 시나리오 없음.
