@@ -438,6 +438,7 @@ Opus가 직접 맡을 핵심 태스크만 추리면: 07-2, 04-2, 04-4, 06-1, 06-
   - 위 10개 시나리오의 visual-diff는 하지 않고 닫는다(사용자 결정, 2026-11-28). 이 화면들은 S7 후속 C 시점 e2e·실화면 확인으로 갈음한다. S7 후속 A의 볼 것(로그인 승인 안내·브로커 단계·대시보드 sma·rsi)은 운영 확인에서 보지 않았고, S7 C 시점 e2e 16건과 실화면으로 갈음했다.
 - `60c53e93`(S7 세션 2, 01의 3c): **해소(2026-11-30)**. 사용자가 로컬 api(`KISTA_ROLE=all`, :8080)를 띄운 뒤 `npm run visual-diff -- addd1084`(head `87f36caf`)를 돌렸다. 112샷 중 1샷만 다르다(`detail-vr` PC). base 쪽 잔고 이력·주문 내역 카드가 촬영 시점에 아직 "불러오는 중…"이었던 로딩 타이밍 차이이고, 전략 정보·다음 주문 표의 숫자는 같다. 화면 흐름·문구 변경이 없어 e2e는 대상이 아니다.
 - `2dd1937e`·`493b026c`·`18b9a1b1`(S8 세션 1, 인증·세션 쿠키·`$api`): 읽기 전용 e2e는 통과(위 S8 실행 기록). **남은 것**: 실제 로그인·토큰 갱신·로그아웃 1회씩(쓰기가 따르므로 사용자 확인 뒤, 또는 push 뒤 운영 계정으로) — 볼 것: 로그인 뒤 `kista-token`·`kista-user-status`(1시간)·`refresh_token` 쿠키 속성, `kista-user-role` 쿠키가 더 이상 생기지 않음, 관리자 계정의 관리자 메뉴·`/admin` 접근, 로그아웃 뒤 세 쿠키 삭제. 인증 코드라 이 확인 전에는 push를 요청하지 않는다(11 보정 절).
+- `b4efe521`·`f05dfb60`(S8 세션 2, 가계부·참조·통계·관리자·사용자 `$api` 전환): 화면이 같은 리팩토링이지만 조회·저장 경로가 전부 바뀌었다. 세션 3 끝에 `npm run test:e2e`(worktree 절차, 로컬 api `KISTA_ROLE=all`)와 `npm run visual-diff -- 0d73a4b5`를 돌린다. 볼 것: 가계부 자산·수입·소비·저축·설정 탭 첫 진입에 집계가 한 번만 받히는지(prefetch 키 일치), 저장 뒤 목록·집계 갱신, 실패 토스트 1회, 관리자 사용자·설정·privacy, 통계·대시보드 공휴일.
 
 ### S4 3차 후속 — 카드·제목 통일 (2026-11-25, 기준 `65c9102e`)
 
@@ -836,3 +837,16 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 검증: 각 커밋을 index만 뽑은 격리 체크아웃에서 tsc·관련 vitest. HEAD `18b9a1b1`에서 typecheck·lint·knip 0, 전체 vitest 268파일 2112건 통과(expected fail 1, `Unhandled`·`Errors` 줄 없음). 로컬 api(`70cf3ff0d`, `KISTA_ROLE=all`, :8080 — api 세션 기동)로 e2e(worktree, 읽기 전용) setup 1 + chromium 15건 통과.
 - 확인하지 못한 것: 실제 로그인(카카오)·토큰 갱신·로그아웃의 수동 1회 확인(11 선행 테스트 4). 로그아웃·갱신은 로컬 api에 쓰기(RT 삭제·블랙리스트·회전)라 하지 않았다. 쿠키 속성은 계약 테스트가, 갱신·로그아웃 분기는 단위 테스트가 고정한다. 아래 "e2e 대기"에 적었다.
 - 세션 2가 먼저 할 것: 02 보정 절 "S8 실행 보정(태스크 1·3)"의 무효화 규칙 재채점(대조표 41/51 불일치) → 규칙 확정 → 5a.
+
+## S8 실행 기록 — 데이터 층 세션 2 (지침서 02의 5a·5b, 07의 6 일부, 2026-11-30, 기준 `0d73a4b5`)
+
+- 무효화 규칙: `findings/k-invalidation-map.md` 8절 재채점(같은 날 작성, 이 세션 첫 커밋에 포함)에서 **R1b**를 골랐다 — `/api/<첫 세그먼트>`, 관리자만 `/api/admin/<둘째>`. 엄격 채점·opt-out 없음이면 R2였다(8.4, 사용자 확인 대상). 02 보정 절 "무효화 규칙 확정·태스크 5a".
+- 커밋:
+  - `b4efe521` 5a 가계부 — `resourcePath` R1b + 테스트, `entities/finance`의 api·키·옵션·한 줄 hook·mutation hook 삭제, 집계 빌더(`model/aggregateQueries.ts`, 서버·브라우저 같은 키), 소비처 `$api` 직접 호출(목록은 `data?.items`), `useAppForm` 생성·수정 폼은 `eitherMutation`(신규, 변수 모양이 달라 union 불가). 계좌·월 마감 캐시 직접 쓰기는 전역 무효화로 대체(자체 결정).
+  - `f05dfb60` 5b 참조·통계·관리자·사용자 — stats·market·backtest·admin·privacy·admin-settings·user. meta는 대조표 8.3 그대로. `STALE_TIMES` 13행, `invalidateApiPaths`(신규 — 옛 도메인·체결 브리지가 옮긴 키를 무효화할 때, housing-benchmark는 정확 경로), `useCursorInfiniteQuery`의 `staleTime: undefined` 덮어쓰기 버그 수정(커서 목록이 0 → 30초). fcm·meta는 React Query 소비가 없어 그대로(02의 7).
+- 실행: 도메인별 Sonnet 병렬(5a 3개 + 어댑터 통합 1개, 5b 3개), 규약은 컨트롤러가 정해 넘겼다(entity 새 모양·init 모양·변수 모양·테스트 전환 기준).
+- 테스트(07의 6): 지운 hook을 mock하던 파일을 mockApi로 전환 — 5a 10파일, 5b 24파일 남짓. 파일마다 변이 확인 1회(커밋 메시지에 목록). 요청 바디 기대값은 바꾸지 않았다. 남은 `vi.mock('@entities/…')`: 남긴 집계 hook만 mock하는 테스트(finance-summary·trend·budget-progress, asset-composition·overview·trend)와 `HousingBenchmarkComparison.test`의 남긴 hook mock(약 25 단언), `reapply`(스펙에 없는 Route Handler 경로라 mockApi 키 불가).
+- 리뷰: 5a medium(nit 4 — 중첩 vitest 캐시 폴더, import 순서 반영. 넓어진 재조회 대기·실패 문구 일반화는 의도), 5b medium(pre_existing 1·nit 5 중 4 반영 — 재신청 성공 뒤 /me 실패 분리, 추천 저장 토스트를 hook 옵션으로, 설정 저장 중복 재조회 제거, 남긴 hook 목록 문서화. 탈퇴 사용자 하위 쿼리 제거는 보류).
+- 검증: typecheck·lint·knip 0, 전체 vitest 250파일 2038건 통과(expected fail 1, `Unhandled`·`Errors` 줄 없음). e2e·visual-diff는 세션 3 끝에 몰아서 한다(아래 "e2e 대기").
+- 사용자 확인 필요: ① 규칙 R1b(R2 대안) ② 도메인별 실패 토스트 문구가 서버 detail/`요청을 처리하지 못했습니다.`로 바뀐 것 ③ 계좌·월 마감 저장 뒤 캐시 직접 쓰기 대신 재조회.
+- 세션 3이 할 것: 02의 5c(계좌·체결·주문·전략, 8.3의 cancelOne/All·testBroker·전략 등록 `invalidate:false`, 체결 브리지 나머지 키) → 11의 5 → 02의 6 → 02의 7(fcm·meta·reapply의 `clientFetch` 포함), `shared.md` Stale Time 표 삭제, 끝에 e2e·visual-diff.
