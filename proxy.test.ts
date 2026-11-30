@@ -129,22 +129,22 @@ describe('proxy', () => {
   // ② 만료 AT + 유효 RT → refresh 성공 시 새 AT/RT Set-Cookie 부착 후 통과
   it('만료 AT + 유효 RT는 refresh 성공 후 새 AT Set-Cookie를 붙여 통과한다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
-    // AT를 갱신하면 캐시된 status/role을 믿지 않고 /me로 다시 읽는다(역할 변경 직후 낡은 역할 캐시 방지)
+    // AT를 갱신하면 캐시된 status를 믿지 않고 /me로 다시 읽는다(상태·역할 변경 직후 낡은 캐시 방지)
     const fetchMock = stubFetch({ refresh: () => refreshOk('fresh-access-token'), me: () => meOk('ACTIVE', 'ADMIN') })
     const req = makeRequest('/dashboard', {
       'kista-token': EXPIRED_AT,
       refresh_token: 'valid-rt',
-      'kista-user-status': 'ACTIVE',
-      'kista-user-role': 'USER',
+      'kista-user-status': 'PENDING',
     })
     const res = await proxy(req)
 
     expect(res.status).toBe(200)
     expect(res.headers.get('location')).toBeNull()
-    // refresh 후 캐시를 건너뛰고 /me 호출 → 새 역할로 캐시 갱신
+    // refresh 후 캐시(PENDING)를 건너뛰고 /me 호출 → 새 상태로 캐시 갱신. 역할은 캐시하지 않는다(AT role 클레임)
     expect(fetchMock).toHaveBeenCalledTimes(2)
     const setCookies = res.headers.getSetCookie()
-    expect(setCookies.some((c) => c.startsWith('kista-user-role=ADMIN'))).toBe(true)
+    expect(setCookies.some((c) => c.startsWith('kista-user-status=ACTIVE'))).toBe(true)
+    expect(setCookies.some((c) => c.startsWith('kista-user-role='))).toBe(false)
     // 새 AT 쿠키
     expect(setCookies.some((c) => c.startsWith('kista-token=fresh-access-token'))).toBe(true)
     // AT 쿠키 속성 보존
@@ -170,7 +170,6 @@ describe('proxy', () => {
         'kista-token': EXPIRED_AT,
         refresh_token: 'valid-rt',
         'kista-user-status': 'ACTIVE',
-        'kista-user-role': 'USER',
       }))
 
       expect(fetchMock).toHaveBeenCalledTimes(1)
@@ -188,13 +187,12 @@ describe('proxy', () => {
     })
   })
 
-  it('status/role 캐시 히트 시 /me를 호출하지 않는다', async () => {
+  it('status 캐시 히트 시 /me를 호출하지 않는다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     const fetchMock = stubFetch({})
     const req = makeRequest('/dashboard', {
       'kista-token': VALID_AT,
       'kista-user-status': 'ACTIVE',
-      'kista-user-role': 'USER',
     })
     const res = await proxy(req)
     expect(res.status).toBe(200)
@@ -219,7 +217,7 @@ describe('proxy', () => {
   })
 
   // 점1-a: /me 비정상 응답 → 캐시 쿠키 삭제 + 로그인 리다이렉트 (보호 경로에서만 발생 — '/dashboard'는 비보호)
-  it('/me 비정상 응답 시 status/role 캐시를 삭제하고 로그인으로 보낸다', async () => {
+  it('/me 비정상 응답 시 status 캐시를 삭제하고 로그인으로 보낸다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     stubFetch({
       me: () => new Response('nope', { status: 401 }),
@@ -235,12 +233,9 @@ describe('proxy', () => {
     const setCookies = res.headers.getSetCookie()
     // 삭제(Max-Age=0)로 캐시 무효화
     const statusDel = setCookies.find((c) => c.startsWith('kista-user-status='))
-    const roleDel = setCookies.find((c) => c.startsWith('kista-user-role='))
     expect(statusDel).toBeDefined()
-    expect(roleDel).toBeDefined()
-    // cookies.delete → 값 비움 + 과거 Expires 로 브라우저 삭제 유도
-    expect(statusDel).toContain('Expires=Thu, 01 Jan 1970')
-    expect(roleDel).toContain('Expires=Thu, 01 Jan 1970')
+    // 값 비움 + Max-Age=0 로 브라우저 삭제 유도
+    expect(statusDel).toContain('kista-user-status=; Path=/; Max-Age=0')
   })
 
   // 점1-b: /me 예외(throw) → 캐시 쿠키 삭제하지 않음(현재 동작 잠금, 보호 경로에서만 발생)
@@ -262,7 +257,7 @@ describe('proxy', () => {
   })
 
   // 조합 잠금: AT 갱신(새 AT/RT 부착)과 캐시 삭제가 동시에 일어나는 finalize 경로.
-  // delete가 Set-Cookie를 재직렬화 → 그 뒤 raw append 순서가 뒤집히면 새 AT가 유실된다.
+  // ResponseCookies.set/delete를 섞으면 재직렬화로 raw append가 유실된다 — 전부 raw append라 둘 다 살아야 한다.
   // 만료 AT + 유효 RT + 캐시 없음 + /me 401 → refresh 성공 후 /me 재검증 실패 조합. (보호 경로에서만 /login 리다이렉트)
   it('만료 AT 갱신 후 /me 401이면 캐시 삭제와 새 AT/RT 부착이 동시에 이뤄진다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
@@ -282,14 +277,37 @@ describe('proxy', () => {
     expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
 
     const setCookies = res.headers.getSetCookie()
-    // (1) STATUS 삭제 (2) ROLE 삭제
+    // (1) STATUS 삭제
     const statusDel = setCookies.find((c) => c.startsWith('kista-user-status='))
-    const roleDel = setCookies.find((c) => c.startsWith('kista-user-role='))
-    expect(statusDel).toContain('Expires=Thu, 01 Jan 1970')
-    expect(roleDel).toContain('Expires=Thu, 01 Jan 1970')
-    // (3) 새 AT Set-Cookie 생존 (delete 재직렬화 뒤 raw append 순서 보존)
+    expect(statusDel).toContain('kista-user-status=; Path=/; Max-Age=0')
+    // (3) 새 AT Set-Cookie 생존
     expect(setCookies.some((c) => c.startsWith('kista-token=fresh-access-token'))).toBe(true)
     // (4) RT relay Set-Cookie 생존
     expect(setCookies.some((c) => c.startsWith('refresh_token=new-rt'))).toBe(true)
+  })
+
+  // 역할은 AT의 role 클레임에서 읽는다(역할 캐시 쿠키 삭제, 지침서 11의 2)
+  it('/admin은 role 클레임이 ADMIN일 때만 통과하고, 아니면 /dashboard로 보낸다', async () => {
+    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+    stubFetch({})
+    const admin = makeJwt({ exp: nowSec() + 3600, role: 'ADMIN' })
+    const user = makeJwt({ exp: nowSec() + 3600, role: 'USER' })
+    const ok = await proxy(makeRequest('/admin/users', { 'kista-token': admin, 'kista-user-status': 'ACTIVE' }))
+    expect(ok.headers.get('location')).toBeNull()
+    const denied = await proxy(makeRequest('/admin/users', { 'kista-token': user, 'kista-user-status': 'ACTIVE', 'kista-user-role': 'ADMIN' }))
+    expect(new URL(denied.headers.get('location')!).pathname).toBe('/dashboard')
+  })
+
+  // api 13 U1 뒤 승인 전 토큰에는 role 클레임이 없다 — 갱신·리다이렉트를 되풀이하지 않고 /pending으로 한 번에 간다
+  it('role 클레임 없는 PENDING 토큰은 /me 1회 뒤 /pending으로 보낸다', async () => {
+    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+    const fetchMock = stubFetch({ me: () => meOk('PENDING') })
+    const pending = makeJwt({ exp: nowSec() + 3600 })
+    const res = await proxy(makeRequest('/admin', { 'kista-token': pending }))
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/pending')
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+    const stay = await proxy(makeRequest('/pending', { 'kista-token': pending }))
+    expect(stay.headers.get('location')).toBeNull()
+    expect(stay.headers.getSetCookie().some((c) => c.startsWith('kista-user-status='))).toBe(false)
   })
 })

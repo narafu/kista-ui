@@ -1,7 +1,7 @@
 import { getApiBaseUrlOrNull } from '@shared/lib/env'
-import { KISTA_TOKEN_COOKIE, RT_COOKIE } from '@shared/lib/auth/cookies'
+import { RT_COOKIE } from '@shared/lib/auth/cookies'
 
-// proxy.ts(tryRefresh)와 app/api/auth/refresh/route.ts의 공통부.
+// proxy.ts와 app/api/auth/refresh/route.ts의 공통부.
 // RT 쿠키로 kista-api /api/auth/refresh 를 호출해 새 AT + kista-api Set-Cookie(RT relay)를 얻는다.
 // kista-api는 RT를 회전한다(RTR). 회전된 RT를 다시 내도 회전 후 1일 안이고 후계가 미사용이면 같은 후계 RT를 200으로 돌려준다.
 // 1일 초과·후계 없음은 이 기기만 401이다. 전체 세션 폐기는 후계를 이미 쓴 뒤 60초가 지나 옛 RT를 냈을 때만 일어난다.
@@ -41,17 +41,14 @@ export async function refreshAccessToken(opts: {
     if (!res.ok) return null
     const data = (await res.json()) as { accessToken?: string }
     if (!data.accessToken) return null
-    const h = res.headers as Headers & { getSetCookie?: () => string[] }
-    const setCookieHeaders = typeof h.getSetCookie === 'function' ? h.getSetCookie() : []
-    return { accessToken: data.accessToken, setCookieHeaders }
+    return { accessToken: data.accessToken, setCookieHeaders: upstreamSetCookies(res) }
   } catch (e) {
     return e instanceof TypeError && e.cause === undefined ? null : REFRESH_UNAVAILABLE
   }
 }
 
-// AT(kista-token) Set-Cookie 문자열을 생성한다. proxy.ts와 refresh/route.ts가 동일 값을 쓰도록 통일.
-// 값: Path=/, Max-Age=604800(7일, JWT TTL과 동일), SameSite=Lax, HttpOnly, (프로토콜이 https일 때만) Secure.
-// secure는 NODE_ENV가 아닌 실제 프로토콜(x-forwarded-proto) 기준 — Safari가 HTTP의 Secure 쿠키를 무시하기 때문.
-export function buildAtSetCookie(token: string, isSecure: boolean): string {
-  return `${KISTA_TOKEN_COOKIE}=${token}; Path=/; Max-Age=604800; SameSite=Lax; HttpOnly${isSecure ? '; Secure' : ''}`
+// kista-api 응답의 Set-Cookie(RT relay용) — 로그인 콜백과 갱신이 같이 쓴다
+export function upstreamSetCookies(res: Response): string[] {
+  const h = res.headers as Headers & { getSetCookie?: () => string[] }
+  return typeof h.getSetCookie === 'function' ? h.getSetCookie() : []
 }

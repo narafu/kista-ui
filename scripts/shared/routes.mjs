@@ -4,8 +4,8 @@
 //       params?({ 세그먼트: 값 또는 ctx => 값 }), query?(ctx => 'k=v' 쿼리스트링, 없으면 행 제외), cookies?(추가 쿠키), setup?(page => 준비), redirect?(항상 다른 화면으로 가 점검 대상 아님),
 //       dialogs?(트리거 다이얼로그 점검), formDialog?([이름, 트리거 셀렉터] — 열림 상태를 부모가 쥐는 FormDialog) }
 
-// 사용자 상태는 proxy.ts가 상태·역할 쿠키가 있으면 /me 대신 그 값을 쓴다 — dev 사용자(ACTIVE)로 대기·반려 화면을 연다
-const statusCookies = (status) => ({ 'kista-user-status': status, 'kista-user-role': 'USER' })
+// 사용자 상태는 proxy.ts가 상태 캐시 쿠키가 있으면 /me 대신 그 값을 쓴다 — dev 사용자(ACTIVE)로 대기·반려 화면을 연다
+const statusCookies = (status) => ({ 'kista-user-status': status })
 // 대기 화면의 상태 SSE가 ACTIVE를 보내면 /dashboard로 이동한다 — 204로 닫아 재연결도 막는다
 const stubStatusStream = (p) => p.route('**/api/auth/status-stream', (r) => r.fulfill({ status: 204 }))
 

@@ -4,19 +4,19 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 
 ## proxy.ts (Edge runtime)
 
-- **admin role 가드**: `ROLE_COOKIE='kista-user-role'` + `ADMIN_PREFIXES=['/admin']` — 비ADMIN → `/dashboard`. role은 `/api/auth/me` 응답에서 캐시. admin 화면 추가 시 별도 설정 불필요
-- **캐시 취약점**: `kista-user-status`/`kista-user-role` 캐시 쿠키가 살아있으면 JWT 만료에도 통과. maxAge 3600초 — 초과 시 `/me` 재호출로 재검증
+- **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요
+- **캐시 취약점**: `kista-user-status` 캐시 쿠키가 살아있으면 상태 변경이 늦게 반영된다. maxAge 3600초 — 초과 시 `/me` 재호출로 재검증
 - **리다이렉트 루프**: slow path 실패 시 무조건 `redirect('/')`하면 셀프 루프 → `ERR_TOO_MANY_REDIRECTS`. 비보호 경로(`/`, `/auth/*`)에선 실패해도 `response` 반환 필요
-- **/me 실패 처리**: JWT 만료/무효 → `STATUS_COOKIE`, `ROLE_COOKIE` 강제 삭제 필수. 미삭제 시 캐시 히트로 재호출 안됨
-- **PENDING 쿠키 캐싱 금지**: `kista-user-status`에 PENDING 저장 시 승인 후에도 PENDING 화면 유지 버그. `status !== 'PENDING'`일 때만 저장
+- **/me 실패 처리**: JWT 만료/무효 → 상태 캐시(`clearStatusCache`) 강제 삭제 필수. 미삭제 시 캐시 히트로 재호출 안됨
+- **PENDING 쿠키 캐싱 금지**: `kista-user-status`에 PENDING 저장 시 승인 후에도 PENDING 화면 유지 버그. `writeStatusCache`가 PENDING을 거른다
 - **리다이렉트 origin 구성**: `request.url`/`request.nextUrl.origin` 사용 금지 (컨테이너 hostname 반환). `request.nextUrl.clone()` + `url.pathname = '/...'` 패턴 사용
 
 ## 쿠키
 
 - **카카오 `redirect_uri`는 kista-ui 자신의 현재 도메인에서 동적 생성**(`app/(auth)/login/page.tsx`: `${window.location.origin}/auth/callback`) — 카카오 개발자 콘솔에 등록되는 값은 kista-api 도메인이 아니라 **kista-ui 도메인**이다. 따라서 kista-api 백엔드 도메인이 바뀌어도 카카오 콘솔 설정은 무관하고, **kista-ui 자신의 배포 도메인이 바뀔 때만** 카카오 콘솔 redirect URI를 갱신하면 된다
-- **ResponseCookies.set() + raw headers.append() 혼용 금지**: `response.cookies.set()`은 호출할 때마다 set-cookie 헤더 전체를 재직렬화하면서 이전에 `response.headers.append('Set-Cookie', ...)` 한 값을 덮어쓴다. kista-api RT 쿠키처럼 raw relay가 필요하면 `cookies.set()` 호출을 모두 끝낸 후 마지막에 `headers.append()` 해야 생존한다 (`app/auth/callback/route.ts` 참고)
-- **Safari `Secure` 쿠키 + HTTP 차단**: Safari는 HTTP 연결의 `Secure` 쿠키 무시. `secure` 플래그는 `NODE_ENV`가 아닌 `x-forwarded-proto === 'https'`로 결정 (`app/auth/callback/route.ts` 참고)
-- **HTTP-only 쿠키 삭제**: Client JS 불가 → Route Handler에서 `response.cookies.set(name, '', { maxAge: 0 })`
+- **세션 쿠키는 `shared/lib/auth/session.ts`로만 쓰고 지운다**(`writeSession`·`writeStatusCache`·`clearStatusCache`·`clearSession`). 직렬화는 raw `Set-Cookie` append 하나다 — `response.cookies.set()`/`delete()`는 호출할 때마다 set-cookie 헤더 전체를 재직렬화하면서 먼저 append한 kista-api RT relay를 덮어쓰므로 섞지 않는다. 수명(AT 쿠키 7일 — JWT 자체는 1일이라 만료 AT를 proxy가 갱신한다, 상태 캐시 1시간)·`secure` 판정도 이 파일의 상수다. 속성은 `app/auth/sessionCookies.test.ts`가 고정한다
+- **Safari `Secure` 쿠키 + HTTP 차단**: Safari는 HTTP 연결의 `Secure` 쿠키 무시. `secure` 플래그는 `NODE_ENV`가 아닌 `x-forwarded-proto === 'https'`로 결정 (`isSecureRequest`)
+- **HTTP-only 쿠키 삭제**: Client JS 불가 → Route Handler에서 `clearSession`/`clearStatusCache`(`Max-Age=0`). 브라우저 쪽 로그아웃은 `shared/lib/auth/browserSession.ts`의 `logout()` 하나(LogoutButton·401 처리 공용)
 - **쿠키 수정 후 검증**: 재빌드만으로 기존 세션 미적용 — 브라우저 쿠키 삭제 후 카카오 재로그인. kista-api 로그에 `/api/auth/me` 없으면 `kista-token` 없다는 증거
 - **kista-api JWT 없는 요청 → 401**: `JwtAuthFilter`는 헤더 없으면 조용히 통과 → Spring Security 401. 로그에 WARN 없는 401 = 헤더 자체가 없는 것. 반대로 헤더가 있는데 디코딩 실패(만료 포함)·블랙리스트·stale role이면 permitAll 경로에서도 401(`JWT 인증 실패` WARN)
 - **Spring Security `/error` forward**: 예외 발생 → `/error` forward → anonymous 401. `SecurityConfig`에 `.requestMatchers("/error").permitAll()` 필수. 미설정 시 500이 401로 둔갑 → clientFetch 자동 로그아웃 유발
@@ -38,7 +38,7 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 - **에러 페이지**: `app/error.tsx`(전체화면) + `app/(main)/error.tsx`(사이드바 유지) 모두 `'use client'`. 재시도 버튼은 `reset` 대신 `unstable_retry`를 쓴다(`router.refresh()` 허용 근거는 `shared.md`). 실험 prop이라 `unstable_retry ?? reset`으로 폴백한다. `app/global-error.tsx`는 `<html><body>` 직접 포함
 - **Next.js Image + Tailwind preflight**: `img { height: auto }` preflight + 비정사각형 이미지를 정사각형으로 지정 시 경고. 해결: `<Image>` 컴포넌트 `style` prop에 `height: N, width: N` 직접 명시
 - **`loading.tsx`**: `app/**/loading.tsx`(main·admin·pending·rejected) — `shared/ui/skeletons` 재수출 한 줄, 또는 `Skeleton`·`CardSkeleton` 조각으로 실제 레이아웃을 모방한 골격. 새 라우트를 추가하면 같이 둔다
-- **인증 레이아웃의 동적 렌더링 명시 필요**: 레이아웃에서 `cookies()`/`getAuthToken()` 등 동적 API 호출을 모두 제거하면 Next.js가 정적 프리렌더 대상으로 오인해 빌드 타임에 인증 없는 fetch가 실행되며 빌드가 깨질 수 있다. `(admin)/layout.tsx`는 `export const dynamic = 'force-dynamic'`을 명시하고, `(main)/layout.tsx`는 export 없이 `cookies()` 호출(proxy가 캐싱한 `ROLE_COOKIE`를 직접 읽어 `getMe()` SSR 왕복을 건너뛴다)로 동적 렌더된다
+- **인증 레이아웃의 동적 렌더링 명시 필요**: 레이아웃에서 `cookies()`/`getAuthToken()` 등 동적 API 호출을 모두 제거하면 Next.js가 정적 프리렌더 대상으로 오인해 빌드 타임에 인증 없는 fetch가 실행되며 빌드가 깨질 수 있다. `(admin)/layout.tsx`는 `export const dynamic = 'force-dynamic'`을 명시하고, `(main)/layout.tsx`는 export 없이 `getAuthToken()`(안에서 `cookies()`)으로 동적 렌더된다(관리자 메뉴는 AT `role` 클레임으로 정해 `getMe()` 왕복이 없다)
 - **폼 형태는 다이얼로그 아니면 페이지**: 한 화면에 들어오고 하위 뷰·단계가 없는 폼은 `shared/ui/FormDialog`(PC 가운데, 모바일 전체 화면 시트)로 그 자리에서 연다 — 투자금 추가·인출, 예산. 섹션이 여럿이거나 하위 뷰·단계가 있는 폼은 일반 페이지다 — 전략 등록·수정, VR 재설정, 자산 기록, 계좌 등록·수정, 일괄 등록. 인터셉트 라우트(`@modal`)·`?dialog=` 같은 라우트 장치로 다이얼로그를 URL에 묶지 않는다 — 깊은 링크가 필요하면 그 폼은 페이지다(`docs/superpowers/fable-review/guides/04-routes-and-forms.md` 결정 1).
 - **`FormDialog` 닫기와 뒤로 가기**: 열 때 `shared/lib/subviewHistory`로 이력 한 칸을 쌓아 모바일 뒤로 가기가 폼만 닫는다. 폼은 children 함수가 넘기는 `close`로만 닫는다(X·ESC·배경과 같은 `history.back()` 경로) — 부모가 open을 직접 false로 내리면 쌓은 칸이 남는다. 본문은 열려 있는 동안만 마운트돼 열 때마다 초기값이 새로 잡힌다. 페이지 폼 안 하위 뷰(DCA 규칙 편집)도 같은 훅을 쓴다.
 

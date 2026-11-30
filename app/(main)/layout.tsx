@@ -6,11 +6,8 @@ import { MetaProvider } from '@entities/meta'
 import { PullToRefresh } from '@widgets/pull-to-refresh'
 import { TradeNotificationBridge } from '@widgets/layout/TradeNotificationBridge'
 import { getMetaBundle } from '@entities/meta'
-import { getMe } from '@entities/user'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { ROLE_COOKIE } from '@shared/lib/auth/cookies'
-import { hasValidToken } from '@shared/lib/auth/jwt'
-import { cookies } from 'next/headers'
+import { hasValidToken, isAdminToken } from '@shared/lib/auth/jwt'
 import Link from 'next/link'
 import { ShieldCheck, LogOut, LogIn } from 'lucide-react'
 import { LogoutButton } from '@features/auth/logout'
@@ -22,19 +19,14 @@ interface Props {
 }
 
 export default async function MainLayout({ children }: Props) {
+  // getAuthToken이 cookies()를 읽어 이 레이아웃은 동적 렌더된다
   const token = await getAuthToken()
-  const cookieStore = await cookies()
-  // proxy가 /me 응답으로 1시간 캐시하는 role 쿠키 — 로그인 직후 첫 요청만 미존재
-  const cachedRole = cookieStore.get(ROLE_COOKIE)?.value
-  const [meta, fallbackUser] = await Promise.all([
-    getMetaBundle(),
-    token && !cachedRole ? getMe(token).catch(() => null) : null,
-  ])
-
-  const isAdmin = cachedRole ? cachedRole === 'ADMIN' : fallbackUser?.role === 'ADMIN'
+  const meta = await getMetaBundle()
   // '/dashboard'가 비보호 경로가 되면서, AT 만료 + RT 갱신 실패 시 남아있는 죽은 토큰을
   // proxy가 캐시 쿠키만 지우고 kista-token 자체는 지우지 않는 경우가 있어 유효성까지 확인한다
   const isAuthenticated = hasValidToken(token)
+  // 관리자 메뉴 노출 — AT의 role 클레임(화면 편의만, 권한은 api가 막는다). 죽은 토큰의 클레임은 믿지 않는다
+  const isAdmin = isAuthenticated && isAdminToken(token)
 
   return (
     <MetaProvider meta={meta}>

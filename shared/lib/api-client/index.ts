@@ -1,5 +1,6 @@
 import { getApiBaseUrl } from '@shared/lib/env'
 import type { ErrorCode } from '@shared/lib/api-schema'
+import { logout, refreshSession } from '@shared/lib/auth/browserSession'
 
 export class ApiError extends Error {
   constructor(
@@ -64,38 +65,6 @@ export function apiErrorCode(err: unknown): ErrorCode | undefined {
   return typeof code === 'string' ? (code as ErrorCode) : undefined
 }
 
-// 동시 다발 401 시 RT를 한 번만 사용하도록 in-flight refresh 단일화
-let refreshInFlight: Promise<RefreshOutcome> | null = null
-
-// unavailable: 갱신 결과를 알 수 없다(네트워크 실패, 401 외 상태 — Route Handler의 503, 그 사이 프록시의 502·504·408·429 등).
-// 로그아웃하지 않고 503 ApiError로 알린다. 응답만 잃었어도 kista-api가 같은 RT 재시도에 같은 후계를 주므로 다음 갱신이 안전하다.
-// rejected: Route Handler가 RT 없음·서버 거절에 내는 401만 해당하며 로그아웃한다
-type RefreshOutcome = 'ok' | 'rejected' | 'unavailable'
-
-function tryRefreshToken(): Promise<RefreshOutcome> {
-  if (!refreshInFlight) {
-    refreshInFlight = fetch('/api/auth/refresh', { method: 'POST' })
-      .then((r): RefreshOutcome => (r.ok ? 'ok' : r.status === 401 ? 'rejected' : 'unavailable'))
-      .catch((): RefreshOutcome => 'unavailable')
-      .finally(() => { refreshInFlight = null })
-  }
-  return refreshInFlight
-}
-
-// 동시 다발 401이 logout을 각자 호출하지 않도록 진행 중 요청을 공유한다(refreshInFlight와 동일하게 끝나면 해제).
-// 리다이렉트는 호출마다 그대로 해 bfcache로 복원된 페이지의 이후 401도 다시 logout·이동한다
-let logoutInFlight: Promise<void> | null = null
-
-async function doLogout(reason?: string): Promise<never> {
-  logoutInFlight ??= fetch('/api/auth/logout', { method: 'POST' })
-    .then(() => {}, () => {})
-    .finally(() => { logoutInFlight = null })
-  await logoutInFlight
-  window.location.href = reason ? `/dashboard?error=${reason}` : '/dashboard'
-  await new Promise(() => {}) // 리다이렉트 완료 전까지 중단
-  throw new Error('unreachable')
-}
-
 // 401 body에서 error 코드 추출 (body 소비)
 async function readErrorCode(res: Response): Promise<string | null> {
   try {
@@ -122,14 +91,14 @@ async function parseApiResponse<T>(res: Response): Promise<T> {
 export async function clientFetch<T>(path: string, options?: RequestInit): Promise<T> {
   const res = await fetch(path, options)
   if (res.status === 401) {
-    // body 먼저 읽어서 이유 캡처 — tryRefreshToken 이후엔 body 접근 불가
+    // body 먼저 읽어서 이유 캡처 — refreshSession 이후엔 body 접근 불가
     const errorCode = await readErrorCode(res)
-    const refreshed = await tryRefreshToken()
+    const refreshed = await refreshSession()
     if (refreshed === 'unavailable') throw new ApiError(503, null)
-    if (refreshed === 'rejected') return doLogout(errorCode === 'TOKEN_BLACKLISTED' ? 'token_blacklisted' : undefined)
+    if (refreshed === 'rejected') return logout(errorCode === 'TOKEN_BLACKLISTED' ? 'token_blacklisted' : undefined)
     // 갱신 성공 → 브라우저 쿠키가 이미 교체됐으므로 원래 요청 재시도
     const retry = await fetch(path, options)
-    if (retry.status === 401) return doLogout()
+    if (retry.status === 401) return logout()
     return parseApiResponse<T>(retry)
   }
   return parseApiResponse<T>(res)

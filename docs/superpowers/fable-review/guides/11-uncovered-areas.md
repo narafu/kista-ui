@@ -524,3 +524,10 @@ landingPath({ status, role }, pathname): string | null                 // 가야
     - 서버 컴포넌트 오류는 2행이 된다(서버 `source: server` + 브라우저 경계). 같은 `digest`로 짝지어진다. 운영 빌드에서 경계 쪽 메시지는 Next의 가림 문구다.
     - 서버 리포터에는 반복 막기가 없다. 늘 깨지는 화면을 봇이 두드리면 요청마다 1행이 쌓인다. 잡음이 실제로 보이면 리포터 한 곳에 digest 기준 시간창 중복 막기를 더한다.
     - dev에서는 React 성능 트랙의 `performance.measure` 오류가 `source: window`로 잡힐 수 있다(dev 전용).
+
+- **S8 실행 보정(2026-11-30, 태스크 2 — 세션 모듈 (가))**:
+  - 위치: 본문의 `shared/auth/session.ts` 대신 기존 인증 폴더 `shared/lib/auth/session.ts`(`writeSession`·`writeStatusCache`·`clearStatusCache`·`clearSession`·`landingPath`·`isSecureRequest`). 브라우저 쪽은 `shared/lib/auth/browserSession.ts`(`refreshSession`·`logout`) — 진행 중 갱신·로그아웃 공유를 모듈 상태 하나로 두어, 02의 3의 새 fetch 경로와 남아 있는 `clientFetch`가 같은 단일화를 쓴다. `LogoutButton`도 이 `logout()`.
+  - 역할 캐시 쿠키(`kista-user-role`)를 지웠다. 역할은 AT `role` 클레임(`readJwtClaims`·`isAdminToken`)에서 읽는다 — proxy의 `/admin` 판정, `(main)/layout.tsx`의 관리자 메뉴(`getMe` 폴백 삭제, 만료 토큰의 클레임은 믿지 않는다). `landingPath`는 PENDING·REJECTED면 역할을 읽지 않는다(role 없는 PENDING 토큰 테스트).
+  - 의도한 동작 변경(쿠키 계약 테스트 `app/auth/sessionCookies.test.ts`가 지금 코드에서 이것들로만 실패하는 것을 확인한 뒤 바꿨다): ① 로그인 콜백의 상태 캐시 수명 7일 → 1시간(proxy와 같은 상수) ② 탈퇴(`DELETE /api/auth/me`)가 RT도 지운다 ③ 쿠키 삭제 표기가 `cookies.delete`의 `Expires=1970` → `Max-Age=0` 하나 ④ PENDING이 `/admin`에 오면 `/dashboard`를 거치지 않고 바로 `/pending`. 로그인 콜백의 ACTIVE + `next=/admin/…` + USER는 콜백에서 바로 `/dashboard`(전에는 proxy가 다음 요청에서).
+  - 상태 캐시는 통과 응답에만 쓴다(리다이렉트에는 쓰지 않는 기존 동작 보존).
+  - 판정: `grep -rln -E "Max-Age|maxAge" app shared proxy.ts '--include=*.ts' | grep -v '\.test\.'` → `shared/lib/auth/session.ts` 1파일. `git grep -n "kista-user-role\|ROLE_COOKIE" -- ':!docs/superpowers' ':!*.test.*'` 0건.

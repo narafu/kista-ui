@@ -156,7 +156,7 @@ describe('clientFetch', () => {
     vi.stubGlobal('fetch', fetchMock)
     const { clientFetch } = await import('./index')
 
-    void clientFetch('/api/foo') // doLogout은 영원히 resolve되지 않으므로 await하지 않는다
+    void clientFetch('/api/foo') // logout은 영원히 resolve되지 않으므로 await하지 않는다
 
     await vi.waitFor(() => {
       expect(window.location.href).toBe('/dashboard')
@@ -253,7 +253,7 @@ describe('clientFetch', () => {
     })
     await new Promise((resolve) => setTimeout(resolve, 0))
     const callsTo = (target: string) => fetchMock.mock.calls.filter(([url]) => url === target)
-    expect(callsTo('/api/auth/refresh')).toHaveLength(1) // 세 요청 모두 같은 refresh 실패를 보고 doLogout에 도달
+    expect(callsTo('/api/auth/refresh')).toHaveLength(1) // 세 요청 모두 같은 refresh 실패를 보고 logout에 도달
     expect(callsTo('/api/auth/logout')).toHaveLength(1)
   })
 

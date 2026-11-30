@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { buildAtSetCookie, REFRESH_UNAVAILABLE, refreshAccessToken } from './refresh'
+import { REFRESH_UNAVAILABLE, refreshAccessToken } from './refresh'
 
 describe('refreshAccessToken', () => {
   afterEach(() => {
@@ -111,18 +111,5 @@ describe('refreshAccessToken', () => {
     await refreshAccessToken({ rt: 'rt1', userAgent: 'ua' })
     expect(fetchMock.mock.calls[0][1].signal).toBeUndefined()
     expect(fetchMock.mock.calls[0][1].cache).toBe('no-store')
-  })
-})
-
-describe('buildAtSetCookie', () => {
-  it('http(비secure): Secure 플래그 없음, 속성 보존', () => {
-    expect(buildAtSetCookie('tok', false)).toBe(
-      'kista-token=tok; Path=/; Max-Age=604800; SameSite=Lax; HttpOnly',
-    )
-  })
-  it('https(secure): Secure 플래그 부착', () => {
-    expect(buildAtSetCookie('tok', true)).toBe(
-      'kista-token=tok; Path=/; Max-Age=604800; SameSite=Lax; HttpOnly; Secure',
-    )
   })
 })

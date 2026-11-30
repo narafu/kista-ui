@@ -1,13 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getApiBaseUrlOrNull } from '@shared/lib/env'
-import {
-  KISTA_TOKEN_COOKIE,
-  STATUS_COOKIE,
-  ROLE_COOKIE,
-  RT_COOKIE,
-  CLEAR_COOKIE,
-} from '@shared/lib/auth/cookies'
+import { RT_COOKIE } from '@shared/lib/auth/cookies'
+import { clearSession } from '@shared/lib/auth/session'
 
 export async function POST(request: NextRequest) {
   const cookieStore = await cookies()
@@ -27,9 +22,6 @@ export async function POST(request: NextRequest) {
   }
 
   const response = NextResponse.json({ success: true })
-  response.cookies.set(KISTA_TOKEN_COOKIE, '', CLEAR_COOKIE)
-  response.cookies.set(STATUS_COOKIE, '', CLEAR_COOKIE)
-  response.cookies.set(ROLE_COOKIE, '', CLEAR_COOKIE)
-  response.cookies.set(RT_COOKIE, '', CLEAR_COOKIE)
+  clearSession(response)
   return response
 }

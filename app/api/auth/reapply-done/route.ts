@@ -1,7 +1,7 @@
 import { NextResponse } from 'next/server'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { getApiBaseUrl } from '@shared/lib/env'
-import { STATUS_COOKIE, CLEAR_COOKIE } from '@shared/lib/auth/cookies'
+import { clearStatusCache } from '@shared/lib/auth/session'
 import { fetchUpstream, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
 
 export async function POST() {
@@ -23,7 +23,7 @@ export async function POST() {
     }
 
     const response = NextResponse.json({ success: true })
-    response.cookies.set(STATUS_COOKIE, '', CLEAR_COOKIE)
+    clearStatusCache(response)
     return response
   } catch {
     return NextResponse.json({ error: 'Server error' }, { status: 500 })

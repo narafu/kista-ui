@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { clientFetch } from '@shared/lib/api-client'
+import { logout } from '@shared/lib/auth/browserSession'
 import { buttonVariants } from '@/components/ui/button-variants'
 
 interface Props {
@@ -16,8 +16,7 @@ export function LogoutButton({ className, children, 'aria-label': ariaLabel }: P
   async function handleLogout() {
     if (isLoading) return
     setIsLoading(true)
-    await clientFetch<void>('/api/auth/logout', { method: 'POST' }).catch(() => {})
-    window.location.href = '/dashboard'
+    await logout()
   }
 
   // 호출부가 className으로 형태 전체를 정한다(사이드바 nav 행·헤더 아이콘 링크 클래스 등) — 공용 Button은
