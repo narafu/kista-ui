@@ -30,7 +30,7 @@ function StrategyRow({ accountId, strategy }: { accountId: string; strategy: Str
       <Link
         href={`/accounts/${accountId}/strategies/${strategy.id}`}
         data-testid={`account-strategy-row-${strategy.id}`}
-        className="group relative flex items-center gap-2 pl-5 pr-4 py-2.5 lg:pl-6 lg:pr-5 hover:bg-muted/40 transition-colors"
+        className="group relative flex items-center gap-2 pl-5 pr-4 py-2.5 lg:pl-6 lg:pr-5"
       >
         {/* 상태 띠 — StrategyCard와 같은 색(strategyStatusAccent: 운영중 외는 muted-foreground) */}
         {statusLabel && <span data-testid="strategy-status-strip" className="absolute left-0 top-0 bottom-0 w-[3px] bg-muted-foreground" />}
@@ -66,9 +66,10 @@ export function AccountCard({ account }: Props) {
     ? '전략 조회 실패'
     : !strategiesQuery.data && strategiesQuery.isPending ? '불러오는 중…' : '전략 미등록'
 
+  // hover는 StrategyCard와 같은 장미색 테두리·그림자 — 카드가 링크가 아니라 안의 링크 hover로 건다. 어느 링크인지는 그 링크의 chevron 색이 말한다
   return (
-    <div className="flex flex-col rounded-xl border border-border bg-card shadow-card overflow-hidden">
-      <Link href={`/accounts/${account.id}`} className="group block pl-5 pr-4 py-3 lg:pl-6 lg:pr-5 lg:pt-4 hover:bg-muted/40 transition-colors">
+    <div className="flex flex-col rounded-xl border border-border bg-card shadow-card overflow-hidden has-[a:hover]:border-rose-300 has-[a:hover]:shadow-rose transition-[border-color,box-shadow]">
+      <Link href={`/accounts/${account.id}`} className="group block pl-5 pr-4 py-3 lg:pl-6 lg:pr-5 lg:pt-4">
         <div className="flex items-center gap-2 mb-1.5 lg:mb-2.5">
           <span className="-ml-2 inline-flex items-center px-2 h-[19px] rounded-sm text-xs font-semibold shrink-0 bg-accent text-accent-foreground">
             {brokerLabel}
