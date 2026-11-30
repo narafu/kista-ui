@@ -249,3 +249,10 @@ kista-api 지침서 10(`kista-api/docs/superpowers/fable-review/guides/10-ui-con
   - 계좌 수정·삭제와 월 마감의 캐시 직접 쓰기(`upsertById`·`synchronizeListQueries`)는 옮기지 않고 전역 무효화(재조회)로 대신했다(8.3의 "선택" 항목, 자체 결정). 도메인별 실패 문구는 서버 `detail`/`MUTATION_FALLBACK_MESSAGE`로 바뀐다(3절 "호출부가 문구를 넣지 않는다").
   - `useAppForm` 생성·수정 폼은 두 `$api.useMutation`의 변수 모양(`params.query` 대 `params.path`)이 달라 union으로 `mutate`를 못 부른다. `shared/ui/form/useAppForm.ts`의 `eitherMutation(useSecond, first, toFirst, second, toSecond)`로 고른다 — `toPayload`는 폼 값을 `{ body, shareToGroup }` 같은 중립 모양으로 만들고 변환 함수가 `{ body, params }`를 만든다. `shareToGroup`은 켰을 때만 쿼리에 싣는다(옛 동작과 같게 — `false`를 그대로 넘기면 `shareToGroup=false`가 나간다).
   - 완료 판정(고친 명령): `git grep -n -E "useInvalidateFinanceMutation|financeKeys" -- '*.ts' '*.tsx' ':!shared/lib/api-types.ts'` 0건.
+
+- **S8 실행 보정(2026-11-30, 태스크 5b)**:
+  - 본문 대상 중 `meta`·`fcm`·`runtime-config`는 React Query 소비가 없어 바꾸지 않았다(`getMetaBundle` no-store, fcm 토큰 등록 `clientFetch`는 태스크 7). `admin-settings`는 소비처가 `features/admin/settings` 하나라 디렉토리를 지웠다. `/api/auth/reapply-done`은 스펙에 없어(Route Handler 응답 `{ success: true }`) `clientFetch`로 남겼다 — 태스크 7에서 정한다.
+  - 남긴 hook: 커서 목록(관리자 4·오류 로그·privacy·stats cycles), `useUpdateNotificationPrefMutation`(낙관적 갱신, `invalidate:false` + me 정확 경로 재조회), `useHousingBenchmarkQuery`(파라미터 정리), `useMonthlyHolidaysQuery`·`useMarketSessionQuery`(참조 조회), `useBacktestMutation`(GET 계산, 폼 안 오류 표시라 전역 토스트 밖), 오류 로그 일괄 삭제(`allSettled`, 토스트는 호출부). `useCandlesRangeQuery`는 privacy 차트용 한 줄 hook(`select` unwrap)이라 규약에 어긋난다 — 5c 세션에서 인라인으로 바꾸고 지운다.
+  - 옮긴 키를 다른 도메인이 무효화하던 곳은 `invalidateApiPaths`(`shared/api/cachePolicy.ts`, 접두·`exact`·`refetchType`). 체결 브리지의 housing-benchmark는 `exact`(시계열·regions 제외).
+  - `useCursorInfiniteQuery`가 `staleTime: undefined`를 명시해 기본값을 덮던 버그를 고쳐 staleTime을 주지 않는 커서 목록이 전부 0 → 30초가 됐다(5c 대상 목록 포함).
+  - 완료 판정(고친 명령): `git grep -n -E "(stats|admin|privacy|user|market)Keys|QueryOptions\(" -- entities/stats entities/market entities/backtest entities/admin entities/privacy entities/user ':!*.test.*'` 0건(2026-11-30 확인).

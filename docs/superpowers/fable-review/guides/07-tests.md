@@ -174,6 +174,7 @@ export const strategy = (over: Partial<Strategy> = {}): Strategy => ({ id: 's1',
 
 - 태스크 4의 "사람이 읽을 수 있는 표로 보고"는 승인을 기다리라는 뜻이 아니다. 후보 표를 `findings/`에 쓰고, 표의 판정 기준(재진술·전달)에 분명히 맞는 행만 지운다. 애매한 행은 지우지 않고 표에 "보류"로 둔다. 커버리지 분기 기준(묶음 A 기준선 79.39%)이 내려가면 되돌린다.
 - 서버로 옮겨 간 규칙의 테스트(`aggregate.test.ts`, `computeOrderReadiness`, `strategyFormGuards` 등)는 05의 해당 태스크가 지운다. 이 지침서에서 먼저 지우지 않는다.
+- **S8 세션 2(2026-11-30) 뒤 수치**: `git grep -n -E "vi\.mock\('@(entities|features|domains)" -- '*.ts' '*.tsx' | wc -l` 109(기준 128). 02의 5a·5b에서 지운 hook을 mock하던 파일만 전환했다. 남긴 것: 남긴 집계 hook만 mock하는 6파일(`widgets/finance-{summary,trend,budget-progress}`, `widgets/asset-{composition,overview,trend}`), `HousingBenchmarkComparison.test`(5c 도메인 계좌·전략 hook mock이 섞여 지금은 전환 불가), `features/auth/reapply/*`(`reapply`가 스펙 밖 경로라 mockApi 키 불가).
 - 태스크 6의 전환은 파일마다 케이스 대응표 → 전환 → 변이 확인 1회다. 변이 확인 기록은 커밋 메시지에 한 줄 남긴다(scratchpad에 두면 사라진다).
 - 코인 케이스는 전환하지 않는다(V8).
 - 전체 vitest의 부하성 timeout은 로드맵 4-5의 2.
