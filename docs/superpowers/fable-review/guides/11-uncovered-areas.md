@@ -535,3 +535,5 @@ landingPath({ status, role }, pathname): string | null                 // 가야
   - 도구: 대기 화면이 dev 사용자(ACTIVE)의 실제 `/me`를 받으면 `/dashboard`로 가므로 `scripts/shared/routes.mjs`의 `/pending` 행 `setup`이 `/api/auth/me` 응답의 `status`만 PENDING으로 바꾼다(`stubPendingMe`, 전에는 `stubStatusStream`).
   - 바뀐 동작: 대기 화면에서 세션이 죽으면 전에는 SSE `auth-error`로 구독만 멈췄고, 지금은 `$api`의 401 처리(갱신 1회, 거절이면 로그아웃)를 탄다. 30초 늦게 넘어가는 것은 본문이 정한 것이다.
   - 리뷰(`/code-review medium`) 반영: 포커스마다 조회하도록 `staleTime: 0`, PENDING 무이동 테스트가 데이터 도착 뒤 effect까지 기다리게(PENDING을 ACTIVE로 바꾸는 변이로 실패 확인), 도구 stub의 실패 처리. 남긴 것: 서버 page의 `getMe`와 클라이언트 조회가 `/me`를 두 번 부른다(대기 화면은 드물게 열린다), 감시 컴포넌트는 기존 위치(`app/pending`) 그대로 — 계층 이동은 03.
+- **S8 실행 보정(2026-11-30, 태스크 5)**: 구독 hook을 새로 만들지 않고 `TradeNotificationProvider`에 넣었다(`useTradeStream`으로 이름만 옮기는 것은 03의 몫). 다시 열린 뒤 `onResync`를 부르고 브리지가 `onTrade`와 같은 `TRADE_DEPENDENT_PATHS`를 쓴다. 리뷰 반영으로 본문과 달라진 것: 가려지면 바로가 아니라 30초 뒤 닫는다(탭 전환마다 재조회하지 않게), 다시 열려 1초 버틴 뒤 재조회(인증 실패도 200 스트림으로 열린다), 증가 간격은 10초 버틴 연결만 리셋, `auth-error`는 다시 보일 때 한 번 더 시도(가려진 사이 토큰 갱신). 판정 변이: 재연결 무효화 호출 제거 시 실패.
+

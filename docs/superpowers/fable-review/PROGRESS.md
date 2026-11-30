@@ -438,6 +438,7 @@ Opus가 직접 맡을 핵심 태스크만 추리면: 07-2, 04-2, 04-4, 06-1, 06-
   - 위 10개 시나리오의 visual-diff는 하지 않고 닫는다(사용자 결정, 2026-11-28). 이 화면들은 S7 후속 C 시점 e2e·실화면 확인으로 갈음한다. S7 후속 A의 볼 것(로그인 승인 안내·브로커 단계·대시보드 sma·rsi)은 운영 확인에서 보지 않았고, S7 C 시점 e2e 16건과 실화면으로 갈음했다.
 - `60c53e93`(S7 세션 2, 01의 3c): **해소(2026-11-30)**. 사용자가 로컬 api(`KISTA_ROLE=all`, :8080)를 띄운 뒤 `npm run visual-diff -- addd1084`(head `87f36caf`)를 돌렸다. 112샷 중 1샷만 다르다(`detail-vr` PC). base 쪽 잔고 이력·주문 내역 카드가 촬영 시점에 아직 "불러오는 중…"이었던 로딩 타이밍 차이이고, 전략 정보·다음 주문 표의 숫자는 같다. 화면 흐름·문구 변경이 없어 e2e는 대상이 아니다.
 - `2dd1937e`·`493b026c`·`18b9a1b1`(S8 세션 1, 인증·세션 쿠키·`$api`): 읽기 전용 e2e는 통과(위 S8 실행 기록). **남은 것**: 실제 로그인·토큰 갱신·로그아웃 1회씩(쓰기가 따르므로 사용자 확인 뒤, 또는 push 뒤 운영 계정으로) — 볼 것: 로그인 뒤 `kista-token`·`kista-user-status`(1시간)·`refresh_token` 쿠키 속성, `kista-user-role` 쿠키가 더 이상 생기지 않음, 관리자 계정의 관리자 메뉴·`/admin` 접근, 로그아웃 뒤 세 쿠키 삭제. 인증 코드라 이 확인 전에는 push를 요청하지 않는다(11 보정 절).
+- `10387f31`·`665c1693`·`c9224571`(S8 세션 3, 계좌·전략·주문·체결 `$api`·체결 스트림·suspense·구 api-client 삭제): 로컬 api 무응답(2026-11-30)으로 못 돌렸다. 아래 세션 2 항목과 한 번에 돌린다 — `npm run test:e2e`(worktree 절차, `account-cache` 프로젝트 포함: 계좌 생성 뒤 대시보드·삭제 뒤 목록이 리로드 없이 바뀌는지), `npm run visual-diff -- 0d73a4b5`(백그라운드, `diff !== 0`으로 센다). 볼 것: 계좌 상세(배치 미리보기 심기), 전략 상세·수정·VR 재설정(단건 GET), 없는 계좌·전략 URL의 not-found 안내, DCA 상세(픽스처 단건 응답), 주문 취소 뒤 미리보기 갱신, 탭을 30초 넘게 가렸다 돌아올 때 체결 스트림 재연결.
 - `b4efe521`·`f05dfb60`(S8 세션 2, 가계부·참조·통계·관리자·사용자 `$api` 전환): 화면이 같은 리팩토링이지만 조회·저장 경로가 전부 바뀌었다. 세션 3 끝에 `npm run test:e2e`(worktree 절차, 로컬 api `KISTA_ROLE=all`)와 `npm run visual-diff -- 0d73a4b5`를 돌린다. 볼 것: 가계부 자산·수입·소비·저축·설정 탭 첫 진입에 집계가 한 번만 받히는지(prefetch 키 일치), 저장 뒤 목록·집계 갱신, 실패 토스트 1회, 관리자 사용자·설정·privacy, 통계·대시보드 공휴일.
 
 ### S4 3차 후속 — 카드·제목 통일 (2026-11-25, 기준 `65c9102e`)
@@ -850,3 +851,20 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 검증: typecheck·lint·knip 0, 전체 vitest 250파일 2038건 통과(expected fail 1, `Unhandled`·`Errors` 줄 없음). e2e·visual-diff는 세션 3 끝에 몰아서 한다(아래 "e2e 대기").
 - 사용자 확인 필요: ① 규칙 R1b(R2 대안) ② 도메인별 실패 토스트 문구가 서버 detail/`요청을 처리하지 못했습니다.`로 바뀐 것 ③ 계좌·월 마감 저장 뒤 캐시 직접 쓰기 대신 재조회 ④ 지시("useAppForm 폼은 `$api.useMutation`을 직접 넘기고 `toPayload`가 `{ body, params }`")와 달리 생성·수정 폼 5곳은 `eitherMutation`을 넘긴다 — 두 mutation 변수의 union으로는 `mutate`를 못 부른다(타입 오류). `toPayload`는 `{ body, shareToGroup }`, 변환 함수가 `params`를 붙인다 ⑤ 커서 목록 staleTime 0 → 30초(버그 수정이지만 화면이 같은 리팩토링 안의 동작 변화).
 - 세션 3이 할 것: 02의 5c(계좌·체결·주문·전략, 8.3의 cancelOne/All·testBroker·전략 등록 `invalidate:false`, 체결 브리지 나머지 키) → 11의 5 → 02의 6 → 02의 7(fcm·meta·reapply의 `clientFetch` 포함), `shared.md` Stale Time 표 삭제, `useCandlesRangeQuery`(privacy 차트) 인라인 후 삭제, 끝에 e2e·visual-diff.
+
+## S8 실행 기록 — 데이터 층 세션 3 (지침서 02의 5c·6·7, 11의 5, 07의 6 일부, 2026-11-30, 기준 `a579d17a`)
+
+- 커밋:
+  - `10387f31` 5c 계좌·체결·주문·전략 — 4도메인을 한 커밋으로(호출부가 서로의 키를 무효화해 도메인별로 나누면 구 키·새 키가 섞인다). 엔티티 규약은 컨트롤러(Opus)가 정해 엔티티 층을 먼저 쓰고, 소비처는 디렉토리 단위 Sonnet 4개 + 엔티티 테스트 1개 병렬(파일 안 겹침).
+    - 남긴 hook: 계좌 목록(모의계좌 정렬 select)·시세(select), 계좌·전략 mutation(캐시 직접 쓰기 + `invalidate:false`, 종속 조회 무효화를 hook이 기다린다 — 호출부의 `orderKeys`·`tradeKeys`·`invalidateLedgerTotals` 무효화를 흡수), 검증(POST 키), 커서 목록, 일별 체결(select Map), `seedOrderPreviews`.
+    - 전략 단건은 `GET /api/trading-cycles/{id}`. 체결 브리지의 lists → details 순서 의존이 사라졌다. 대상·제외 단언 유지(시드 미리보기·원장 합산·시세·계좌 목록·단건·검증 POST·시장 시계열 제외).
+    - 8.3: 개별 취소 `meta.invalidates` 미리보기, 전체 취소 `invalidate:false` + 미리보기만, 연결 테스트 `invalidate:false`·`silent`, 전략 등록 `invalidate:false`(시드 미리보기 보호). 등록·자격증명 실패는 `silent`(인라인 안내).
+    - 목록 캐시가 비어 있을 때 전체 조회로 채우는 동작은 유지(`synchronizeListQueries`가 `{items}` 봉투를 받는다) — 어드바이저 지적(Router Cache의 옛 RSC payload hydrate, e2e account-cache). 채우기 실패는 삼킨다(리뷰 — 저장 실패로 보여 중복 등록).
+    - `useCandlesRangeQuery` 인라인·삭제, `STALE_TIMES`로 남은 staleTime 이동, `shared.md` Stale Time 표 삭제, visual-diff 픽스처에 DCA 전략 단건 응답.
+  - `665c1693` 11의 5 체결 스트림 — 30초 넘게 가려지면 닫고 다시 보이면 연다, 다시 열려 1초 버티면 `onResync`(브리지가 같은 경로 목록), 1초→30초 증가 간격(10초 버텨야 리셋), auth-error는 다시 보일 때 한 번 더.
+  - `c9224571` 02의 6·7 — 같은 page 파일을 고쳐 한 커밋. `initial*` 삭제·핵심 데이터 `useSuspenseQuery`, 10의 B1 not-found 안내 2개, 전략 삭제·보관 hook은 활성 상세 캐시를 지우지 않음. `shared/lib/api-client` 삭제(에러 헬퍼 → `shared/api/errors.ts`), fcm·client-errors는 `api`, reapply-done은 `fetchWithSession`.
+- 리뷰: 5c high(important 2 — 보관 전략·403/400이 상세·수정·VR 재설정을 열던 것(옛 목록 조회는 보관 제외·남의 전략 없음), pre_existing 1·nit 1 반영), 11의 5·02의 6·7 medium(important 3·nit 2 반영, nit 3 남김 — 커밋 메시지).
+- 테스트(07의 6): 지운 hook mock 파일을 mockApi로 전환(`HousingBenchmarkComparison.test` 포함), 파일마다 변이 확인(커밋 메시지에 목록). 요청 바디 기대값 무변경. `vi.mock('@(entities|features|domains)` 109 → 83.
+- 검증: HEAD `c9224571`에서 typecheck·lint·knip 0, 전체 vitest 244파일 1997건 통과(expected fail 1, `Unhandled`·`Errors` 줄 없음).
+- 바뀐 동작(화면이 같은 리팩토링 안의 것, 사용자 결정 범위): 실패 토스트가 서버 detail/공용 문구(취소·전략 상태 변경·계좌 수정·삭제), 계좌 삭제 성공 토스트가 종속 조회 재조회 뒤에 뜬다, 남의 전략·형식이 틀린 id(403·400)는 오류 화면 대신 not-found.
+- 남긴 것: 개별 주문 취소(`DELETE /api/orders/{orderId}`) 테스트 없음(전에도 없음), 클라이언트에서 상세 재조회가 404면 오류 경계(다른 탭 삭제 등 — 서버 진입은 not-found), 없는 계좌의 전략 URL은 전략 not-found가 뜬다.

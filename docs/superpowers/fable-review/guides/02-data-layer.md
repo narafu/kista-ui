@@ -256,3 +256,11 @@ kista-api 지침서 10(`kista-api/docs/superpowers/fable-review/guides/10-ui-con
   - 옮긴 키를 다른 도메인이 무효화하던 곳은 `invalidateApiPaths`(`shared/api/cachePolicy.ts`, 접두·`exact`·`refetchType`). 체결 브리지의 housing-benchmark는 `exact`(시계열·regions 제외).
   - `useCursorInfiniteQuery`가 `staleTime: undefined`를 명시해 기본값을 덮던 버그를 고쳐 staleTime을 주지 않는 커서 목록이 전부 0 → 30초가 됐다(5c 대상 목록 포함).
   - 완료 판정(고친 명령): `git grep -n -E "(stats|admin|privacy|user|market)Keys|QueryOptions\(" -- entities/stats entities/market entities/backtest entities/admin entities/privacy entities/user ':!*.test.*'` 0건(2026-11-30 확인).
+
+- **S8 실행 보정(2026-11-30, 태스크 5c·6·7)**:
+  - 5c는 4도메인을 한 커밋으로 옮겼다 — 전략 폼·계좌 수정이 주문·체결·계좌 키를 함께 무효화해 도메인별로 나누면 "구 키·새 키를 섞지 않는다"를 지킬 수 없다. 소비처 위임은 도메인이 아니라 디렉토리 단위로 나눴다.
+  - 계좌·전략은 지침서대로 캐시 직접 쓰기 hook(`invalidate:false`)으로 남겼고, 옛 호출부가 걸던 다른 도메인 무효화(주문·체결 이력·포트폴리오·원장 합산·일별 체결·통계)를 hook이 기다린 뒤 호출부 `onSuccess`가 돈다. 변수는 `{ params, body }`.
+  - 본문 "계좌 단건은 T11까지 목록 + select"는 T11이 들어와 `GET /api/accounts/{id}`를 쓴다. 전략 단건은 `GET /api/trading-cycles/{id}` — 옛 목록 조회와 같게 다른 계좌·보관(`ARCHIVED`) 전략과 400·403·404를 "없음"으로 본다(`entities/strategy/model/serverLookup.ts`).
+  - 6의 판정: `git grep -n -E "initialAccount|initialStrategy" -- '*.ts' '*.tsx'` 0건. `StrategyFormPage`의 `initial`은 `strategyId`로. 10의 B1은 `app/(main)/accounts/[id]/not-found.tsx`·`strategies/[sid]/not-found.tsx`(서버 진입만 — 클라이언트 재조회 404는 오류 경계). page의 토큰 prop 전달은 이미 없었다. 가계부 자산 수정의 `initial`(폼 초깃값)은 대상 밖으로 뒀다.
+  - 7: 에러 헬퍼는 지우지 않고 `shared/api/errors.ts`로 옮겼다(`$api` 미들웨어·폼·화면이 쓴다). `/api/auth/reapply-done`(스펙 밖 Route Handler)은 `fetchWithSession`. 판정: `git grep -n -E "api-client|clientFetch|apiFetch|fetchEither|jsonBody" -- ':!docs/superpowers' ':!package-lock.json'` 0건.
+
