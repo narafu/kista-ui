@@ -4,33 +4,62 @@ import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { useMeta } from '@entities/meta'
 import { $api } from '@shared/api/client'
-import { strategyStatusAccent, strategyTypeShort } from '@entities/strategy'
+import { earliestNextExecution, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import type { Account } from '@entities/account'
 import type { Strategy } from '@entities/strategy'
 import { Badge } from '@shared/ui/Badge'
+import { fmtDate, fmtDecimal } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 
 const EMPTY_STRATEGIES: Strategy[] = []
 
-function formatStrategyBadge(strategy: Strategy): string {
-  return `${strategyTypeShort(strategy.type)}-${strategy.ticker}`
-}
+const CHEVRON = <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-fg-soft" />
 
+// 전략 한 줄 — 계좌 상세의 StrategyCard가 보이는 것 중 상태·회차(DCA는 다음 판정일)만 고른다. 주문 신호는 전략 상세에서 본다
+function StrategyRow({ accountId, strategy }: { accountId: string; strategy: Strategy }) {
+  const { findStrategyType, labelOf } = useMeta()
+  const statusLabel = strategy.status === 'ACTIVE' ? null : labelOf('strategyStatuses', strategy.status)
+  const usesDivisionCount = (findStrategyType(strategy.type)?.divisionCounts?.length ?? 0) > 0
+  const round = usesDivisionCount && (strategy.currentRound ?? 0) > 0 ? `${fmtDecimal(strategy.currentRound!, 1)}회차` : null
+  // DCA 카드와 같다 — 일시중지 중에는 상태 배지가 말하므로 날짜를 보이지 않고, 정해진 날이 없으면 "미정"
+  const dcaNext = strategy.type === 'DCA' && strategy.dca && strategy.status !== 'PAUSED' ? earliestNextExecution(strategy.dca.rules)?.nextExecution ?? null : undefined
+  const meta = round ?? (dcaNext === undefined ? null : `다음 판정 ${dcaNext ? fmtDate(dcaNext.kstTradeDate) : '미정'}`)
+
+  return (
+    <li className="border-t border-border">
+      <Link
+        href={`/accounts/${accountId}/strategies/${strategy.id}`}
+        data-testid={`account-strategy-row-${strategy.id}`}
+        className="group relative flex items-center gap-2 pl-5 pr-4 py-2.5 lg:pl-6 lg:pr-5 hover:bg-muted/40 transition-colors"
+      >
+        {/* 상태 띠 — StrategyCard와 같은 색(strategyStatusAccent: 운영중 외는 muted-foreground) */}
+        {statusLabel && <span data-testid="strategy-status-strip" className="absolute left-0 top-0 bottom-0 w-[3px] bg-muted-foreground" />}
+        <div className="flex min-w-0 flex-1 flex-wrap items-center gap-1.5">
+          <span className="font-bold text-sm text-foreground">{strategy.ticker}</span>
+          <Badge tone="brand" size="sm">{labelOf('strategyTypes', strategy.type)}</Badge>
+          {statusLabel && <Badge tone="neutral" size="sm">{statusLabel}</Badge>}
+          {isScheduledStart(strategy) && (
+            <Badge tone="none" size="sm" className="bg-info-bg text-info">{scheduledStartBadgeLabel(strategy.startDate!)}</Badge>
+          )}
+        </div>
+        {meta && <span className="shrink-0 whitespace-nowrap text-xs font-semibold text-foreground">{meta}</span>}
+        {CHEVRON}
+      </Link>
+    </li>
+  )
+}
 
 interface Props {
   account: Account
 }
 
+// 카드는 링크가 아니다 — 머리는 계좌 상세, 전략 줄은 전략 상세로 각각 간다(링크 중첩 금지)
 export function AccountCard({ account }: Props) {
   const strategiesQuery = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
   const strategies = (strategiesQuery.data?.items as Strategy[] | undefined) ?? EMPTY_STRATEGIES
   const { findBroker, labelOf } = useMeta()
-  const broker = findBroker(account.broker)
-  const brokerLabel = broker?.label ?? account.broker
+  const brokerLabel = findBroker(account.broker)?.label ?? account.broker
   const expiry = account.apiKeyExpiry?.status === 'EXPIRED' || account.apiKeyExpiry?.status === 'EXPIRING' ? account.apiKeyExpiry.status : null
-  // 하나라도 ACTIVE가 아니면 그 상태의 accent로 왼쪽 띠를 표시한다(모두 ACTIVE면 띠 없음)
-  const inactive = strategies.find((s) => s.status !== 'ACTIVE')
-  const aggregatedAccent = inactive ? strategyStatusAccent(inactive.status) : undefined
   // 조회 전·실패를 "전략 미등록"으로 오인하지 않도록 빈 목록일 때의 문구를 상태별로 나눈다
   const strategiesFailed = !strategiesQuery.data && strategiesQuery.isError
   const emptyLabel = strategiesFailed
@@ -38,109 +67,27 @@ export function AccountCard({ account }: Props) {
     : !strategiesQuery.data && strategiesQuery.isPending ? '불러오는 중…' : '전략 미등록'
 
   return (
-    <Link
-      href={`/accounts/${account.id}`}
-      className="group relative block rounded-xl border border-border bg-card shadow-card hover:border-rose-300 hover:shadow-rose transition-[border-color,box-shadow] overflow-hidden"
-    >
-      {aggregatedAccent && (
-        <span
-          data-testid="account-status-accent"
-          className="absolute left-0 top-0 bottom-0 w-[3px]"
-          style={{ background: aggregatedAccent }}
-        />
-      )}
-
-      {/* 모바일: 2행 레이아웃 */}
-      <div className="flex flex-col gap-1.5 pl-5 pr-4 py-3 lg:hidden">
-        {/* 1행: 브로커 배지 */}
-        <div className="flex items-center gap-2">
+    <div className="flex flex-col rounded-xl border border-border bg-card shadow-card overflow-hidden">
+      <Link href={`/accounts/${account.id}`} className="group block pl-5 pr-4 py-3 lg:pl-6 lg:pr-5 lg:pt-4 hover:bg-muted/40 transition-colors">
+        <div className="flex items-center gap-2 mb-1.5 lg:mb-2.5">
           <span className="-ml-2 inline-flex items-center px-2 h-[19px] rounded-sm text-xs font-semibold shrink-0 bg-accent text-accent-foreground">
             {brokerLabel}
           </span>
           {expiry && (
             <Badge tone={expiry === 'EXPIRED' ? 'error' : 'warn'} size="sm">{labelOf('apiKeyExpiryStatuses', expiry)}</Badge>
           )}
+          <span className="ml-auto">{CHEVRON}</span>
         </div>
-        {/* 2행: 닉네임 + 전략 수 + 상태 + 화살표 */}
-        <div className="flex items-start gap-2">
-          <span className="font-bold text-sm text-foreground truncate flex-1 min-w-16">
-            {account.nickname}
-          </span>
-          {strategies.length > 0 ? (
-            <div className="flex min-w-0 max-w-[65%] items-start content-start justify-end gap-1.5 flex-wrap">
-              {strategies.map((s) => (
-                <Badge
-                  key={s.id}
-                  tone="none"
-                  data-testid={`strategy-badge-${s.id}-mobile`}
-                  className="border bg-muted/40"
-                  style={{ borderColor: strategyStatusAccent(s.status), color: strategyStatusAccent(s.status) }}
-                >
-                  {formatStrategyBadge(s)}
-                  {s.status !== 'ACTIVE' && ` · ${labelOf('strategyStatuses', s.status)}`}
-                </Badge>
-              ))}
-            </div>
-          ) : (
-            <Badge tone={strategiesFailed ? 'error' : 'neutral'}>{emptyLabel}</Badge>
-          )}
-          <ChevronRight className="mt-0.5 size-4 text-muted-foreground group-hover:text-brand-fg-soft transition-colors shrink-0" />
-        </div>
-      </div>
+        <p className="font-bold text-base lg:text-xl text-foreground leading-tight tracking-tight truncate">{account.nickname}</p>
+      </Link>
 
-      {/* PC: 카드 형태 */}
-      <div className="hidden lg:flex flex-col">
-        {/* 헤더 */}
-        <div className="pl-6 pr-5 pt-4 pb-3">
-          {/* 브로커 배지 */}
-          <div className="flex items-center gap-2 mb-2.5">
-            <span className="-ml-2 inline-flex items-center px-2 h-[19px] rounded-sm text-xs font-semibold bg-accent text-accent-foreground">
-              {brokerLabel}
-            </span>
-            {expiry && (
-              <Badge tone={expiry === 'EXPIRED' ? 'error' : 'warn'} size="sm">{labelOf('apiKeyExpiryStatuses', expiry)}</Badge>
-            )}
-          </div>
-          {/* 닉네임 + 집계 상태 */}
-          <div className="h-[30px] flex items-center gap-2 overflow-hidden">
-            <p className="font-bold text-xl text-foreground leading-none tracking-tight truncate">
-              {account.nickname}
-            </p>
-          </div>
-        </div>
-
-        {/* 구분선 */}
-        <div className="h-px bg-border" />
-
-        {/* 전략 목록 */}
-        <div className="pl-6 pr-5 mt-auto">
-          {strategies.length > 0 ? (
-            <ul>
-              {strategies.map((s) => (
-                <li key={s.id} className="flex items-center gap-2 min-w-0 py-3 border-b border-border last:border-b-0">
-                  <Badge
-                    tone="none"
-                    data-testid={`strategy-badge-${s.id}-desktop`}
-                    className="border bg-muted/40 font-bold leading-none uppercase"
-                    style={{ borderColor: strategyStatusAccent(s.status), color: strategyStatusAccent(s.status) }}
-                  >
-                    {formatStrategyBadge(s)}
-                    {s.status !== 'ACTIVE' && ` · ${labelOf('strategyStatuses', s.status)}`}
-                  </Badge>
-                </li>
-              ))}
-            </ul>
-          ) : (
-            <p className={cn('text-sm', strategiesFailed ? 'text-status-error' : 'text-muted-foreground')}>{emptyLabel}</p>
-          )}
-        </div>
-
-        {/* 푸터 */}
-        <div className="flex items-center justify-end gap-1 pl-6 pr-5 py-3 border-t border-border bg-muted/30 text-sm text-muted-foreground">
-          계좌 상세 보기
-          <ChevronRight className="size-3.5 group-hover:text-brand-fg-soft transition-colors" />
-        </div>
-      </div>
-    </Link>
+      {strategies.length > 0 ? (
+        <ul aria-label={`${account.nickname} 전략`}>
+          {strategies.map((s) => <StrategyRow key={s.id} accountId={account.id} strategy={s} />)}
+        </ul>
+      ) : (
+        <p className={cn('border-t border-border pl-5 pr-4 py-2.5 lg:pl-6 text-sm', strategiesFailed ? 'text-status-error' : 'text-muted-foreground')}>{emptyLabel}</p>
+      )}
+    </div>
   )
 }

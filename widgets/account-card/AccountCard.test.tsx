@@ -19,6 +19,7 @@ vi.mock('@entities/meta', async () => {
       label: '토스증권',
       description: 'TOSS',
     }),
+    findStrategyType: (code: string) => (code === 'INFINITE' ? { divisionCounts: [20, 40] } : { divisionCounts: [] }),
     labelOf: testLabelOf,
   }) }
 })
@@ -83,86 +84,58 @@ describe('AccountCard', () => {
   it('전략 목록을 받는 중이면 "불러오는 중…"이고 미등록으로 보이지 않는다', () => {
     mockApi({ 'GET /api/accounts/{accountId}/trading-cycles': (() => new Promise(() => {})) as never })
     renderCard(baseAccount)
-    expect(screen.getAllByText('불러오는 중…')).toHaveLength(2)
+    expect(screen.getAllByText('불러오는 중…')).toHaveLength(1)
     expect(screen.queryByText('전략 미등록')).not.toBeInTheDocument()
   })
 
   it('전략 조회가 실패하면 "전략 조회 실패"로 보인다', async () => {
     mockApi({ 'GET /api/accounts/{accountId}/trading-cycles': apiError(500, { detail: 'x' }) })
     renderCard(baseAccount)
-    await waitFor(() => expect(screen.getAllByText('전략 조회 실패')).toHaveLength(2))
+    await waitFor(() => expect(screen.getAllByText('전략 조회 실패')).toHaveLength(1))
   })
 
   it('전략이 없으면 "전략 미등록"이다', () => {
     renderCard(baseAccount, [])
-    expect(screen.getAllByText('전략 미등록')).toHaveLength(2)
+    expect(screen.getAllByText('전략 미등록')).toHaveLength(1)
   })
 
-  it('hides the left accent strip when all strategies are active', () => {
-    const strategies: Strategy[] = [baseStrategy]
-    const { container } = renderCard(baseAccount, strategies)
+  it('머리는 계좌 상세, 전략 줄은 전략 상세 링크이고 링크가 중첩되지 않는다', () => {
+    const { container } = renderCard(baseAccount, [baseStrategy, { ...baseStrategy, id: 'strategy-2', ticker: 'SOXL' }])
 
-    expect(container.querySelector('[data-testid="account-status-accent"]')).not.toBeInTheDocument()
-    expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument()
+    expect(screen.getByRole('link', { name: /메인 계좌/ })).toHaveAttribute('href', '/accounts/account-1')
+    expect(screen.getByTestId('account-strategy-row-strategy-1')).toHaveAttribute('href', '/accounts/account-1/strategies/strategy-1')
+    expect(screen.getByTestId('account-strategy-row-strategy-2')).toHaveAttribute('href', '/accounts/account-1/strategies/strategy-2')
+    expect(container.querySelector('a a')).not.toBeInTheDocument()
   })
 
-  it('uses the muted accent when strategy statuses are mixed', () => {
-    const strategies: Strategy[] = [baseStrategy, { ...baseStrategy, id: 'strategy-2', status: 'PAUSED' }]
-    const { container } = renderCard(baseAccount, strategies)
+  it('전략 줄은 운영중이 아닐 때만 상태 배지와 왼쪽 띠를 보이고, 분할 전략은 회차를 보인다', () => {
+    renderCard(baseAccount, [
+      { ...baseStrategy, currentRound: 12.5 },
+      { ...baseStrategy, id: 'strategy-2', type: 'PRIVACY', ticker: 'SOXL', status: 'PAUSED' },
+    ])
 
-    const accent = container.querySelector('[data-testid="account-status-accent"]')
+    const active = screen.getByTestId('account-strategy-row-strategy-1')
+    expect(active).toHaveTextContent('TSLA')
+    expect(active).toHaveTextContent('12.5회차')
+    expect(active).not.toHaveTextContent('운영중')
+    expect(active.querySelector('[data-testid="strategy-status-strip"]')).not.toBeInTheDocument()
 
-    expect(accent).toHaveStyle({ background: 'var(--muted-foreground)' })
-    expect(screen.queryByText('ACTIVE 1개')).not.toBeInTheDocument()
+    const paused = screen.getByTestId('account-strategy-row-strategy-2')
+    expect(paused).toHaveTextContent('일시중지')
+    expect(paused.querySelector('[data-testid="strategy-status-strip"]')).toBeInTheDocument()
   })
 
-  it('renders compact strategy badges with status-colored border and text', () => {
-    const strategies: Strategy[] = [
-      { ...baseStrategy, id: 'strategy-1', type: 'PRIVACY', ticker: 'SOXL', status: 'PAUSED' },
-      { ...baseStrategy, id: 'strategy-2', type: 'INFINITE', ticker: 'MAGX', status: 'ACTIVE' },
-    ]
-    const { container } = renderCard(baseAccount, strategies)
+  it('DCA 줄은 다음 판정일을 보이고(없으면 미정) 일시중지 중에는 보이지 않는다', () => {
+    const rules = [{ nextExecution: { usSessionDate: '2026-10-22', kstTradeDate: '2026-10-22' } }] as NonNullable<Strategy['dca']>['rules']
+    const dca = { rules, currentHoldings: null, avgPrice: null } as Strategy['dca']
+    renderCard(baseAccount, [
+      { ...baseStrategy, type: 'DCA', dca },
+      { ...baseStrategy, id: 'strategy-2', type: 'DCA', status: 'PAUSED', dca },
+      { ...baseStrategy, id: 'strategy-3', type: 'DCA', dca: { ...dca!, rules: [] } },
+    ])
 
-    expect(screen.getAllByText('P-SOXL · 일시중지')).toHaveLength(2)
-    expect(screen.getAllByText('I-MAGX')).toHaveLength(2)
-    expect(screen.queryByText('전략 2개')).not.toBeInTheDocument()
-
-    const pausedBadge = container.querySelector('[data-testid="strategy-badge-strategy-1-mobile"]')
-
-    expect(pausedBadge).toHaveAttribute('style', expect.stringContaining('border-color: var(--muted-foreground);'))
-    expect(pausedBadge).toHaveAttribute('style', expect.stringContaining('color: var(--muted-foreground);'))
-  })
-
-  it('top-aligns wrapped mobile strategy badges so multiple rows do not collapse toward the center', () => {
-    const strategies: Strategy[] = [
-      { ...baseStrategy, id: 'strategy-1', type: 'PRIVACY', ticker: 'SOXL' },
-      { ...baseStrategy, id: 'strategy-2', type: 'INFINITE', ticker: 'MAGX' },
-      { ...baseStrategy, id: 'strategy-3', type: 'PRIVACY', ticker: 'TSLL' },
-    ]
-    renderCard(baseAccount, strategies)
-
-    const mobileMainRow = screen.getAllByText('메인 계좌')[0]?.parentElement
-    const strategyBadgeGroup = mobileMainRow?.children[1]
-
-    expect(mobileMainRow).toHaveClass('items-start')
-    expect(strategyBadgeGroup).toHaveClass('items-start')
-    expect(strategyBadgeGroup).toHaveClass('content-start')
-  })
-
-  it('uses fixed-height desktop strategy rows without the initial deposit amount', () => {
-    const strategies: Strategy[] = [
-      { ...baseStrategy, id: 'strategy-1', type: 'INFINITE', ticker: 'MAGX', initialDeposit: 2103 },
-      { ...baseStrategy, id: 'strategy-2', type: 'PRIVACY', ticker: 'SOXL', initialDeposit: 6989 },
-    ]
-    renderCard(baseAccount, strategies)
-
-    const desktopBadge = screen.getByTestId('strategy-badge-strategy-1-desktop')
-    const desktopRow = desktopBadge.closest('li')
-
-    expect(desktopRow).toHaveClass('flex')
-    expect(desktopRow).toHaveClass('items-center')
-    expect(desktopRow).toHaveClass('py-3')
-    expect(desktopBadge).toHaveClass('leading-none')
-    expect(screen.queryByText('$2,103.00')).not.toBeInTheDocument()
+    expect(screen.getByTestId('account-strategy-row-strategy-1')).toHaveTextContent(/다음 판정 .*10.*22/)
+    expect(screen.getByTestId('account-strategy-row-strategy-2')).not.toHaveTextContent('다음 판정')
+    expect(screen.getByTestId('account-strategy-row-strategy-3')).toHaveTextContent('다음 판정 미정')
   })
 })

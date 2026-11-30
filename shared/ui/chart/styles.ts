@@ -9,3 +9,8 @@ export const TOOLTIP_CONTENT_STYLE = {
   color: 'var(--foreground)',
   borderRadius: 6,
 }
+// ResponsiveContainer는 측정 전 첫 렌더에 initialDimension(기본 -1×-1)을 쓰고, 너비·높이가 둘 다 0 이하면
+// "width(-1) and height(-1) of chart should be greater than 0" 경고를 찍는다(recharts 3.8 SizeDetectorContainer의 warn은 `w > 0 || h > 0`).
+// 높이만 양수로 두면 경고 조건은 통과하고, 차트는 둘 다 양수일 때만 그리므로 첫 렌더는 지금처럼 비어 있다(1px 차트를 그리지 않는다).
+// 측정한 실제 크기가 0(숨긴 패널·jsdom)이면 그다음 렌더에서는 여전히 경고한다.
+export const CHART_INITIAL_DIMENSION = { width: -1, height: 1 }

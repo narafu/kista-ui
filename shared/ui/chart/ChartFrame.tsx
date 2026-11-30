@@ -17,7 +17,7 @@ import {
 } from 'recharts'
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import { cn } from '@shared/lib/utils'
-import { AXIS_TICK, TOOLTIP_CONTENT_STYLE } from './styles'
+import { AXIS_TICK, CHART_INITIAL_DIMENSION, TOOLTIP_CONTENT_STYLE } from './styles'
 
 const CHART = { line: LineChart, area: AreaChart, bar: BarChart }
 
@@ -69,7 +69,7 @@ export function ChartFrame<T>({
   const Chart = CHART[kind]
   return (
     <figure aria-label={title} className={cn('w-full', HEIGHT[height])}>
-      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={height === 'fill' ? 200 : undefined}>
+      <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={height === 'fill' ? 200 : undefined} initialDimension={CHART_INITIAL_DIMENSION}>
         <Chart data={data as T[]} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} title={title}>
           <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
           <XAxis dataKey={x} tickFormatter={xFormat} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} {...xAxis} />

@@ -7,7 +7,7 @@ import type { MouseHandlerDataParam } from 'recharts'
 // 도달 가능성을 보지 않고 recharts import를 정적으로만 감지해 분리 구조와 무관하게 항상 발화한다
 // (asset-trend/AssetTrendInner.tsx 등 기존 recharts 위젯과 동일한 처리).
 import { Area, Brush, CartesianGrid, ComposedChart, Line, ReferenceArea, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { AXIS_TICK } from '@shared/ui/chart'
+import { AXIS_TICK, CHART_INITIAL_DIMENSION } from '@shared/ui/chart'
 import { fmtMonthDay, fmtSignedPercent, fmtSignedUsd, fmtUsd, pnlTextClass, fmtPercent } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { CASH_THRESHOLD, LegendItems, PANEL_HEIGHT, PANEL_LEGEND, SWATCH, Swatch, avgGapLevel, useIsNarrow } from './privacyChartParts'
@@ -309,7 +309,7 @@ export default function PrivacyBaseChartInner({ rows, ticker, showOrders, showAv
           legend={showAvgGap ? PANEL_LEGEND.avgGap : undefined}
         />
         <div className={PANEL_HEIGHT.price}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_DIMENSION}>
             <ComposedChart data={rows} syncId={SYNC_ID} margin={narrow ? MARGIN_NARROW : MARGIN} onMouseMove={pickActive} onClick={pickActive} onTouchMove={pickActive} onTouchStart={releaseOtherPanels} title={`${ticker} 종가·평단가·주문 가격`}>
               <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
               <XAxis dataKey="date" hide />
@@ -345,7 +345,7 @@ export default function PrivacyBaseChartInner({ rows, ticker, showOrders, showAv
           legend={PANEL_LEGEND.cash}
         />
         <div className={PANEL_HEIGHT.cash}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_DIMENSION}>
             <ComposedChart data={rows} syncId={SYNC_ID} margin={narrow ? MARGIN_NARROW : MARGIN} onMouseMove={pickActive} onClick={pickActive} onTouchMove={pickActive} onTouchStart={releaseOtherPanels} title="현금비중">
               <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
               <XAxis dataKey="date" hide />
@@ -369,7 +369,7 @@ export default function PrivacyBaseChartInner({ rows, ticker, showOrders, showAv
           legend={PANEL_LEGEND.pnl}
         />
         <div className={PANEL_HEIGHT.pnl}>
-          <ResponsiveContainer width="100%" height="100%">
+          <ResponsiveContainer width="100%" height="100%" initialDimension={CHART_INITIAL_DIMENSION}>
             <ComposedChart data={rows} syncId={SYNC_ID} margin={narrow ? MARGIN_NARROW : MARGIN} onMouseMove={pickActive} onClick={pickActive} onTouchMove={pickActive} onTouchStart={releaseOtherPanels} title="누적 실현손익">
               <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-muted" />
               <XAxis dataKey="date" tickFormatter={(d) => fmtMonthDay(String(d))} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={28} />
