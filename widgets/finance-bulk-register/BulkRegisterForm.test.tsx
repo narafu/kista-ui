@@ -1,21 +1,14 @@
-import { render, screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, it, expect, vi, beforeEach } from 'vitest'
+import { toast } from 'sonner'
+import { describe, it, expect, vi } from 'vitest'
+import { useRouter } from 'next/navigation'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { BulkRegisterForm } from './BulkRegisterForm'
 
-const { mutateMock, pushMock, toastSuccessMock, toastWarningMock, groupState, closingsState, previewState } = vi.hoisted(() => ({
-  mutateMock: vi.fn(),
-  pushMock: vi.fn(),
-  toastSuccessMock: vi.fn(),
-  toastWarningMock: vi.fn(),
-  groupState: { canShareToGroup: false },
-  closingsState: { data: [] as { month: string; completed: boolean }[] },
-  previewState: { assetNodes: [] as unknown[], isPlaceholderData: false },
-}))
-
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: pushMock }) }))
-vi.mock('sonner', () => ({ toast: { success: toastSuccessMock, warning: toastWarningMock, error: vi.fn() } }))
-vi.mock('@entities/meta', () => ({
+vi.mock('@entities/meta', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@entities/meta')>()),
   useMeta: () => ({ meta: { assetClasses: [], markets: [] }, labelOf: (_category: string, code: string) => code }),
 }))
 
@@ -30,64 +23,71 @@ const incomeNodes = [{
   children: [{ id: 'cat-income', name: '기본급', sortOrder: 0, items: [incomeItem('t1', '8월급', 3650000), incomeItem('t2', '용돈', 100000)], children: [] }],
 }]
 
-vi.mock('@entities/finance', async () => {
-  const actual = await vi.importActual<typeof import('@entities/finance')>('@entities/finance')
-  return {
-    ...actual,
-    useBulkRegisterPreviewQuery: () => ({
-      data: { asset: previewState.assetNodes, income: incomeNodes, expense: [], saving: [] },
-      isError: false,
-      isPlaceholderData: previewState.isPlaceholderData,
-    }),
-    useBulkRegisterFinanceMutation: () => ({ mutate: mutateMock, isPending: false }),
-    useCanShareToGroup: () => groupState.canShareToGroup,
-    useMonthlyClosingsQuery: () => closingsState,
-    useMonthlyClosingScopeGroupId: () => undefined,
-  }
-})
+
+interface SetupOptions {
+  assetNodes?: unknown[]
+  closings?: { month: string; completed: boolean }[]
+  groups?: { id: string }[]
+  handlers?: Parameters<typeof mockApi>[0]
+}
+
+function setup({ assetNodes = [], closings = [], groups = [], handlers = {} }: SetupOptions = {}) {
+  return mockApi({
+    'GET /api/finance/bulk-register/preview': { asset: assetNodes, income: incomeNodes, expense: [], saving: [] } as never,
+    'GET /api/finance/monthly-closings': { items: closings } as never,
+    'GET /api/finance/groups': { items: groups } as never,
+    'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [] } as never,
+    ...handlers,
+  })
+}
+
+const renderForm = () => renderApp(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+const submitRequest = (api: ReturnType<typeof mockApi>) => api.requests.find((r) => r.method === 'POST' && r.path === '/api/finance/bulk-register')
+const submitButtons = () => screen.getAllByRole('button', { name: '일괄 등록하기' })
 
 describe('BulkRegisterForm', () => {
-  beforeEach(() => {
-    mutateMock.mockClear()
-    toastSuccessMock.mockClear()
-    toastWarningMock.mockClear()
-    groupState.canShareToGroup = false
-    closingsState.data = []
-    previewState.assetNodes = []
-    previewState.isPlaceholderData = false
-  })
-
   it('대상월이 기록 점검 완료된 달이면 확정 버튼을 비활성화하고 안내를 표시한다', async () => {
-    closingsState.data = [{ month: '2026-08', completed: true }]
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    setup({ closings: [{ month: '2026-08', completed: true }] })
+    renderForm()
 
     expect(await screen.findByText('2026년 8월은 기록 점검이 완료되어 잠겨 있습니다.')).toBeInTheDocument()
-    for (const button of screen.getAllByRole('button', { name: '일괄 등록하기' })) {
+    for (const button of submitButtons()) {
       expect(button).toBeDisabled()
     }
   })
 
   it('소스월 전환 중(이전 소스월 미리보기 placeholder)엔 확정 버튼을 막는다', async () => {
-    previewState.isPlaceholderData = true
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
-
+    const user = userEvent.setup()
+    setup({
+      handlers: {
+        'GET /api/finance/bulk-register/preview': (req) =>
+          req.query.get('sourceMonth') === '2026-07'
+            ? ({ asset: [], income: incomeNodes, expense: [], saving: [] } as never)
+            : new Promise<never>(() => {}),
+      },
+    })
+    renderForm()
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    for (const button of screen.getAllByRole('button', { name: '일괄 등록하기' })) {
-      expect(button).toBeDisabled()
-    }
+
+    await user.click(screen.getByRole('button', { name: '소스 2026년 7월' }))
+    await user.click(screen.getByRole('button', { name: '2026년 6월' }))
+
+    await waitFor(() => submitButtons().forEach((button) => expect(button).toBeDisabled()))
   })
 
   it('자산 행은 1줄 계좌명·기관·소유자, 2줄 시장·자산군·운용전략으로 표시한다', async () => {
-    previewState.assetNodes = [{
-      id: 'f1000000-0000-4000-8000-000000000403', name: '투자', sortOrder: 0, children: [],
-      items: [{
-        id: 'a1', categoryId: 'f1000000-0000-4000-8000-000000000403', categoryName: '투자',
-        categoryPath: [{ id: 'f1000000-0000-4000-8000-000000000403', name: '투자', sortOrder: 0 }],
-        assetClass: 'EQUITY', market: 'GLOBAL', amount: 2350000, strategy: 'VR', memo: '적립',
-        accountName: '미래에셋 종합위탁', accountInstitution: '미래에셋증권', accountOwner: '홍길동',
+    setup({
+      assetNodes: [{
+        id: 'f1000000-0000-4000-8000-000000000403', name: '투자', sortOrder: 0, children: [],
+        items: [{
+          id: 'a1', categoryId: 'f1000000-0000-4000-8000-000000000403', categoryName: '투자',
+          categoryPath: [{ id: 'f1000000-0000-4000-8000-000000000403', name: '투자', sortOrder: 0 }],
+          assetClass: 'EQUITY', market: 'GLOBAL', amount: 2350000, strategy: 'VR', memo: '적립',
+          accountName: '미래에셋 종합위탁', accountInstitution: '미래에셋증권', accountOwner: '홍길동',
+        }],
       }],
-    }]
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    })
+    renderForm()
 
     const accountLine = (await screen.findByText('미래에셋 종합위탁')).closest('p') as HTMLElement
     expect(accountLine).toHaveTextContent('미래에셋 종합위탁 · 미래에셋증권 · 홍길동')
@@ -96,53 +96,53 @@ describe('BulkRegisterForm', () => {
 
   it('행의 포함 토글을 끄면 확정 시 해당 항목이 요청에서 빠진다', async () => {
     const user = userEvent.setup()
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    const api = setup()
+    renderForm()
 
     await user.click(await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' }))
-    await user.click(screen.getAllByRole('button', { name: '일괄 등록하기' })[0])
+    await user.click(submitButtons()[0])
 
-    expect(mutateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        transactions: [expect.objectContaining({ categoryId: 'cat-income', memo: '용돈', amount: 100000 })],
-      }),
-      expect.anything(),
-    )
+    await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    expect(submitRequest(api)!.body).toMatchObject({
+      transactions: [expect.objectContaining({ categoryId: 'cat-income', memo: '용돈', amount: 100000 })],
+    })
   })
 
   it('포함된 항목은 대상월 마지막 일자로 요청에 담긴다', async () => {
     const user = userEvent.setup()
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    const api = setup()
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    await user.click(screen.getAllByRole('button', { name: '일괄 등록하기' })[0])
+    await user.click(submitButtons()[0])
 
-    expect(mutateMock).toHaveBeenCalledWith(
-      expect.objectContaining({
-        transactions: expect.arrayContaining([
-          expect.objectContaining({ categoryId: 'cat-income', transactionDate: '2026-08-31', amount: 3650000 }),
-        ]),
-      }),
-      expect.anything(),
-    )
+    await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    expect(submitRequest(api)!.body).toMatchObject({
+      transactions: expect.arrayContaining([
+        expect.objectContaining({ categoryId: 'cat-income', transactionDate: '2026-08-31', amount: 3650000 }),
+      ]),
+    })
   })
 
   it('섹션 전체 토글을 끄면 하위 행이 모두 제외된다', async () => {
     const user = userEvent.setup()
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    setup()
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
     await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
 
     expect(screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })).not.toBeChecked()
     expect(screen.getByRole('switch', { name: '기본급 용돈 100,000원 포함' })).not.toBeChecked()
-    for (const btn of screen.getAllByRole('button', { name: '일괄 등록하기' })) {
+    for (const btn of submitButtons()) {
       expect(btn).toBeDisabled()
     }
   })
 
   it('대분류 전체 토글을 끄면 하위 행과 섹션 전체 토글도 함께 꺼진다', async () => {
     const user = userEvent.setup()
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    setup()
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
     await user.click(screen.getByRole('switch', { name: '월급 전체 포함' }))
@@ -152,7 +152,8 @@ describe('BulkRegisterForm', () => {
   })
 
   it('소분류(하위 카테고리 없는 최하단 노드)는 전체 토글을 두지 않는다', async () => {
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    setup()
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
 
@@ -161,56 +162,67 @@ describe('BulkRegisterForm', () => {
 
   it('일부 항목이 서버에서 실패하면 성공 대신 경고 토스트로 실패 건수를 알린다', async () => {
     const user = userEvent.setup()
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    setup({
+      handlers: {
+        'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: ['거래(용돈): 카테고리 없음'] } as never,
+      },
+    })
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    await user.click(screen.getAllByRole('button', { name: '일괄 등록하기' })[0])
+    await user.click(submitButtons()[0])
 
-    const onSuccess = mutateMock.mock.calls[0][1].onSuccess
-    onSuccess({ assetSuccessCount: 0, transactionSuccessCount: 1, failures: ['거래(용돈): 카테고리 없음'] })
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('1건 실패'), expect.objectContaining({ description: expect.any(String) })))
+    expect(toast.success).not.toHaveBeenCalled()
+  })
 
-    expect(toastWarningMock).toHaveBeenCalledWith(expect.stringContaining('1건 실패'), expect.objectContaining({ description: expect.any(String) }))
-    expect(toastSuccessMock).not.toHaveBeenCalled()
+  it('전부 성공하면 성공 토스트를 띄우고 /finance로 이동한다', async () => {
+    const user = userEvent.setup()
+    setup()
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('1건 일괄 등록했습니다'))
+    expect(useRouter().push).toHaveBeenCalledWith('/finance')
   })
 
   it('그룹 미소속이면 "그룹으로 저장" 토글을 노출하지 않는다', async () => {
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    setup()
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
 
     expect(screen.queryByRole('switch', { name: '그룹으로 저장' })).not.toBeInTheDocument()
   })
 
-  it('그룹 소속이면 토글이 기본 켜짐이고 확정 시 shareToGroup:true로 보낸다', async () => {
-    groupState.canShareToGroup = true
+  it('그룹 소속이면 토글이 기본 켜짐이고 확정 시 shareToGroup=true 쿼리로 보낸다', async () => {
     const user = userEvent.setup()
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    const api = setup({ groups: [{ id: 'g1' }] })
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    expect(screen.getByRole('switch', { name: '그룹으로 저장' })).toBeChecked()
+    expect(await screen.findByRole('switch', { name: '그룹으로 저장' })).toBeChecked()
 
-    await user.click(screen.getAllByRole('button', { name: '일괄 등록하기' })[0])
+    await user.click(submitButtons()[0])
 
-    expect(mutateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ shareToGroup: true }),
-      expect.anything(),
-    )
+    await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    expect(submitRequest(api)!.query.get('shareToGroup')).toBe('true')
   })
 
-  it('기본 켜진 "그룹으로 저장" 토글을 끄면 확정 시 shareToGroup:false로 보낸다', async () => {
-    groupState.canShareToGroup = true
+  it('기본 켜진 "그룹으로 저장" 토글을 끄면 확정 시 shareToGroup 쿼리를 보내지 않는다', async () => {
     const user = userEvent.setup()
-    render(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+    const api = setup({ groups: [{ id: 'g1' }] })
+    renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    await user.click(screen.getByRole('switch', { name: '그룹으로 저장' }))
+    await user.click(await screen.findByRole('switch', { name: '그룹으로 저장' }))
     expect(screen.getByRole('switch', { name: '그룹으로 저장' })).not.toBeChecked()
 
-    await user.click(screen.getAllByRole('button', { name: '일괄 등록하기' })[0])
+    await user.click(submitButtons()[0])
 
-    expect(mutateMock).toHaveBeenCalledWith(
-      expect.objectContaining({ shareToGroup: false }),
-      expect.anything(),
-    )
+    await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    expect(submitRequest(api)!.query.has('shareToGroup')).toBe(false)
   })
 })

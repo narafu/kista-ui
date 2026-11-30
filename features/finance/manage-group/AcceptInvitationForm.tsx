@@ -2,11 +2,11 @@
 
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
+import { $api } from '@shared/api/client'
 import { FormServerError } from '@shared/ui/form/FormServerError'
 import { Input } from '@/components/ui/input'
 import { FormField } from '@shared/ui/form/FormField'
 import { useAppForm } from '@shared/ui/form/useAppForm'
-import { useRespondToInvitationMutation } from '@entities/finance'
 
 const schema = z.object({ code: z.string().trim().min(1, '초대 코드를 입력하세요.') })
 
@@ -14,8 +14,8 @@ export function AcceptInvitationForm() {
   const form = useAppForm({
     schema,
     defaultValues: { code: '' },
-    mutation: useRespondToInvitationMutation(),
-    toPayload: (v) => ({ code: v.code, status: 'ACCEPTED' as const }),
+    mutation: $api.useMutation('patch', '/api/finance/invitations/{code}'),
+    toPayload: (v) => ({ params: { path: { code: v.code } }, body: { status: 'ACCEPTED' as const } }),
     successMessage: '그룹에 참여했습니다',
     onDone: (): void => form.reset(),
   })

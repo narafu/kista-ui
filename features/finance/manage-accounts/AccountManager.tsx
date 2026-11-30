@@ -5,6 +5,7 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { $api } from '@shared/api/client'
 import { ShareableRowActions } from '@shared/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@shared/ui/GroupSharedBadge'
 import { EmptyState } from '@shared/ui/EmptyState'
@@ -14,12 +15,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useMeta } from '@entities/meta'
-import {
-  useCanShareToGroup,
-  useFinanceAccountsQuery,
-  useShareFinanceAccountMutation,
-  useUnshareFinanceAccountMutation,
-} from '@entities/finance'
+import { useCanShareToGroup } from '@entities/finance'
 import type { FinanceAccount, FinanceAccountType } from '@entities/finance'
 import { AccountFormDialog } from './AccountFormDialog'
 import { DeleteAccountDialog } from './DeleteAccountDialog'
@@ -63,8 +59,8 @@ const SORT_ITEMS: { value: SortKey; label: string }[] = [
 ]
 
 export function AccountManager() {
-  const { data, isError } = useFinanceAccountsQuery()
-  const accounts = data ?? EMPTY_ACCOUNTS
+  const { data, isError } = $api.useQuery('get', '/api/finance/accounts')
+  const accounts = data?.items ?? EMPTY_ACCOUNTS
   const { meta } = useMeta()
   const [formTarget, setFormTarget] = useState<FinanceAccount | 'new' | null>(null)
   const deleteDialog = useConfirmDialog<FinanceAccount>()
@@ -72,8 +68,8 @@ export function AccountManager() {
   const [sortKey, setSortKey] = useState<SortKey>('createdAt')
 
   const canShare = useCanShareToGroup()
-  const shareMutation = useShareFinanceAccountMutation()
-  const unshareMutation = useUnshareFinanceAccountMutation()
+  const shareMutation = $api.useMutation('patch', '/api/finance/accounts/{id}/share')
+  const unshareMutation = $api.useMutation('patch', '/api/finance/accounts/{id}/unshare')
 
   // 필터 후 유형별로 묶는다 — 자산 등록 폼(AssetForm)의 계좌 Select와 동일하게 accountType별로
   // 그룹핑하고(순서는 meta.financeAccountTypes 기준) 그룹 내에서는 sortKey로 정렬한다. 계좌 수가
@@ -158,8 +154,8 @@ export function AccountManager() {
                     <ShareableRowActions
                       canShare={canShare}
                       hasGroupId={!!account.groupId}
-                      onShare={() => shareMutation.mutate(account.id, { onSuccess: () => toast.success('그룹에 공유했습니다') })}
-                      onUnshare={() => unshareMutation.mutate(account.id, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })}
+                      onShare={() => shareMutation.mutate({ params: { path: { id: account.id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })}
+                      onUnshare={() => unshareMutation.mutate({ params: { path: { id: account.id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })}
                       sharePending={shareMutation.isPending}
                       unsharePending={unshareMutation.isPending}
                       onEdit={() => setFormTarget(account)}

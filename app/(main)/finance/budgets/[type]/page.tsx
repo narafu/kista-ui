@@ -3,7 +3,8 @@ import { notFound } from 'next/navigation'
 import { dehydrate } from '@tanstack/react-query'
 import { PageHeader } from '@widgets/page-header'
 import { BudgetManager } from '@features/finance/manage-budgets'
-import { FLOW_TYPE_LABEL, budgetListQueryOptions, financeCategoryListQueryOptions, flowTypeFromSlug } from '@entities/finance'
+import { FLOW_TYPE_LABEL, flowTypeFromSlug } from '@entities/finance'
+import { createServerApi } from '@shared/api/client'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
@@ -25,9 +26,10 @@ export default async function BudgetListPage({ params }: Props) {
   if (!type) return notFound()
 
   const queryClient = createQueryClient()
+  const serverApi = createServerApi(token)
   await Promise.all([
-    queryClient.prefetchQuery(financeCategoryListQueryOptions(type, token)).catch(() => undefined),
-    queryClient.prefetchQuery(budgetListQueryOptions(token)).catch(() => undefined),
+    queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/finance/categories', { params: { query: { type } } })).catch(() => undefined),
+    queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/finance/budgets')).catch(() => undefined),
   ])
 
   return (

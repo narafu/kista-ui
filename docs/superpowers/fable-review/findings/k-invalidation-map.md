@@ -228,3 +228,72 @@
 - 지침서 02 3절 본문의 정확한 경로 규칙(id 채움 여부, 캐시직접형 옵트아웃 방식)은 지시문의 요약만 보고 가정했다.
 - `financeKeys.budgets()`가 `categoryId`·`date` 쿼리 변형을 같은 키로 쓰는지(`listFinanceBudgets` 인자)는 확인하지 않았다.
 - finance AGG 각 키가 카테고리·계좌에 실제로 의존하는지는 `queryKeys.ts` 주석 기준이며 서버 구현은 확인하지 않았다.
+
+## 8. 규칙 재채점 (2026-11-30)
+
+측정 기준: 커밋 `0d73a4b5`. 규칙 본문(`shared/api/cachePolicy.ts`)과 배선(`shared/lib/query/createQueryClient.ts:20-27`)을 읽고, finance·user·privacy 행은 `entities/*/hooks`·`model/queryKeys.ts`·`api/index.ts`로 직접 대조했다. 1~7절은 고치지 않았고 정정은 8.2에 모았다.
+
+### 8.1 배선에서 확인한 사실
+
+- 무효화는 `MutationCache.onSuccess`에서만 돈다(성공 시에만). `meta.invalidate === false`면 즉시 return. `refetchType`은 안 넘기므로 TanStack 기본값 `active`(`node_modules/@tanstack/query-core/build/modern/queryClient.js:153-159`)다.
+- DELETE는 `removeQueries(isDeletedItemQuery)`가 먼저 돌고, 그다음 접두 무효화다. 쿼리 키 경로는 템플릿 문자열(`/api/trading-cycles/{id}/preview`)이고 `meta.invalidates`도 정적 템플릿 문자열이라, 접두는 그 경로의 **모든 인스턴스**에 닿는다(id 하나만 지정할 수 없음).
+- `matchesPrefixes`는 `method === 'get'`만 통과시킨다(cachePolicy.ts, `if (method !== 'get' ...) return false`).
+- 위험 ① 검증 키(`*-validations`)는 POST 기반이라 **어떤 규칙에서도 안 휩쓸린다**. 시드 미리보기 `GET /api/accounts/{accountId}/strategy-seed-preview`(api-types.ts:2356)는 `/api/accounts` 접두에 걸린다 — 전략 등록 `POST /api/accounts/{accountId}/trading-cycles`가 R0·R1·R2 모두 `/api/accounts`로 잘리므로 규칙으로는 못 가르고 `invalidate:false`로만 막는다.
+- 위험 ② `/api/stats` 아래 mutation이 없어 어떤 규칙도 시계열(housing-benchmark/series·regions·etf-series·index-series, api-types.ts:1619-1679)을 자동으로 휩쓸지 않는다. 다만 세그먼트 경계 매칭이라 meta나 SSE에 `/api/stats/housing-benchmark`를 쓰면 하위 4개가 항상 딸려온다(정확 일치 옵션이 없고 R0~R2가 못 고친다).
+- 위험 ③ `/api/settings/*`에는 GET이 없고 me는 `/api/auth/me`(api-types.ts:2115)다 — 세 규칙 모두 user 5개가 meta `['/api/auth/me']` 필요. 경로로 유도 불가.
+- 위험 ④ finance 집계는 8개 키가 `asset-snapshots/*`·`transactions/*`·`bulk-register/preview` 세 접두에 흩어져 R0·R2는 meta가 필요하고, R1은 `/api/finance` 하나로 전부 덮는다.
+- 채점 규칙: 현행 집합 기준. 같은 템플릿의 다른 id까지 닿는 인스턴스 넓어짐(admin 전략 상태, cancelOne 등)은 모든 규칙에서 같고 meta로 못 줄이므로 채점에서 제외한다. 현행 `financeKeys.all` 4개(그룹 3 + bulk)에는 `system-categories`(경로 `/api/admin/finance/categories`)가 들어 있어 `/api/finance` 접두는 이를 못 덮는다 — 그룹 소속과 무관해 **무해**. 엄격 채점은 좁아짐(무해), 관대 채점은 같음으로 두 가지를 적는다.
+
+### 8.2 대조표 정정 (finance·user settings·privacy 직접 확인 결과)
+
+user 8행(:25-:111)·privacy 5행(:29-:65)은 줄번호·현행 키·분류가 모두 맞았고, finance 33개 줄번호도 맞았다. 틀린 곳은 아래 10행과 주석 3건이다.
+
+| 훅 | 원문 | 정정 | 근거 |
+|---|---|---|---|
+| useCreate/Update/Delete/Share/UnshareFinanceCategoryMutation (:176·:184·:192·:201·:209) | meta `[AS/check, TX/budget-progress, BRP]`로 충분 | 현행은 `aggregatesRoot` 8종 전부(`useFinanceMutations.ts:176-215`). 5종(asset-summary·trend·composition, flow-summary·trend)을 빼도 되는 근거는 `queryKeys.ts` 주석뿐이고 서버 응답을 확인하지 못했다. 안전한 meta는 `[AS, TX, BRP]`(3항목) | queryKeys.ts aggregatesRoot 주석, useFinanceMutations.ts:176-215 |
+| useBulkRegisterFinanceMutation (:441) | meta `[AS, TX]` | 현행은 `financeKeys.all`(카테고리·예산·계좌 포함). 일괄 등록이 카테고리·계좌를 건드리는지 미확인 — 건드리면 meta `['/api/finance']` | useFinanceMutations.ts:441-446 |
+| useUpdate/DeleteFinanceAccountMutation (:370·:383) | "AGG(check·BRP)만 호출 훅에 남음" | 훅이 sync 뒤 `aggregatesRoot` 8종 전부를 무효화한다 | useFinanceMutations.ts:377, :389 |
+| useUpdateAdminStrategyStatusMutation (useAdminQueries.ts:87) | 좁아짐, "해당 accountId 전략만" | 키가 템플릿 경로라 R0는 모든 계좌의 `…/strategies`를 건다(인스턴스 넓어짐 — 8.1 채점 제외 항목) — R0 좁아짐. R2는 `/api/admin/accounts`로 잘려 accounts 목록과 전략 목록을 함께 덮어 같음 | api-types.ts:2316, cachePolicy.ts matchesPrefixes |
+| useCancelOneOrderMutation (useOrderQueries.ts:31) | meta `…/{strategyId}/preview`를 인자로 채움 | 채움 불가. 템플릿 정확 문자열은 `/api/trading-cycles/{id}/preview`이고 모든 전략 preview에 닿는다 — 인스턴스 넓어짐은 어떤 규칙에서도 같고 meta로 표현 불가 | api-types.ts:1482 |
+
+주석 3건: (a) §0 "구체 id를 채운 경로로 본다"는 틀렸다(위 8.1: 템플릿 일치). (b) §5.6 deleteMe: `DELETE /api/auth/me`는 경로 변수가 없어 `isDeletedItemQuery`가 me GET에 대해 true이므로 me 쿼리는 재조회가 아니라 **제거**된다(제거 뒤 무효화는 대상 없음). 마운트된 옵저버가 리렌더로 쿼리를 다시 만들면 401 fetch가 날 수 있어 비대상 처리는 여전히 필요하나 메커니즘은 "재조회"가 아니다. (c) §5.8 `refetchType:'active'`는 기본값이라 유지 못 할 것이 없고, `'all'`·`throwOnError`만 표현 불가다.
+
+### 8.3 규칙별 채점 (자동형 51개, 현행 대비)
+
+- R0: 마지막 `/{`부터 자름(현행).
+- R1(권장 형태 R1b): `/api/<첫>`, 단 `/api/admin`은 `/api/admin/<둘째>`. 예외 필요 여부: 필요하다 — 순수 R1은 admin 14개(사용자·privacy·시스템 카테고리·로그·전략 상태)가 `/api/admin` 전체(stats·trades·logs·settings 포함)를 휩쓸어 넓어짐이 27에서 40으로 늘고 같음이 5로 줄어든다. `/api/settings`는 GET이 없어 예외 불필요.
+- R2: 첫 `/{`부터 자름(R0와의 차이는 admin 전략 상태, privacy 주문 2개, 그룹 멤버 제거뿐).
+- R3: 제안하지 않는다. 길이를 줄여가며 OpenAPI의 GET 경로에 맞추는 방식은 런타임 GET 레지스트리가 필요한데, 얻는 것은 어차피 직접형인 전략 등록 1개뿐이고 하위 경로 휩쓸림은 그대로다.
+
+| 규칙 | 같음 | 넓어짐 | 혼합 | 좁아짐 | `invalidates` 훅 수 / 항목 수 | `invalidate:false` 필요 |
+|---|---|---|---|---|---|---|
+| R0 | 10 | 2 | 3 | 36 | 40 / 56 | 2 (deleteMe, cancelAll) |
+| R1b (엄격) | 10 | 27 | 3 | 11 (그중 무해 4) | 11 / 14 | 3 (deleteMe, cancelAll, testBroker) |
+| R1b (관대) | 14 | 27 | 3 | 7 | 11 / 14 | 3 |
+| R1 순수 (관대; 엄격 1) | 5 | 40 | 0 | 6 | 7 / 7 | 3 |
+| R2 | 13 | 2 | 3 | 33 | 37 / 53 | 2 |
+
+(cancelAll은 `invalidate:false` + `invalidates ['/api/trading-cycles/{id}/preview']`라 두 열에 모두 센다. 엄격/관대는 R1에서만 다르다 — R0·R2의 좁아짐은 전부 실제 필요한 항목이다. 직접형 19개 중 전략 11·계좌 4의 `invalidate:false` 15개는 R0·R1·R2에서 똑같이 필요하다(`/api/accounts`·`/api/trading-cycles` 접두가 같다) — 위 표에는 넣지 않았다. 나머지 4개(월 마감·finance 계좌 수정/삭제·admin 설정)는 중복 재조회뿐이라 선택이다.)
+
+R1b 넓어짐 27의 내역: finance 23(자산·거래·카테고리·예산·계좌 공유 — 활성 finance 쿼리 전체를 재조회, 현행도 이미 aggregates 8종+목록을 재조회하므로 증분은 카테고리·예산·계좌·마감 목록 정도), errorLogs 삭제 1(audit 로그 딸려옴), cancelAll 1(전략 전체 preview·orders·history), testBroker 1(`/api/accounts` 접두 — 시드 미리보기·prices staleTime 0까지 재조회, 비대상 처리 필요), deleteMe 1.
+
+R1b가 필요로 하는 `meta.invalidates` 전체(좁아짐을 메우는 것):
+- user 5(strategy-suggestions·nickname·notification-channel·telegram PUT·telegram DELETE): `['/api/auth/me']`
+- approve/reject/role 3: `['/api/admin/dashboard/stats']`
+- deleteAdminUser: `['/api/admin/dashboard/stats','/api/admin/trades','/api/admin/accounts','/api/admin/logs']`
+- cancelOne: `['/api/trading-cycles/{id}/preview']`
+- cancelAll: `invalidate:false` + `['/api/trading-cycles/{id}/preview']`
+
+R0·R2는 위에 더해 finance 26개(자산 5 `[BRP]`, 거래 5 `[BRP]`, 예산 5 `['/api/finance/transactions/budget-progress']`, 카테고리 5 `[AS, TX, BRP]`, 계좌 공유 2 `[AS/check, BRP]`, 그룹 3 `['/api/finance']`, bulk 1 `[AS, TX]`)가 필요하고, R0는 추가로 admin 전략 상태 1(`['/api/admin/accounts']`)·privacy 주문 2(`['/api/admin/privacy-trade-bases']`)가 필요하다.
+
+### 8.4 추천: R1b (조건부 — 사용자 판단 필요)
+
+판정은 갈린다: 같음 최다는 엄격 채점이면 R2(13 대 10), meta 최소는 R1b, ①② 넓어짐 없음은 R0·R2가 그대로 통과하고 R1b는 testBroker `invalidate:false` 1개가 있어야 통과한다. 아래 R1b 추천은 "좁아짐=버그 위험"을 우선하고 관대 채점을 쓴 결과이며, 엄격 채점·opt-out 없음이면 R2다.
+
+`resourcePath = path.split('/').slice(0, path.startsWith('/api/admin/') ? 4 : 3).join('/')` 한 줄이다.
+
+- 같음 최다(관대 14, 엄격 10으로 R0 10과 같고 R2 13에 못 미침) — 같음 한 가지로는 R2가 엄격 기준에서 앞선다. 그래도 R1b를 고르는 이유는 나머지 둘이 압도적이기 때문이다.
+- meta 최소: 11개 훅·14항목으로 R2의 37개 훅·53항목보다 3분의 1 아래. 좁아짐(놓친 무효화, 버그 위험)이 7~11로 R2의 33보다 훨씬 적고, 남는 것은 경로로 유도할 수 없는 의존(me·stats)과 단일 id 미세 조정뿐이다. 반대로 넓어짐 27은 비용(활성 쿼리만 재조회)이다.
+- finance는 meta가 하나도 필요 없다 — 이는 서버 응답을 확인하지 못한 8.2의 카테고리·bulk 의존 추정 위험도 함께 없애준다.
+- ①②: 검증 키는 어느 규칙에서도 안전하고 stats는 안 휩쓸린다. 시드 미리보기는 R1b에서만 testBroker가 `/api/accounts`로 건드리므로 그 1개를 `invalidate:false`로 막는다(R0·R2는 불필요).
+- 단점(채택 시 알아둘 것): 거칠다. 앞으로 `/api/accounts`·`/api/trading-cycles` 아래에 자동형 mutation이 늘수록 그 도메인 전체를 휩쓸어 `invalidate:false` 목록이 API와 함께 커진다. `/api/admin` 예외 하나가 규칙에 들어간다. 정밀도가 더 필요하면 R2에 meta를 쓰는 쪽이 대안이다.

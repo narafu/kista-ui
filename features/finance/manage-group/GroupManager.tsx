@@ -1,13 +1,9 @@
 'use client'
 
 import { toast } from 'sonner'
+import { $api } from '@shared/api/client'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Button } from '@/components/ui/button'
-import {
-  useFinanceGroupMembersQuery,
-  useFinanceGroupsQuery,
-  useRemoveFinanceGroupMemberMutation,
-} from '@entities/finance'
 import { useMeQuery } from '@entities/user'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
@@ -28,16 +24,16 @@ interface GroupSectionProps {
 // kista-api가 그 자리에서 새 그룹을 만들고 본인을 OWNER로 등록한다). 멤버 조회는 이 컴포넌트가
 // 한 번만 수행해 GroupMemberList에는 결과를 그대로 내려준다.
 function GroupSection({ groupId, myUserId }: GroupSectionProps) {
-  const membersQuery = useFinanceGroupMembersQuery(groupId)
-  const members = membersQuery.data ?? []
+  const membersQuery = $api.useQuery('get', '/api/finance/groups/{id}/members', { params: { path: { id: groupId } } })
+  const members = membersQuery.data?.items ?? []
   const isOwner = members.some((m) => m.userId === myUserId && m.role === 'OWNER')
 
   const leaveDialog = useConfirmDialog<true>()
-  const leaveMutation = useRemoveFinanceGroupMemberMutation(groupId)
+  const leaveMutation = $api.useMutation('delete', '/api/finance/groups/{id}/members/{userId}')
 
   function handleLeave() {
     if (!myUserId) return
-    leaveMutation.mutate(myUserId, {
+    leaveMutation.mutate({ params: { path: { id: groupId, userId: myUserId } } }, {
       onSuccess: () => {
         toast.success('그룹에서 탈퇴했습니다')
         leaveDialog.close()
@@ -78,7 +74,8 @@ function GroupSection({ groupId, myUserId }: GroupSectionProps) {
 }
 
 export function GroupManager() {
-  const { data: groups, isError } = useFinanceGroupsQuery()
+  const { data, isError } = $api.useQuery('get', '/api/finance/groups')
+  const groups = data?.items
   const { data: me } = useMeQuery()
   // 1인 1그룹 정책 — groups는 0개(개인) 또는 1개(그룹 소속)뿐이다.
   const group = groups?.[0]

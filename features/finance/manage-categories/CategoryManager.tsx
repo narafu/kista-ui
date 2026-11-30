@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { $api } from '@shared/api/client'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
@@ -13,10 +14,6 @@ import {
   collectSubtreeIds,
   sortCategoryTree,
   useCanShareToGroup,
-  useDeleteFinanceCategoryMutation,
-  useFinanceCategoriesQuery,
-  useShareFinanceCategoryMutation,
-  useUnshareFinanceCategoryMutation,
 } from '@entities/finance'
 import type { FinanceCategory, FinanceCategoryType } from '@entities/finance'
 import { CategoryFormDialog } from './CategoryFormDialog'
@@ -30,7 +27,8 @@ import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 export function CategoryManager() {
   const { meta } = useMeta()
   const [type, setType] = useState<FinanceCategoryType>('ASSET')
-  const { data: categories, isError, isPending } = useFinanceCategoriesQuery(type)
+  const { data, isError, isPending } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
+  const categories = data?.items
   const l1Categories = categories ? sortCategoryTree(categories) : []
 
   // AccountManager와 동일한 조건부 마운트 패턴 — 열 때마다 다이얼로그가 새로 마운트되므로
@@ -38,14 +36,14 @@ export function CategoryManager() {
   const [formTarget, setFormTarget] = useState<FinanceCategory | 'new' | null>(null)
   const deleteDialog = useConfirmDialog<FinanceCategory>()
 
-  const deleteMutation = useDeleteFinanceCategoryMutation()
+  const deleteMutation = $api.useMutation('delete', '/api/finance/categories/{id}')
   const canShare = useCanShareToGroup()
-  const shareMutation = useShareFinanceCategoryMutation()
-  const unshareMutation = useUnshareFinanceCategoryMutation()
+  const shareMutation = $api.useMutation('patch', '/api/finance/categories/{id}/share')
+  const unshareMutation = $api.useMutation('patch', '/api/finance/categories/{id}/unshare')
 
   function handleDelete() {
     if (!deleteDialog.target) return
-    deleteMutation.mutate(deleteDialog.target.id, {
+    deleteMutation.mutate({ params: { path: { id: deleteDialog.target.id } } }, {
       onSuccess: () => {
         toast.success('카테고리를 삭제했습니다')
         deleteDialog.close()
@@ -54,11 +52,11 @@ export function CategoryManager() {
   }
 
   function handleShare(category: FinanceCategory) {
-    shareMutation.mutate(category.id, { onSuccess: () => toast.success('그룹에 공유했습니다') })
+    shareMutation.mutate({ params: { path: { id: category.id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
   }
 
   function handleUnshare(category: FinanceCategory) {
-    unshareMutation.mutate(category.id, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
+    unshareMutation.mutate({ params: { path: { id: category.id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
   }
 
   return (

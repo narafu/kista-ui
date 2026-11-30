@@ -49,7 +49,7 @@ interface HandlerProps extends CommonProps {
   onSuccess?: never
 }
 
-// 버튼 하나로 끝나는 확인 — 진행 표시와 성공 후 닫기를 여기서 맡는다. 실패 토스트는 hook의 onError가 띄운다
+// 버튼 하나로 끝나는 확인 — 진행 표시와 성공 후 닫기를 여기서 맡는다. 실패 토스트는 전역 MutationCache($api mutation) 또는 옛 hook의 onError가 띄운다
 interface MutationProps<V> extends CommonProps {
   mutation: ConfirmMutation<V>
   variables: V

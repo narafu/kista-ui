@@ -1,6 +1,7 @@
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { assetSnapshotListQueryOptions, assetSummaryQueryOptions } from '@entities/finance'
+import { createServerApi } from '@shared/api/client'
+import { assetSummaryQuery } from '@entities/finance'
 import { todayKst } from '@shared/lib/format'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 import { AssetTabView } from './AssetTabView'
@@ -12,9 +13,12 @@ export default async function FinanceAssetPage() {
   const token = await getAuthToken()
   const queryClient = createQueryClient()
   if (token) {
-    const summary = await queryClient.fetchQuery(assetSummaryQueryOptions(undefined, token)).catch(() => undefined)
+    const serverApi = createServerApi(token)
+    const summary = await queryClient.fetchQuery(assetSummaryQuery(serverApi, undefined)).catch(() => undefined)
     await queryClient
-      .prefetchQuery(assetSnapshotListQueryOptions(summary?.month ?? todayKst().slice(0, 7), token))
+      .prefetchQuery(
+        serverApi.queryOptions('get', '/api/finance/asset-snapshots', { params: { query: { month: summary?.month ?? todayKst().slice(0, 7) } } }),
+      )
       .catch(() => undefined)
   }
   return (

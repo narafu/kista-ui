@@ -3,20 +3,17 @@
 import { useMemo, useState } from 'react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
+import { $api } from '@shared/api/client'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { ShareToGroupSwitch } from '@shared/ui/ShareToGroupSwitch'
 import {
   getCascadeLevels,
   useCanShareToGroup,
-  useCreateFinanceCategoryMutation,
-  useCreateSystemFinanceCategoryMutation,
-  useUpdateFinanceCategoryMutation,
-  useUpdateSystemFinanceCategoryMutation,
 } from '@entities/finance'
-import type { FinanceCategory, FinanceCategoryType } from '@entities/finance'
+import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@entities/finance'
 import { ParentCategoryField } from './CategoryParentField'
 import { NO_PARENT_VALUE, buildCategoryPayload, initialCategoryName, initialSortOrder, isPersonalParent } from './categoryFormHelpers'
 
@@ -54,14 +51,23 @@ export function CategoryFormDialog({ open, onClose, type, l1Categories, category
   )
 }
 
-// 훅은 조건부로 부를 수 없어 네 개를 모두 만들고, 스코프·모드로 하나를 고른다
+// 훅은 조건부로 부를 수 없어 네 개를 모두 만들고, 스코프(시스템/그룹)·모드(생성/수정)로 하나를 고른다
 function useCategoryMutation(system: boolean, category: FinanceCategory | null) {
-  const groupCreate = useCreateFinanceCategoryMutation()
-  const groupUpdate = useUpdateFinanceCategoryMutation(category?.id ?? '')
-  const systemCreate = useCreateSystemFinanceCategoryMutation()
-  const systemUpdate = useUpdateSystemFinanceCategoryMutation(category?.id ?? '')
-  if (system) return category ? systemUpdate : systemCreate
-  return category ? groupUpdate : groupCreate
+  const groupCreate = $api.useMutation('post', '/api/finance/categories')
+  const groupUpdate = $api.useMutation('put', '/api/finance/categories/{id}')
+  const systemCreate = $api.useMutation('post', '/api/admin/finance/categories')
+  const systemUpdate = $api.useMutation('put', '/api/admin/finance/categories/{id}')
+  type Payload = { body: FinanceCategoryRequest; shareToGroup: boolean }
+  const toUpdate = ({ body }: Payload) => ({ body, params: { path: { id: category?.id ?? '' } } })
+  return eitherMutation(
+    system,
+    eitherMutation(
+      !!category,
+      groupCreate, ({ body, shareToGroup }: Payload) => ({ body, params: { query: shareToGroup ? { shareToGroup: true } : undefined } }),
+      groupUpdate, toUpdate,
+    ), (payload: Payload) => payload,
+    eitherMutation(!!category, systemCreate, ({ body }: Payload) => ({ body }), systemUpdate, toUpdate), (payload: Payload) => payload,
+  )
 }
 
 function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Props, 'open' | 'onClose' | 'system'> & { system: boolean; onDone: () => void }) {
@@ -85,7 +91,7 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
     mutation: useCategoryMutation(system, category),
     toPayload: (v) => {
       const payload = buildCategoryPayload(mode, category, parentId, type, v.name, v.sortOrder, system ? 0 : 1)
-      return mode === 'create' && !system ? { ...payload, shareToGroup: shareToGroupAllowed && v.shareToGroup } : payload
+      return { body: payload, shareToGroup: mode === 'create' && !system && shareToGroupAllowed && v.shareToGroup }
     },
     successMessage: mode === 'edit' ? '카테고리를 수정했습니다' : '카테고리를 추가했습니다',
     onDone,

@@ -3,9 +3,10 @@
 import { useEffect } from 'react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
+import { $api } from '@shared/api/client'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { ShareToGroupSwitch } from '@shared/ui/ShareToGroupSwitch'
 import { CascadingCategorySelect } from '@shared/ui/CascadingCategorySelect'
@@ -15,11 +16,11 @@ import {
   monthStartDate,
   useCanShareToGroup,
   useCategoryPathState,
-  useCreateFinanceBudgetMutation,
-  useFinanceCategoriesQuery,
-  useUpdateFinanceBudgetMutation,
 } from '@entities/finance'
-import type { FinanceBudget, FinanceBudgetRequest, FlowType } from '@entities/finance'
+import type { FinanceBudget, FinanceBudgetRequest, FinanceCategory, FlowType } from '@entities/finance'
+
+// 조회 전 categoryTree 참조를 고정한다(useCategoryPathState 의존성)
+const EMPTY_CATEGORIES: FinanceCategory[] = []
 
 // 금액은 입력 중 콤마 표시를 위해 숫자 문자열로 들고 있다가 제출 때 Number로 바꾼다
 const schema = z.object({
@@ -53,7 +54,7 @@ const MAX_APPLY_DATE = '2999-12-31'
 
 // 제목·설명은 렌더하지 않는다 — 호출부 FormDialog가 맡는다.
 export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, onDone }: Props) {
-  const { data: categoryTree = [] } = useFinanceCategoriesQuery(type)
+  const categoryTree = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } }).data?.items ?? EMPTY_CATEGORIES
 
   const mode = initial ? 'edit' : 'create'
   const seed = initial ?? duplicateFrom
@@ -63,8 +64,13 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
 
   // 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) — 수정 모드는 groupId가 이미 고정돼 있어 대상 아님.
   const canShareToGroup = useCanShareToGroup()
-  const createMutation = useCreateFinanceBudgetMutation()
-  const updateMutation = useUpdateFinanceBudgetMutation(initial?.id ?? '')
+  const createMutation = $api.useMutation('post', '/api/finance/budgets')
+  const updateMutation = $api.useMutation('put', '/api/finance/budgets/{id}')
+  const mutation = eitherMutation(
+    !!initial,
+    createMutation, ({ body, shareToGroup }: { body: FinanceBudgetRequest; shareToGroup: boolean }) => ({ body, params: { query: shareToGroup ? { shareToGroup: true } : undefined } }),
+    updateMutation, ({ body }) => ({ body, params: { path: { id: initial?.id ?? '' } } }),
+  )
 
   const form = useAppForm({
     schema,
@@ -77,7 +83,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
       amount: seed && seed.amount > 0 ? String(seed.amount) : '',
       shareToGroup: true,
     },
-    mutation: mode === 'edit' ? updateMutation : createMutation,
+    mutation,
     toPayload: (v) => {
       const payload: FinanceBudgetRequest = {
         categoryId,
@@ -85,7 +91,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
         applyEndDate: v.applyEndDate || undefined,
         amount: Number(v.amount),
       }
-      return mode === 'edit' ? payload : { ...payload, shareToGroup: canShareToGroup && v.shareToGroup }
+      return { body: payload, shareToGroup: canShareToGroup && v.shareToGroup }
     },
     successMessage: mode === 'edit' ? '예산을 수정했습니다' : '예산을 추가했습니다',
     onDone,

@@ -9,22 +9,18 @@ import { Surface } from '@shared/ui/Surface'
 import { digitsOnly, formatAmountDisplay, todayKst } from '@shared/lib/format'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { MonthClosedNotice } from '@shared/ui/MonthClosedNotice'
+import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
 import {
   isInvestmentCategoryId,
   useMonthlyClosingScopeGroupId,
   useCanShareToGroup,
   useCategoryPathState,
-  useCreateAssetSnapshotMutation,
-  useFinanceAccountsQuery,
-  useFinanceCategoriesQuery,
-  useMonthlyClosingsQuery,
-  useUpdateAssetSnapshotMutation,
 } from '@entities/finance'
-import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, FinanceCategory } from '@entities/finance'
+import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, FinanceCategory, MonthlyClosing } from '@entities/finance'
 import { DEFAULT_STRATEGY_SUGGESTIONS, useMeQuery } from '@entities/user'
 import { AccountField, ComboField, MarketAssetClassFields } from './AssetFormFields'
 import { FIXED_ASSET_META, MODE_LABEL, MODE_PENDING_LABEL, assetFormSchema, buildAssetPayload, categoryChangeEffect, initialFormValues, isEntryLocked } from './model/assetFormHelpers'
@@ -35,6 +31,7 @@ export type { AssetFormMode }
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다
 const EMPTY_CATEGORIES: FinanceCategory[] = []
 const EMPTY_ACCOUNTS: FinanceAccount[] = []
+const EMPTY_CLOSINGS: MonthlyClosing[] = []
 
 interface Props {
   mode: AssetFormMode
@@ -45,10 +42,10 @@ interface Props {
 
 export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
   const { meta } = useMeta()
-  const categoriesQuery = useFinanceCategoriesQuery('ASSET')
-  const categories = categoriesQuery.data ?? EMPTY_CATEGORIES
-  const accountsQuery = useFinanceAccountsQuery()
-  const accounts = accountsQuery.data ?? EMPTY_ACCOUNTS
+  const categoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } })
+  const categories = categoriesQuery.data?.items ?? EMPTY_CATEGORIES
+  const accountsQuery = $api.useQuery('get', '/api/finance/accounts')
+  const accounts = accountsQuery.data?.items ?? EMPTY_ACCOUNTS
   // 목록을 못 받으면 Select가 빈 채로 남아 저장이 왜 막혔는지 알 수 없다 — 이유를 필드 아래에 알린다.
   const categoriesFailed = categoriesQuery.isError && !categoriesQuery.data
   const accountsFailed = accountsQuery.isError && !accountsQuery.data
@@ -65,23 +62,25 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
   // 여전히 자유 입력이라 유저 정보 로딩 전에는 알려진 기본값으로 폴백한다.
   const strategySuggestions = useMeQuery().data?.strategySuggestions ?? DEFAULT_STRATEGY_SUGGESTIONS
 
-  const createMutation = useCreateAssetSnapshotMutation()
-  const updateMutation = useUpdateAssetSnapshotMutation(initial?.id ?? '')
+  const createMutation = $api.useMutation('post', '/api/finance/asset-snapshots')
+  const updateMutation = $api.useMutation('put', '/api/finance/asset-snapshots/{id}')
   // 그룹 소속일 때만 스위치를 노출한다 — edit 모드는 groupId가 이미 고정돼 있어 대상 아님.
   const canShareToGroup = useCanShareToGroup()
+  const mutation = eitherMutation(
+    mode === 'edit',
+    createMutation, ({ body, shareToGroup }: { body: AssetSnapshotRequest; shareToGroup: boolean }) => ({ body, params: { query: shareToGroup ? { shareToGroup: true } : undefined } }),
+    updateMutation, ({ body }) => ({ body, params: { path: { id: initial?.id ?? '' } } }),
+  )
   const form = useAppForm({
     schema: assetFormSchema,
     defaultValues: initialFormValues(initial, todayKst()),
-    mutation: mode === 'edit' ? updateMutation : createMutation,
-    toPayload: ({ shareToGroup, ...values }): AssetSnapshotRequest & { shareToGroup?: boolean } => {
-      const payload = buildAssetPayload(values)
-      return mode === 'edit' ? payload : { ...payload, shareToGroup: canShareToGroup && shareToGroup }
-    },
+    mutation,
+    toPayload: ({ shareToGroup, ...values }) => ({ body: buildAssetPayload(values), shareToGroup: canShareToGroup && shareToGroup }),
     successMessage: mode === 'edit' ? '자산 기록을 수정했습니다' : mode === 'duplicate' ? '자산 기록을 복제했습니다' : '자산 기록을 등록했습니다',
     onDone: onSuccess,
   })
   const [entryDate, categoryId] = form.watch(['entryDate', 'categoryId'])
-  const { data: monthlyClosings = [] } = useMonthlyClosingsQuery()
+  const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
   const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   const monthClosed = isEntryLocked(monthlyClosings, closingScopeGroupId, entryDate, mode, initial)
   // 경로로 풀리지 않는 categoryId(삭제된 카테고리·목록 로드 실패)는 제출을 잠근다 — 전환 전과 같이 경로 기준으로 판정.

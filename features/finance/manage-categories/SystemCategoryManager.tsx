@@ -4,12 +4,13 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { $api } from '@shared/api/client'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useMeta } from '@entities/meta'
-import { collectSubtreeIds, sortCategoryTree, useDeleteSystemFinanceCategoryMutation, useSystemFinanceCategoriesQuery } from '@entities/finance'
+import { collectSubtreeIds, sortCategoryTree } from '@entities/finance'
 import type { FinanceCategory, FinanceCategoryType } from '@entities/finance'
 import { CategoryRow } from './CategoryRow'
 import { DeleteCategoryDialog } from './DeleteCategoryDialog'
@@ -17,22 +18,23 @@ import { CategoryFormDialog } from './CategoryFormDialog'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 
 // 관리자 전용 시스템(공통) 카테고리 CRUD — CategoryManager와 거의 동일한 구조이되
-// /api/admin/finance/categories를 소비하고(캐시 네임스페이스 분리: systemCategoriesRoot),
+// /api/admin/finance/categories를 소비하고,
 // CategoryRow에 lockSystemCategories={false}를 넘겨 시스템 카테고리도 수정·삭제할 수 있게 한다.
 export function SystemCategoryManager() {
   const { meta } = useMeta()
   const [type, setType] = useState<FinanceCategoryType>('ASSET')
-  const { data: categories, isPending, isError } = useSystemFinanceCategoriesQuery(type)
+  const { data, isPending, isError } = $api.useQuery('get', '/api/admin/finance/categories', { params: { query: { type } } })
+  const categories = data?.items
   const l1Categories = categories ? sortCategoryTree(categories) : []
 
   const [formTarget, setFormTarget] = useState<FinanceCategory | 'new' | null>(null)
   const deleteDialog = useConfirmDialog<FinanceCategory>()
 
-  const deleteMutation = useDeleteSystemFinanceCategoryMutation()
+  const deleteMutation = $api.useMutation('delete', '/api/admin/finance/categories/{id}')
 
   function handleDelete() {
     if (!deleteDialog.target) return
-    deleteMutation.mutate(deleteDialog.target.id, {
+    deleteMutation.mutate({ params: { path: { id: deleteDialog.target.id } } }, {
       onSuccess: () => {
         toast.success('카테고리를 삭제했습니다')
         deleteDialog.close()

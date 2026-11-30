@@ -25,7 +25,7 @@
 
 ## API 계층
 
-- `shared/api/client.ts`(새 경로, 02 지침서): OpenAPI 경로가 곧 요청·캐시 키다 — 클라이언트는 `$api.useQuery('get', '/api/…')`·`$api.useMutation(…)`, 서버 prefetch는 `createServerApi(token).queryOptions(…)`(키가 같아 hydration을 공유). mutation 성공 시 같은 리소스 경로 GET 자동 무효화와 실패 토스트는 `createQueryClient`의 `MutationCache`가 한다(`shared/api/cachePolicy.ts`, `meta.invalidates`·`invalidate: false`·`silent`). 도메인을 옮기는 동안(S8) 아래 옛 경로와 함께 산다
+- `shared/api/client.ts`(새 경로, 02 지침서): OpenAPI 경로가 곧 요청·캐시 키다 — 클라이언트는 `$api.useQuery('get', '/api/…')`·`$api.useMutation(…)`, 서버 prefetch는 `createServerApi(token).queryOptions(…)`(키가 같아 hydration을 공유). mutation 성공 시 같은 리소스 경로(도메인 루트 `/api/<첫 세그먼트>`, 관리자는 `/api/admin/<둘째>`) GET 자동 무효화와 실패 토스트는 `createQueryClient`의 `MutationCache`가 한다(`shared/api/cachePolicy.ts`, `meta.invalidates`·`invalidate: false`·`silent`). 도메인을 옮기는 동안(S8) 아래 옛 경로와 함께 산다
 - `shared/lib/api-client/`(옛 경로): `apiFetch` (Server Component 전용, token 필요) / `clientFetch` (Client Component, Route Handler 경유) / `ApiError`
 - `entities/{domain}/api/`: 도메인별 API 함수(옛 경로)
 - **Server Component**: `getAuthToken()` → token 취득 후 `apiFetch` 호출

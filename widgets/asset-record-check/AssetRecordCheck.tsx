@@ -10,9 +10,8 @@ import {
   isMonthClosed,
   useAssetCheckQuery,
   useMonthlyClosingScopeGroupId,
-  useFinanceGroupsQuery,
-  useMonthlyClosingsQuery,
 } from '@entities/finance'
+import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
 import { ToggleMonthlyCheckButton } from '@features/asset/toggle-monthly-check'
 
@@ -29,11 +28,11 @@ function formatMonthDay(dateStr: string): string {
 export function AssetRecordCheck({ month }: Props) {
   const { labelOf } = useMeta()
   const assetCheckQuery = useAssetCheckQuery(month)
-  const checksQuery = useMonthlyClosingsQuery()
+  const checksQuery = $api.useQuery('get', '/api/finance/monthly-closings')
   const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   // 그룹 목록 로딩 전엔 스코프가 개인으로 잡혀 완료 상태가 잘못 그려진다 — 함께 로딩으로 막는다.
-  const groupsQuery = useFinanceGroupsQuery()
-  const monthlyClosings = checksQuery.data ?? []
+  const groupsQuery = $api.useQuery('get', '/api/finance/groups')
+  const monthlyClosings = checksQuery.data?.items ?? []
 
   if (assetCheckQuery.isLoading || checksQuery.isLoading || groupsQuery.isLoading) {
     return (

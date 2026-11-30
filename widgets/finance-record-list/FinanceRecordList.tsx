@@ -15,6 +15,7 @@ import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
 import { fmtDate } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
@@ -30,10 +31,6 @@ import {
   useFinanceTransactionsInfiniteQuery,
   useMonthlyClosingScopeGroupId,
   useCanShareToGroup,
-  useDeleteFinanceTransactionMutation,
-  useMonthlyClosingsQuery,
-  useShareFinanceTransactionMutation,
-  useUnshareFinanceTransactionMutation,
 } from '@entities/finance'
 import type { CategoryIndex, FinanceCategory, FinanceCategoryType, FinanceTransaction, Period } from '@entities/finance'
 import { TransactionFormDialog } from '@features/finance/save-transaction'
@@ -67,22 +64,23 @@ interface Props {
 }
 
 export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, registerWindowFrom, registerWindowTo, today, categoryPath, onCategoryPathChange }: Props) {
-  const deleteMutation = useDeleteFinanceTransactionMutation()
-  const shareMutation = useShareFinanceTransactionMutation()
-  const unshareMutation = useUnshareFinanceTransactionMutation()
+  const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
+  const shareMutation = $api.useMutation('patch', '/api/finance/transactions/{id}/share')
+  const unshareMutation = $api.useMutation('patch', '/api/finance/transactions/{id}/unshare')
   const canShare = useCanShareToGroup()
-  const { data: monthlyClosings = [] } = useMonthlyClosingsQuery()
+  const { data: monthlyClosingsData } = $api.useQuery('get', '/api/finance/monthly-closings')
+  const monthlyClosings = monthlyClosingsData?.items ?? []
   const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   // 기록 점검이 완료된 달의 거래는 서버가 등록·수정·삭제·공유를 전면 차단한다 — 행 작업 버튼을 미리 잠근다.
   const closedMonthTitle = '기록 점검이 완료된 달입니다 · 자산 탭의 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
   const isClosed = (date: string) => isMonthClosed(monthlyClosings, date.slice(0, 7), closingScopeGroupId)
 
   function handleShare(id: string) {
-    shareMutation.mutate(id, { onSuccess: () => toast.success('그룹에 공유했습니다') })
+    shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
   }
 
   function handleUnshare(id: string) {
-    unshareMutation.mutate(id, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
+    unshareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
   }
 
   const [memoQuery, setMemoQuery] = useState('')
@@ -120,7 +118,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
 
   function handleDelete() {
     if (!deleteDialog.target) return
-    deleteMutation.mutate(deleteDialog.target, {
+    deleteMutation.mutate({ params: { path: { id: deleteDialog.target } } }, {
       onSuccess: () => {
         toast.success('거래내역을 삭제했습니다')
         deleteDialog.close()

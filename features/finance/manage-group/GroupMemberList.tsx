@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
+import { $api } from '@shared/api/client'
 import { Badge } from '@shared/ui/Badge'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import { useRemoveFinanceGroupMemberMutation } from '@entities/finance'
 import type { FinanceGroupMember } from '@entities/finance'
 
 // nickname은 kista-api가 아직 내려주지 않는다(entities/finance/model/types.ts 참고) —
@@ -27,12 +27,12 @@ interface Props {
 
 export function GroupMemberList({ groupId, members, isOwner, myUserId }: Props) {
   const [kickTarget, setKickTarget] = useState<FinanceGroupMember | null>(null)
-  const mutation = useRemoveFinanceGroupMemberMutation(groupId)
+  const mutation = $api.useMutation('delete', '/api/finance/groups/{id}/members/{userId}')
 
   function handleConfirmKick() {
     if (!kickTarget) return
     const label = memberLabel(kickTarget)
-    mutation.mutate(kickTarget.userId, {
+    mutation.mutate({ params: { path: { id: groupId, userId: kickTarget.userId } } }, {
       onSuccess: () => {
         toast.success(`${label}님을 추방했습니다`)
         setKickTarget(null)

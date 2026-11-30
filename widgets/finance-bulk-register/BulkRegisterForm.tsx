@@ -13,6 +13,7 @@ import { MonthClosedNotice } from '@shared/ui/MonthClosedNotice'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
+import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
 import { digitsOnly, formatAmountDisplay, fmtKrw, fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { useMeta } from '@entities/meta'
@@ -20,11 +21,9 @@ import {
   isMonthClosed,
   monthEndDate,
   shiftMonth,
-  useBulkRegisterFinanceMutation,
   useBulkRegisterPreviewQuery,
   useCanShareToGroup,
   useMonthlyClosingScopeGroupId,
-  useMonthlyClosingsQuery,
 } from '@entities/finance'
 import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@entities/finance'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
@@ -68,7 +67,8 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   const [shareToGroup, setShareToGroup] = useState(true)
 
   // 대상월이 기록 점검 완료(마감)된 달이면 서버가 모든 항목을 409로 거부한다 — 확정 자체를 막는다.
-  const { data: monthlyClosings = [] } = useMonthlyClosingsQuery()
+  const { data: monthlyClosingsData } = $api.useQuery('get', '/api/finance/monthly-closings')
+  const monthlyClosings = monthlyClosingsData?.items ?? []
   const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   const targetMonthClosed = isMonthClosed(monthlyClosings, targetMonth, closingScopeGroupId)
 
@@ -104,7 +104,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
     })
   }
 
-  const mutation = useBulkRegisterFinanceMutation()
+  const mutation = $api.useMutation('post', '/api/finance/bulk-register')
 
   const allItems = useMemo(
     () => flattenNodes([...items.asset, ...items.income, ...items.expense, ...items.saving]),
@@ -141,7 +141,10 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
     })
 
     mutation.mutate(
-      { assets, transactions: transactionsPayload, shareToGroup: canShareToGroup && shareToGroup },
+      {
+        body: { assets, transactions: transactionsPayload },
+        params: { query: { shareToGroup: canShareToGroup && shareToGroup ? true : undefined } },
+      },
       {
         onSuccess: (result) => {
           const succeeded = result.assetSuccessCount + result.transactionSuccessCount

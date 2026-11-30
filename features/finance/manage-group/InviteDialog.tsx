@@ -14,8 +14,8 @@ import {
 } from '@/components/ui/dialog'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
-import { useCreateFinanceGroupInvitationMutation } from '@entities/finance'
 import type { FinanceGroupInvitation } from '@entities/finance'
 
 // 초대 발급 API는 상한을 두지 않지만(kista-api), 재조회 API가 없어 발급 즉시 코드를 잃어버리면
@@ -38,7 +38,7 @@ export function InviteDialog({ groupId }: Props) {
   const [expiresInHours, setExpiresInHours] = useState('24')
   const [invitation, setInvitation] = useState<FinanceGroupInvitation | null>(null)
   const [copied, setCopied] = useState(false)
-  const mutation = useCreateFinanceGroupInvitationMutation(groupId)
+  const mutation = $api.useMutation('post', '/api/finance/groups/{id}/invitations')
 
   // 복사 완료 표시를 잠깐 보여준 뒤 원래 라벨/아이콘으로 되돌린다.
   useEffect(() => {
@@ -108,7 +108,7 @@ export function InviteDialog({ groupId }: Props) {
               type="button"
               className="w-full"
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate(Number(expiresInHours), { onSuccess: setInvitation })}
+              onClick={() => mutation.mutate({ params: { path: { id: groupId } }, body: { expiresInHours: Number(expiresInHours) } }, { onSuccess: setInvitation })}
             >
               {mutation.isPending ? '발급 중…' : '발급하기'}
             </Button>

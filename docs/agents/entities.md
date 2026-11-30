@@ -3,7 +3,7 @@
 도메인 모델·API 함수·React Query 훅 레이어. 계층 규칙(`shared/`만 import, 동일 계층 cross-import 금지)은 `architecture.md`. 두 도메인을 조합해야 하면 `features/` 또는 `widgets/`에서 처리한다.
 router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 따른다.
 
-- **가계부(finance)**: `docs/agents/finance.md` 필수 Read — 관련: `entities/finance`, `financeKeys`, `useFinanceQueries`, `isMonthClosed`
+- **가계부(finance)**: `docs/agents/finance.md` 필수 Read — 관련: `entities/finance`, `/api/finance` `$api` 경로 키, `aggregateQueries`, `isMonthClosed`
 - **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `TradingCycleResponse`, `isScheduledStart`
 
 ## 훅 작성 패턴
@@ -13,6 +13,7 @@ router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 �
 - **partial/empty authoritative cache 생성 금지**: list cache가 없는 상태에서 mutation 응답 한 건만으로 `undefined -> [saved]`나 `undefined -> []`를 만들지 않는다. list cache가 absent면 canonical list query를 `fetchQuery`로 await해 전체 목록을 materialize한다 (`account` quirk의 생성/삭제 패턴 참고)
 - Query 훅: `useXxxQuery` — key factory의 `queryKey`, `queryFn`, 데이터 성격에 맞는 `staleTime`
 - Server/Client 공유 옵션: server-safe `model/queryOptions.ts`의 `xxxQueryOptions(token?)` — Server Component는 token으로 `prefetchQuery`, Client Component는 token 없이 `useQuery`에서 재사용
+- `$api`로 옮긴 도메인(S8: 가계부부터)은 query·mutation hook을 두지 않는다 — 소비처가 `$api.useQuery`·`$api.useMutation`을 직접 쓰고, 무효화·실패 토스트는 전역 `MutationCache`(`shared/api/cachePolicy.ts`)가 한다. 호출부는 `onError`를 넣지 않는다. 아래 hook 패턴은 아직 옮기지 않은 도메인의 것이다.
 - Mutation 훅: `useXxxMutation` — 엔티티 훅은 API 호출과 도메인 캐시 동기화를 캡슐화하고 `onError`에 `toast.error`를 둔다. 성공 toast, 라우팅, 다른 도메인 무효화는 호출 feature의 `mutate(data, { onSuccess })`에서 처리한다.
   - 호출부에서 `onError`를 다시 덮어쓰지 않는다(토스트 중복).
 - **참조 데이터 24h staleTime**: `market/model/queryOptions.ts`의 `monthlyHolidaysQueryOptions(year, month)` — `staleTime: 24h`. `useMonthlyHolidaysQuery`가 이 factory를 그대로 소비한다.

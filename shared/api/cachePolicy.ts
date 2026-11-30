@@ -25,12 +25,13 @@ export function apiMutationKey(mutation: Mutation<unknown, unknown, unknown, unk
     : null
 }
 
-// 리소스 경로 = mutation 경로에서 마지막 경로 변수({…})와 그 뒤를 잘라낸 것.
-// PATCH /api/finance/transactions/{id}/share → /api/finance/transactions, POST /api/finance/transactions → 그대로.
-// ponytail: 규칙은 이 함수 하나다 — 무효화 대조표(findings/k-invalidation-map.md)로 02의 5a 전에 다시 채점해 바꿀 수 있다
+// 리소스 경로 = 도메인 루트 `/api/<첫 세그먼트>`, 관리자는 `/api/admin/<둘째 세그먼트>`(R1b — findings/k-invalidation-map.md 8절 재채점).
+// PATCH /api/finance/transactions/{id}/share → /api/finance, POST /api/admin/users/{id}/approve → /api/admin/users.
+// 집계(가계부 aggregates 등)처럼 여러 원본에 걸린 GET을 meta 없이 덮는다. 대신 거칠다 — 같은 도메인의 활성 GET은 전부 재조회되고,
+// 재조회하면 안 되는 것(시드 미리보기 등)은 그 mutation이 invalidate:false로 막는다.
+// ponytail: 규칙은 이 함수 하나다 — 도메인 루트가 너무 넓어지면 R2(첫 {…}에서 자르기) + meta로 좁힌다(8.4 단점)
 export function resourcePath(path: string): string {
-  const i = path.lastIndexOf('/{')
-  return i < 0 ? path : path.slice(0, i)
+  return path.split('/').slice(0, path.startsWith('/api/admin/') ? 4 : 3).join('/')
 }
 
 export function invalidationPrefixes(path: string, meta: { invalidates?: readonly string[] } | undefined): string[] {

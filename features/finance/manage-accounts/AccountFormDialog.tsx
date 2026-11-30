@@ -6,11 +6,12 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { ShareToGroupSwitch } from '@shared/ui/ShareToGroupSwitch'
 import { digitsOnly } from '@shared/lib/format'
 import { useMeta } from '@entities/meta'
-import { useCanShareToGroup, useCreateFinanceAccountMutation, useUpdateFinanceAccountMutation } from '@entities/finance'
+import { $api } from '@shared/api/client'
+import { useCanShareToGroup } from '@entities/finance'
 import type { FinanceAccount, FinanceAccountRequest, FinanceAccountType } from '@entities/finance'
 
 const schema = z.object({
@@ -42,8 +43,13 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
   // 생성 모드에서만 노출, 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) —
   // 수정 모드는 groupId가 이미 고정돼 있어 대상 아님(BudgetForm와 동일 패턴).
   const canShareToGroup = useCanShareToGroup()
-  const createMutation = useCreateFinanceAccountMutation()
-  const updateMutation = useUpdateFinanceAccountMutation(account?.id ?? '')
+  const createMutation = $api.useMutation('post', '/api/finance/accounts')
+  const updateMutation = $api.useMutation('put', '/api/finance/accounts/{id}')
+  const mutation = eitherMutation(
+    !!account,
+    createMutation, ({ body, shareToGroup }: { body: FinanceAccountRequest; shareToGroup: boolean }) => ({ body, params: { query: shareToGroup ? { shareToGroup: true } : undefined } }),
+    updateMutation, ({ body }) => ({ body, params: { path: { id: account?.id ?? '' } } }),
+  )
 
   const form = useAppForm({
     schema,
@@ -59,7 +65,7 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
       memo: account?.memo ?? '',
       shareToGroup: true,
     },
-    mutation: account ? updateMutation : createMutation,
+    mutation,
     toPayload: (v) => {
       const payload: FinanceAccountRequest = {
         accountType: v.accountType as FinanceAccountType,
@@ -69,7 +75,7 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
         owner: v.owner.trim() || undefined,
         memo: v.memo.trim() || undefined,
       }
-      return account ? payload : { ...payload, shareToGroup: canShareToGroup && v.shareToGroup }
+      return { body: payload, shareToGroup: canShareToGroup && v.shareToGroup }
     },
     successMessage: account ? '계좌를 수정했습니다' : '계좌를 추가했습니다',
     onDone,

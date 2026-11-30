@@ -6,6 +6,7 @@ import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { $api } from '@shared/api/client'
 import { Badge } from '@shared/ui/Badge'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
@@ -21,11 +22,6 @@ import {
   getCascadeLevels,
   getCategoryPath,
   useCanShareToGroup,
-  useDeleteFinanceBudgetMutation,
-  useFinanceBudgetsQuery,
-  useFinanceCategoriesQuery,
-  useShareFinanceBudgetMutation,
-  useUnshareFinanceBudgetMutation,
 } from '@entities/finance'
 import type { FinanceBudget, FinanceCategory, FlowType } from '@entities/finance'
 import { BudgetFormDialog, type BudgetFormTarget } from './BudgetFormDialog'
@@ -63,10 +59,10 @@ function budgetStatus(budget: FinanceBudget, today: string): BudgetStatus {
 // 예산 유형은 이 컴포넌트가 스스로 고르지 않는다 — 호출 라우트(/finance/budgets/[type])가
 // 경로에서 고정된 type을 넘긴다(설정 화면의 독립 세그먼트 UI는 폐기).
 export function BudgetManager({ type }: Props) {
-  const categoriesQuery = useFinanceCategoriesQuery(type)
-  const categories = categoriesQuery.data ?? EMPTY_CATEGORIES
-  const budgetsQuery = useFinanceBudgetsQuery()
-  const allBudgets = budgetsQuery.data ?? EMPTY_BUDGETS
+  const categoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
+  const categories = categoriesQuery.data?.items ?? EMPTY_CATEGORIES
+  const budgetsQuery = $api.useQuery('get', '/api/finance/budgets')
+  const allBudgets = budgetsQuery.data?.items ?? EMPTY_BUDGETS
   // 여러 하위 위젯이 공유하는 값이 아니라 이 컴포넌트 하나만 쓰므로 직접 호출한다.
   const today = todayKst()
 
@@ -133,22 +129,22 @@ export function BudgetManager({ type }: Props) {
   const [formOpen, setFormOpen] = useState(false)
   const openForm = (target: FormTarget) => { setFormTarget(target); setFormOpen(true) }
   const deleteDialog = useConfirmDialog<FinanceBudget>()
-  const deleteMutation = useDeleteFinanceBudgetMutation()
-  const shareMutation = useShareFinanceBudgetMutation()
-  const unshareMutation = useUnshareFinanceBudgetMutation()
+  const deleteMutation = $api.useMutation('delete', '/api/finance/budgets/{id}')
+  const shareMutation = $api.useMutation('patch', '/api/finance/budgets/{id}/share')
+  const unshareMutation = $api.useMutation('patch', '/api/finance/budgets/{id}/unshare')
   const canShare = useCanShareToGroup()
 
   function handleShare(id: string) {
-    shareMutation.mutate(id, { onSuccess: () => toast.success('그룹에 공유했습니다') })
+    shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
   }
 
   function handleUnshare(id: string) {
-    unshareMutation.mutate(id, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
+    unshareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
   }
 
   function handleDelete() {
     if (!deleteDialog.target) return
-    deleteMutation.mutate(deleteDialog.target.id, {
+    deleteMutation.mutate({ params: { path: { id: deleteDialog.target.id } } }, {
       onSuccess: () => {
         toast.success('예산을 삭제했습니다')
         deleteDialog.close()

@@ -107,13 +107,13 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 - `AmountInput` — 우측 정렬 숫자 입력 + 단위 상자(값 `number | null`, 입력 중 문자열 버퍼 유지). 소수 자릿수는 `currency`(`CURRENCY_SCALE`에서 결정) 또는 `maxDecimals`(퍼센트·수량) 중 하나만 준다 — 둘을 함께 주면 타입 오류. 단위를 보이지 않으려면 `unit=""`. `type="number"` 스피너·`min` 제약이 필요한 폼(`CategoryFormDialog`·`DcaConditionsSection` 기준값·`PrivacyBaseFormDialog`·`PrivacyOrderFields`)은 공용 `Input`을 그대로 쓴다
 - `form/useAppForm` + `form/FormField` + `FormActions` — 폼 구현 하나(react-hook-form + zod).
   - `useAppForm`: zod 검증(형식만 — 서버 한도·교차 규칙은 넣지 않는다), 제출 → 기존 mutation hook의 `mutate`, 진행 상태(`mutation.isPending`), 성공 토스트(`successMessage`, hook이 이미 띄우면 생략)와 `onDone`을 맡는다. 생성·수정은 호출부가 mode로 hook 하나를 골라 `mutation`에 넘긴다.
-  - 실패 토스트는 hook의 `onError`가 띄운다(여기서 또 띄우지 않는다). 서버 필드 거절 400은 `detail`이 요약 문장이고 필드 문장은 `fieldErrors[{field, detail}]`에만 있다 — 토스트는 요약 `detail`만 띄운다.
+  - 실패 토스트는 `$api.useMutation`이면 전역 `MutationCache`가, 아직 옮기지 않은 도메인은 hook의 `onError`가 띄운다(여기서 또 띄우지 않는다). 서버 필드 거절 400은 `detail`이 요약 문장이고 필드 문장은 `fieldErrors[{field, detail}]`에만 있다 — 토스트는 요약 `detail`만 띄운다.
   - `useAppForm`은 `field`(`[0]`→`.0`)가 등록된 필드면 그 칸에 붙여 첫 칸으로 포커스하고, 아니면(field null·요청 바디에만 있는 이름) `root.server`로 모아 `FormActions`(쓰지 않는 폼은 `form/FormServerError`)가 버튼 위 한 줄로 그린다. 폼마다 이름 대응표를 두지 않는다. `useAppForm` 밖에서 폼 안에 실패를 보일 때는 `apiInlineMsg`(필드 문장 우선, 없으면 `detail`)·`apiFieldMsg`를 쓰고 토스트에는 쓰지 않는다.
   - `FormField`가 Label·필수 `*`(label 밖, `aria-required`)·힌트·오류 문구와 `aria-describedby`/`aria-invalid`를 조립하고, `FormActions form={form}`의 제출 중 문구는 `{label} 중…`이다.
   - 제출 버튼은 진행 중과 `locked`(월 마감·기간 밖 날짜처럼 무엇을 입력해도 제출할 수 없는 서버 상태)일 때만 비활성이다. 잠금이면 `<form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))}>`로 Enter 제출도 막고 이유 문장을 폼에 보인다. 빈 값·형식 오류는 비활성이 아니라 제출 시 zod 필드 오류다.
   - `schema`·`mutation`·`toPayload`·`successMessage`·`onDone` 밖의 옵션(`values`, `resetOptions` 등)은 `useForm`에 그대로 넘긴다. 제출 전 확인 단계가 있으면 `<form onSubmit={form.handleSubmit(열기)}>` 후 확인 버튼에서 `form.submit()`
 - `ConfirmDialog` — 모든 확인 다이얼로그의 틀(`AlertDialog` 직접 조립 금지). 안에 입력·선택이 있는 화면(`CloseStrategyDialog`)은 틀에 안 담겨 `AlertDialog`를 직접 쓴다.
-  - 방식 둘: `onConfirm`+`pending`(폼 안 확인 단계 등 호출부가 제출·닫기를 다룰 때)과 `mutation`+`variables`(버튼 하나로 끝나는 확인 — 진행 표시, 성공 후 닫기). 실패 토스트는 hook의 `onError`가 띄우므로 안에서 또 띄우지 않고, 성공 토스트는 `onSuccess`.
+  - 방식 둘: `onConfirm`+`pending`(폼 안 확인 단계 등 호출부가 제출·닫기를 다룰 때)과 `mutation`+`variables`(버튼 하나로 끝나는 확인 — 진행 표시, 성공 후 닫기). 실패 토스트는 전역 `MutationCache`(`$api`) 또는 hook의 `onError`가 띄우므로 안에서 또 띄우지 않고, 성공 토스트는 `onSuccess`.
   - `destructive` 기본 true(삭제·탈퇴·연결 해제), 승인·변경처럼 아닌 경우만 false. 진행 문구 기본은 `confirmLabel + " 중…"`이고 다른 문구는 `pendingLabel`.
   - 닫힌 뒤·다시 연 뒤 도착한 이전 회차의 성공은 새 다이얼로그를 닫지 못한다(회차 가드). 닫히는 애니메이션 중에는 확인 버튼이 잠긴다.
   - 열기 버튼은 `trigger={<button aria-disabled onClick={blockTriggerWhile(처리중)}>}`로 넘긴다(포커스 복귀·`aria-expanded`는 Base UI 트리거가 맡고, 처리 중 열기만 막는다). 성공 뒤 이동하는 화면은 호출부가 `leaving` 상태를 `pending`과 트리거 차단에 합친다(`EditAccountForm`, `DeleteAccountButton`).

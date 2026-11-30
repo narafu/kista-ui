@@ -1,14 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { describe, expect, it } from 'vitest'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { SystemCategoryManager } from './SystemCategoryManager'
 import type { FinanceCategory } from '@entities/finance'
-
-const { createMutateMock, updateMutateMock, deleteMutateMock } = vi.hoisted(() => ({
-  createMutateMock: vi.fn(),
-  updateMutateMock: vi.fn(),
-  deleteMutateMock: vi.fn(),
-}))
 
 const assetCategories: FinanceCategory[] = [
   { id: 'l1-invest', type: 'ASSET', name: '투자', sortOrder: 10, system: true, children: [] },
@@ -24,51 +21,32 @@ const assetCategories: FinanceCategory[] = [
   },
 ]
 
-vi.mock('@entities/finance', async () => {
-  const actual = await vi.importActual<typeof import('@entities/finance')>('@entities/finance')
-  return {
-    ...actual,
-    useSystemFinanceCategoriesQuery: () => ({ data: assetCategories }),
-    useCreateSystemFinanceCategoryMutation: () => ({ mutate: createMutateMock, isPending: false }),
-    useUpdateSystemFinanceCategoryMutation: () => ({ mutate: updateMutateMock, isPending: false }),
-    useDeleteSystemFinanceCategoryMutation: () => ({ mutate: deleteMutateMock, isPending: false }),
-  }
-})
-
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({
-    meta: {
-      financeCategoryTypes: [
-        { code: 'ASSET', label: '자산' },
-        { code: 'INCOME', label: '수입' },
-        { code: 'EXPENSE', label: '지출' },
-        { code: 'SAVING', label: '저축' },
-      ],
-    },
-  }),
-}))
-
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
+async function renderManager(handlers: Parameters<typeof mockApi>[0] = {}) {
+  const api = mockApi({ 'GET /api/admin/finance/categories': { items: assetCategories }, ...handlers })
+  renderApp(<SystemCategoryManager />)
+  await screen.findByText('투자')
+  return api
+}
 
 describe('SystemCategoryManager', () => {
-  beforeEach(() => {
-    createMutateMock.mockClear()
-    updateMutateMock.mockClear()
-    deleteMutateMock.mockClear()
-  })
-
-  it('시스템 카테고리 목록을 렌더한다', () => {
-    render(<SystemCategoryManager />)
+  it('시스템 카테고리 목록을 렌더한다', async () => {
+    await renderManager()
 
     expect(screen.getByText('투자')).toBeInTheDocument()
     expect(screen.getByText('기타자산')).toBeInTheDocument()
   })
 
+  it('목록은 관리자 경로에 선택한 유형으로 요청한다', async () => {
+    const { requests } = await renderManager()
+
+    expect(requests.map((r) => `${r.method} ${r.path}?${r.query.get('type')}`)).toEqual(['GET /api/admin/finance/categories?ASSET'])
+  })
+
   // 회귀 포인트: 그룹 스코프 CategoryManager는 system:true 항목의 수정·삭제를 잠그지만
   // 관리자 화면은 정확히 시스템 카테고리를 관리하는 화면이라 잠금이 걸리면 안 된다.
   // disabled 속성뿐 아니라 pointer-events-none(클릭 무력화) 클래스도 없어야 실제로 클릭 가능하다.
-  it('시스템 카테고리라도 수정·삭제 버튼이 비활성화되지 않는다', () => {
-    render(<SystemCategoryManager />)
+  it('시스템 카테고리라도 수정·삭제 버튼이 비활성화되지 않는다', async () => {
+    await renderManager()
 
     const systemRow = screen.getByText('투자').closest('li')
     expect(systemRow).not.toBeNull()
@@ -82,9 +60,9 @@ describe('SystemCategoryManager', () => {
     expect(deleteBtn).not.toHaveClass('pointer-events-none')
   })
 
-  it('삭제 버튼을 누르면 시스템 카테고리 삭제 mutation이 호출된다', async () => {
+  it('삭제를 확인하면 관리자 경로로 해당 id의 DELETE 요청을 보낸다', async () => {
     const user = userEvent.setup()
-    render(<SystemCategoryManager />)
+    const { requests } = await renderManager({ 'DELETE /api/admin/finance/categories/{id}': undefined })
 
     const systemRow = screen.getByText('투자').closest('li')
     await user.click(within(systemRow as HTMLElement).getByRole('button', { name: '삭제' }))
@@ -92,6 +70,7 @@ describe('SystemCategoryManager', () => {
     const dialog = screen.getByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: '삭제' }))
 
-    expect(deleteMutateMock).toHaveBeenCalledWith('l1-invest', expect.anything())
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리를 삭제했습니다'))
+    expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/admin/finance/categories/l1-invest'])
   })
 })

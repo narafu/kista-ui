@@ -3,10 +3,11 @@
 import { useEffect } from 'react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
+import { $api } from '@shared/api/client'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { ShareToGroupSwitch } from '@shared/ui/ShareToGroupSwitch'
 import { MonthClosedNotice } from '@shared/ui/MonthClosedNotice'
@@ -17,13 +18,13 @@ import {
   useMonthlyClosingScopeGroupId,
   useCanShareToGroup,
   useCategoryPathState,
-  useCreateFinanceTransactionMutation,
-  useFinanceCategoriesQuery,
-  useMonthlyClosingsQuery,
-  useUpdateFinanceTransactionMutation,
 } from '@entities/finance'
-import type { FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest } from '@entities/finance'
+import type { FinanceCategory, FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@entities/finance'
 import { initialTransactionDate, isDateInWindow, isTransactionLocked } from './transactionFormHelpers'
+
+// 조회 전 참조를 고정한다(useCategoryPathState 의존성)
+const EMPTY_CATEGORIES: FinanceCategory[] = []
+const EMPTY_CLOSINGS: MonthlyClosing[] = []
 
 // 금액은 입력 중 콤마 표시를 위해 숫자 문자열로 들고 있다가 제출 때 Number로 바꾼다
 const schema = z.object({
@@ -62,15 +63,20 @@ export function TransactionFormDialog({ open, onClose, ...formProps }: Props) {
 
 function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, onDone }: Omit<Props, 'open' | 'onClose'> & { onDone: () => void }) {
   const mode = initial ? 'edit' : 'create'
-  const { data: categories = [] } = useFinanceCategoriesQuery(type)
+  const categories = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } }).data?.items ?? EMPTY_CATEGORIES
   const seed = initial ?? duplicateFrom
   // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다
   const { selectedPath, setSelectedPath, cascadeLevels, categoryId } = useCategoryPathState(categories, seed?.categoryId)
 
   // 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) — 수정 모드는 groupId가 이미 고정돼 있어 대상 아님.
   const canShareToGroup = useCanShareToGroup()
-  const createMutation = useCreateFinanceTransactionMutation()
-  const updateMutation = useUpdateFinanceTransactionMutation(initial?.id ?? '')
+  const createMutation = $api.useMutation('post', '/api/finance/transactions')
+  const updateMutation = $api.useMutation('put', '/api/finance/transactions/{id}')
+  const mutation = eitherMutation(
+    !!initial,
+    createMutation, ({ body, shareToGroup }: { body: FinanceTransactionRequest; shareToGroup: boolean }) => ({ body, params: { query: shareToGroup ? { shareToGroup: true } : undefined } }),
+    updateMutation, ({ body }) => ({ body, params: { path: { id: initial?.id ?? '' } } }),
+  )
 
   const form = useAppForm({
     schema,
@@ -81,7 +87,7 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
       memo: seed?.memo ?? '',
       shareToGroup: true,
     },
-    mutation: mode === 'edit' ? updateMutation : createMutation,
+    mutation,
     toPayload: (v) => {
       const payload: FinanceTransactionRequest = {
         categoryId,
@@ -89,13 +95,13 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
         amount: Number(v.amount),
         memo: v.memo.trim() || undefined,
       }
-      return mode === 'edit' ? payload : { ...payload, shareToGroup: canShareToGroup && v.shareToGroup }
+      return { body: payload, shareToGroup: canShareToGroup && v.shareToGroup }
     },
     successMessage: mode === 'edit' ? '거래내역을 수정했습니다' : '거래내역을 등록했습니다',
     onDone,
   })
 
-  const { data: monthlyClosings = [] } = useMonthlyClosingsQuery()
+  const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
   const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   const transactionDate = form.watch('transactionDate')
   const monthClosed = isTransactionLocked(monthlyClosings, closingScopeGroupId, transactionDate, initial)

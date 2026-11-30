@@ -10,6 +10,7 @@ import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
+import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
 import {
   buildCategoryIndex,
@@ -18,14 +19,10 @@ import {
   compareCategoryPath,
   isMonthClosed,
   useMonthlyClosingScopeGroupId,
-  useAssetSnapshotsQuery,
   useCanShareToGroup,
   useDeleteManyAssetSnapshotsMutation,
-  useFinanceCategoriesQuery,
-  useMonthlyClosingsQuery,
-  useShareAssetSnapshotMutation,
-  useUnshareAssetSnapshotMutation,
 } from '@entities/finance'
+import type { FinanceCategory, MonthlyClosing } from '@entities/finance'
 import { AssetRecordFilters, ALL_FILTER_VALUE } from './AssetRecordFilters'
 import type { AssetFilterValue } from './AssetRecordFilters'
 import { AssetRecordTable, AssetRecordMobileList, SORT_OPTIONS } from './AssetRecordRows'
@@ -38,26 +35,30 @@ interface Props {
   onCategoryPathChange: (path: string[]) => void
 }
 
+// 조회 전 useMemo 의존성 참조를 고정한다
+const EMPTY_CATEGORIES: FinanceCategory[] = []
+const EMPTY_CLOSINGS: MonthlyClosing[] = []
+
 export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: Props) {
-  const { data, isLoading, isError } = useAssetSnapshotsQuery(month)
-  const snapshots = useMemo(() => data ?? [], [data])
-  const { data: categories = [] } = useFinanceCategoriesQuery('ASSET')
-  const { data: monthlyClosings = [] } = useMonthlyClosingsQuery()
+  const { data, isLoading, isError } = $api.useQuery('get', '/api/finance/asset-snapshots', { params: { query: { month } } })
+  const snapshots = useMemo(() => data?.items ?? [], [data])
+  const categories = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } }).data?.items ?? EMPTY_CATEGORIES
+  const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
   const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   const monthClosed = isMonthClosed(monthlyClosings, month, closingScopeGroupId)
   const closedMonthTitle = '기록 점검이 완료된 달입니다 · 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
   const { meta, labelOf } = useMeta()
   const deleteManyMutation = useDeleteManyAssetSnapshotsMutation()
-  const shareMutation = useShareAssetSnapshotMutation()
-  const unshareMutation = useUnshareAssetSnapshotMutation()
+  const shareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/share')
+  const unshareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/unshare')
   const canShare = useCanShareToGroup()
 
   function handleShare(id: string) {
-    shareMutation.mutate(id, { onSuccess: () => toast.success('그룹에 공유했습니다') })
+    shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
   }
 
   function handleUnshare(id: string) {
-    unshareMutation.mutate(id, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
+    unshareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
   }
 
   const [assetClass, setAssetClass] = useState<AssetFilterValue>(ALL_FILTER_VALUE)

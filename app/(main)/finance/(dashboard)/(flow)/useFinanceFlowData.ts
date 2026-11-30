@@ -8,10 +8,10 @@ import {
   monthStartDate,
   registerWindowUpperBound,
   shiftMonth,
-  useFinanceCategoriesQuery,
   useLatestTransactionDateQuery,
 } from '@entities/finance'
 import type { Period } from '@entities/finance'
+import { $api } from '@shared/api/client'
 import { todayKst } from '@shared/lib/format'
 import { useFinancePeriod } from '../FinancePeriodProvider'
 
@@ -69,12 +69,12 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
   const trendRange = period.mode === 'yearly' ? trendYears : trendMonths
   const setTrendRange = period.mode === 'yearly' ? setTrendYears : setTrendMonths
 
-  const incomeCategoriesQuery = useFinanceCategoriesQuery('INCOME')
-  const expenseCategoriesQuery = useFinanceCategoriesQuery('EXPENSE')
-  const savingCategoriesQuery = useFinanceCategoriesQuery('SAVING')
-  const incomeCategories = useMemo(() => incomeCategoriesQuery.data ?? [], [incomeCategoriesQuery.data])
-  const expenseCategories = useMemo(() => expenseCategoriesQuery.data ?? [], [expenseCategoriesQuery.data])
-  const savingCategories = useMemo(() => savingCategoriesQuery.data ?? [], [savingCategoriesQuery.data])
+  const incomeCategoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'INCOME' } } })
+  const expenseCategoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'EXPENSE' } } })
+  const savingCategoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'SAVING' } } })
+  const incomeCategories = useMemo(() => incomeCategoriesQuery.data?.items ?? [], [incomeCategoriesQuery.data])
+  const expenseCategories = useMemo(() => expenseCategoriesQuery.data?.items ?? [], [expenseCategoriesQuery.data])
+  const savingCategories = useMemo(() => savingCategoriesQuery.data?.items ?? [], [savingCategoriesQuery.data])
 
   // 위젯은 기본값([])이 채워진 배열만 받아 "미수신"과 "빈 목록"을 구분할 수 없다 — 여기서 데이터 유무로 판정한다.
   // 재조회 실패는 이미 받은 데이터를 덮지 않도록, 데이터가 없을 때만 오류로 본다.

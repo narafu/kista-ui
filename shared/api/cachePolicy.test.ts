@@ -6,11 +6,13 @@ import { resourcePath } from './cachePolicy'
 
 describe('resourcePath', () => {
   it.each([
-    ['/api/finance/transactions', '/api/finance/transactions'],
-    ['/api/finance/transactions/{id}', '/api/finance/transactions'],
-    ['/api/finance/transactions/{id}/share', '/api/finance/transactions'],
+    ['/api/finance/transactions', '/api/finance'],
+    ['/api/finance/transactions/{id}/share', '/api/finance'],
     ['/api/trading-cycles/{id}/pause', '/api/trading-cycles'],
-    ['/api/admin/privacy-trade-bases/{baseId}/orders/{orderId}', '/api/admin/privacy-trade-bases/{baseId}/orders'],
+    ['/api/accounts/{accountId}/trading-cycles', '/api/accounts'],
+    ['/api/admin/users/{id}/approve', '/api/admin/users'],
+    ['/api/admin/finance/categories/{id}', '/api/admin/finance'],
+    ['/api/admin/privacy-trade-bases/{baseId}/orders/{orderId}', '/api/admin/privacy-trade-bases'],
   ])('%s → %s', (path, expected) => {
     expect(resourcePath(path)).toBe(expected)
   })
@@ -23,8 +25,8 @@ describe('createQueryClient MutationCache', () => {
     const keys = {
       list: ['get', '/api/finance/transactions', { params: { query: { month: '2026-11' } } }],
       detail: ['get', '/api/finance/transactions/{id}', { params: { path: { id: 't1' } } }],
-      lookalike: ['get', '/api/finance/transactions-summary'],
-      other: ['get', '/api/finance/budgets'],
+      lookalike: ['get', '/api/financex'],
+      other: ['get', '/api/accounts'],
       legacy: ['finance', 'transactions'],
     } as const
     for (const key of Object.values(keys)) qc.setQueryData(key, 1)
@@ -47,7 +49,7 @@ describe('createQueryClient MutationCache', () => {
 
   it('meta.invalidates로 다른 리소스를 더하고, invalidate:false면 무효화하지 않는다', async () => {
     const a = setup()
-    await a.run(['post', '/api/finance/transactions'], { meta: { invalidates: ['/api/finance/budgets'] } })
+    await a.run(['post', '/api/finance/transactions'], { meta: { invalidates: ['/api/accounts'] } })
     expect(a.invalidated()).toEqual(['list', 'detail', 'other'])
     const b = setup()
     await b.run(['post', '/api/finance/transactions'], { meta: { invalidate: false } })

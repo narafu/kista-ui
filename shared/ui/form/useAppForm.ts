@@ -18,6 +18,18 @@ interface MutationLike<TPayload> {
   isPending: boolean
 }
 
+// 생성·수정처럼 변수 모양이 다른 두 mutation을 폼 하나에 넘긴다 — 폼 payload를 고른 쪽의 변수({ body, params })로 바꿔 보낸다.
+// $api.useMutation 둘의 union은 mutate를 부를 수 없어서 둔다
+export function eitherMutation<TPayload, A, B>(
+  useSecond: boolean,
+  first: MutationLike<A>, toFirst: (payload: TPayload) => A,
+  second: MutationLike<B>, toSecond: (payload: TPayload) => B,
+): MutationLike<TPayload> {
+  return useSecond
+    ? { isPending: second.isPending, mutate: (payload, options) => second.mutate(toSecond(payload), options) }
+    : { isPending: first.isPending, mutate: (payload, options) => first.mutate(toFirst(payload), options) }
+}
+
 // 아래 여섯 개 밖의 옵션(values, resetOptions, mode 등)은 useForm에 그대로 넘긴다. 서버값을 따라가는 폼은 defaultValues 대신 values를 준다
 type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<TInput, unknown, TOutput>, 'resolver' | 'defaultValues' | 'values'> & {
   schema: z.ZodType<TOutput, TInput>
@@ -56,7 +68,7 @@ export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayloa
         if (successMessage) toast.success(successMessage)
         onDone?.()
       },
-      // 실패 토스트(detail 요약)는 hook onError가 띄운다. 여기는 필드 문장을 붙인다 — 이름이 등록된 필드면 그 칸에(첫 칸 포커스),
+      // 실패 토스트(detail 요약)는 전역 MutationCache($api mutation) 또는 옛 hook의 onError가 띄운다. 여기는 필드 문장을 붙인다 — 이름이 등록된 필드면 그 칸에(첫 칸 포커스),
       // 아니면(field null, 요청 바디에만 있는 이름) root.server로 모아 FormActions가 버튼 위 한 줄로 그린다. 폼마다 이름 대응표를 두지 않는다
       onError: (err) => {
         const unmatched: string[] = []

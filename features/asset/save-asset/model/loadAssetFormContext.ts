@@ -1,4 +1,5 @@
-import { listAssetSnapshots } from '@entities/finance'
+import { createServerApi } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query'
 import type { AssetSnapshot } from '@entities/finance'
 
 // 자산 수정·복제 페이지에서 쓰는 조회.
@@ -6,6 +7,8 @@ import type { AssetSnapshot } from '@entities/finance'
 // 찾는다 — 목록의 편집·복제 링크가 ?month=를 싣는다. month가 없으면(직접 URL 입력 등) null.
 export async function loadAssetSnapshotById(id: string, month: string | undefined, token: string): Promise<AssetSnapshot | null> {
   if (!month) return null
-  const snapshots = await listAssetSnapshots({ month, token })
-  return snapshots.find((snapshot) => snapshot.id === id) ?? null
+  const { items } = await createQueryClient().fetchQuery(
+    createServerApi(token).queryOptions('get', '/api/finance/asset-snapshots', { params: { query: { month } } }),
+  )
+  return items.find((snapshot) => snapshot.id === id) ?? null
 }

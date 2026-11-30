@@ -1,24 +1,11 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { describe, expect, it } from 'vitest'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { AccountManager } from './AccountManager'
 import type { FinanceAccount } from '@entities/finance'
-
-const {
-  createMutateMock,
-  updateMutateMock,
-  deleteMutateMock,
-  shareMutateMock,
-  unshareMutateMock,
-  canShareState,
-} = vi.hoisted(() => ({
-  createMutateMock: vi.fn(),
-  updateMutateMock: vi.fn(),
-  deleteMutateMock: vi.fn(),
-  shareMutateMock: vi.fn(),
-  unshareMutateMock: vi.fn(),
-  canShareState: { value: true },
-}))
 
 const accounts: FinanceAccount[] = [
   { id: 'acc-3', accountType: 'SECURITIES', name: '삼성증권' },
@@ -26,34 +13,18 @@ const accounts: FinanceAccount[] = [
   { id: 'acc-2', accountType: 'BANK', name: '국민은행', groupId: 'group-1' },
 ]
 
-vi.mock('@entities/finance', async () => {
-  const actual = await vi.importActual<typeof import('@entities/finance')>('@entities/finance')
-  return {
-    ...actual,
-    useFinanceAccountsQuery: () => ({ data: accounts }),
-    useCreateFinanceAccountMutation: () => ({ mutate: createMutateMock, isPending: false }),
-    useUpdateFinanceAccountMutation: () => ({ mutate: updateMutateMock, isPending: false }),
-    useDeleteFinanceAccountMutation: () => ({ mutate: deleteMutateMock, isPending: false }),
-    useCanShareToGroup: () => canShareState.value,
-    useShareFinanceAccountMutation: () => ({ mutate: shareMutateMock, isPending: false }),
-    useUnshareFinanceAccountMutation: () => ({ mutate: unshareMutateMock, isPending: false }),
-  }
-})
+function setup(canShare = true, handlers: Parameters<typeof mockApi>[0] = {}) {
+  return mockApi({
+    'GET /api/finance/accounts': { items: accounts },
+    'GET /api/finance/groups': { items: canShare ? [{ id: 'group-1', name: '우리집' }] : [] },
+    ...handlers,
+  })
+}
 
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({
-    meta: {
-      financeAccountTypes: [
-        { code: 'SECURITIES', label: '증권사' },
-        { code: 'BANK', label: '은행' },
-        { code: 'INSURANCE', label: '보험' },
-        { code: 'EXCHANGE', label: '거래소' },
-      ],
-    },
-  }),
-}))
-
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), warning: vi.fn() } }))
+async function renderManager() {
+  renderApp(<AccountManager />)
+  await screen.findByText('미래에셋증권')
+}
 
 function rowOf(name: string): HTMLElement {
   return screen.getByText(name).closest('li') as HTMLElement
@@ -64,17 +35,9 @@ function ariaLabelsOf(row: HTMLElement): (string | null)[] {
 }
 
 describe('AccountManager', () => {
-  beforeEach(() => {
-    createMutateMock.mockClear()
-    updateMutateMock.mockClear()
-    deleteMutateMock.mockClear()
-    shareMutateMock.mockClear()
-    unshareMutateMock.mockClear()
-    canShareState.value = true
-  })
-
-  it('계좌 목록을 유형·이름과 함께 렌더한다', () => {
-    render(<AccountManager />)
+  it('계좌 목록을 유형·이름과 함께 렌더한다', async () => {
+    setup()
+    await renderManager()
 
     expect(screen.getByText('미래에셋증권')).toBeInTheDocument()
     expect(screen.getAllByText('증권사').length).toBeGreaterThan(0)
@@ -82,23 +45,25 @@ describe('AccountManager', () => {
     expect(screen.getByText('은행')).toBeInTheDocument()
   })
 
-  it('그룹 소유 계좌에만 공유 배지를 붙인다(그룹 미소속이어도 groupId 기준)', () => {
-    canShareState.value = false
-    render(<AccountManager />)
+  it('그룹 소유 계좌에만 공유 배지를 붙인다(그룹 미소속이어도 groupId 기준)', async () => {
+    setup(false)
+    await renderManager()
 
     expect(within(screen.getByText('국민은행').closest('li') as HTMLElement).getByText('공유')).toBeInTheDocument()
     expect(within(screen.getByText('삼성증권').closest('li') as HTMLElement).queryByText('공유')).not.toBeInTheDocument()
   })
 
-  it('계좌번호를 뒷자리만 남기고 마스킹해 보여준다', () => {
-    render(<AccountManager />)
+  it('계좌번호를 뒷자리만 남기고 마스킹해 보여준다', async () => {
+    setup()
+    await renderManager()
 
     expect(screen.getByText('••••7890')).toBeInTheDocument()
     expect(screen.queryByText('1234567890')).not.toBeInTheDocument()
   })
 
-  it('기관·소유자를 계좌번호·메모와 함께 부가정보 줄에 보여준다', () => {
-    render(<AccountManager />)
+  it('기관·소유자를 계좌번호·메모와 함께 부가정보 줄에 보여준다', async () => {
+    setup()
+    await renderManager()
 
     const details = screen.getByText('••••7890').parentElement as HTMLElement
     expect(details).toHaveTextContent('미래에셋 · ••••7890 · 홍길동 · 주 계좌')
@@ -106,7 +71,8 @@ describe('AccountManager', () => {
 
   it('삭제 버튼을 누르면 확인 다이얼로그가 뜬다', async () => {
     const user = userEvent.setup()
-    render(<AccountManager />)
+    setup()
+    await renderManager()
 
     await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '삭제' }))
 
@@ -116,41 +82,47 @@ describe('AccountManager', () => {
     ).toBeInTheDocument()
   })
 
-  it('그룹 소속이면 개인 소유 계좌엔 공유→수정→삭제, 그룹 소유 계좌엔 귀속→수정→삭제 순서로 버튼을 배치한다', () => {
-    render(<AccountManager />)
+  it('그룹 소속이면 개인 소유 계좌엔 공유→수정→삭제, 그룹 소유 계좌엔 귀속→수정→삭제 순서로 버튼을 배치한다', async () => {
+    setup()
+    await renderManager()
 
-    expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['공유', '수정', '삭제'])
+    await waitFor(() => expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['공유', '수정', '삭제']))
     expect(ariaLabelsOf(rowOf('국민은행'))).toEqual(['귀속', '수정', '삭제'])
   })
 
-  it('그룹 미소속이면 공유·귀속 버튼이 노출되지 않는다', () => {
-    canShareState.value = false
-    render(<AccountManager />)
+  it('그룹 미소속이면 공유·귀속 버튼이 노출되지 않는다', async () => {
+    setup(false)
+    await renderManager()
 
     expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['수정', '삭제'])
   })
 
-  it('공유 버튼을 누르면 해당 계좌 id로 공유 mutation을 호출한다', async () => {
+  it('공유 버튼을 누르면 해당 계좌 id로 공유 요청을 보낸다', async () => {
     const user = userEvent.setup()
-    render(<AccountManager />)
+    const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/share': accounts[1] })
+    await renderManager()
 
-    await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '공유' }))
+    await user.click(await within(rowOf('미래에셋증권')).findByRole('button', { name: '공유' }))
 
-    expect(shareMutateMock).toHaveBeenCalledWith('acc-1', expect.anything())
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('그룹에 공유했습니다'))
+    expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/share'])
   })
 
-  it('귀속 버튼을 누르면 해당 계좌 id로 귀속 mutation을 호출한다', async () => {
+  it('귀속 버튼을 누르면 해당 계좌 id로 귀속 요청을 보낸다', async () => {
     const user = userEvent.setup()
-    render(<AccountManager />)
+    const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/unshare': accounts[2] })
+    await renderManager()
 
-    await user.click(within(rowOf('국민은행')).getByRole('button', { name: '귀속' }))
+    await user.click(await within(rowOf('국민은행')).findByRole('button', { name: '귀속' }))
 
-    expect(unshareMutateMock).toHaveBeenCalledWith('acc-2', expect.anything())
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('개인 소유로 되돌렸습니다'))
+    expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-2/unshare'])
   })
 
   it('계좌 유형 필터를 적용하면 목록이 좁혀진다', async () => {
     const user = userEvent.setup()
-    render(<AccountManager />)
+    setup()
+    await renderManager()
 
     await user.click(screen.getByRole('combobox', { name: '계좌 유형 필터' }))
     await user.click(await screen.findByRole('option', { name: '은행' }))
@@ -162,7 +134,8 @@ describe('AccountManager', () => {
 
   it('이름순 정렬을 적용하면 유형 그룹 내부 순서가 가나다순으로 바뀐다', async () => {
     const user = userEvent.setup()
-    render(<AccountManager />)
+    setup()
+    await renderManager()
 
     // 유형별로 묶여 표시된다(meta.financeAccountTypes 순서: 증권사 -> 은행) — 기본(등록순)은
     // 그룹 내부에서 서버 응답 순서(삼성증권 -> 미래에셋증권) 그대로.

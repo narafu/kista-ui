@@ -4,7 +4,7 @@ import { CheckCircle2, Circle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@shared/lib/utils'
 import { fmtYearMonthKo } from '@shared/lib/format'
-import { useSetMonthlyClosingMutation } from '@entities/finance'
+import { $api } from '@shared/api/client'
 
 interface Props {
   month: string
@@ -12,11 +12,11 @@ interface Props {
 }
 
 export function ToggleMonthlyCheckButton({ month, completed }: Props) {
-  const mutation = useSetMonthlyClosingMutation()
+  const mutation = $api.useMutation('patch', '/api/finance/monthly-closings/{month}')
 
   function handleClick() {
     mutation.mutate(
-      { month, completed: !completed },
+      { params: { path: { month } }, body: { completed: !completed } },
       {
         onSuccess: () => {
           const label = fmtYearMonthKo(month)
