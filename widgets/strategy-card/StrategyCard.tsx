@@ -184,7 +184,7 @@ function CycleStrategyCard({ accountId, strategy, accountLabel }: Props) {
   return (
     <Link
       href={`/accounts/${accountId}/strategies/${strategy.id}`}
-      className="group relative block rounded-xl border border-border bg-card shadow-card hover:border-rose-300 hover:shadow-rose transition-[border-color,box-shadow] overflow-hidden"
+      className="group relative block rounded-xl border border-border bg-card shadow-card hover:border-rose-300 hover:shadow-rose transition-[border-color,box-shadow,background-color] overflow-hidden active:bg-muted/40"
     >
       {/* 상태 액센트 스트립 — 정상(ACTIVE)은 표시하지 않는다 */}
       {statusAccent && (
