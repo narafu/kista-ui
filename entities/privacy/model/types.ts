@@ -1,13 +1,10 @@
-import type { OrderType, Schema } from '@shared/lib/api-schema'
+import type { Schema } from '@shared/lib/api-schema'
+import type { operations } from '@shared/lib/api-types'
 
-export type AdminPrivacyOrder = Omit<Schema<'AdminPrivacyBaseOrderLine'>, 'orderType'> & {
-  // PRIVACY 기준 주문은 LOC·MOC·LIMIT만 쓴다 — 공용 OrderType의 부분집합
-  orderType: Extract<OrderType, 'LOC' | 'MOC' | 'LIMIT'>
-}
+// 응답 orderType은 공용 enum 전체다 — PRIVACY 기준 주문은 LOC·MOC·LIMIT만 쓰며 선택지(PRIVACY_ORDER_TYPES)와 폼 검증이 그 부분집합을 지킨다
+export type AdminPrivacyOrder = Schema<'AdminPrivacyBaseOrderLine'>
 
-export type AdminPrivacyBase = Omit<Schema<'AdminPrivacyBaseResponse'>, 'orders'> & {
-  orders: AdminPrivacyOrder[]
-}
+export type AdminPrivacyBase = Schema<'AdminPrivacyBaseResponse'>
 
 export type AdminPrivacyOrderRequest = Schema<'PlannedOrder'>
 
@@ -27,4 +24,14 @@ export type AdminPrivacyOrderCreateRequest = Schema<'PrivacyOrderAddRequest'>
 // BUY는 서버가 quantity null을 거부(400)하므로 등록/추가/수정 폼이 선제 검증할 때 공유한다.
 export function orderRequiresQuantity(direction: AdminPrivacyOrder['direction']): boolean {
   return direction === 'BUY'
+}
+
+type ListBasesQuery = NonNullable<operations['listBases']['parameters']['query']>
+
+export interface AdminPrivacyBasesQueryParams {
+  range?: ListBasesQuery['range']
+  from?: string
+  to?: string
+  sinceYearlyReset?: boolean
+  size?: number
 }

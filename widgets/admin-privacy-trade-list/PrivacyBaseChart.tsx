@@ -7,7 +7,7 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
-import { useAdminPrivacySeriesQuery } from '@entities/privacy'
+import { $api } from '@shared/api/client'
 import { useCandlesRangeQuery } from '@entities/market'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
@@ -38,8 +38,8 @@ export function PrivacyBaseChart({ range, from, to }: Props) {
   const pathname = usePathname()
   const narrow = useIsNarrow()
   const searchParams = useSearchParams()
-  const { data: basesData, isError: basesError, isLoading: basesLoading, refetch: refetchBases } = useAdminPrivacySeriesQuery()
-  const allBases = useMemo(() => basesData ?? [], [basesData])
+  const { data: basesData, isError: basesError, isLoading: basesLoading, refetch: refetchBases } = $api.useQuery('get', '/api/admin/privacy-trade-bases/series')
+  const allBases = useMemo(() => basesData?.items ?? [], [basesData])
   const tickers = useMemo(() => [...new Set(allBases.map((b) => b.ticker))].sort(), [allBases])
   // 선택 종목은 URL(?ticker=)이 SSOT — 공유·새로고침해도 유지된다. 목록에 없는 값은 기본 종목으로 돌린다
   const pickedTicker = searchParams.get('ticker')

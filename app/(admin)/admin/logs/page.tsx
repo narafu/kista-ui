@@ -1,11 +1,12 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { getAdminAnomalies } from '@entities/admin'
+import { createServerApi } from '@shared/api/client'
 import { LogsFilterChips } from '@features/admin/logs'
 import { AnomaliesSection, ErrorLogsSectionContent, AuditLogsSection } from '@widgets/admin-log-list'
 import { PageHeader } from '@widgets/page-header'
 import { parseRangePreset, parseSize, resolveRange } from '@shared/lib/date-range'
+import { createQueryClient } from '@shared/lib/query'
 
 const LOG_TYPES = ['all', 'audit', 'error', 'anomaly'] as const
 type LogType = (typeof LOG_TYPES)[number]
@@ -45,7 +46,9 @@ export default async function AdminLogsPage({
   const { from: anoFrom, to: anoTo } = resolveRange(anoRange, params.anoFrom, params.anoTo)
 
   const anomalies = showAnomaly && token
-    ? await getAdminAnomalies(token, 7, anoFrom, anoTo).catch(() => null)
+    ? await createQueryClient()
+        .fetchQuery(createServerApi(token).queryOptions('get', '/api/admin/logs/anomalies', { params: { query: { inactiveDays: 7, from: anoFrom, to: anoTo } } }))
+        .catch(() => null)
     : null
 
   return (

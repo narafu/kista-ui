@@ -5,10 +5,11 @@ import { ChartFrame, Line } from '@shared/ui/chart'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { useEtfPriceSeriesQuery } from '@entities/stats'
+import { $api } from '@shared/api/client'
 import { fmtUsd, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import {
+  type EtfRequestSymbol,
   formatCagr,
   formatHousingBenchmarkAxisDate,
   formatHousingBenchmarkDate,
@@ -24,7 +25,12 @@ interface Props {
 
 // 전략(투자 기록) 비교 없이 선택 ETF의 일별 종가 원본만 보여준다 — "없음" 선택 전용
 export function EtfPriceChart({ enabled, from, to, symbol, label }: Props) {
-  const query = useEtfPriceSeriesQuery({ from, to, symbol }, enabled)
+  const query = $api.useQuery(
+    'get',
+    '/api/stats/housing-benchmark/etf-series',
+    { params: { query: { from, to, symbol: symbol as EtfRequestSymbol } } },
+    { enabled, placeholderData: (prev) => prev },
+  )
   const data = query.data
   const points = useMemo(() => data?.points ?? [], [data])
   // 조회 기간 첫·마지막 종가 기준 연평균 상승률(CAGR, 서버 계산) — 배지용

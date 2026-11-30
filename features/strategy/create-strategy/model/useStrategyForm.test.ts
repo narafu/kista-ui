@@ -2,7 +2,6 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayKst } from '@shared/lib/format'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
 import { tradeKeys } from '@entities/trade'
 import { useStrategyForm } from './useStrategyForm'
 
@@ -17,7 +16,7 @@ function addDaysToKstDate(days: number): string {
 const runtimeRecurringMode = vi.hoisted(() => ({ defaultValue: 'HOLD' }))
 // 메타 VR 램프 기본값표 — 기본은 없음(구버전 api, 고정표로 대체)
 const vrRampMeta = vi.hoisted(() => ({ value: undefined as Record<string, Record<string, number>> | undefined }))
-const invalidateQueriesMock = vi.hoisted(() => vi.fn(() => Promise.resolve()))
+const invalidateQueriesMock = vi.hoisted(() => vi.fn((_options?: unknown) => Promise.resolve()))
 let createSuccessHandler: ((saved?: { todayOpenBatchMissed?: boolean }) => void) | undefined
 const toastInfoMock = vi.hoisted(() => vi.fn())
 const pricesQueryMock = vi.hoisted(() => vi.fn((_accountId: string, _tickers: string[]) => ({ data: { TSLA: 100 } })))
@@ -195,7 +194,10 @@ describe('useStrategyForm submit policy', () => {
     createSuccessHandler?.()
 
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: orderKeys.all })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: statsKeys.all })
+    // stats는 $api 경로 키라 predicate로 무효화한다 — /api/stats 아래 GET이 대상인지 predicate를 직접 호출해 본다
+    const invalidatesStats = invalidateQueriesMock.mock.calls.some(([options]) =>
+      (options as { predicate?: (query: unknown) => boolean }).predicate?.({ queryKey: ['get', '/api/stats/summary'] }) === true)
+    expect(invalidatesStats).toBe(true)
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: tradeKeys.all })
     expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ['ledger', 'account-1'] })
   })

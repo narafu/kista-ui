@@ -14,7 +14,6 @@ vi.mock('next/navigation', () => ({
 
 vi.mock('@entities/user', () => ({
   reapply: () => reapplyMock(),
-  userKeys: { me: () => ['me'] },
 }))
 
 function wrapper({ children }: { children: ReactNode }) {

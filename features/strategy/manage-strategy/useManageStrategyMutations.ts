@@ -4,7 +4,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useArchiveStrategyMutation, useDeleteStrategyMutation, usePauseStrategyMutation, useResumeStrategyMutation } from '@entities/strategy'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { invalidateLedgerTotals } from '@entities/account'
 import { tradeKeys } from '@entities/trade'
 import { apiMsg } from '@shared/lib/api-client'
@@ -25,7 +25,7 @@ export function useManageStrategyMutations({ onDeleted, onArchived }: Options = 
   async function invalidateDependents() {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-      queryClient.invalidateQueries({ queryKey: statsKeys.all }).catch(() => null),
+      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
       queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
       // 전략 합산 예수금·평가금이 바로 반영되도록 함께 무효화한다
       // 공용 경로라 계좌를 특정하지 않고 전 계좌를 무효화한다(의도된 폴백)

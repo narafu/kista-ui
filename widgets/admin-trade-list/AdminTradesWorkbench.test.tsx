@@ -1,15 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import type { PropsWithChildren } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import {
-  listAdminStrategies,
-  listAdminTrades,
-  listAdminUserAccounts,
-  listAdminUsers,
-  updateAdminStrategyStatus,
-} from '@entities/admin/api'
+import { describe, expect, it, vi } from 'vitest'
+import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import type { AdminAccount, AdminStrategy, AdminTrade, AdminUser } from '@entities/admin'
 import { AdminTradesWorkbench } from './AdminTradesWorkbench'
 
@@ -25,22 +18,6 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
   useSearchParams: () => new URLSearchParams(),
 }))
-
-// 훅(entities/admin/hooks/useAdminQueries.ts)이 '../api'(=이 경로)를 직접 import해서 호출한다 —
-// '@entities/admin'(index.ts 배럴) 자체를 mock하면 훅 내부에서 쓰는 실제 api 함수는 그대로 남아
-// 실제 네트워크 호출을 시도한다. 훅이 실제로 참조하는 모듈 경로를 mock해야 한다.
-vi.mock('@entities/admin/api', async () => {
-  const actual = await vi.importActual<typeof import('@entities/admin/api')>('@entities/admin/api')
-
-  return {
-    ...actual,
-    listAdminUsers: vi.fn(),
-    listAdminUserAccounts: vi.fn(),
-    listAdminTrades: vi.fn(),
-    listAdminStrategies: vi.fn(),
-    updateAdminStrategyStatus: vi.fn(),
-  }
-})
 
 const trades: AdminTrade[] = [
   {
@@ -122,22 +99,27 @@ const strategies: AdminStrategy[] = [
   },
 ]
 
-const listAdminUsersMock = vi.mocked(listAdminUsers)
-const listAdminUserAccountsMock = vi.mocked(listAdminUserAccounts)
-const listAdminTradesMock = vi.mocked(listAdminTrades)
-const listAdminStrategiesMock = vi.mocked(listAdminStrategies)
-const updateAdminStrategyStatusMock = vi.mocked(updateAdminStrategyStatus)
+type Handlers = Parameters<typeof mockApi>[0]
+const page = <T,>(items: T[]) => ({ items, hasMore: false })
 
-function createWrapper() {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false }, mutations: { retry: false } } })
-  return function Wrapper({ children }: PropsWithChildren) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  }
+// 기본 응답 — 테스트가 필요한 것만 덮어쓴다
+function setup(overrides: Handlers = {}) {
+  return mockApi({
+    'GET /api/admin/users': page(users) as never,
+    'GET /api/admin/users/{userId}/accounts': { items: accounts },
+    'GET /api/admin/trades': page(trades) as never,
+    'GET /api/admin/accounts/{accountId}/strategies': { items: strategies.slice(0, 1) },
+    'PATCH /api/admin/accounts/{accountId}/strategies/{strategyId}/status': undefined,
+    ...overrides,
+  })
 }
 
 function renderWorkbench(props: Partial<React.ComponentProps<typeof AdminTradesWorkbench>> = {}) {
-  return render(<AdminTradesWorkbench size={10} {...props} />, { wrapper: createWrapper() })
+  return renderApp(<AdminTradesWorkbench size={10} {...props} />)
 }
+
+const pathsOf = (requests: ApiRequest[], method: string, path: string) =>
+  requests.filter((r) => r.method === method && r.path === path)
 
 async function pick(user: ReturnType<typeof userEvent.setup>, name: string, option: string) {
   await user.click(await screen.findByRole('combobox', { name }))
@@ -152,16 +134,9 @@ async function selectBrokeredAccount(user: ReturnType<typeof userEvent.setup>) {
 
 
 describe('AdminTradesWorkbench', () => {
-  beforeEach(() => {
-    listAdminUsersMock.mockReset().mockResolvedValue({ items: users, hasMore: false })
-    listAdminUserAccountsMock.mockReset().mockResolvedValue(accounts)
-    listAdminTradesMock.mockReset().mockResolvedValue({ items: trades, hasMore: false })
-    listAdminStrategiesMock.mockReset().mockResolvedValue(strategies.slice(0, 1))
-    updateAdminStrategyStatusMock.mockReset().mockResolvedValue(undefined)
-  })
-
   it('supports user-broker-account-strategy selection and resets lower steps', async () => {
     const user = userEvent.setup()
+    const { requests } = setup()
     renderWorkbench()
 
     const brokerSelect = screen.getByRole('combobox', { name: '증권사 선택' })
@@ -175,7 +150,7 @@ describe('AdminTradesWorkbench', () => {
 
     await pick(user, '사용자 선택', '홍길동')
 
-    await waitFor(() => expect(listAdminUserAccountsMock).toHaveBeenCalledWith('user-1'))
+    await waitFor(() => expect(pathsOf(requests, 'GET', '/api/admin/users/user-1/accounts')).toHaveLength(1))
     await waitFor(() => expect(brokerSelect).not.toBeDisabled())
     await pick(user, '증권사 선택', '토스증권')
 
@@ -183,7 +158,7 @@ describe('AdminTradesWorkbench', () => {
 
     await pick(user, '계좌 선택', '홍길동 계좌 · 123-45****')
 
-    await waitFor(() => expect(listAdminStrategiesMock).toHaveBeenCalledWith('account-1'))
+    await waitFor(() => expect(pathsOf(requests, 'GET', '/api/admin/accounts/account-1/strategies')).toHaveLength(1))
     await waitFor(() => expect(strategySelect).not.toBeDisabled())
 
     await pick(user, '전략 선택', 'INFINITE · TSLA')
@@ -203,10 +178,14 @@ describe('AdminTradesWorkbench', () => {
 
   it('계좌 선택지는 계좌명과 마스킹 번호로, 계좌번호가 없는 계좌는 계좌명만으로 보여 준다', async () => {
     const user = userEvent.setup()
-    listAdminUserAccountsMock.mockReset().mockResolvedValue([
-      ...accounts,
-      { id: 'account-no-number', userId: 'user-1', ownerNickname: '홍길동', nickname: '메리츠 계좌', accountNoMasked: null, broker: 'TOSS', strategies: [] },
-    ])
+    setup({
+      'GET /api/admin/users/{userId}/accounts': {
+        items: [
+          ...accounts,
+          { id: 'account-no-number', userId: 'user-1', ownerNickname: '홍길동', nickname: '메리츠 계좌', accountNoMasked: null, broker: 'TOSS', strategies: [] },
+        ],
+      },
+    })
 
     renderWorkbench()
 
@@ -219,9 +198,11 @@ describe('AdminTradesWorkbench', () => {
 
   it('toggles selected strategy status and refreshes the strategy list', async () => {
     const user = userEvent.setup()
-    listAdminStrategiesMock.mockReset()
-      .mockResolvedValueOnce(strategies.slice(0, 1))
-      .mockResolvedValueOnce([{ ...strategies[0], status: 'PAUSED' }])
+    // 상태 변경 뒤 전역 무효화가 전략 목록을 다시 받는다 — 두 번째 응답부터 일시중지
+    let strategyCalls = 0
+    const { requests } = setup({
+      'GET /api/admin/accounts/{accountId}/strategies': () => ({ items: [{ ...strategies[0], status: strategyCalls++ === 0 ? 'ACTIVE' : 'PAUSED' }] }),
+    })
 
     renderWorkbench()
 
@@ -232,16 +213,17 @@ describe('AdminTradesWorkbench', () => {
 
     await user.click(screen.getByRole('button', { name: '전략 일시중지' }))
 
-    await waitFor(() => expect(updateAdminStrategyStatusMock).toHaveBeenCalledWith('account-1', 'strategy-1', 'PAUSED'))
-    await waitFor(() => expect(listAdminStrategiesMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(pathsOf(requests, 'PATCH', '/api/admin/accounts/account-1/strategies/strategy-1/status')).toHaveLength(1))
+    expect(pathsOf(requests, 'PATCH', '/api/admin/accounts/account-1/strategies/strategy-1/status')[0].body).toEqual({ status: 'PAUSED' })
+    await waitFor(() => expect(pathsOf(requests, 'GET', '/api/admin/accounts/account-1/strategies')).toHaveLength(2))
     await waitFor(() => expect(screen.getByText('현재 전략 상태: 일시중지')).toBeInTheDocument())
     expect(screen.getByRole('combobox', { name: '전략 선택' })).toHaveTextContent('INFINITE · TSLA')
     expect(screen.getByRole('button', { name: '전략 재개' })).toBeInTheDocument()
   })
 
-  it('reports a failed strategy status toggle via the hook toast only (no duplicate banner)', async () => {
+  it('reports a failed strategy status toggle via the global toast only (no duplicate banner)', async () => {
     const user = userEvent.setup()
-    updateAdminStrategyStatusMock.mockReset().mockRejectedValue(new Error('toggle failed'))
+    setup({ 'PATCH /api/admin/accounts/{accountId}/strategies/{strategyId}/status': apiError(500, { detail: 'toggle failed' }) })
 
     renderWorkbench()
 
@@ -249,34 +231,38 @@ describe('AdminTradesWorkbench', () => {
     await pick(user, '전략 선택', 'INFINITE · TSLA')
     await user.click(screen.getByRole('button', { name: '전략 일시중지' }))
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('전략 상태 변경에 실패했습니다.'))
+    await waitFor(() => expect(toastError).toHaveBeenCalledWith('toggle failed'))
     expect(screen.queryByLabelText('조회 오류')).not.toBeInTheDocument()
   })
 
   it('선택한 사용자·계좌·전략이 서버 요청 파라미터로 실린다', async () => {
     const user = userEvent.setup()
+    const { requests } = setup()
+    const lastTradeQuery = () => Object.fromEntries(pathsOf(requests, 'GET', '/api/admin/trades').at(-1)!.query)
 
     renderWorkbench({ from: '2026-06-01', to: '2026-07-01' })
 
-    await waitFor(() => expect(listAdminTradesMock).toHaveBeenCalledWith({ from: '2026-06-01', to: '2026-07-01', size: 10, cursor: undefined }))
+    await waitFor(() => expect(lastTradeQuery()).toEqual({ from: '2026-06-01', to: '2026-07-01', size: '10' }))
     expect(await screen.findByText('TSLA')).toBeInTheDocument()
 
     await pick(user, '사용자 선택', '홍길동')
-    await waitFor(() => expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ userId: 'user-1' })))
+    await waitFor(() => expect(lastTradeQuery()).toMatchObject({ userId: 'user-1' }))
 
     await pick(user, '증권사 선택', '토스증권')
     await pick(user, '계좌 선택', '홍길동 계좌 · 123-45****')
-    await waitFor(() => expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ userId: 'user-1', accountId: 'account-1' })))
+    await waitFor(() => expect(lastTradeQuery()).toMatchObject({ userId: 'user-1', accountId: 'account-1' }))
 
     await pick(user, '전략 선택', 'INFINITE · TSLA')
-    await waitFor(() => expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ userId: 'user-1', accountId: 'account-1', strategyId: 'strategy-1' })))
+    await waitFor(() => expect(lastTradeQuery()).toMatchObject({ userId: 'user-1', accountId: 'account-1', strategyId: 'strategy-1' }))
   })
 
   it('다음 페이지가 있으면 더 보기로 커서를 이어 받는다', async () => {
     const user = userEvent.setup()
-    listAdminTradesMock.mockReset()
-      .mockResolvedValueOnce({ items: trades.slice(0, 1), hasMore: true, nextCursor: 'c1' })
-      .mockResolvedValueOnce({ items: trades.slice(1), hasMore: false })
+    const { requests } = setup({
+      'GET /api/admin/trades': (req) => (req.query.get('cursor') === 'c1'
+        ? page(trades.slice(1))
+        : { items: trades.slice(0, 1), hasMore: true, nextCursor: 'c1' }) as never,
+    })
 
     renderWorkbench()
 
@@ -284,16 +270,17 @@ describe('AdminTradesWorkbench', () => {
     await user.click(screen.getByRole('button', { name: '더 보기' }))
 
     expect(await screen.findByText('NVDA')).toBeInTheDocument()
-    expect(listAdminTradesMock).toHaveBeenLastCalledWith(expect.objectContaining({ cursor: 'c1' }))
+    expect(pathsOf(requests, 'GET', '/api/admin/trades').at(-1)!.query.get('cursor')).toBe('c1')
     expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
   })
 
   it('조건에 맞는 거래가 없으면 안내한다', async () => {
     const user = userEvent.setup()
+    // 사용자 필터가 걸린 조회만 빈 결과다
+    setup({ 'GET /api/admin/trades': (req) => page(req.query.get('userId') ? [] : trades) as never })
     renderWorkbench()
     await screen.findByText('TSLA')
 
-    listAdminTradesMock.mockResolvedValue({ items: [], hasMore: false })
     await pick(user, '사용자 선택', '홍길동')
 
     expect(await screen.findByText('조건에 맞는 거래 내역이 없습니다.')).toBeInTheDocument()
@@ -301,7 +288,7 @@ describe('AdminTradesWorkbench', () => {
 
   it('renders the action error as an alert with status-error tokens', async () => {
     const user = userEvent.setup()
-    listAdminUserAccountsMock.mockReset().mockRejectedValue(new Error('accounts failed'))
+    setup({ 'GET /api/admin/users/{userId}/accounts': apiError(500) })
 
     renderWorkbench()
 
@@ -314,7 +301,8 @@ describe('AdminTradesWorkbench', () => {
 
   it('계좌 조회가 실패한 뒤 다른 사용자를 고르면 오류 배너가 사라진다', async () => {
     const user = userEvent.setup()
-    listAdminUserAccountsMock.mockReset().mockRejectedValueOnce(new Error('accounts failed')).mockResolvedValue(accounts)
+    let accountCalls = 0
+    setup({ 'GET /api/admin/users/{userId}/accounts': () => (accountCalls++ === 0 ? apiError(500) : { items: accounts }) })
 
     renderWorkbench()
 

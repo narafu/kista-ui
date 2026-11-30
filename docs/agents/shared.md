@@ -30,19 +30,14 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 ### Stale Time
 
-코드와 대조 검증된 resource별 `staleTime` 기준값:
+`$api`로 옮긴 경로의 `staleTime`은 `shared/api/cachePolicy.ts`의 `STALE_TIMES`(이유 주석 포함)가 정본이다. 아래는 아직 옮기지 않은 도메인(S8 세션 3에서 옮기고 이 표를 지운다):
 
 | 리소스 | `staleTime` | 근거 |
 |---|---:|---|
 | 공통 기본값, accounts, strategies | 30초 | 화면 재진입 재사용과 mutation 직접 동기화의 균형 |
-| me, order preview/history, stats | 60초 | 자주 읽지만 mutation에서 명시적으로 무효화 |
+| order preview/history | 60초 | 자주 읽지만 mutation에서 명시적으로 무효화 |
 | trade/cycle history, daily trades | 5분 | 과거 이력 중심 |
 | prices | 0 | 거래 판단에 쓰는 라이브 값 |
-| admin-settings | 0 | 운영 설정 편집 화면. 앱 전역 소비는 meta(`getMetaBundle`, `cache: 'no-store'`) |
-| market holidays | 24시간 | 월 단위 참조 데이터. 실패한 서버 조회는 dehydrate되지 않아 장기 빈 값으로 캐시되지 않음 |
-| candles | 10분 | 차트 조회 비용과 최신성 균형 |
-| fear/greed | 10분 | 수집(KST 07:00·12:00)이 고르지 않아 짧게 둔다. 서버 max-age와 같은 값(프록시는 Cache-Control 미전달) |
-| housing regions | 1시간 | 저빈도 참조 목록 |
 | Next reference cache | 1-24시간 | 데이터별 TTL/tag 필수 |
 
 ### router.refresh() 허용 범위
@@ -63,10 +58,10 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 - **새 화면 규칙**: 체결 민감 값을 Server Component에서 직접 계산해 prop으로 넘기지 않는다. refresh가 없으므로 체결 후에도 갱신되지 않는다. queryOptions로 prefetch+hydrate하고, 그 키를 아래 대상에 포함시킨다.
 - **대상·제외 키**: 무효화는 `widgets/layout/TradeNotificationBridge.tsx`에서 마운트되며 대상·제외 키와 `strategyKeys.lists()` → `details()` 순서는 `TradeNotificationBridge.test.tsx`가 고정한다(1회 호출은 `entities/strategy/model/queryOptions.test.ts`). 이유만 남긴다.
   - lists를 details보다 먼저 무효화해야 한다 — `strategyDetailQueryOptions`가 목록 캐시를 거쳐 찾으므로, 순서가 바뀌면 detail이 아직 fresh한 목록 캐시를 재사용해 갱신 전 값을 받는다.
-  - housing-comparison은 내 투자 수익률을 포함하므로 대상이다. housing·etf 시장 시계열·regions는 체결과 무관하다(`statsKeys.all` 금지).
+  - housing-comparison은 내 투자 수익률을 포함하므로 대상이다. housing·etf 시장 시계열·regions는 체결과 무관하다 — stats는 `/api/stats` 접두 전체가 아니라 summary·equity-curve·cycles는 접두, housing-benchmark는 정확 경로(`{ exact: true }`)로 무효화한다(`invalidateApiPaths`).
   - `strategyKeys.validation`(전략 폼 서버 검증)은 입력마다 키가 바뀌어 체결 무효화 대상이 아니다(`strategyKeys.all` 금지).
 - **서버 TTL**: summary·equity-curve·housing-comparison의 서버 TTL 캐시는 체결 시 사용자 단위로 비워지므로 재조회가 새 값을 받는다. 정본은 `entities.md` "stats 서버 TTL".
-- **브리지에 두는 이유**: `entities/trade`에서 `@entities/order`·`@entities/stats`·`@entities/strategy`를 import하면 같은 계층 cross-import가 된다.
+- **브리지에 두는 이유**: `entities/trade`에서 `@entities/order`·`@entities/strategy`를 import하면 같은 계층 cross-import가 된다.
 - **targeted 무효화를 하지 않는 이유**: payload에 `accountId`·`strategyId`(nullable)가 담기지만, 이를 써서 키를 좁히지 않는다.
   - `invalidateQueries`는 활성 쿼리만 즉시 다시 조회한다. 활성 쿼리는 대부분 체결된 계좌·전략의 것이라, 좁혀도 줄어드는 요청이 거의 없다.
   - 반면 `tradeKeys.dailyRange`(계좌 id를 이어 붙인 문자열 키)용 predicate와 null·필드 누락 폴백이 필요해진다. 하나를 빠뜨리면 체결 후에도 값이 갱신되지 않는 버그가 다시 생긴다.

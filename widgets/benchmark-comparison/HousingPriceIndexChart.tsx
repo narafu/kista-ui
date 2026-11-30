@@ -5,7 +5,7 @@ import { ChartFrame, Line } from '@shared/ui/chart'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { useHousingPriceIndexSeriesQuery } from '@entities/stats'
+import { $api } from '@shared/api/client'
 import { fmtDate, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import {
@@ -25,7 +25,12 @@ interface Props {
 
 // 전략(투자 기록) 비교 없이 선택 지역의 KB Land 주간 매매가격지수 원본만 보여준다 — "없음" 선택 전용
 export function HousingPriceIndexChart({ enabled, from, to, regionCode, regionLabel }: Props) {
-  const query = useHousingPriceIndexSeriesQuery({ from, to, regionCode }, enabled)
+  const query = $api.useQuery(
+    'get',
+    '/api/stats/housing-benchmark/index-series',
+    { params: { query: { from, to, regionCode } } },
+    { enabled, placeholderData: (prev) => prev },
+  )
   const data = query.data
   const points = useMemo(() => data?.points ?? [], [data])
   // 조회 기간 첫·마지막 지수 기준 연평균 상승률(CAGR, 서버 계산) — 배지용

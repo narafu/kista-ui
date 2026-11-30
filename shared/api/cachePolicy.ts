@@ -1,4 +1,4 @@
-import type { Mutation, Query } from '@tanstack/react-query'
+import type { Mutation, Query, QueryClient } from '@tanstack/react-query'
 
 // 경로 키 캐시 정책(지침서 02 3절). $api가 만든 키만 대상이다 — 쿼리 [method, 템플릿 경로, init], mutation [method, 템플릿 경로].
 // 옛 entities 키(['accounts', …])와 그 mutation hook은 건드리지 않는다(도메인 단위로 옮기는 동안 두 방식이 함께 산다).
@@ -53,6 +53,42 @@ export function matchesPrefixes(query: Query, prefixes: readonly string[]): bool
   return prefixes.some((p) => path === p || path.startsWith(`${p}/`))
 }
 
+// $api 경로 키 GET을 mutation 밖에서 무효화한다(옛 hook·SSE 브리지가 옮긴 도메인을 건드릴 때).
+// exact면 그 경로만 — 접두는 세그먼트 아래 하위 경로까지 닿는다(/api/stats/housing-benchmark가 …/series까지)
+export function invalidateApiPaths(
+  queryClient: QueryClient,
+  paths: readonly string[],
+  { exact = false, refetchType }: { exact?: boolean; refetchType?: 'active' | 'all' } = {},
+): Promise<void> {
+  return queryClient.invalidateQueries({
+    refetchType,
+    predicate: (query) => (exact ? query.queryKey[0] === 'get' && paths.includes(query.queryKey[1] as string) : matchesPrefixes(query, paths)),
+  })
+}
+
 // 경로별 staleTime(기본 30초는 createQueryClient). 도메인을 $api로 옮길 때 그 도메인의 값을 여기로 옮긴다 —
 // docs/agents/shared.md "Stale Time" 표는 옮겨 끝나면 지운다
-export const STALE_TIMES: ReadonlyArray<readonly [path: string, staleTime: number]> = []
+// 키는 템플릿 경로 전체다 — setQueryDefaults는 경로 문자열을 같음으로 비교한다(접두 아님).
+const MINUTE = 60_000
+export const STALE_TIMES: ReadonlyArray<readonly [path: string, staleTime: number]> = [
+  // 자주 읽지만 mutation·체결 SSE가 명시적으로 무효화한다
+  ['/api/auth/me', MINUTE],
+  ['/api/stats/summary', MINUTE],
+  ['/api/stats/equity-curve', MINUTE],
+  ['/api/stats/cycles', MINUTE],
+  ['/api/stats/housing-benchmark', MINUTE],
+  ['/api/stats/housing-benchmark/series', MINUTE],
+  ['/api/stats/housing-benchmark/index-series', MINUTE],
+  ['/api/stats/housing-benchmark/etf-series', MINUTE],
+  // 지역 목록은 KB Land 원본이 자주 바뀌지 않는다
+  ['/api/stats/housing-benchmark/regions', 60 * MINUTE],
+  // 월 단위 참조 데이터. 실패한 서버 조회는 dehydrate되지 않아 장기 빈 값으로 캐시되지 않는다
+  ['/api/market/holidays', 24 * 60 * MINUTE],
+  ['/api/market/session', 5 * MINUTE],
+  // 차트 조회 비용과 최신성의 균형
+  ['/api/market/candles', 10 * MINUTE],
+  // 수집(KST 07:00·12:00)이 고르지 않아 짧게 둔다. 서버 max-age와 같은 값(프록시는 Cache-Control 미전달)
+  ['/api/market/fear-greed', 10 * MINUTE],
+  // 운영 설정 편집 화면. 앱 전역 소비는 meta(getMetaBundle, no-store)
+  ['/api/admin/settings', 0],
+]

@@ -1,106 +1,33 @@
 'use client'
 
-import { useQuery } from '@tanstack/react-query'
-import {
-  getEtfPriceSeries,
-  getHousingBenchmarkComparison,
-  getHousingBenchmarkRegions,
-  getHousingBenchmarkSeries,
-  getHousingPriceIndexSeries,
-  getStatsCycles,
-} from '../api'
-import { equityCurveQueryOptions, statsSummaryQueryOptions } from '../model/queryOptions'
-import { statsKeys } from '../model/queryKeys'
-import type {
-  StatsCyclesFilters,
-  EtfPriceSeries,
-  HousingBenchmarkComparison,
-  HousingBenchmarkParams,
-  HousingBenchmarkRegionsList,
-  HousingBenchmarkSeries,
-  HousingPriceIndexSeries,
-  EquityCurveParams,
-} from '../model/types'
-import type { Currency } from '@shared/lib/api-schema'
+import { $api, api } from '@shared/api/client'
+import type { paths } from '@shared/lib/api-types'
 import { useCursorInfiniteQuery } from '@shared/lib/query'
+import type { HousingBenchmarkParams, StatsCyclesFilters } from '../model/types'
 
-export function useStatsSummaryQuery(currency: Currency) {
-  return useQuery(statsSummaryQueryOptions(currency))
-}
+type Query<P extends keyof paths> = NonNullable<paths[P] extends { get: { parameters: { query?: infer Q } } } ? Q : never>
 
-export function useEquityCurveQuery(params: EquityCurveParams) {
-  return useQuery({
-    ...equityCurveQueryOptions(params),
-    placeholderData: (prev) => prev,
-  })
-}
-
+// 지역(HOUSING)이면 regionCode, ETF면 symbol만 보낸다(맞지 않는 쪽 파라미터는 요청에서 뺀다).
+// 필터가 바뀌어도 이전 차트를 그대로 보이다가 새 응답으로 바꾼다(placeholderData)
 export function useHousingBenchmarkQuery(params: HousingBenchmarkParams, enabled: boolean) {
-  return useQuery<HousingBenchmarkComparison>({
-    queryKey: statsKeys.housingComparison(params),
-    queryFn: () => getHousingBenchmarkComparison(params),
-    enabled,
-    placeholderData: (previous) => previous,
-    staleTime: 60_000,
-  })
+  const query = {
+    scope: params.scope,
+    benchmarkType: params.benchmarkType,
+    strategyId: params.strategyId,
+    regionCode: params.benchmarkType === 'HOUSING' ? params.regionCode : undefined,
+    symbol: params.benchmarkType === 'HOUSING' ? undefined : params.symbol,
+    from: params.from,
+    to: params.to,
+    currency: params.currency,
+  } as Query<'/api/stats/housing-benchmark'>
+  return $api.useQuery('get', '/api/stats/housing-benchmark', { params: { query } }, { enabled, placeholderData: (previous) => previous })
 }
 
-interface RegionSeriesParams {
-  from?: string
-  to?: string
-  regionCode?: string
-}
-
-export function useHousingBenchmarkSeriesQuery(params: RegionSeriesParams, enabled: boolean) {
-  return useQuery<HousingBenchmarkSeries>({
-    queryKey: statsKeys.housingSeries(params.from, params.to, params.regionCode),
-    queryFn: () => getHousingBenchmarkSeries(params),
-    enabled,
-    placeholderData: (prev) => prev,
-    staleTime: 60_000,
-  })
-}
-
-export function useHousingPriceIndexSeriesQuery(params: RegionSeriesParams, enabled: boolean) {
-  return useQuery<HousingPriceIndexSeries>({
-    queryKey: statsKeys.housingPriceIndexSeries(params.from, params.to, params.regionCode),
-    queryFn: () => getHousingPriceIndexSeries(params),
-    enabled,
-    placeholderData: (prev) => prev,
-    staleTime: 60_000,
-  })
-}
-
-interface EtfSeriesParams {
-  from?: string
-  to?: string
-  symbol: string
-}
-
-export function useEtfPriceSeriesQuery(params: EtfSeriesParams, enabled: boolean) {
-  return useQuery<EtfPriceSeries>({
-    queryKey: statsKeys.etfPriceSeries(params.from, params.to, params.symbol),
-    queryFn: () => getEtfPriceSeries(params),
-    enabled,
-    placeholderData: (prev) => prev,
-    staleTime: 60_000,
-  })
-}
-
-// 지역 목록은 KB Land 원본이 자주 바뀌지 않으므로 staleTime을 넉넉히 둔다
-export function useHousingBenchmarkRegionsQuery(enabled: boolean) {
-  return useQuery<HousingBenchmarkRegionsList>({
-    queryKey: statsKeys.housingRegions(),
-    queryFn: () => getHousingBenchmarkRegions(),
-    enabled,
-    staleTime: 60 * 60 * 1000,
-  })
-}
-
+// 사이클 성과 커서 목록. 키는 $api 경로 키 모양이라 전역 무효화(/api/stats)가 닿는다
 export function useStatsCyclesQuery(filters: StatsCyclesFilters = {}) {
+  const query = filters as Query<'/api/stats/cycles'>
   return useCursorInfiniteQuery({
-    queryKey: statsKeys.cycles(filters),
-    fetchPage: (cursor) => getStatsCycles({ ...filters, cursor }),
-    staleTime: 60_000,
+    queryKey: ['get', '/api/stats/cycles', { params: { query } }, 'infinite'],
+    fetchPage: async (cursor) => (await api.GET('/api/stats/cycles', { params: { query: { ...query, cursor } } })).data!,
   })
 }

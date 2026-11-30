@@ -6,12 +6,8 @@ import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import {
-  DEFAULT_HOUSING_REGION_CODE,
-  DEFAULT_HOUSING_REGION_NAME,
-  useHousingBenchmarkRegionsQuery,
-  useHousingBenchmarkSeriesQuery,
-} from '@entities/stats'
+import { $api } from '@shared/api/client'
+import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@entities/stats'
 import type { HousingBenchmarkRegion } from '@entities/stats'
 import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
@@ -47,7 +43,7 @@ const QUINTILE_SERIES = [
 
 export function HousingBenchmarkQuintileTrendChart({ enabled, from, to, onRegionChange }: Props) {
   const [regionCode, setRegionCode] = useState(DEFAULT_HOUSING_REGION_CODE)
-  const regionsQuery = useHousingBenchmarkRegionsQuery(enabled)
+  const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions', undefined, { enabled })
   const regions = useMemo(() => {
     const fetchedRegions = regionsQuery.data?.regions ?? []
     const allowed = ALLOWED_REGION_NAMES
@@ -61,7 +57,12 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, from, to, onRegion
   const regionLabel = selectedRegion.name
 
   // 상단 "비교 기간" 토글과 동일한 from/to로 조회 — 추이 차트만 별도 기간을 쓰지 않는다
-  const query = useHousingBenchmarkSeriesQuery({ from, to, regionCode }, enabled)
+  const query = $api.useQuery(
+    'get',
+    '/api/stats/housing-benchmark/series',
+    { params: { query: { from, to, regionCode } } },
+    { enabled, placeholderData: (prev) => prev },
+  )
   const data = query.data
   const points = useMemo(() => data?.points ?? [], [data])
 

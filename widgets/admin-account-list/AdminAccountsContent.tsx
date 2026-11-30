@@ -1,6 +1,8 @@
 'use client'
 
-import { useAdminAccountsQuery, useAdminUserOptionsQuery, userLabel } from '@entities/admin'
+import { $api } from '@shared/api/client'
+import type { BrokerCode, StrategyType } from '@shared/lib/api-schema'
+import { useAdminAccountsQuery, userLabel } from '@entities/admin'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -24,13 +26,16 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
 export function AdminAccountsContent({ from, to, owner, broker: brokerParam, strategyType: strategyTypeParam, size }: Props) {
   const { meta } = useMeta()
-  const usersQuery = useAdminUserOptionsQuery()
-  const owners = (usersQuery.data ?? []).map((user) => ({ userId: user.id, label: userLabel(user.nickname, user.id) }))
+  // 필터 드롭다운 후보 — 가입일 내림차순 첫 200명(서버 size 상한).
+  // ponytail: 첫 페이지만 — 사용자가 200명을 넘으면 검색형 선택으로 바꾼다
+  const usersQuery = $api.useQuery('get', '/api/admin/users', { params: { query: { size: 200 } } })
+  const owners = (usersQuery.data?.items ?? []).map((user) => ({ userId: user.id, label: userLabel(user.nickname, user.id) }))
   const validOwner = owner && UUID.test(owner) ? owner : undefined
   // 후보(첫 200명) 밖 사용자의 링크도 select 라벨이 비지 않게 값 자체를 항목으로 둔다
   const ownerOptions = validOwner && !owners.some((o) => o.userId === validOwner) ? [...owners, { userId: validOwner, label: validOwner }] : owners
-  const broker = meta.brokers.some((b) => b.code === brokerParam) ? brokerParam : undefined
-  const strategyType = meta.strategyTypes.some((t) => t.code === strategyTypeParam) ? strategyTypeParam : undefined
+  // meta 목록에 있는 값만 통과시키므로 enum 좁힘은 안전하다
+  const broker = meta.brokers.some((b) => b.code === brokerParam) ? (brokerParam as BrokerCode) : undefined
+  const strategyType = meta.strategyTypes.some((t) => t.code === strategyTypeParam) ? (strategyTypeParam as StrategyType) : undefined
 
   const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
     useAdminAccountsQuery({ from, to, userId: validOwner, broker, strategyType, size })

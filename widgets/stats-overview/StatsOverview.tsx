@@ -1,11 +1,9 @@
 'use client'
 
 import { useState } from 'react'
-import {
-  useStatsSummaryQuery,
-  useEquityCurveQuery,
-  useStatsCurrency,
-} from '@entities/stats'
+import { $api } from '@shared/api/client'
+import type { StrategyType } from '@shared/lib/api-schema'
+import { useStatsCurrency } from '@entities/stats'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { cn } from '@shared/lib/utils'
 import { EmptyState } from '@shared/ui/EmptyState'
@@ -43,11 +41,16 @@ export function StatsOverview({ defaultFrom, defaultTo }: Props) {
   const [strategyTypeFilter, setStrategyTypeFilter] = useState<string | undefined>(undefined)
 
   const { currency, options: currencyOptions, setCurrency } = useStatsCurrency()
-  const summaryQuery = useStatsSummaryQuery(currency)
+  const summaryQuery = $api.useQuery('get', '/api/stats/summary', { params: { query: { currency } } })
 
   // range=3M 초기 상태는 서버 prefetch key(defaultFrom/defaultTo)와 일치해야 hydration이 적중한다.
   const from = range === '3M' ? defaultFrom : rangeToFrom(range, defaultTo)
-  const curveQuery = useEquityCurveQuery({ from, to: defaultTo, type: strategyTypeFilter, currency })
+  const curveQuery = $api.useQuery(
+    'get',
+    '/api/stats/equity-curve',
+    { params: { query: { from, to: defaultTo, type: strategyTypeFilter as StrategyType | undefined, currency } } },
+    { placeholderData: (prev) => prev },
+  )
 
   const currencyToggle = <CurrencyToggle options={currencyOptions} value={currency} onChange={setCurrency} />
 

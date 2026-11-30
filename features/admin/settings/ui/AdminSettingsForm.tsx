@@ -14,10 +14,10 @@ import { cn } from '@shared/lib/utils'
 import { SectionError } from '@shared/ui/SectionError'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useAppForm } from '@shared/ui/form/useAppForm'
-import { useAdminSettingsQuery, useUpdateAdminSettingsMutation } from '@entities/admin-settings'
-import { adminKeys } from '@entities/admin'
+import { $api } from '@shared/api/client'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { useMeta } from '@entities/meta'
-import { isMockBroker, type BrokerCode } from '@shared/lib/api-schema'
+import { isMockBroker, type BrokerCode, type Schema } from '@shared/lib/api-schema'
 import {
   DEFAULT_RUNTIME_BENCHMARKS,
   type RuntimeBenchmarkFieldSettings,
@@ -78,11 +78,12 @@ function clone(value: RuntimeConfig): RuntimeConfig {
 }
 
 export function AdminSettingsForm() {
-  const { data, isError } = useAdminSettingsQuery()
+  const { data, isError } = $api.useQuery('get', '/api/admin/settings')
 
   if (!data) return isError ? <SectionError message="운영 설정을 불러오지 못했습니다." /> : <LoadingRow />
 
-  return <AdminSettingsFormContent settings={data} />
+  // ponytail: 생성 스키마의 필드 설정은 느슨한 타입(allowedValues unknown[])이라 편집 타입으로 한 번 좁힌다 — 서버가 필드 설정을 enum·제네릭으로 내리면 제거
+  return <AdminSettingsFormContent settings={data as RuntimeConfig} />
 }
 
 // z.object는 모르는 키를 지워 요청 바디가 바뀐다 — 값을 그대로 통과시키고 기존 규칙(validateAdminSettings)을 필드 경로에 붙인다
@@ -108,33 +109,26 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   // 서버값이 바뀔 때만 복제한다 — RHF는 values를 매 렌더 깊은 비교하므로 새 객체여도 다시 반영하진 않지만, 복제·비교를 렌더마다 하지 않게 메모한다
   const serverSnapshot = useMemo(() => clone(settings), [settings])
   const activatesPendingUsersRef = useRef(false)
-  const mutation = useUpdateAdminSettingsMutation({
-    onSuccess: async () => {
+  // 저장 응답으로 캐시를 직접 쓴다 — 전역 무효화(같은 GET 재조회)는 중복이라 끈다
+  const mutation = $api.useMutation('put', '/api/admin/settings', {
+    meta: { invalidate: false },
+    onSuccess: async (saved) => {
+      // 저장 응답을 캐시에 먼저 넣는다 — 서버값 반영이 저장 중에 일어난다
+      queryClient.setQueryData($api.queryOptions('get', '/api/admin/settings').queryKey, saved)
       // 운영 설정은 서버 컴포넌트가 받는 meta(getMetaBundle, no-store)로 소비된다 — 레이아웃을 다시 받아 즉시 반영한다
       router.refresh()
-      const invalidations: Promise<void>[] = []
-      if (activatesPendingUsersRef.current) {
-        invalidations.push(
-          queryClient.invalidateQueries(
-            { queryKey: adminKeys.usersRoot(), refetchType: 'all' },
-            { throwOnError: true },
-          ),
-          queryClient.invalidateQueries(
-            { queryKey: adminKeys.stats(), refetchType: 'all' },
-            { throwOnError: true },
-          ),
-        )
-      }
-
+      // 승인 대기 사용자가 활성화되므로 사용자 목록·통계는 비활성 캐시까지 다시 받는다
       // 저장은 이미 서버에 반영됐다 — 재조회 실패가 저장 실패 토스트로 이어지지 않게 삼키고 성공 토스트는 항상 띄운다
-      await Promise.allSettled(invalidations)
+      if (activatesPendingUsersRef.current) {
+        await invalidateApiPaths(queryClient, ['/api/admin/users', '/api/admin/dashboard/stats'], { refetchType: 'all' })
+      }
 
       toast.success('운영 설정을 저장했습니다')
       form.reset(undefined, { keepValues: true, keepDefaultValues: true, ...END_ATTEMPT })
     },
   })
   const etfSymbols = meta.etfBenchmarkSymbols.map((symbol) => symbol.code)
-  const form = useAppForm({ schema: createSchema(etfSymbols), values: serverSnapshot, resetOptions: RESET_OPTIONS, mutation })
+  const form = useAppForm({ schema: createSchema(etfSymbols), values: serverSnapshot, resetOptions: RESET_OPTIONS, mutation, toPayload: (config) => ({ body: config as Schema<'AdminSettingsRequest'> }) })
   const { control, register, reset } = form
   const { errors, isDirty, isSubmitted } = form.formState
   const draft = form.watch()

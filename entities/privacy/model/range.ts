@@ -1,5 +1,5 @@
 import type { RangePreset } from '@shared/lib/date-range'
-import type { AdminPrivacyBasesQueryParams } from './queryKeys'
+import type { AdminPrivacyBasesQueryParams } from './types'
 
 // 화면 기간 프리셋 → 서버 기간 파라미터(셋 중 하나만). 'ytd'는 1월 1일이 아니라 종목별 최근 연초 재설정 이후다.
 // 서버 LAST_N_DAYS는 오늘 포함 N일이다(ui resolveRange의 "오늘−N"보다 하루 짧다)

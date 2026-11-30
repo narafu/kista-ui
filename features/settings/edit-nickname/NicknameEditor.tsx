@@ -3,7 +3,7 @@
 import { useState, useEffect } from 'react'
 import { Pencil, Check, X } from 'lucide-react'
 import { z } from 'zod'
-import { useUpdateNicknameMutation } from '@entities/user'
+import { $api } from '@shared/api/client'
 import { Input } from '@/components/ui/input'
 import { IconButton } from '@shared/ui/IconButton'
 import { FormServerError } from '@shared/ui/form/FormServerError'
@@ -21,12 +21,13 @@ interface Props {
 // 인라인 편집이라 보이는 라벨이 없어 FormField 대신 register로 입력을 잇는다
 export function NicknameEditor({ initialNickname }: Props) {
   const [editing, setEditing] = useState(false)
-  const mutation = useUpdateNicknameMutation()
+  const mutation = $api.useMutation('patch', '/api/settings/nickname', { meta: { invalidates: ['/api/auth/me'] } })
   const form = useAppForm({
     schema,
     defaultValues: { nickname: initialNickname },
     mutation,
-    toPayload: ({ nickname }) => nickname,
+    toPayload: ({ nickname }) => ({ body: { nickname } }),
+    successMessage: '닉네임을 변경했습니다',
     onDone: () => setEditing(false),
   })
   const error = form.formState.errors.nickname?.message

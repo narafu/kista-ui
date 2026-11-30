@@ -1,43 +1,42 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { renderHook } from '@testing-library/react'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { apiError, mockApi } from '@testing/mockApi'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { useAdminErrorLogsQuery, useDeleteAdminErrorLogsMutation } from './useAdminErrorLogs'
 
-import { adminKeys } from '../model/queryKeys'
-import { useDeleteAdminErrorLogsMutation } from './useAdminErrorLogs'
+const LIST = 'GET /api/admin/logs/errors' as const
+const DELETE = 'DELETE /api/admin/logs/errors/{id}' as const
 
-const { softDeleteAdminErrorLogMock } = vi.hoisted(() => ({ softDeleteAdminErrorLogMock: vi.fn() }))
-
-vi.mock('../api', () => ({ softDeleteAdminErrorLog: softDeleteAdminErrorLogMock }))
-vi.mock('sonner', () => ({ toast: { error: vi.fn() } }))
-
-function createWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: PropsWithChildren) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  }
+function setup(handlers: Parameters<typeof mockApi>[0]) {
+  const { requests } = mockApi({ [LIST]: { items: [], hasMore: false }, ...handlers })
+  const queryClient = createQueryClient()
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  const list = renderHook(() => useAdminErrorLogsQuery({ size: 10 }), { wrapper })
+  const remove = renderHook(() => useDeleteAdminErrorLogsMutation(), { wrapper })
+  return { requests, list, remove }
 }
 
-describe('admin error-log mutation ownership', () => {
-  it('invalidates errorLogsRoot when some deletion succeeded', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    softDeleteAdminErrorLogMock.mockResolvedValueOnce(undefined).mockRejectedValueOnce(new Error('boom'))
+const listGets = (requests: { method: string; path: string }[]) => requests.filter((r) => r.method === 'GET' && r.path === '/api/admin/logs/errors')
 
-    const { result } = renderHook(() => useDeleteAdminErrorLogsMutation(), { wrapper: createWrapper(queryClient) })
-    const results = await result.current.mutateAsync(['log-1', 'log-2'])
+describe('useDeleteAdminErrorLogsMutation', () => {
+  it('일부만 지워져도 목록을 다시 받는다', async () => {
+    const { requests, list, remove } = setup({ [DELETE]: (req) => (req.params.id === 'bad' ? apiError(500) : undefined) })
+    await waitFor(() => expect(list.result.current.isLoading).toBe(false))
 
-    expect(results.map((result) => result.status)).toEqual(['fulfilled', 'rejected'])
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: adminKeys.errorLogsRoot() })
+    await remove.result.current.mutateAsync(['ok', 'bad'])
+
+    await waitFor(() => expect(listGets(requests)).toHaveLength(2))
+    expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path).sort()).toEqual(['/api/admin/logs/errors/bad', '/api/admin/logs/errors/ok'])
   })
 
-  it('does not invalidate when every deletion failed', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { mutations: { retry: false } } })
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    softDeleteAdminErrorLogMock.mockRejectedValue(new Error('boom'))
+  it('전부 실패하면 다시 받지 않는다', async () => {
+    const { requests, list, remove } = setup({ [DELETE]: apiError(500) })
+    await waitFor(() => expect(list.result.current.isLoading).toBe(false))
 
-    const { result } = renderHook(() => useDeleteAdminErrorLogsMutation(), { wrapper: createWrapper(queryClient) })
-    await result.current.mutateAsync(['log-1', 'log-2'])
+    await remove.result.current.mutateAsync(['a', 'b'])
 
-    expect(invalidate).not.toHaveBeenCalled()
+    expect(listGets(requests)).toHaveLength(1)
   })
 })

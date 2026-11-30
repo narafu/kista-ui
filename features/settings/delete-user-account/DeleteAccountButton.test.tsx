@@ -1,57 +1,46 @@
-import { render, screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { DeleteAccountButton } from './DeleteAccountButton'
 
-const mutateAsyncMock = vi.fn()
-
-vi.mock('@entities/user', () => ({
-  useDeleteMeMutation: () => ({
-    mutateAsync: mutateAsyncMock,
-    isPending: false,
-  }),
-}))
-
-vi.mock('sonner', () => ({
-  toast: { success: vi.fn(), error: vi.fn() },
-}))
-
 describe('DeleteAccountButton', () => {
-  beforeEach(() => {
-    mutateAsyncMock.mockClear()
-  })
-
-  it('does not call the delete mutation just by opening the confirmation dialog', async () => {
+  it('does not call the delete API just by opening the confirmation dialog', async () => {
+    const { requests } = mockApi({ 'DELETE /api/auth/me': undefined as never })
     const user = userEvent.setup()
 
-    render(<DeleteAccountButton />)
+    renderApp(<DeleteAccountButton />)
 
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }))
 
     expect(screen.getByText('정말 탈퇴하시겠습니까?')).toBeInTheDocument()
-    expect(mutateAsyncMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
   })
 
-  it('calls the delete mutation when the withdrawal is confirmed', async () => {
+  it('sends DELETE /api/auth/me when the withdrawal is confirmed', async () => {
+    const { requests } = mockApi({ 'DELETE /api/auth/me': undefined as never })
     const user = userEvent.setup()
 
-    render(<DeleteAccountButton />)
+    renderApp(<DeleteAccountButton />)
 
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }))
     await user.click(screen.getByRole('button', { name: '탈퇴 확인' }))
 
-    expect(mutateAsyncMock).toHaveBeenCalledTimes(1)
+    await waitFor(() => expect(requests).toHaveLength(1))
+    expect(requests[0]).toMatchObject({ method: 'DELETE', path: '/api/auth/me' })
   })
 
-  it('does not call the delete mutation when cancelled', async () => {
+  it('does not call the delete API when cancelled', async () => {
+    const { requests } = mockApi({ 'DELETE /api/auth/me': undefined as never })
     const user = userEvent.setup()
 
-    render(<DeleteAccountButton />)
+    renderApp(<DeleteAccountButton />)
 
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }))
     await user.click(screen.getByRole('button', { name: '취소' }))
 
-    expect(mutateAsyncMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
     expect(screen.queryByText('정말 탈퇴하시겠습니까?')).not.toBeInTheDocument()
   })
 })

@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
-import { privacyKeys, privacyRangeParams } from '@entities/privacy'
+import { privacyRangeParams } from '@entities/privacy'
 import type { AdminPrivacyBase } from '@entities/privacy'
 import { AdminPrivacyBaseTable } from './AdminPrivacyBaseTable'
 
@@ -28,14 +28,25 @@ const base: AdminPrivacyBase = {
   ],
 }
 
+// 훅이 만드는 목록 키(경로 키 + 'infinite') — 첫 페이지를 시드할 때 쓴다
+const listQueryKey = (query: Record<string, unknown>) => ['get', '/api/admin/privacy-trade-bases', { params: { query } }, 'infinite']
+
 type TableProps = Parameters<typeof AdminPrivacyBaseTable>[0]
 const DEFAULT_PROPS: TableProps = { range: 'all', size: 10 }
 
+const LIST = 'GET /api/admin/privacy-trade-bases' as const
+
 // 서버가 정렬·기간을 처리하므로 받은 페이지를 그대로 보인다 — 기본 조건(range=all·size=10)의 첫 페이지를 캐시에 시드한다
-function renderTable(bases: AdminPrivacyBase[] = [base], props: Partial<TableProps> = {}) {
+// 시드한 쿼리도 마운트 때 한 번 다시 받는다(useCursorInfiniteQuery가 staleTime을 undefined로 넘겨 0이 된다) — 그 요청을 받을 대역도 함께 건다
+function renderTable(bases: AdminPrivacyBase[] = [base], props: Partial<TableProps> = {}, extra: Parameters<typeof mockApi>[0] = {}) {
+  const api = mockApi({ [LIST]: { items: bases, hasMore: false }, ...extra })
+  return { ...renderSeededTable(bases, props), ...api }
+}
+
+function renderSeededTable(bases: AdminPrivacyBase[], props: Partial<TableProps>) {
   const queryClient = createQueryClient()
   const merged = { ...DEFAULT_PROPS, ...props }
-  queryClient.setQueryData(privacyKeys.list({ ...privacyRangeParams(merged.range), size: merged.size }), { pages: [{ items: bases, hasMore: false }], pageParams: [undefined] })
+  queryClient.setQueryData(listQueryKey({ ...privacyRangeParams(merged.range), size: merged.size }), { pages: [{ items: bases, hasMore: false }], pageParams: [undefined] })
   return renderApp(<AdminPrivacyBaseTable {...merged} />, { queryClient })
 }
 
@@ -177,8 +188,9 @@ describe('AdminPrivacyBaseTable server query', () => {
   })
 
   it('다음 페이지가 있으면 더 보기를 보인다', () => {
+    mockApi({ [listKey]: { items: [base], nextCursor: 'c1', hasMore: true } })
     const queryClient = createQueryClient()
-    queryClient.setQueryData(privacyKeys.list({ size: 10 }), { pages: [{ items: [base], nextCursor: 'c1', hasMore: true }], pageParams: [undefined] })
+    queryClient.setQueryData(listQueryKey({ size: 10 }), { pages: [{ items: [base], nextCursor: 'c1', hasMore: true }], pageParams: [undefined] })
     renderApp(<AdminPrivacyBaseTable {...DEFAULT_PROPS} />, { queryClient })
     expect(screen.getByRole('button', { name: '더 보기' })).toBeInTheDocument()
   })
@@ -186,11 +198,12 @@ describe('AdminPrivacyBaseTable server query', () => {
 
 describe('AdminPrivacyBaseTable empty states', () => {
   it('distinguishes a range-filtered empty result from no data at all', () => {
-    const { unmount } = renderTable([], { range: '90d' })
+    mockApi({ [LIST]: { items: [], hasMore: false } })
+    const { unmount } = renderSeededTable([], { range: '90d' })
     expect(screen.getByText('선택한 기간에 매매표가 없습니다. 기간을 넓혀 보세요.')).toBeInTheDocument()
     unmount()
 
-    renderTable([])
+    renderSeededTable([], {})
     expect(screen.getByText('P 매매표가 없습니다. 매매표 등록 버튼으로 추가할 수 있습니다.')).toBeInTheDocument()
   })
 
@@ -206,7 +219,6 @@ describe('AdminPrivacyBaseTable empty states', () => {
 // 다이얼로그 제출 요청 고정 — 폼 구현이 바뀌어도 나가는 요청(method·path·body)은 같아야 한다
 describe('AdminPrivacyBaseTable dialog requests', () => {
   const saved = { ...base } as never
-  const listKey = 'GET /api/admin/privacy-trade-bases' as const
 
   async function openDesktopDetails() {
     const table = screen.getByTestId('admin-privacy-desktop-table')
@@ -222,8 +234,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   const bodiesOf = (requests: { method: string; path: string; body: unknown }[], method: string) => requests.filter((r) => r.method === method)
 
   it('주문 추가는 POST /orders로 방향·유형·가격·수량을 보낸다', async () => {
-    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'POST /api/admin/privacy-trade-bases/{baseId}/orders': saved })
-    renderTable()
+    const { requests } = renderTable([base], {}, { 'POST /api/admin/privacy-trade-bases/{baseId}/orders': saved })
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: /주문 추가/ }))
 
@@ -243,8 +254,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   })
 
   it('주문 수정은 PATCH로 가격·수량만 보낸다', async () => {
-    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'PATCH /api/admin/privacy-trade-bases/{baseId}/orders/{orderId}': saved })
-    renderTable()
+    const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{baseId}/orders/{orderId}': saved })
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: /\$100\.25.*수정$/ }))
 
@@ -264,8 +274,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   })
 
   it('기준 등록은 주문 행 둘을 숫자로 바꿔 POST한다', async () => {
-    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'POST /api/admin/privacy-trade-bases': saved })
-    renderTable()
+    const { requests } = renderTable([base], {}, { 'POST /api/admin/privacy-trade-bases': saved })
     await userEvent.click(screen.getByRole('button', { name: /매매표 등록/ }))
 
     const dialog = screen.getByRole('dialog')
@@ -295,8 +304,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
   })
 
   it('기준 수정은 PATCH로 네 필드만 보낸다(평단가를 비우면 null)', async () => {
-    const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } as never, 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
-    renderTable()
+    const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
 

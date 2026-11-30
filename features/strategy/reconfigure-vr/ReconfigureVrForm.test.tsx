@@ -4,7 +4,6 @@ import { useRouter } from 'next/navigation'
 import { describe, expect, it, vi } from 'vitest'
 import { accountKeys } from '@entities/account'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
 import { tradeKeys } from '@entities/trade'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -160,13 +159,15 @@ describe('ReconfigureVrForm', () => {
   it('재설정 성공 시 사이클이 교체되므로 주문 미리보기 등을 무효화한 뒤 상세로 이동한다', async () => {
     const { queryClient } = renderForm(strategy)
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const statsKey = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
+    queryClient.setQueryData(statsKey, {})
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
 
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith(`/accounts/account-1/strategies/${strategy.id}`))
     expect(invalidate).toHaveBeenCalledWith({ queryKey: orderKeys.all })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tradeKeys.all })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: statsKeys.all })
+    expect(queryClient.getQueryState(statsKey)?.isInvalidated).toBe(true)
     expect(invalidate).toHaveBeenCalledWith({ queryKey: accountKeys.ledgerTotals('account-1') })
   })
 

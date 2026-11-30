@@ -1,23 +1,11 @@
 import type { ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import type { HousingBenchmarkRegionsList, HousingBenchmarkSeries } from '@entities/stats'
 import { HousingQuintileTrend } from './HousingQuintileTrend'
-
-const { useHousingBenchmarkSeriesQueryMock, useHousingBenchmarkRegionsQueryMock } = vi.hoisted(() => ({
-  useHousingBenchmarkSeriesQueryMock: vi.fn(),
-  useHousingBenchmarkRegionsQueryMock: vi.fn(),
-}))
-
-vi.mock('@entities/stats', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@entities/stats')>()
-  return {
-    ...actual,
-    useHousingBenchmarkSeriesQuery: useHousingBenchmarkSeriesQueryMock,
-    useHousingBenchmarkRegionsQuery: useHousingBenchmarkRegionsQueryMock,
-  }
-})
 
 vi.mock('recharts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('recharts')>()),
@@ -46,15 +34,17 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
 describe('HousingQuintileTrend', () => {
   it('차트에서 지역을 변경하면 아래 안내 섹션의 지역명도 함께 바뀐다', async () => {
     const user = userEvent.setup()
-    useHousingBenchmarkSeriesQueryMock.mockReturnValue({ data: SERIES, isLoading: false, isError: false })
-    useHousingBenchmarkRegionsQueryMock.mockReturnValue({ data: REGIONS, isLoading: false, isError: false })
+    mockApi({
+      'GET /api/stats/housing-benchmark/series': SERIES,
+      'GET /api/stats/housing-benchmark/regions': REGIONS,
+    })
 
-    render(<HousingQuintileTrend enabled />)
+    renderApp(<HousingQuintileTrend enabled />)
 
     expect(screen.getByText('서울 아파트 5분위 안내')).toBeInTheDocument()
 
     await pick(user, '비교 지역', '수도권')
 
-    expect(screen.getByText('수도권 아파트 5분위 안내')).toBeInTheDocument()
+    expect(await screen.findByText('수도권 아파트 5분위 안내')).toBeInTheDocument()
   })
 })

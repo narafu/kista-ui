@@ -1,8 +1,10 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
-import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import type { Schema } from '@shared/lib/api-schema'
+import { mockApi } from '@testing/mockApi'
 import type {
   HousingBenchmark,
   HousingBenchmarkComparison,
@@ -12,12 +14,7 @@ import type {
   HousingBenchmarkQuality,
   HousingBenchmarkSummary,
 } from '../model/types'
-import { statsKeys } from '../model/queryKeys'
 import { useHousingBenchmarkQuery } from './useStatsQueries'
-
-const { getHousingBenchmarkComparisonMock } = vi.hoisted(() => ({
-  getHousingBenchmarkComparisonMock: vi.fn(),
-}))
 
 type Equal<Left, Right> = (
   <Value>() => Value extends Left ? 1 : 2
@@ -48,13 +45,6 @@ type _ComparisonMatchesSchema = Assert<Equal<
   HousingBenchmarkComparison,
   Schema<'HousingBenchmarkComparisonResponse'>
 >>
-
-vi.mock('../api', () => ({
-  getEquityCurve: vi.fn(),
-  getHousingBenchmarkComparison: getHousingBenchmarkComparisonMock,
-  getStatsCycles: vi.fn(),
-  getStatsSummary: vi.fn(),
-}))
 
 const params: HousingBenchmarkParams = {
   scope: 'PORTFOLIO',
@@ -94,14 +84,6 @@ const response: HousingBenchmarkComparison = {
   emptyReason: null,
 }
 
-function createTestQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-    },
-  })
-}
-
 function createWrapper(queryClient: QueryClient) {
   return function QueryClientWrapper({ children }: PropsWithChildren) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -112,41 +94,59 @@ describe('useHousingBenchmarkQuery', () => {
   let queryClient: QueryClient
 
   beforeEach(() => {
-    vi.clearAllMocks()
-    queryClient = createTestQueryClient()
+    queryClient = createQueryClient()
   })
 
   afterEach(() => {
     queryClient.clear()
   })
 
-  it('uses every filter in the query key and request', async () => {
-    getHousingBenchmarkComparisonMock.mockResolvedValue(response)
+  it('uses every filter in the request', async () => {
+    const { requests } = mockApi({ 'GET /api/stats/housing-benchmark': response })
     const { result } = renderHook(() => useHousingBenchmarkQuery(params, true), {
       wrapper: createWrapper(queryClient),
     })
 
-    await waitFor(() => expect(result.current.data).toBe(response))
+    await waitFor(() => expect(result.current.data).toEqual(response))
 
-    expect(getHousingBenchmarkComparisonMock).toHaveBeenCalledWith(params)
-    expect(queryClient.getQueryData(statsKeys.housingComparison(params))).toBe(response)
+    expect(requests).toHaveLength(1)
+    expect(Object.fromEntries(requests[0].query)).toEqual({
+      scope: 'PORTFOLIO',
+      benchmarkType: 'HOUSING',
+      regionCode: '11680',
+      from: '2021-07-01',
+      to: '2026-07-01',
+    })
+  })
+
+  it('sends symbol instead of regionCode for ETF benchmarks', async () => {
+    const { requests } = mockApi({ 'GET /api/stats/housing-benchmark': response })
+    const etfParams: HousingBenchmarkParams = { scope: 'STRATEGY', strategyId: 's1', benchmarkType: 'ETF', symbol: 'SPY' }
+    const { result } = renderHook(() => useHousingBenchmarkQuery(etfParams, true), {
+      wrapper: createWrapper(queryClient),
+    })
+
+    await waitFor(() => expect(result.current.data).toEqual(response))
+
+    expect(Object.fromEntries(requests[0].query)).toEqual({ scope: 'STRATEGY', strategyId: 's1', benchmarkType: 'ETF', symbol: 'SPY' })
   })
 
   it('does not request data while disabled', async () => {
+    const { requests } = mockApi({ 'GET /api/stats/housing-benchmark': response })
     const { result } = renderHook(() => useHousingBenchmarkQuery(params, false), {
       wrapper: createWrapper(queryClient),
     })
 
     await waitFor(() => expect(result.current.fetchStatus).toBe('idle'))
 
-    expect(getHousingBenchmarkComparisonMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
   })
 
   it('keeps previous chart data while a changed filter is loading', async () => {
-    const pendingResponse = new Promise<HousingBenchmarkComparison>(() => {})
-    getHousingBenchmarkComparisonMock
-      .mockResolvedValueOnce(response)
-      .mockReturnValueOnce(pendingResponse)
+    let calls = 0
+    const { requests } = mockApi({
+      'GET /api/stats/housing-benchmark': () => (++calls === 1 ? response : new Promise<never>(() => {})),
+    })
     const { result, rerender } = renderHook(
       ({ queryParams }) => useHousingBenchmarkQuery(queryParams, true),
       {
@@ -155,13 +155,13 @@ describe('useHousingBenchmarkQuery', () => {
       }
     )
 
-    await waitFor(() => expect(result.current.data).toBe(response))
+    await waitFor(() => expect(result.current.data).toEqual(response))
 
     rerender({ queryParams: { ...params, regionCode: '1100000000' } })
 
-    await waitFor(() => expect(getHousingBenchmarkComparisonMock).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(requests).toHaveLength(2))
 
-    expect(result.current.data).toBe(response)
+    expect(result.current.data).toEqual(response)
     expect(result.current.isPlaceholderData).toBe(true)
   })
 })

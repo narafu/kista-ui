@@ -2,7 +2,8 @@ import type { Metadata } from 'next'
 import Image from 'next/image'
 import { Clock } from 'lucide-react'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { getMe } from '@entities/user'
+import { createServerApi } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query'
 import { GlassCard, BrandWordmark } from '@widgets/glass-card'
 import { Timeline } from '@widgets/timeline'
 import { PendingTelegramConnect } from '@features/settings/telegram-connect'
@@ -29,7 +30,7 @@ export default async function PendingPage() {
   let reapplyAvailableAt: string | null | undefined
   let currentChannel: import('@entities/user').NotificationChannel = 'NONE'
   if (token) {
-    const user = await getMe(token).catch(() => null)
+    const user = await createQueryClient().fetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me')).catch(() => null)
     hasTelegram = user?.hasTelegram ?? false
     reapplyAvailableAt = user?.reapplyAvailableAt
     currentChannel = user?.notificationChannel ?? (hasTelegram ? 'TELEGRAM' : 'NONE')

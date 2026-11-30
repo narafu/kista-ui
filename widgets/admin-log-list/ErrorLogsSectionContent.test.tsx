@@ -1,10 +1,7 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { act, render, screen, waitFor } from '@testing-library/react'
-import type { PropsWithChildren } from 'react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-
-import { resolveRange } from '@shared/lib/date-range'
-import { adminKeys } from '@entities/admin'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import type { AppErrorLog } from '@entities/admin'
 import { ErrorLogsSectionContent } from './ErrorLogsSectionContent'
 
@@ -23,25 +20,22 @@ const logs: AppErrorLog[] = [
   { id: 'log-2', errorType: 'AUTH', message: 'second', stackTrace: 'trace', context: {}, createdAt: '2026-07-02T00:00:00Z' },
 ]
 
-function createWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: PropsWithChildren) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  }
-}
-
-const seed = (items: AppErrorLog[]) => ({ pages: [{ items, hasMore: false }], pageParams: [undefined] })
+const LIST = 'GET /api/admin/logs/errors' as const
+const page = (items: AppErrorLog[]) => ({ items, hasMore: false })
+const seed = (items: AppErrorLog[]) => ({ pages: [page(items)], pageParams: [undefined] })
 
 describe('ErrorLogsSectionContent', () => {
   it('derives visible rows from the canonical error-log cache after deletion', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+    const { requests } = mockApi({ [LIST]: page(logs) })
     const params = { from: '2026-07-01', to: '2026-07-31', size: 10 }
-    queryClient.setQueryData(adminKeys.errorLogs(params), seed(logs))
 
-    render(<ErrorLogsSectionContent size={10} range="custom" from={params.from} to={params.to} />, { wrapper: createWrapper(queryClient) })
-    expect(screen.getByText('first')).toBeInTheDocument()
+    const { queryClient } = renderApp(<ErrorLogsSectionContent size={10} range="custom" from={params.from} to={params.to} />)
+    expect(await screen.findByText('first')).toBeInTheDocument()
+    expect(requests[0].query.get('from')).toBe('2026-07-01')
+    expect(requests[0].query.get('size')).toBe('10')
     expect(screen.queryByText(/총 \d+건/)).not.toBeInTheDocument()
 
-    act(() => queryClient.setQueryData(adminKeys.errorLogs(params), seed([logs[1]])))
+    act(() => queryClient.setQueryData(['get', '/api/admin/logs/errors', { params: { query: params } }, 'infinite'], seed([logs[1]])))
 
     await waitFor(() => {
       expect(screen.queryByText('first')).not.toBeInTheDocument()
@@ -49,12 +43,11 @@ describe('ErrorLogsSectionContent', () => {
     })
   })
 
-  it('shows the filtered empty copy when the range is not the default', () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    queryClient.setQueryData(adminKeys.errorLogs({ ...resolveRange('30d'), size: 10 }), seed([]))
+  it('shows the filtered empty copy when the range is not the default', async () => {
+    mockApi({ [LIST]: page([]) })
 
-    render(<ErrorLogsSectionContent size={10} range="30d" />, { wrapper: createWrapper(queryClient) })
+    renderApp(<ErrorLogsSectionContent size={10} range="30d" />)
 
-    expect(screen.getByText('조건에 맞는 오류가 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('조건에 맞는 오류가 없습니다.')).toBeInTheDocument()
   })
 })

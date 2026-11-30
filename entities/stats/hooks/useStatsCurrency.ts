@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { toCurrency, type Currency } from '@shared/lib/api-schema'
-import { useStatsSummaryQuery } from './useStatsQueries'
+import { $api } from '@shared/api/client'
 
 /** 선택이 없으면 USD가 있으면 USD, 없으면 첫 통화 */
 export function resolveStatsCurrency(selected: Currency | undefined, available: Currency[]): Currency {
@@ -15,7 +15,7 @@ export function resolveStatsCurrency(selected: Currency | undefined, available: 
  */
 export function useStatsCurrency() {
   const [selected, setCurrency] = useState<Currency | undefined>(undefined)
-  const { data } = useStatsSummaryQuery('USD')
+  const { data } = $api.useQuery('get', '/api/stats/summary', { params: { query: { currency: 'USD' } } })
   const options = (data?.availableCurrencies ?? []).map(toCurrency).filter((c): c is Currency => c != null)
   return { currency: resolveStatsCurrency(selected, options), options, setCurrency }
 }

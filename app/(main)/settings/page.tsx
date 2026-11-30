@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { meQueryOptions } from '@entities/user'
+import { createServerApi } from '@shared/api/client'
 import { PageHeader } from '@widgets/page-header'
 import { SettingsPageContent } from '@widgets/settings/SettingsPageContent'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
@@ -13,7 +13,7 @@ export const metadata: Metadata = {
 export default async function SettingsPage() {
   const token = await getAuthToken()
   const queryClient = createQueryClient()
-  if (token) await queryClient.prefetchQuery(meQueryOptions(token))
+  if (token) await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me'))
 
   return (
     <div className="max-w-[880px]">

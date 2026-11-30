@@ -10,7 +10,7 @@ import { FormActions } from '@shared/ui/FormActions'
 import { apiFieldMsg } from '@shared/lib/api-client'
 import { invalidateLedgerTotals, type PriceMap } from '@entities/account'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { tradeKeys } from '@entities/trade'
 import { StrategyValidationWarnings, useCreateStrategyMutation, useDcaAvailableCashQuery, useReconfigureDcaMutation, useStrategyValidationQuery } from '@entities/strategy'
 import type { DcaDirection, Strategy, StrategyRequest } from '@entities/strategy'
@@ -75,7 +75,7 @@ export function DcaStrategyForm({ accountId, initial, availableTickers, defaultT
   const invalidateDependents = async () => {
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-      queryClient.invalidateQueries({ queryKey: statsKeys.all }).catch(() => null),
+      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
       queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
       invalidateLedgerTotals(queryClient, accountId),
     ])

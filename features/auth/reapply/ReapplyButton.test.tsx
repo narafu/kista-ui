@@ -3,10 +3,12 @@ import userEvent from '@testing-library/user-event'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import type { ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { mockApi } from '@testing/mockApi'
 import { ReapplyButton } from './ReapplyButton'
 
-const { getMeMock, reapplyMock, toastErrorMock, toastSuccessMock } = vi.hoisted(() => ({
-  getMeMock: vi.fn(),
+const meReply = (reapplyAvailableAt: string | null) => ({ 'GET /api/auth/me': { reapplyAvailableAt } as never })
+
+const { reapplyMock, toastErrorMock, toastSuccessMock } = vi.hoisted(() => ({
   reapplyMock: vi.fn(),
   toastErrorMock: vi.fn(),
   toastSuccessMock: vi.fn(),
@@ -17,9 +19,7 @@ vi.mock('sonner', () => ({
 }))
 
 vi.mock('@entities/user', () => ({
-  getMe: getMeMock,
   reapply: reapplyMock,
-  userKeys: { me: () => ['me'] },
 }))
 
 function wrapper({ children }: { children: ReactNode }) {
@@ -29,14 +29,13 @@ function wrapper({ children }: { children: ReactNode }) {
 describe('ReapplyButton', () => {
   beforeEach(() => {
     reapplyMock.mockReset()
-    getMeMock.mockReset()
-    getMeMock.mockResolvedValue({ reapplyAvailableAt: null })
     toastErrorMock.mockReset()
     toastSuccessMock.mockReset()
   })
 
   it('requests reapproval', async () => {
     reapplyMock.mockResolvedValue(undefined)
+    mockApi(meReply(null))
     const user = userEvent.setup()
     render(<ReapplyButton />, { wrapper })
 
@@ -48,7 +47,7 @@ describe('ReapplyButton', () => {
 
   it('성공 뒤 /me의 새 쿨다운을 받아 버튼을 잠근다', async () => {
     reapplyMock.mockResolvedValue(undefined)
-    getMeMock.mockResolvedValue({ reapplyAvailableAt: new Date(Date.now() + 60 * 60000).toISOString() })
+    mockApi(meReply(new Date(Date.now() + 60 * 60000).toISOString()))
     const user = userEvent.setup()
     render(<ReapplyButton />, { wrapper })
 

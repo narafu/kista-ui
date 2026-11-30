@@ -1,9 +1,11 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render, screen, within, waitFor } from '@testing-library/react'
+import { describe, it, expect, vi } from 'vitest'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import type { QueryClient } from '@tanstack/react-query'
+import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { StatsOverview } from './StatsOverview'
-import { statsKeys } from '@entities/stats'
 import type { EquityCurve, StatsSummary } from '@entities/stats'
 
 // 전략 타입 라벨은 메타(description)가 SSOT — 테스트에선 코드를 그대로 돌려준다
@@ -14,13 +16,6 @@ vi.mock('@entities/meta', () => ({
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn() }),
-}))
-
-const fetchEitherMock = vi.fn()
-
-vi.mock('@shared/lib/api-client', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@shared/lib/api-client')>()),
-  fetchEither: (...args: unknown[]) => fetchEitherMock(...args),
 }))
 
 vi.mock('recharts', async (importOriginal) => {
@@ -62,48 +57,56 @@ const CURVE: EquityCurve = {
   ],
 }
 
+// $api 경로 키 — 서버 prefetch가 채우는 캐시와 같은 모양([method, 템플릿 경로, init])
+const SUMMARY_KEY = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
+const CURVE_KEY = ['get', '/api/stats/equity-curve', { params: { query: { from: '2026-04-17', to: '2026-07-17', currency: 'USD' } } }]
+
+// 화면이 부르는 요청 전부 — 계좌·전략 목록은 사이클 목록 필터용이다
+function statsApi(handlers: ApiHandlers = {}) {
+  return mockApi({
+    'GET /api/stats/summary': SUMMARY,
+    'GET /api/stats/equity-curve': CURVE,
+    'GET /api/stats/cycles': { items: [], hasMore: false },
+    'GET /api/accounts': { items: [] },
+    'GET /api/trading-cycles': { items: [] },
+    ...handlers,
+  })
+}
+
 function renderWithClient(ui: React.ReactElement, seed?: (client: QueryClient) => void) {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  seed?.(client)
-  return render(<QueryClientProvider client={client}>{ui}</QueryClientProvider>)
+  const queryClient = createQueryClient()
+  seed?.(queryClient)
+  return renderApp(ui, { queryClient })
 }
 
 describe('StatsOverview', () => {
-  beforeEach(() => {
-    fetchEitherMock.mockReset()
-  })
-
   it('KPI와 전략 비교 및 사이클 성과에서 전략 type name을 렌더링한다', async () => {
     const user = userEvent.setup()
-    fetchEitherMock.mockImplementation((url: string) => {
-      if (url.startsWith('/api/stats/summary')) return Promise.resolve(SUMMARY)
-      if (url.startsWith('/api/stats/equity-curve')) return Promise.resolve(CURVE)
-      if (url.startsWith('/api/stats/cycles')) {
-        return Promise.resolve({
-          items: [{
-            cycleId: 'cycle-1',
-            strategyType: 'INFINITE',
-            ticker: 'SOXL',
-            startDate: '2026-06-01',
-            endDate: null,
-            startAmount: 1000,
-            endAmount: 1120,
-            pnl: 120,
-            returnRate: 0.12,
-            durationDays: 9,
-            closed: false,
-          }],
-          hasMore: false,
-        })
-      }
-      return Promise.reject(new Error(`unexpected url: ${url}`))
+    const { requests } = statsApi({
+      'GET /api/stats/cycles': {
+        items: [{
+          cycleId: 'cycle-1',
+          accountId: 'account-1',
+          strategyType: 'INFINITE',
+          ticker: 'SOXL',
+          startDate: '2026-06-01',
+          endDate: null,
+          startAmount: 1000,
+          endAmount: 1120,
+          pnl: 120,
+          returnRate: 0.12,
+          durationDays: 9,
+          closed: false,
+        }],
+        hasMore: false,
+      },
     })
 
     renderWithClient(
       <StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />,
       (client) => {
-        client.setQueryData(statsKeys.summary(), SUMMARY)
-        client.setQueryData(statsKeys.equityCurve('2026-04-17', '2026-07-17', 'ALL'), CURVE)
+        client.setQueryData(SUMMARY_KEY, SUMMARY)
+        client.setQueryData(CURVE_KEY, CURVE)
       },
     )
     expect(screen.getAllByText('실현손익').length).toBeGreaterThan(0)
@@ -173,40 +176,34 @@ describe('StatsOverview', () => {
     expect(allStrategies).toHaveAttribute('aria-pressed', 'false')
     expect(infiniteStrategy).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => {
-      expect(fetchEitherMock).toHaveBeenCalledWith(
-        '/api/stats/equity-curve?from=2026-06-17&to=2026-07-17&type=INFINITE&currency=USD',
-        { method: 'GET' },
-        undefined,
-      )
-      expect(fetchEitherMock).toHaveBeenCalledWith(
-        '/api/stats/cycles?type=INFINITE&status=ACTIVE&size=10',
-        { method: 'GET' },
-        undefined,
-      )
+      expect(requests.some((r) => r.path === '/api/stats/equity-curve'
+        && r.query.get('from') === '2026-06-17' && r.query.get('to') === '2026-07-17'
+        && r.query.get('type') === 'INFINITE' && r.query.get('currency') === 'USD')).toBe(true)
+      expect(requests.some((r) => r.path === '/api/stats/cycles'
+        && r.query.get('type') === 'INFINITE' && r.query.get('status') === 'ACTIVE' && r.query.get('size') === '10')).toBe(true)
     })
     expect(within(strategyTable).getByText('PRIVACY')).toBeInTheDocument()
     expect(cycleTable.compareDocumentPosition(strategyTable) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
   })
 
   it('데이터가 없으면 empty state를 보여준다', () => {
+    statsApi()
     renderWithClient(
       <StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />,
       (client) => {
-        client.setQueryData(statsKeys.summary(), {
+        client.setQueryData(SUMMARY_KEY, {
           totalRealizedPnl: 0, totalUnrealizedPnl: 0, activePrincipal: 0, totalActiveCycleCount: 0, byType: [],
         })
-        client.setQueryData(statsKeys.equityCurve('2026-04-17', '2026-07-17', 'ALL'), { points: [] })
+        client.setQueryData(CURVE_KEY, { points: [] })
       },
     )
     expect(screen.getByText(/아직 집계된 통계가 없습니다/)).toBeInTheDocument()
   })
 
   it('summary 조회 실패 시 KPI 슬롯에만 SectionError를 보여주고 전략비교 테이블은 생략한다', async () => {
-    fetchEitherMock.mockImplementation((url: string) => {
-      if (url.startsWith('/api/stats/summary')) return Promise.reject(new Error('summary failed'))
-      if (url.startsWith('/api/stats/equity-curve')) return Promise.resolve({ points: [] })
-      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], hasMore: false })
-      return Promise.reject(new Error(`unexpected url: ${url}`))
+    statsApi({
+      'GET /api/stats/summary': apiError(500),
+      'GET /api/stats/equity-curve': { points: [] },
     })
 
     renderWithClient(
@@ -220,36 +217,26 @@ describe('StatsOverview', () => {
 
   it('USD가 있으면 USD로 조회하고, 통화를 바꾸면 그 통화로 다시 조회해 표시한다', async () => {
     const user = userEvent.setup()
-    fetchEitherMock.mockImplementation((url: string) => {
-      if (url.startsWith('/api/stats/summary')) return Promise.resolve({ ...SUMMARY, availableCurrencies: ['KRW', 'USD'] })
-      if (url.startsWith('/api/stats/equity-curve')) return Promise.resolve(CURVE)
-      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], hasMore: false })
-      if (url.startsWith('/api/accounts') || url.startsWith('/api/trading-cycles')) return Promise.resolve({ items: [] })
-      return Promise.reject(new Error(`unexpected url: ${url}`))
-    })
+    const { requests } = statsApi({ 'GET /api/stats/summary': { ...SUMMARY, availableCurrencies: ['KRW', 'USD'] } })
 
     renderWithClient(<StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />)
 
     const group = await screen.findByRole('group', { name: '통화' })
     await waitFor(() => expect(within(group).getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true'))
     expect(await screen.findByText('$3,000.00')).toBeInTheDocument()
-    expect(fetchEitherMock).toHaveBeenCalledWith('/api/stats/summary?currency=USD', { method: 'GET' }, undefined)
+    expect(requests.some((r) => r.path === '/api/stats/summary' && r.query.get('currency') === 'USD')).toBe(true)
 
     await user.click(within(group).getByRole('button', { name: 'KRW' }))
     expect(await screen.findByText('3,000원')).toBeInTheDocument()
-    expect(fetchEitherMock).toHaveBeenCalledWith('/api/stats/summary?currency=KRW', { method: 'GET' }, undefined)
+    await waitFor(() => expect(requests.some((r) => r.path === '/api/stats/summary' && r.query.get('currency') === 'KRW')).toBe(true))
   })
 
   it('반올림하면 0이 되는 KRW 손실은 음수 색 없이 "+0원"으로 보여준다', async () => {
-    fetchEitherMock.mockImplementation((url: string) => {
-      if (url.startsWith('/api/stats/summary')) return Promise.resolve({
+    statsApi({
+      'GET /api/stats/summary': {
         ...SUMMARY, totalRealizedPnl: -0.22, availableCurrencies: ['KRW'],
         byType: [{ ...SUMMARY.byType[0], realizedPnl: -0.22 }],
-      })
-      if (url.startsWith('/api/stats/equity-curve')) return Promise.resolve(CURVE)
-      if (url.startsWith('/api/stats/cycles')) return Promise.resolve({ items: [], hasMore: false })
-      if (url.startsWith('/api/accounts') || url.startsWith('/api/trading-cycles')) return Promise.resolve({ items: [] })
-      return Promise.reject(new Error(`unexpected url: ${url}`))
+      },
     })
 
     renderWithClient(<StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />)

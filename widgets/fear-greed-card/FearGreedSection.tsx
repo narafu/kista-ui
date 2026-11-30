@@ -1,7 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import { useFearGreedQuery, type FearGreedSourceView } from '@entities/market'
+import { $api } from '@shared/api/client'
+import type { FearGreedSourceView } from '@entities/market'
 import { toKstDateString } from '@shared/lib/format'
 import { FearGreedCard } from './FearGreedCard'
 
@@ -28,9 +29,9 @@ function sliceDays(view: FearGreedSourceView | undefined, days: number): FearGre
 export function FearGreedSection() {
   const [days, setDays] = useState<Record<Source, Days>>({ cnn: 30, crypto: 30 })
 
-  const daily = useFearGreedQuery(DAILY_DAYS)
+  const daily = $api.useQuery('get', '/api/market/fear-greed', { params: { query: { days: DAILY_DAYS } } })
   // 전체 기간은 ALL을 고른 카드가 있을 때만 받는다 — 첫 화면 조회를 1년치 하나로 유지
-  const all = useFearGreedQuery(ALL_DAYS, days.cnn === ALL_DAYS || days.crypto === ALL_DAYS)
+  const all = $api.useQuery('get', '/api/market/fear-greed', { params: { query: { days: ALL_DAYS } } }, { enabled: days.cnn === ALL_DAYS || days.crypto === ALL_DAYS })
 
   return (
     <>

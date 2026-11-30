@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import { useDeleteAdminUserMutation } from '@entities/admin'
+import { $api } from '@shared/api/client'
 
 interface Props {
   userId: string
@@ -16,7 +16,10 @@ interface Props {
 
 export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) {
   const [open, setOpen] = useState(false)
-  const mutation = useDeleteAdminUserMutation()
+  const mutation = $api.useMutation('delete', '/api/admin/users/{userId}', {
+    // 탈퇴는 그 사용자의 계좌·거래·로그도 사라진다
+    meta: { invalidates: ['/api/admin/dashboard/stats', '/api/admin/trades', '/api/admin/accounts', '/api/admin/logs'] },
+  })
 
   return (
     <>
@@ -47,7 +50,7 @@ export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) 
         confirmLabel="탈퇴 처리"
         pendingLabel="처리 중…"
         mutation={mutation}
-        variables={userId}
+        variables={{ params: { path: { userId } } }}
         onSuccess={() => toast.success(`${nickname} 님을 탈퇴 처리했습니다`)}
       />
       {isSelf && (

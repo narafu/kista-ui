@@ -29,7 +29,8 @@ export function useCursorInfiniteQuery<T>({ queryKey, fetchPage, enabled = true,
       // 꺼진(enabled=false) 쿼리에도 placeholder가 붙으면 isPlaceholderData가 영영 true라 "갱신 중"이 멈추지 않는다
       placeholderData: enabled ? (prev) => prev : undefined,
       enabled,
-      staleTime,
+      // 값이 있을 때만 넘긴다 — undefined를 명시하면 QueryClient 기본값·경로별 STALE_TIMES를 덮어 0이 된다
+      ...(staleTime !== undefined && { staleTime }),
     })
 
   // RQ의 isFetchNextPageError는 다른 재조회(포커스·무효화)가 fetchMeta를 지우면 꺼진다 —

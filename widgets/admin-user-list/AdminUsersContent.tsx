@@ -1,6 +1,6 @@
 'use client'
 
-import { useAdminStatsQuery } from '@entities/admin'
+import { $api } from '@shared/api/client'
 import type { AdminUsersQueryParams } from '@entities/admin'
 import { PageHeader } from '@widgets/page-header'
 import { UrlRangeFilterBar } from '@shared/ui/UrlRangeFilterBar'
@@ -15,7 +15,7 @@ interface Props {
 }
 
 export function AdminUsersContent({ currentUserId, range, from, to, queryParams }: Props) {
-  const { data: stats } = useAdminStatsQuery()
+  const { data: stats } = $api.useQuery('get', '/api/admin/dashboard/stats')
   // 기간 필터가 걸리면 stats 총계와 맞지 않아 건수를 생략한다
   const total = range === 'all' ? stats?.totalUsers : undefined
 

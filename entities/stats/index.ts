@@ -6,6 +6,7 @@ export type {
   CyclePerformance,
   CycleStatusFilter,
   EtfBenchmarkSymbol,
+  EtfRequestSymbol,
   HousingBenchmarkParams,
   HousingBenchmark,
   HousingBenchmarkSummary,
@@ -15,18 +16,7 @@ export type {
   HousingBenchmarkRegion,
   HousingBenchmarkRegionsList,
 } from './model/types'
-export { statsKeys } from './model/queryKeys'
-export { statsSummaryQueryOptions, equityCurveQueryOptions } from './model/queryOptions'
-export {
-  useStatsSummaryQuery,
-  useEquityCurveQuery,
-  useHousingBenchmarkQuery,
-  useHousingBenchmarkSeriesQuery,
-  useHousingPriceIndexSeriesQuery,
-  useEtfPriceSeriesQuery,
-  useHousingBenchmarkRegionsQuery,
-  useStatsCyclesQuery,
-} from './hooks/useStatsQueries'
+export { useHousingBenchmarkQuery, useStatsCyclesQuery } from './hooks/useStatsQueries'
 export { useStatsCurrency } from './hooks/useStatsCurrency'
 export {
   housingBenchmarkChartNotice,

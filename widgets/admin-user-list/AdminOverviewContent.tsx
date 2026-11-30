@@ -3,7 +3,7 @@
 import { CheckCircle, Clock, Users, XCircle } from 'lucide-react'
 import Link from 'next/link'
 
-import { useAdminStatsQuery } from '@entities/admin'
+import { $api } from '@shared/api/client'
 import { ADMIN_USER_STATUS_LABEL } from '@entities/user'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
@@ -11,7 +11,7 @@ import { AdminPendingList } from './AdminPendingList'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
 export function AdminOverviewContent() {
-  const { data: stats, isError } = useAdminStatsQuery()
+  const { data: stats, isError } = $api.useQuery('get', '/api/admin/dashboard/stats')
 
   return (
     <>

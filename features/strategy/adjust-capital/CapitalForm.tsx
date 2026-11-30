@@ -13,7 +13,7 @@ import { currencyUnit } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { type Currency } from '@shared/lib/api-schema'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { invalidateLedgerTotals } from '@entities/account'
 import { tradeKeys } from '@entities/trade'
 import { useInjectCapitalMutation, useWithdrawCapitalMutation } from '@entities/strategy'
@@ -69,7 +69,7 @@ export function CapitalForm({ kind, accountId, strategy, currency, onDone }: Pro
       queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
       // 전략 합산 예수금·평가금이 바로 반영되도록 함께 무효화한다
       invalidateLedgerTotals(queryClient, accountId),
-      queryClient.invalidateQueries({ queryKey: statsKeys.all }).catch(() => null),
+      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
     ])
   }
   // 성공 토스트는 hook이 띄운다

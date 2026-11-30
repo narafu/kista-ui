@@ -1,32 +1,28 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiError, mockApi } from '@testing/mockApi'
 import DashboardPage from './page'
 
-const { getAuthTokenMock, monthlyHolidaysQueryOptionsMock, prefetchQueryMock } = vi.hoisted(() => ({
+const { getAuthTokenMock, hydrated } = vi.hoisted(() => ({
   getAuthTokenMock: vi.fn(),
-  monthlyHolidaysQueryOptionsMock: vi.fn(),
-  prefetchQueryMock: vi.fn(),
-}))
-
-vi.mock('@tanstack/react-query', () => ({
-  dehydrate: vi.fn(() => ({})),
+  hydrated: { state: undefined as { queries: { queryKey: readonly unknown[] }[] } | undefined },
 }))
 
 vi.mock('@shared/lib/auth/token', () => ({
   getAuthToken: getAuthTokenMock,
 }))
 
-vi.mock('@entities/market', () => ({
-  monthlyHolidaysQueryOptions: monthlyHolidaysQueryOptionsMock,
-}))
-
 vi.mock('@entities/account', () => ({
-  accountListQueryOptions: vi.fn(() => ({ queryKey: ['accounts'] })),
+  accountListQueryOptions: vi.fn(() => ({ queryKey: ['accounts'], queryFn: async () => [] })),
 }))
 
-vi.mock('@shared/lib/query', () => ({
-  HydrationBoundary: ({ children }: { children: React.ReactNode }) => <>{children}</>,
-  createQueryClient: () => ({ prefetchQuery: prefetchQueryMock }),
+// dehydrate된 상태를 붙잡는다 — 실패한 서버 prefetch가 hydrate되지 않는지 본다
+vi.mock('@shared/lib/query', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@shared/lib/query')>()),
+  HydrationBoundary: ({ children, state }: { children: React.ReactNode; state: typeof hydrated.state }) => {
+    hydrated.state = state
+    return <>{children}</>
+  },
 }))
 
 vi.mock('@widgets/market-holiday-calendar', () => ({
@@ -45,31 +41,41 @@ vi.mock('@features/auth/logout', () => ({
   DashboardLogoutErrorToast: () => null,
 }))
 
+const HOLIDAYS = ['/api/market/holidays']
+
+function holidayKeys() {
+  return (hydrated.state?.queries ?? []).filter((q) => HOLIDAYS.includes(q.queryKey[1] as string))
+}
+
 describe('DashboardPage holiday prefetch', () => {
   beforeEach(() => {
     getAuthTokenMock.mockReset()
-    monthlyHolidaysQueryOptionsMock.mockReset()
-    prefetchQueryMock.mockReset()
-    monthlyHolidaysQueryOptionsMock.mockReturnValue({ queryKey: ['market', 'holidays', 2026, 7] })
+    hydrated.state = undefined
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
   })
 
-  it('prefetches holidays through monthlyHolidaysQueryOptions without the auth token — public endpoint, stale AT would 401', async () => {
+  it('prefetches holidays without the auth token — public endpoint, stale AT would 401', async () => {
     getAuthTokenMock.mockResolvedValue('token-1')
-    prefetchQueryMock.mockResolvedValue(undefined)
+    const { requests } = mockApi({ 'GET /api/market/holidays': { items: ['2026-07-03'] } })
 
     render(await DashboardPage())
 
-    expect(monthlyHolidaysQueryOptionsMock).toHaveBeenCalledWith(expect.any(Number), expect.any(Number))
-    expect(prefetchQueryMock).toHaveBeenCalledWith(expect.objectContaining({ queryKey: ['market', 'holidays', 2026, 7] }))
+    expect(requests).toHaveLength(1)
+    expect(requests[0].query.get('year')).toMatch(/^\d{4}$/)
+    expect(requests[0].query.get('month')).toMatch(/^\d{1,2}$/)
+    const request = vi.mocked(fetch).mock.calls.map(([input]) => input as Request).find((r) => new URL(r.url).pathname === '/api/market/holidays')
+    expect(request?.headers.get('authorization')).toBeNull()
+    expect(holidayKeys()).toHaveLength(1)
   })
 
   it('still prefetches holidays for an unauthenticated visitor', async () => {
     getAuthTokenMock.mockResolvedValue(undefined)
-    prefetchQueryMock.mockResolvedValue(undefined)
+    const { requests } = mockApi({ 'GET /api/market/holidays': { items: [] } })
 
     render(await DashboardPage())
 
-    expect(monthlyHolidaysQueryOptionsMock).toHaveBeenCalledWith(expect.any(Number), expect.any(Number))
+    expect(requests).toHaveLength(1)
+    expect(holidayKeys()).toHaveLength(1)
   })
 
   it(
@@ -77,12 +83,13 @@ describe('DashboardPage holiday prefetch', () => {
     '(react-query only dehydrates status:"success" queries), so the client refetches instead of hydrating an empty month for 24h',
     async () => {
       getAuthTokenMock.mockResolvedValue(undefined)
-      prefetchQueryMock.mockRejectedValue(new Error('holiday fetch failed'))
+      mockApi({ 'GET /api/market/holidays': apiError(500) })
 
       render(await DashboardPage())
 
       expect(screen.getByTestId('weekly-market-calendar')).toBeInTheDocument()
       expect(screen.getByTestId('fear-greed-section')).toBeInTheDocument()
+      expect(holidayKeys()).toHaveLength(0)
     },
   )
 })

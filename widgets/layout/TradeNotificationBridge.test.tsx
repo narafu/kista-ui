@@ -2,7 +2,6 @@ import { render } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, type QueryKey } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
 import { strategyKeys } from '@entities/strategy'
 import { accountKeys } from '@entities/account'
 import { tradeKeys } from '@entities/trade'
@@ -28,18 +27,19 @@ const INVALIDATED: QueryKey[] = [
   strategyKeys.dcaExecutions('s1', { size: 20 }),
   orderKeys.preview('s1'),
   orderKeys.history('s1', { from: '2026-01-01', to: '2026-01-31', size: 20 }),
-  statsKeys.summary(),
-  statsKeys.equityCurve('2026-01-01', '2026-02-01', 'ACCOUNT'),
-  statsKeys.cycles({ accountId: 'a1', size: 20 }),
-  statsKeys.housingComparison({ scope: 'PORTFOLIO', benchmarkType: 'HOUSING', regionCode: '11' }),
-  statsKeys.housingComparison({ scope: 'STRATEGY', strategyId: 's1', benchmarkType: 'ETF', symbol: 'SPY' }),
+  // stats는 $api 경로 키 — [method, 템플릿 경로, init]
+  ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }],
+  ['get', '/api/stats/equity-curve', { params: { query: { from: '2026-01-01', to: '2026-02-01', type: 'INFINITE', currency: 'USD' } } }],
+  ['get', '/api/stats/cycles', { params: { query: { accountId: 'a1', size: 20 } } }, 'infinite'],
+  ['get', '/api/stats/housing-benchmark', { params: { query: { scope: 'PORTFOLIO', benchmarkType: 'HOUSING', regionCode: '11' } } }],
+  ['get', '/api/stats/housing-benchmark', { params: { query: { scope: 'STRATEGY', strategyId: 's1', benchmarkType: 'ETF', symbol: 'SPY' } } }],
 ]
 
 const PRESERVED: QueryKey[] = [
-  statsKeys.housingSeries('2026-01-01', '2026-02-01', '11'),
-  statsKeys.housingPriceIndexSeries(),
-  statsKeys.etfPriceSeries(undefined, undefined, 'SPY'),
-  statsKeys.housingRegions(),
+  ['get', '/api/stats/housing-benchmark/series', { params: { query: { from: '2026-01-01', to: '2026-02-01', regionCode: '11' } } }],
+  ['get', '/api/stats/housing-benchmark/index-series'],
+  ['get', '/api/stats/housing-benchmark/etf-series', { params: { query: { symbol: 'SPY' } } }],
+  ['get', '/api/stats/housing-benchmark/regions'],
   // 계좌 메타(이름·증권사)는 체결과 무관
   strategyKeys.validation('create:a1', '{}'),
   accountKeys.list(),

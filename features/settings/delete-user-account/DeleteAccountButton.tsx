@@ -5,21 +5,21 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import { useDeleteMeMutation } from '@entities/user'
+import { $api } from '@shared/api/client'
 
 export function DeleteAccountButton() {
   const [open, setOpen] = useState(false)
   // 성공 뒤 이동하기 전까지 다이얼로그가 열려 있어 확인이 다시 눌리지 않게 잠근다. 실패하면 켜지지 않는다
   const [leaving, setLeaving] = useState(false)
-  const mutation = useDeleteMeMutation()
+  const mutation = $api.useMutation('delete', '/api/auth/me', { meta: { invalidate: false } })
 
   async function handleDelete() {
     try {
-      await mutation.mutateAsync()
+      await mutation.mutateAsync({})
       setLeaving(true)
       window.location.href = '/'
     } catch {
-      // 실패 토스트는 useDeleteMeMutation의 onError가 띄운다
+      // 실패 토스트는 전역 MutationCache가 띄운다
     }
   }
 

@@ -21,7 +21,7 @@ import { useAppForm } from '@shared/ui/form/useAppForm'
 import { isEstimatedExpiry, kstTomorrow, useUpdateAccountMutation, useDeleteAccountMutation } from '@entities/account'
 import { useMeta } from '@entities/meta'
 import { strategyKeys } from '@entities/strategy'
-import { statsKeys } from '@entities/stats'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { orderKeys } from '@entities/order'
 import { tradeKeys } from '@entities/trade'
 import type { Account } from '@entities/account'
@@ -65,7 +65,7 @@ export function EditAccountForm({ account }: Props) {
         toast.success('계좌를 삭제했습니다')
         await Promise.all([
           queryClient.invalidateQueries({ queryKey: strategyKeys.all }).catch(() => null),
-          queryClient.invalidateQueries({ queryKey: statsKeys.all }).catch(() => null),
+          invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
           queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
           queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
         ])

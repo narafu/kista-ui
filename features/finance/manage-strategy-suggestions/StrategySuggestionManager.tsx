@@ -1,6 +1,8 @@
 'use client'
 
-import { DEFAULT_STRATEGY_SUGGESTIONS, useMeQuery, useUpdateStrategySuggestionsMutation } from '@entities/user'
+import { toast } from 'sonner'
+import { DEFAULT_STRATEGY_SUGGESTIONS } from '@entities/user'
+import { $api } from '@shared/api/client'
 import { SuggestionListEditor } from '@shared/ui/SuggestionListEditor'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
@@ -12,13 +14,17 @@ import { SectionError } from '@shared/ui/SectionError'
 // 유저에게 노출한다. /finance 설정 탭(계좌관리 아래) 위치는 유지 — 자산 등록 폼 전용 값이라
 // 일반 계정 설정(/settings)보다 finance 도메인에 두는 게 더 자연스럽다.
 export function StrategySuggestionManager() {
-  const { data: user, isError } = useMeQuery()
-  const mutation = useUpdateStrategySuggestionsMutation()
+  const { data: user, isError } = $api.useQuery('get', '/api/auth/me')
+  const mutation = $api.useMutation('put', '/api/settings/strategy-suggestions', {
+    meta: { invalidates: ['/api/auth/me'] },
+    // 연속 편집·이탈 중에도 저장마다 한 번 — mutate별 콜백은 마지막 호출·마운트 중에만 돈다
+    onSuccess: () => toast.success('운용전략 추천 목록을 저장했습니다'),
+  })
 
   const strategySuggestions = user?.strategySuggestions ?? DEFAULT_STRATEGY_SUGGESTIONS
 
   function handleChange(next: string[]) {
-    mutation.mutate(next)
+    mutation.mutate({ body: { suggestions: next } })
   }
 
   return (

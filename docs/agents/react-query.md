@@ -2,7 +2,7 @@
 
 - **서버 상태를 `useState`에 복사하지 않는다 — React Query가 서버 상태의 SSOT.** 예외 없이 적용한다.
   - 이유: 복사본은 등록·수정 후 자동 반영이 안 되고 화면 간 캐시가 어긋난다.
-  - 위반 패턴: Server Component가 넘긴 prop을 `useState(prop)`로 받아 로컬에서 관리, api 함수를 `useEffect`에서 직접 호출해 `useState`/`useReducer`에 담기(cascading select 포함), `useMeQuery()` 값을 prop으로 받아 `useState`로 미러링.
+  - 위반 패턴: Server Component가 넘긴 prop을 `useState(prop)`로 받아 로컬에서 관리, api 함수를 `useEffect`에서 직접 호출해 `useState`/`useReducer`에 담기(cascading select 포함), me 조회(`/api/auth/me`) 값을 prop으로 받아 `useState`로 미러링.
   - `entities/{domain}`에 `hooks/` 디렉토리가 없으면 그 도메인의 소비처가 이 패턴일 가능성이 높다는 신호다(`ls entities/{domain}`로 먼저 확인).
 - **낙관적 업데이트는 컴포넌트가 아니라 mutation 훅의 `onMutate`/`onError`에 캡슐화한다**: 롤백은 실패한 필드만 "현재" 캐시에 되돌린다.
   - 이유: 전체 스냅샷을 복원하면 같은 화면에서 동시에 성공한 다른 mutation의 값을 덮어쓰는 레이스가 생긴다(`useUpdateNotificationPrefMutation` 참고).

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { useChangeUserRoleMutation } from '@entities/admin'
+import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
 import type { UserRole } from '@entities/user'
 import { Button } from '@/components/ui/button'
@@ -23,7 +23,7 @@ const TRIGGER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'xs' }))
 
 export function ChangeRoleButton({ userId, nickname, currentRole, isSelf = false }: Props) {
   const [open, setOpen] = useState(false)
-  const mutation = useChangeUserRoleMutation()
+  const mutation = $api.useMutation('patch', '/api/admin/users/{userId}/role', { meta: { invalidates: ['/api/admin/dashboard/stats'] } })
   const newRole: UserRole = currentRole === 'ADMIN' ? 'USER' : 'ADMIN'
   const { labelOf } = useMeta()
   const newRoleLabel = labelOf('userRoles', newRole)
@@ -63,7 +63,7 @@ export function ChangeRoleButton({ userId, nickname, currentRole, isSelf = false
         }
         confirmLabel="변경"
         mutation={mutation}
-        variables={{ userId, role: newRole }}
+        variables={{ params: { path: { userId } }, body: { role: newRole } }}
         onSuccess={() => toast.success(`${nickname} 님의 역할을 ${newRoleLabel}로 변경했습니다`)}
       />
     </>

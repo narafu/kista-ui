@@ -4,7 +4,6 @@ import type { PropsWithChildren } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
 import { accountKeys } from '@entities/account'
 import { tradeKeys } from '@entities/trade'
 import type { Strategy } from '@entities/strategy'
@@ -43,6 +42,8 @@ const strategy: Strategy = {
   blockedActions: [],
 }
 
+const STATS_SUMMARY_KEY = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
+
 function createWrapper(queryClient: QueryClient) {
   return function Wrapper({ children }: PropsWithChildren) {
     return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
@@ -57,7 +58,7 @@ describe('useManageStrategyMutations', () => {
   it('invalidates order previews after strategy configuration changes', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     queryClient.setQueryData(orderKeys.preview(strategy.id), { orders: [] })
-    queryClient.setQueryData(statsKeys.summary(), { total: 1 })
+    queryClient.setQueryData(STATS_SUMMARY_KEY, { total: 1 })
     queryClient.setQueryData(tradeKeys.strategyCycleHistory(strategy.id, null), { content: [] })
     pauseMutate.mockImplementation((_strategy, options) => options.onSuccess())
 
@@ -69,7 +70,7 @@ describe('useManageStrategyMutations', () => {
 
     await waitFor(() => {
       expect(queryClient.getQueryState(orderKeys.preview(strategy.id))?.isInvalidated).toBe(true)
-      expect(queryClient.getQueryState(statsKeys.summary())?.isInvalidated).toBe(true)
+      expect(queryClient.getQueryState(STATS_SUMMARY_KEY)?.isInvalidated).toBe(true)
       expect(queryClient.getQueryState(tradeKeys.strategyCycleHistory(strategy.id, null))?.isInvalidated).toBe(true)
     })
   })
@@ -77,7 +78,7 @@ describe('useManageStrategyMutations', () => {
   it('shows a success toast and invalidates dependencies after resume', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
     queryClient.setQueryData(orderKeys.preview(strategy.id), { orders: [] })
-    queryClient.setQueryData(statsKeys.summary(), { total: 1 })
+    queryClient.setQueryData(STATS_SUMMARY_KEY, { total: 1 })
     queryClient.setQueryData(tradeKeys.strategyCycleHistory(strategy.id, null), { content: [] })
     resumeMutate.mockImplementation((_strategy, options) => options.onSuccess())
 
@@ -89,14 +90,14 @@ describe('useManageStrategyMutations', () => {
     await waitFor(() => {
       expect(toastSuccessMock).toHaveBeenCalledWith('전략을 재개했습니다')
       expect(queryClient.getQueryState(orderKeys.preview(strategy.id))?.isInvalidated).toBe(true)
-      expect(queryClient.getQueryState(statsKeys.summary())?.isInvalidated).toBe(true)
+      expect(queryClient.getQueryState(STATS_SUMMARY_KEY)?.isInvalidated).toBe(true)
       expect(queryClient.getQueryState(tradeKeys.strategyCycleHistory(strategy.id, null))?.isInvalidated).toBe(true)
     })
   })
 
   it('shows a toast, invalidates dependencies and then calls onArchived after archive', async () => {
     const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    queryClient.setQueryData(statsKeys.summary(), { total: 1 })
+    queryClient.setQueryData(STATS_SUMMARY_KEY, { total: 1 })
     archiveMutate.mockImplementation((_strategy, options) => options.onSuccess())
     const onArchived = vi.fn()
 
@@ -108,7 +109,7 @@ describe('useManageStrategyMutations', () => {
 
     await waitFor(() => {
       expect(toastSuccessMock).toHaveBeenCalledWith('전략을 보관했습니다')
-      expect(queryClient.getQueryState(statsKeys.summary())?.isInvalidated).toBe(true)
+      expect(queryClient.getQueryState(STATS_SUMMARY_KEY)?.isInvalidated).toBe(true)
       expect(onArchived).toHaveBeenCalled()
     })
   })
@@ -135,7 +136,7 @@ describe('useManageStrategyMutations', () => {
     expect(toastSuccessMock).toHaveBeenCalledWith('전략을 삭제했습니다')
     expect(invalidate.mock.calls.map(([options]) => options)).toEqual([
       { queryKey: orderKeys.all },
-      { queryKey: statsKeys.all },
+      expect.objectContaining({ predicate: expect.any(Function) }), // stats — $api 경로 키 무효화
       { queryKey: tradeKeys.all },
       { queryKey: accountKeys.ledgerTotalsRoot() },
     ])

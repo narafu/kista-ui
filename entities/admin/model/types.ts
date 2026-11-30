@@ -1,4 +1,4 @@
-import type { Schema } from '@shared/lib/api-schema'
+import type { BrokerCode, Schema, StrategyType, UserStatus } from '@shared/lib/api-schema'
 
 export type AdminUser = Schema<'AdminUserResponse'>
 
@@ -17,3 +17,28 @@ export type AdminAnomalyAccount = Schema<'AdminAccountItem'>
 export type AdminAnomalies = Schema<'AnomaliesResponse'>
 
 export type AppErrorLog = Schema<'ErrorLogResponse'>
+
+// 페이지형 목록 공통 — 날짜는 KST 양끝 포함, size는 서버 1~200(생략 시 50)
+interface ListRange {
+  from?: string
+  to?: string
+  size?: number
+}
+
+export interface AdminUsersQueryParams extends ListRange {
+  status?: UserStatus
+}
+
+export interface AdminTradesQueryParams extends ListRange {
+  userId?: string
+  accountId?: string
+  strategyId?: string
+}
+
+export interface AdminAccountsQueryParams extends ListRange {
+  userId?: string
+  broker?: BrokerCode
+  strategyType?: StrategyType
+}
+
+export type AdminLogsQueryParams = ListRange

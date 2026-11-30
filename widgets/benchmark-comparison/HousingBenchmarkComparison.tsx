@@ -2,7 +2,8 @@
 
 import { useEffect, type ReactNode } from 'react'
 import { useMeta } from '@entities/meta'
-import { useHousingBenchmarkQuery, useHousingBenchmarkRegionsQuery, useStatsCurrency } from '@entities/stats'
+import { $api } from '@shared/api/client'
+import { useHousingBenchmarkQuery, useStatsCurrency } from '@entities/stats'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { toCurrency } from '@shared/lib/api-schema'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
@@ -29,7 +30,7 @@ export function HousingBenchmarkComparison({ enabled, defaultTo, renderHousingEx
   const { activeAsset, selection, from, to } = filters
   const selectedEtfBenchmark = etfBenchmarks.find((item) => item.symbol === filters.etfSymbol)
 
-  const regionsQuery = useHousingBenchmarkRegionsQuery(enabled)
+  const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions', undefined, { enabled })
   const regions = regionsQuery.data?.regions ?? []
   const selectedRegionName = regions.find((region) => region.code === filters.regionCode)?.name
     ?? DEFAULT_HOUSING_REGION_NAME

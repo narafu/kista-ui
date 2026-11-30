@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { useUpdateNotificationChannelMutation } from '@entities/user'
+import { $api } from '@shared/api/client'
 import { ensurePushRegistered, unregisterPush } from '@entities/fcm'
 import type { PushRegistration } from '@entities/fcm'
 import type { NotificationChannel } from '@entities/user'
@@ -29,7 +29,7 @@ interface Props {
 }
 
 export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
-  const mutation = useUpdateNotificationChannelMutation()
+  const mutation = $api.useMutation('patch', '/api/settings/notification-channel', { meta: { invalidates: ['/api/auth/me'] } })
   const [pendingChannel, setPendingChannel] = useState<NotificationChannel | null>(null)
   const [pushIssue, setPushIssue] = useState<'denied' | 'error' | null>(null)
 
@@ -56,12 +56,12 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
           return
         }
         setPushIssue(null)
-        await mutation.mutateAsync(next)
+        await mutation.mutateAsync({ body: { channel: next } })
         toast.success('푸시 알림을 등록했습니다')
         return
       }
 
-      await mutation.mutateAsync(next)
+      await mutation.mutateAsync({ body: { channel: next } })
       if (wasFcm) unregisterPush().catch(() => {})
     } catch {
       // mutation 에러는 React Query가 처리

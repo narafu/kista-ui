@@ -2,9 +2,9 @@
 
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
-import { useAppForm } from '@shared/ui/form/useAppForm'
-import { useAddAdminPrivacyOrderMutation, useUpdateAdminPrivacyOrderMutation } from '@entities/privacy'
-import type { AdminPrivacyOrder } from '@entities/privacy'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
+import { $api } from '@shared/api/client'
+import type { AdminPrivacyOrder, AdminPrivacyOrderCreateRequest, AdminPrivacyOrderUpdateRequest } from '@entities/privacy'
 import { useMeta } from '@entities/meta'
 import { PrivacyOrderFields } from './PrivacyOrderFields'
 import { newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
@@ -33,17 +33,22 @@ export function PrivacyOrderFormDialog({ baseId, order, open, onClose }: Props) 
 }
 
 function PrivacyOrderForm({ baseId, order, onDone }: { baseId: string; order?: AdminPrivacyOrder; onDone: () => void }) {
-  const addMutation = useAddAdminPrivacyOrderMutation(baseId)
-  const updateMutation = useUpdateAdminPrivacyOrderMutation(baseId, order?.id ?? '')
+  const addMutation = $api.useMutation('post', '/api/admin/privacy-trade-bases/{baseId}/orders')
+  const updateMutation = $api.useMutation('patch', '/api/admin/privacy-trade-bases/{baseId}/orders/{orderId}')
+  const mutation = eitherMutation(
+    !!order,
+    addMutation, ({ create }: { create: AdminPrivacyOrderCreateRequest; update: AdminPrivacyOrderUpdateRequest }) => ({ body: create, params: { path: { baseId } } }),
+    updateMutation, ({ update }) => ({ body: update, params: { path: { baseId, orderId: order?.id ?? '' } } }),
+  )
   const form = useAppForm({
     schema: privacyOrderSchema,
     defaultValues: order
       ? { direction: order.direction, orderType: order.orderType, price: String(order.price), quantity: order.quantity == null ? '' : String(order.quantity) }
       : newOrderDraft(),
-    mutation: order ? updateMutation : addMutation,
+    mutation,
     toPayload: (v) => {
       const { price, quantity, ...create } = toOrderRequest(v)
-      return order ? { price, quantity } : { ...create, price, quantity }
+      return { create: { ...create, price, quantity }, update: { price, quantity } }
     },
     successMessage: order ? '주문을 수정했습니다' : '주문을 추가했습니다',
     onDone,

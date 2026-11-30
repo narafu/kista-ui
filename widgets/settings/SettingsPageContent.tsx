@@ -2,7 +2,8 @@
 
 import { AlertTriangle } from 'lucide-react'
 
-import { useMeQuery, USER_STATUS_LABEL, userStatusColorVar } from '@entities/user'
+import { USER_STATUS_LABEL, userStatusColorVar } from '@entities/user'
+import { $api } from '@shared/api/client'
 import { DeleteAccountButton } from '@features/settings/delete-user-account'
 import { TelegramSection } from '@features/settings/telegram-connect'
 import { NotificationSettings } from '@features/settings/notification-channel'
@@ -15,7 +16,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
 export function SettingsPageContent() {
-  const { data: user, isError } = useMeQuery()
+  const { data: user, isError } = $api.useQuery('get', '/api/auth/me')
   // 조회 실패 시 기본값(토글 켜짐 등)이 실제 설정처럼 보이지 않도록 화면 전체를 에러로 대체
   if (isError && !user) return <SectionError message="설정을 불러오지 못했습니다." />
   const notificationChannel = user?.notificationChannel ?? (user?.hasTelegram ? 'TELEGRAM' : 'NONE')

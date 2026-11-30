@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { toast } from 'sonner'
-import { useApproveUserMutation, useRejectUserMutation } from '@entities/admin'
+import { $api } from '@shared/api/client'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { Spinner } from '@shared/ui/Spinner'
@@ -16,8 +16,9 @@ interface Props {
 
 export function ApproveRejectButtons({ userId, nickname }: Props) {
   const [openDialog, setOpenDialog] = useState<'approve' | 'reject' | null>(null)
-  const approveMutation = useApproveUserMutation()
-  const rejectMutation = useRejectUserMutation()
+  // 승인·거절은 같은 PATCH — 사용자 목록은 전역 규칙, 대시보드 통계(대기 건수)는 meta로 더한다
+  const approveMutation = $api.useMutation('patch', '/api/admin/users/{userId}/status', { meta: { invalidates: ['/api/admin/dashboard/stats'] } })
+  const rejectMutation = $api.useMutation('patch', '/api/admin/users/{userId}/status', { meta: { invalidates: ['/api/admin/dashboard/stats'] } })
 
   const loading = approveMutation.isPending || rejectMutation.isPending
 
@@ -45,7 +46,7 @@ export function ApproveRejectButtons({ userId, nickname }: Props) {
         description={`${nickname} 님을 승인합니다. 승인 즉시 서비스 이용이 시작됩니다.`}
         confirmLabel="승인"
         mutation={approveMutation}
-        variables={userId}
+        variables={{ params: { path: { userId } }, body: { status: 'ACTIVE' } }}
         onSuccess={() => toast.success(`${nickname} 님을 승인했습니다`)}
       />
       <ConfirmDialog
@@ -66,7 +67,7 @@ export function ApproveRejectButtons({ userId, nickname }: Props) {
         description={`${nickname} 님의 가입 신청을 거절합니다.`}
         confirmLabel="거절"
         mutation={rejectMutation}
-        variables={userId}
+        variables={{ params: { path: { userId } }, body: { status: 'REJECTED' } }}
         onSuccess={() => toast.success(`${nickname} 님의 가입을 거절했습니다`)}
       />
     </div>

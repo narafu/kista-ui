@@ -1,9 +1,10 @@
 'use client'
 
 import { useState } from 'react'
+import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useDeleteTelegramMutation } from '@entities/user'
+import { $api } from '@shared/api/client'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
@@ -20,7 +21,7 @@ export function PendingTelegramConnect({ hasTelegram, currentChannel }: Props) {
   const [isDisconnectOpen, setIsDisconnectOpen] = useState(false)
 
   const form = useTelegramConnectForm(currentChannel, () => setShowForm(false))
-  const deleteMutation = useDeleteTelegramMutation()
+  const deleteMutation = $api.useMutation('delete', '/api/settings/telegram', { meta: { invalidates: ['/api/auth/me'] } })
   const isDeleteLoading = deleteMutation.isPending
 
   if (hasTelegram) {
@@ -41,7 +42,7 @@ export function PendingTelegramConnect({ hasTelegram, currentChannel }: Props) {
           onOpenChange={setIsDisconnectOpen}
           title="텔레그램 연결을 해제하시겠습니까?"
           description="해제하면 텔레그램으로 알림을 받을 수 없습니다."
-          onConfirm={() => deleteMutation.mutate(undefined, { onSuccess: () => setIsDisconnectOpen(false) })}
+          onConfirm={() => deleteMutation.mutate({}, { onSuccess: () => { toast.success('텔레그램 연결을 해제했습니다'); setIsDisconnectOpen(false) } })}
           pending={isDeleteLoading}
           confirmLabel="연결 해제"
           pendingLabel="해제 중…"

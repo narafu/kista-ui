@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { equityCurveQueryOptions, statsSummaryQueryOptions } from '@entities/stats'
+import { createServerApi } from '@shared/api/client'
 import { StatsOverview } from '@widgets/stats-overview'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 import { todayKst } from '@shared/lib/format'
@@ -23,10 +23,13 @@ export default async function StatsPage() {
 
   const queryClient = createQueryClient()
   if (token) {
+    const serverApi = createServerApi(token)
     await Promise.all([
-      queryClient.prefetchQuery(statsSummaryQueryOptions('USD', token)).catch(() => undefined),
       queryClient
-        .prefetchQuery(equityCurveQueryOptions({ from: defaultFrom, to: defaultTo }, token))
+        .prefetchQuery(serverApi.queryOptions('get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }))
+        .catch(() => undefined),
+      queryClient
+        .prefetchQuery(serverApi.queryOptions('get', '/api/stats/equity-curve', { params: { query: { from: defaultFrom, to: defaultTo, currency: 'USD' } } }))
         .catch(() => undefined),
     ])
   }

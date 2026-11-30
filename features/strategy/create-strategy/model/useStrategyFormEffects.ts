@@ -6,7 +6,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { useCreateStrategyMutation, useUpdateStrategyMutation } from '@entities/strategy'
 import type { Strategy, StrategyRequest } from '@entities/strategy'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { invalidateLedgerTotals } from '@entities/account'
 import { tradeKeys } from '@entities/trade'
 import { apiFieldMsg } from '@shared/lib/api-client'
@@ -30,7 +30,7 @@ export function useStrategyMutations({
     }
     await Promise.all([
       queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-      queryClient.invalidateQueries({ queryKey: statsKeys.all }).catch(() => null),
+      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
       queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
       // 전략 합산 예수금·평가금이 바로 반영되도록 함께 무효화한다
       invalidateLedgerTotals(queryClient, accountId),

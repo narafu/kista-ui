@@ -1,7 +1,8 @@
 'use client'
 
 import { toast } from 'sonner'
-import { useMeQuery, useUpdateNotificationPrefMutation } from '@entities/user'
+import { useUpdateNotificationPrefMutation } from '@entities/user'
+import { $api } from '@shared/api/client'
 import type { NotificationChannel } from '@entities/user'
 import { Switch } from '@/components/ui/switch'
 
@@ -12,7 +13,7 @@ interface Props {
 }
 
 export function TradingAlertToggle({ type, label, channel }: Props) {
-  const { data: user } = useMeQuery()
+  const { data: user } = $api.useQuery('get', '/api/auth/me')
   const enabled = user?.notificationPrefs?.[type] ?? true
   const mutation = useUpdateNotificationPrefMutation()
   const isChannelOff = channel === 'NONE'
@@ -22,7 +23,7 @@ export function TradingAlertToggle({ type, label, channel }: Props) {
       toast.info('알림 수단을 먼저 선택하세요')
       return
     }
-    mutation.mutate({ type, enabled: next })
+    mutation.mutate({ params: { path: { type } }, body: { enabled: next } })
   }
 
   return (

@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { ApiError } from '@shared/lib/api-client'
 import { createQueryClient } from '@shared/lib/query'
-import { resourcePath } from './cachePolicy'
+import { invalidateApiPaths, resourcePath } from './cachePolicy'
 
 describe('resourcePath', () => {
   it.each([
@@ -93,5 +93,28 @@ describe('createQueryClient MutationCache', () => {
     await new Promise((r) => setTimeout(r, 0))
     expect(spy).not.toHaveBeenCalled()
     spy.mockRestore()
+  })
+})
+
+describe('invalidateApiPaths', () => {
+  it('접두는 하위 경로까지, exact는 그 경로만 무효화한다', async () => {
+    const qc = createQueryClient()
+    const base = ['get', '/api/stats/housing-benchmark', { params: { query: { scope: 'PORTFOLIO' } } }] as const
+    const series = ['get', '/api/stats/housing-benchmark/series'] as const
+    qc.setQueryData(base, 1)
+    qc.setQueryData(series, 1)
+    await invalidateApiPaths(qc, ['/api/stats/housing-benchmark'], { exact: true })
+    expect([qc.getQueryState(base)?.isInvalidated, qc.getQueryState(series)?.isInvalidated]).toEqual([true, false])
+    await invalidateApiPaths(qc, ['/api/stats'])
+    expect(qc.getQueryState(series)?.isInvalidated).toBe(true)
+  })
+})
+
+describe('STALE_TIMES', () => {
+  it('경로 키 쿼리에 그 경로의 staleTime이 붙고(init 무관) 다른 경로에는 기본값이 남는다', () => {
+    const qc = createQueryClient()
+    const holidays = qc.getQueryDefaults(['get', '/api/market/holidays', { params: { query: { year: 2026, month: 11 } } }])
+    expect(holidays.staleTime).toBe(24 * 60 * 60_000)
+    expect(qc.getQueryDefaults(['get', '/api/market/holidays-x']).staleTime).toBeUndefined()
   })
 })

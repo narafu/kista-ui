@@ -4,7 +4,6 @@ import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Button } from '@/components/ui/button'
-import { useMeQuery } from '@entities/user'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -76,7 +75,7 @@ function GroupSection({ groupId, myUserId }: GroupSectionProps) {
 export function GroupManager() {
   const { data, isError } = $api.useQuery('get', '/api/finance/groups')
   const groups = data?.items
-  const { data: me } = useMeQuery()
+  const { data: me } = $api.useQuery('get', '/api/auth/me')
   // 1인 1그룹 정책 — groups는 0개(개인) 또는 1개(그룹 소속)뿐이다.
   const group = groups?.[0]
 

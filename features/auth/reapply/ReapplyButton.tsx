@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { useQueryClient } from '@tanstack/react-query'
-import { getMe, reapply, userKeys } from '@entities/user'
+import { reapply } from '@entities/user'
+import { $api } from '@shared/api/client'
 import { ApiError, apiMsg } from '@shared/lib/api-client'
 import { remainingCooldownMinutes } from './cooldown'
 
@@ -23,14 +24,16 @@ export function ReapplyButton({ reapplyAvailableAt }: { reapplyAvailableAt?: str
     setIsLoading(true)
     try {
       await reapply()
-      await queryClient.invalidateQueries({ queryKey: userKeys.me() })
-      setAvailableAt((await getMe()).reapplyAvailableAt)
-      toast.success('승인 재신청을 완료했습니다')
     } catch (err) {
       toast.error(err instanceof ApiError ? apiMsg(err, '재신청에 실패했습니다') : '오류가 발생했습니다')
-    } finally {
       setIsLoading(false)
+      return
     }
+    toast.success('승인 재신청을 완료했습니다')
+    // 새 쿨다운은 /me에서 받는다 — 이 조회가 실패해도 재신청은 이미 됐으니 오류로 알리지 않는다(다음 /me 주기 조회가 채운다)
+    const me = await queryClient.fetchQuery({ ...$api.queryOptions('get', '/api/auth/me'), staleTime: 0 }).catch(() => null)
+    if (me) setAvailableAt(me.reapplyAvailableAt)
+    setIsLoading(false)
   }
 
   return (

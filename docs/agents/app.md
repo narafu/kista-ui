@@ -44,8 +44,8 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 
 ## 캐싱 (Server Component)
 
-- **가변 인증 데이터**: `accounts`·`strategies`·`me`는 Next.js persistent cache 없이 요청별 `createQueryClient()` + `prefetchQuery()` + `<HydrationBoundary>`로 넘기고 Client Content가 목록/빈 상태를 결정한다. 서버용 query options factory는 `'use client'` hook 파일이 아니라 `entities/*/model/queryOptions.ts`에 둔다
-- **`HydrationBoundary`는 `@shared/lib/query` 래퍼를 쓴다**: TanStack 원본은 캐시에 이미 있는 쿼리를 useEffect에서야 채운다. 레이아웃의 `FcmBridge`가 `useMeQuery()`로 `me`를 먼저 만들면(레이아웃은 페이지 Suspense 구간보다 먼저 hydrate된다) 브라우저 첫 렌더에 데이터가 없어 hydration 불일치가 난다(`/settings`·`/finance/settings`). 래퍼는 이미 있지만 데이터가 없는 쿼리만 렌더 중에 채운다
+- **가변 인증 데이터**: `accounts`·`strategies`·`me`는 Next.js persistent cache 없이 요청별 `createQueryClient()` + `prefetchQuery()` + `<HydrationBoundary>`로 넘기고 Client Content가 목록/빈 상태를 결정한다. 서버는 `createServerApi(token).queryOptions(…)`로 클라이언트 `$api`와 같은 키를 만든다(옮기지 않은 도메인은 `entities/*/model/queryOptions.ts`)
+- **`HydrationBoundary`는 `@shared/lib/query` 래퍼를 쓴다**: TanStack 원본은 캐시에 이미 있는 쿼리를 useEffect에서야 채운다. 레이아웃의 `FcmBridge`가 `$api.useQuery('get', '/api/auth/me')`로 `me`를 먼저 만들면(레이아웃은 페이지 Suspense 구간보다 먼저 hydrate된다) 브라우저 첫 렌더에 데이터가 없어 hydration 불일치가 난다(`/settings`·`/finance/settings`). 래퍼는 이미 있지만 데이터가 없는 쿼리만 렌더 중에 채운다
 - **Next.js persistent cache**: 쓰지 않는다 — meta(`getMetaBundle`)도 관리자 운영 설정이 실려 `cache: 'no-store'`다. market holidays는 React Query 소유다. 세부 기준은 `docs/agents/entities.md`·`docs/agents/shared.md`
 
 ## Toaster · UI 전역
@@ -57,5 +57,5 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 - **iOS 푸시 알림**: iOS는 WebKit → `PushManager` 미지원. iOS 16.4+ Safari + 홈화면 추가 PWA만 가능. `'PushManager' in window` 사전 체크 필수
 - **PWA 구성**: `app/manifest.ts` + `app/layout.tsx` metadata에 `manifest`/`icons.apple`/`appleWebApp`. 아이콘: `public/icon-192.png`, `icon-512.png`, `apple-touch-icon.png`
 - **`firebase-messaging-sw.js`는 정적 파일이 아니다**: `app/firebase-messaging-sw.js/route.ts` Route Handler가 런타임에 생성한다. 진짜 위험은 빌드타임에 `NEXT_PUBLIC_FIREBASE_*` 환경변수가 주입되지 않으면 빈 config로 서비스워커가 생성되어 FCM이 조용히 실패하는 것이다
-- **FCM 마운트**: `widgets/layout/FcmBridge.tsx`(Client Component)가 `useMeQuery()`로 `notificationChannel`을 소비해 `entities/fcm/providers/FcmAutoRegister.tsx`/`FcmForegroundListener.tsx`를 렌더링하고, `(main)/layout.tsx`가 `FcmBridge`를 마운트한다. FCM/ALL + 권한 granted 기기에서 `getToken()` 자동 등록(멱등), FCM/ALL이면 `onMessage()` 구독 후 granted 시 서비스 워커 `showNotification()`으로 표시
+- **FCM 마운트**: `widgets/layout/FcmBridge.tsx`(Client Component)가 me 조회(`/api/auth/me`)로 `notificationChannel`을 소비해 `entities/fcm/providers/FcmAutoRegister.tsx`/`FcmForegroundListener.tsx`를 렌더링하고, `(main)/layout.tsx`가 `FcmBridge`를 마운트한다. FCM/ALL + 권한 granted 기기에서 `getToken()` 자동 등록(멱등), FCM/ALL이면 `onMessage()` 구독 후 granted 시 서비스 워커 `showNotification()`으로 표시
 - **PENDING 사용자 API 접근**: kista-api SettingsController는 UserStatus 미검증 → PENDING 상태도 `/api/settings/telegram` 호출 가능

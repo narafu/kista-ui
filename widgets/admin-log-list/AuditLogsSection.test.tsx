@@ -1,8 +1,8 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { resolveRange } from '@shared/lib/date-range'
-import { adminKeys, type AdminAuditLog } from '@entities/admin'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
+import type { AdminAuditLog } from '@entities/admin'
 import { AuditLogsSection } from './AuditLogsSection'
 
 vi.mock('next/navigation', () => ({
@@ -32,40 +32,34 @@ const logWithoutPayload: AdminAuditLog = {
 }
 
 function renderSection(items: AdminAuditLog[], props: { range?: '7d' | '30d' } = {}) {
-  const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-  const params = { ...resolveRange(props.range ?? '7d'), size: 10 }
-  queryClient.setQueryData(adminKeys.auditLogs(params), { pages: [{ items, hasMore: false }], pageParams: [undefined] })
-  return render(
-    <QueryClientProvider client={queryClient}>
-      <AuditLogsSection size={10} range={props.range ?? '7d'} />
-    </QueryClientProvider>,
-  )
+  mockApi({ 'GET /api/admin/logs/audit': { items, hasMore: false } })
+  return renderApp(<AuditLogsSection size={10} range={props.range ?? '7d'} />)
 }
 
 describe('AuditLogsSection', () => {
-  it('shows an empty state when there are no logs', () => {
+  it('shows an empty state when there are no logs', async () => {
     renderSection([])
 
-    expect(screen.getByText('관리자 로그가 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('관리자 로그가 없습니다.')).toBeInTheDocument()
   })
 
-  it('shows the filtered empty copy when the range is not the default', () => {
+  it('shows the filtered empty copy when the range is not the default', async () => {
     renderSection([], { range: '30d' })
 
-    expect(screen.getByText('조건에 맞는 관리자 로그가 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('조건에 맞는 관리자 로그가 없습니다.')).toBeInTheDocument()
   })
 
-  it('renders the payload JSON block only for logs that have a non-empty payload', () => {
+  it('renders the payload JSON block only for logs that have a non-empty payload', async () => {
     renderSection([logWithPayload, logWithoutPayload])
 
-    expect(screen.getByText(/"reason": "ok"/)).toBeInTheDocument()
+    expect(await screen.findByText(/"reason": "ok"/)).toBeInTheDocument()
     expect(screen.getByText('APPROVE_USER')).toBeInTheDocument()
     expect(screen.getByText('REJECT_USER')).toBeInTheDocument()
   })
 
-  it('shows the targetType label only when targetType is present', () => {
+  it('shows the targetType label only when targetType is present', async () => {
     renderSection([logWithPayload, logWithoutPayload])
 
-    expect(screen.getByText(/^USER/)).toBeInTheDocument()
+    expect(await screen.findByText(/^USER/)).toBeInTheDocument()
   })
 })

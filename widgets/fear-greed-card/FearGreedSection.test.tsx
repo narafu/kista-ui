@@ -1,13 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { apiError, mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { FearGreedSection } from './FearGreedSection'
-
-const useFearGreedQueryMock = vi.fn((_days: number, _enabled?: boolean): { data: unknown; error?: unknown } => ({ data: undefined }))
-
-vi.mock('@entities/market', () => ({
-  useFearGreedQuery: (days: number, enabled?: boolean) => useFearGreedQueryMock(days, enabled),
-}))
 
 // FearGreedCard는 next/dynamic(ssr:false)으로 차트 내부 컴포넌트를 비동기 로드한다.
 // 이 스위트는 조회·기간 자르기 로직만 검증하므로 차트 렌더링/canvas 의존 없는 동기 스텁으로 대체한다.
@@ -51,55 +47,58 @@ const view = { current: history.at(-1), history }
 // 전체 기간 응답 — 주별 축약이라 일별 응답과 건수가 다르다
 const weekly = { current: history.at(-1), history: history.filter((_, i) => i % 7 === 0) }
 
-function mockQueries() {
-  useFearGreedQueryMock.mockImplementation((days) =>
-    days === 0 ? { data: { cnn: weekly, crypto: weekly } } : { data: { cnn: view, crypto: view } },
-  )
+// days=0은 전체 기간(주별 축약), 그 외는 일별 응답
+function fearGreedApi() {
+  return mockApi({
+    'GET /api/market/fear-greed': (req) => (req.query.get('days') === '0' ? { cnn: weekly, crypto: weekly } : { cnn: view, crypto: view }),
+  })
 }
+
+const pending = () => new Promise<never>(() => {})
 
 describe('FearGreedSection', () => {
   beforeEach(() => {
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(NOW)
-    useFearGreedQueryMock.mockReset()
-    mockQueries()
   })
 
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  it('queries only the 365-day window up front and shows the last 30 days on both cards', () => {
-    render(<FearGreedSection />)
+  it('queries only the 365-day window up front and shows the last 30 days on both cards', async () => {
+    const { requests } = fearGreedApi()
+    renderApp(<FearGreedSection />)
 
-    expect(useFearGreedQueryMock).toHaveBeenCalledWith(365, undefined)
-    expect(useFearGreedQueryMock).toHaveBeenCalledWith(0, false)
-    expect(useFearGreedQueryMock).not.toHaveBeenCalledWith(0, true)
     // KST 오늘 - 30일부터 오늘까지 31건 (kista-api since 기준과 동일)
-    expect(screen.getByText('CNN 공포탐욕지수 점 31')).toBeInTheDocument()
+    expect(await screen.findByText('CNN 공포탐욕지수 점 31')).toBeInTheDocument()
     expect(screen.getByText('크립토 공포탐욕지수 점 31')).toBeInTheDocument()
+    expect(requests.map((r) => r.query.get('days'))).toEqual(['365'])
   })
 
   it('slices only the clicked card without re-querying', async () => {
     const user = userEvent.setup()
-    render(<FearGreedSection />)
+    const { requests } = fearGreedApi()
+    renderApp(<FearGreedSection />)
+    await screen.findByText('CNN 공포탐욕지수 점 31')
 
-    useFearGreedQueryMock.mockClear()
     await user.click(screen.getByRole('button', { name: 'CNN 공포탐욕지수 90' }))
 
-    expect(useFearGreedQueryMock).not.toHaveBeenCalledWith(0, true)
+    expect(requests.map((r) => r.query.get('days'))).toEqual(['365'])
     expect(screen.getByText('CNN 공포탐욕지수 점 91')).toBeInTheDocument()
     expect(screen.getByText('크립토 공포탐욕지수 점 31')).toBeInTheDocument()
   })
 
   it('fetches the full-period response only after ALL is chosen and uses it for that card', async () => {
     const user = userEvent.setup()
-    render(<FearGreedSection />)
+    const { requests } = fearGreedApi()
+    renderApp(<FearGreedSection />)
+    await screen.findByText('CNN 공포탐욕지수 점 31')
 
     await user.click(screen.getByRole('button', { name: '크립토 공포탐욕지수 0' }))
 
-    expect(useFearGreedQueryMock).toHaveBeenLastCalledWith(0, true)
-    expect(screen.getByText(`크립토 공포탐욕지수 점 ${weekly.history.length}`)).toBeInTheDocument()
+    expect(await screen.findByText(`크립토 공포탐욕지수 점 ${weekly.history.length}`)).toBeInTheDocument()
+    expect(requests.map((r) => r.query.get('days'))).toEqual(['365', '0'])
     // 증감은 주별이 아닌 일별 1년치로 계산한다
     expect(screen.getByText('크립토 공포탐욕지수 증감 365')).toBeInTheDocument()
     expect(screen.getByText('CNN 공포탐욕지수 증감 기본')).toBeInTheDocument()
@@ -107,20 +106,22 @@ describe('FearGreedSection', () => {
   })
 
   it('hides deltas in ALL mode until the daily history arrives', async () => {
-    useFearGreedQueryMock.mockImplementation((days) => (days === 0 ? { data: { cnn: weekly, crypto: weekly } } : { data: undefined }))
+    mockApi({
+      'GET /api/market/fear-greed': (req) => (req.query.get('days') === '0' ? { cnn: weekly, crypto: weekly } : pending()) as never,
+    })
     const user = userEvent.setup()
-    render(<FearGreedSection />)
+    renderApp(<FearGreedSection />)
 
     await user.click(screen.getByRole('button', { name: 'CNN 공포탐욕지수 0' }))
 
-    expect(screen.getByText('CNN 공포탐욕지수 증감 0')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByText('CNN 공포탐욕지수 증감 0')).toBeInTheDocument())
   })
 
-  it('shows the error fallback on both cards when the query fails without data', () => {
-    useFearGreedQueryMock.mockImplementation(() => ({ data: undefined, error: new Error('fail') }))
-    render(<FearGreedSection />)
+  it('shows the error fallback on both cards when the query fails without data', async () => {
+    mockApi({ 'GET /api/market/fear-greed': apiError(500) })
+    renderApp(<FearGreedSection />)
 
-    expect(screen.getByText('CNN 공포탐욕지수 데이터를 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('CNN 공포탐욕지수 데이터를 불러오지 못했습니다.')).toBeInTheDocument()
     expect(screen.getByText('크립토 공포탐욕지수 데이터를 불러오지 못했습니다.')).toBeInTheDocument()
   })
 })

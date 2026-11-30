@@ -21,7 +21,7 @@ import {
   useCategoryPathState,
 } from '@entities/finance'
 import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, FinanceCategory, MonthlyClosing } from '@entities/finance'
-import { DEFAULT_STRATEGY_SUGGESTIONS, useMeQuery } from '@entities/user'
+import { DEFAULT_STRATEGY_SUGGESTIONS } from '@entities/user'
 import { AccountField, ComboField, MarketAssetClassFields } from './AssetFormFields'
 import { FIXED_ASSET_META, MODE_LABEL, MODE_PENDING_LABEL, assetFormSchema, buildAssetPayload, categoryChangeEffect, initialFormValues, isEntryLocked } from './model/assetFormHelpers'
 import type { AssetFormMode } from './model/assetFormHelpers'
@@ -60,7 +60,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
   }, [accounts, meta.financeAccountTypes])
   // 운용전략 추천 목록은 유저별 설정(user_settings.strategy_suggestions)이 SSOT다 — strategy는
   // 여전히 자유 입력이라 유저 정보 로딩 전에는 알려진 기본값으로 폴백한다.
-  const strategySuggestions = useMeQuery().data?.strategySuggestions ?? DEFAULT_STRATEGY_SUGGESTIONS
+  const strategySuggestions = $api.useQuery('get', '/api/auth/me').data?.strategySuggestions ?? DEFAULT_STRATEGY_SUGGESTIONS
 
   const createMutation = $api.useMutation('post', '/api/finance/asset-snapshots')
   const updateMutation = $api.useMutation('put', '/api/finance/asset-snapshots/{id}')

@@ -1,15 +1,17 @@
-import type { ReactNode } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import type { QueryClient } from '@tanstack/react-query'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import type { HousingBenchmark, HousingBenchmarkComparison as HousingBenchmarkComparisonData } from '@entities/stats'
 import { HousingBenchmarkComparison } from './HousingBenchmarkComparison'
 
-const { useHousingBenchmarkQueryMock, useHousingBenchmarkRegionsQueryMock, useHousingPriceIndexSeriesQueryMock, useEtfPriceSeriesQueryMock, useAllStrategiesQueryMock, useAccountsQueryMock, metaState, useStatsCurrencyMock } = vi.hoisted(() => ({
+const { useHousingBenchmarkQueryMock, useAllStrategiesQueryMock, useAccountsQueryMock, metaState, useStatsCurrencyMock } = vi.hoisted(() => ({
   useHousingBenchmarkQueryMock: vi.fn(),
-  useHousingBenchmarkRegionsQueryMock: vi.fn(),
-  useHousingPriceIndexSeriesQueryMock: vi.fn(),
-  useEtfPriceSeriesQueryMock: vi.fn(),
   useAllStrategiesQueryMock: vi.fn(),
   useAccountsQueryMock: vi.fn(),
   metaState: { benchmarkEtf: { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'SPY' } },
@@ -34,9 +36,6 @@ vi.mock('@entities/stats', async (importOriginal) => {
   return {
     ...actual,
     useHousingBenchmarkQuery: useHousingBenchmarkQueryMock,
-    useHousingBenchmarkRegionsQuery: useHousingBenchmarkRegionsQueryMock,
-    useHousingPriceIndexSeriesQuery: useHousingPriceIndexSeriesQueryMock,
-    useEtfPriceSeriesQuery: useEtfPriceSeriesQueryMock,
     useStatsCurrency: useStatsCurrencyMock,
   }
 })
@@ -187,6 +186,21 @@ function mockQuery(data: HousingBenchmarkComparisonData | undefined = COMPARISON
   })
 }
 
+// 지역 목록·'없음' 선택 시의 시계열은 $api 경로 키 캐시로 채운다(동기 렌더 유지). 시계열 키는 화면이 보내야 하는 요청 파라미터와 같아야 적중한다 —
+// 어긋나면 요청이 나가 mockApi가 등록되지 않은 요청으로 실패시킨다
+const REGIONS_KEY = $api.queryOptions('get', '/api/stats/housing-benchmark/regions').queryKey
+const indexSeriesKey = (query: { from: string; to: string; regionCode: string }) =>
+  $api.queryOptions('get', '/api/stats/housing-benchmark/index-series', { params: { query } }).queryKey
+const etfSeriesKey = (query: { from: string; to: string; symbol: 'SPY' }) =>
+  $api.queryOptions('get', '/api/stats/housing-benchmark/etf-series', { params: { query } }).queryKey
+
+function render(ui: ReactElement, seed?: (queryClient: QueryClient) => void, { regions = true } = {}) {
+  const queryClient = createQueryClient()
+  if (regions) queryClient.setQueryData(REGIONS_KEY, { regions: MOCK_REGIONS })
+  seed?.(queryClient)
+  return renderApp(ui, { queryClient })
+}
+
 async function pick(user: ReturnType<typeof userEvent.setup>, name: string, option: string) {
   await user.click(screen.getByRole('combobox', { name }))
   await user.click(await screen.findByRole('option', { name: option }))
@@ -195,19 +209,17 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
 describe('HousingBenchmarkComparison', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    // 캐시에 채우지 않은 요청은 응답이 오지 않는 상태로 둔다(옛 mock의 "데이터 없음·로딩 끝" 대신 pending)
+    const pending = () => new Promise<never>(() => {})
+    mockApi({
+      'GET /api/stats/housing-benchmark/regions': pending,
+      'GET /api/stats/housing-benchmark/index-series': pending,
+      'GET /api/stats/housing-benchmark/etf-series': pending,
+    })
     useStatsCurrencyMock.mockReturnValue({ currency: 'USD', options: ['USD'], setCurrency: vi.fn() })
     useAllStrategiesQueryMock.mockReturnValue({ data: STRATEGIES, isLoading: false })
     useAccountsQueryMock.mockReturnValue({ data: ACCOUNTS, isLoading: false })
     metaState.benchmarkEtf = { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'SPY' }
-    useHousingBenchmarkRegionsQueryMock.mockReturnValue({
-      data: { regions: MOCK_REGIONS }, isLoading: false, isError: false,
-    })
-    useHousingPriceIndexSeriesQueryMock.mockReturnValue({
-      data: undefined, isLoading: false, isError: false,
-    })
-    useEtfPriceSeriesQueryMock.mockReturnValue({
-      data: undefined, isLoading: false, isError: false,
-    })
     mockQuery()
   })
 
@@ -385,26 +397,20 @@ describe('HousingBenchmarkComparison', () => {
 
   it("전략 드롭다운에서 '없음'을 선택하면 비교 대신 선택 지역의 매매가격지수만 표시한다", async () => {
     const user = userEvent.setup()
-    useHousingPriceIndexSeriesQueryMock.mockReturnValue({
-      data: {
+    const renderHousingExtras = vi.fn(() => <div data-testid="housing-extras-stub" />)
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" renderHousingExtras={renderHousingExtras} />, (queryClient) => {
+      queryClient.setQueryData(indexSeriesKey({ from: '2025-07-17', to: '2026-07-17', regionCode: '1100000000' }), {
         points: [
           { baseDate: '2026-01-05', indexValue: 100.5 },
           { baseDate: '2026-07-06', indexValue: 108.2 },
         ],
         sourceUpdatedDate: '2026-07-06',
-      },
-      isLoading: false,
-      isError: false,
+      })
     })
-    const renderHousingExtras = vi.fn(() => <div data-testid="housing-extras-stub" />)
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" renderHousingExtras={renderHousingExtras} />)
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
     await pick(user, '전략', '없음 (벤치마크만 보기)')
 
-    expect(useHousingPriceIndexSeriesQueryMock).toHaveBeenLastCalledWith(
-      { from: '2025-07-17', to: '2026-07-17', regionCode: '1100000000' }, true,
-    )
     expect(screen.getByText('서울 아파트 매매가격지수')).toBeInTheDocument()
     expect(screen.getByText('매매가격지수: indexValue')).toBeInTheDocument()
     expect(screen.queryByRole('table', { name: '장기 성과 지표 비교' })).not.toBeInTheDocument()
@@ -546,23 +552,17 @@ describe('HousingBenchmarkComparison', () => {
 
   it("ETF 탭에서 '없음'을 선택하면 비교 대신 선택 심볼의 가격 추이만 표시한다", async () => {
     const user = userEvent.setup()
-    useEtfPriceSeriesQueryMock.mockReturnValue({
-      data: {
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, (queryClient) => {
+      queryClient.setQueryData(etfSeriesKey({ from: '2026-04-17', to: '2026-07-17', symbol: 'SPY' }), {
         points: [
           { tradeDate: '2026-01-05', close: 400.5 },
           { tradeDate: '2026-07-06', close: 440.2 },
         ],
-      },
-      isLoading: false,
-      isError: false,
+      })
     })
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await pick(user, '전략', '없음 (벤치마크만 보기)')
 
-    expect(useEtfPriceSeriesQueryMock).toHaveBeenLastCalledWith(
-      { from: '2026-04-17', to: '2026-07-17', symbol: 'SPY' }, true,
-    )
     expect(screen.getByText('SPY 가격 추이')).toBeInTheDocument()
     expect(screen.getByText('종가: close')).toBeInTheDocument()
     expect(screen.queryByRole('table', { name: '장기 성과 지표 비교' })).not.toBeInTheDocument()
@@ -634,8 +634,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('지역 목록이 아직 없으면 아파트 자산 Select에 지역 코드 대신 안내 placeholder를 표시한다', async () => {
     const user = userEvent.setup()
-    useHousingBenchmarkRegionsQueryMock.mockReturnValue({ data: undefined, isLoading: true, isError: false })
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, { regions: false })
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
     const trigger = screen.getByRole('combobox', { name: '벤치마크 자산' })

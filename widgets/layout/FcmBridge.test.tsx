@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
-import { userKeys } from '@entities/user'
+import { $api } from '@shared/api/client'
 import { FcmBridge } from './FcmBridge'
 
 vi.mock('@entities/fcm', () => ({
@@ -11,7 +11,7 @@ vi.mock('@entities/fcm', () => ({
 
 function renderWithChannel(notificationChannel: string) {
   const client = new QueryClient()
-  client.setQueryData(userKeys.me(), {
+  client.setQueryData($api.queryOptions('get', '/api/auth/me').queryKey, {
     id: 'u1', nickname: 'n', status: 'ACTIVE', hasTelegram: false,
     role: 'USER', notificationChannel,
   })

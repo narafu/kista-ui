@@ -24,6 +24,14 @@ describe('useCursorInfiniteQuery', () => {
     expect(getNextPageParam({ items: [], nextCursor: 'c1', hasMore: false })).toBeUndefined()
   })
 
+  it('staleTime을 주지 않으면 옵션에 키를 싣지 않는다(기본값·경로별 STALE_TIMES를 덮지 않게)', () => {
+    useInfiniteQueryMock.mockReturnValue(result())
+    renderHook(() => useCursorInfiniteQuery({ queryKey: ['k'], fetchPage: vi.fn() }))
+    expect(useInfiniteQueryMock.mock.calls.at(-1)![0]).not.toHaveProperty('staleTime')
+    renderHook(() => useCursorInfiniteQuery({ queryKey: ['k'], fetchPage: vi.fn(), staleTime: 5 }))
+    expect(useInfiniteQueryMock.mock.calls.at(-1)![0]).toHaveProperty('staleTime', 5)
+  })
+
   it('placeholder(이전 조건 목록) 동안에는 hasNextPage를 끈다', () => {
     useInfiniteQueryMock.mockReturnValue(result({ isPlaceholderData: true }))
     const { result: r } = renderHook(() => useCursorInfiniteQuery({ queryKey: ['k'], fetchPage: vi.fn() }))

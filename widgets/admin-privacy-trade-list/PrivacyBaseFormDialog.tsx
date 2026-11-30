@@ -8,11 +8,11 @@ import { Input } from '@/components/ui/input'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { IconButton } from '@shared/ui/IconButton'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
+import { $api } from '@shared/api/client'
 import { FormField } from '@shared/ui/form/FormField'
 import { todayKst } from '@shared/lib/format'
-import { useCreateAdminPrivacyBaseMutation, useUpdateAdminPrivacyBaseMutation } from '@entities/privacy'
-import type { AdminPrivacyBase } from '@entities/privacy'
+import type { AdminPrivacyBase, AdminPrivacyBaseCreateRequest, AdminPrivacyBaseUpdateRequest } from '@entities/privacy'
 import { PrivacyOrderFields } from './PrivacyOrderFields'
 import { newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
 
@@ -48,8 +48,14 @@ export function PrivacyBaseFormDialog({ base, open, onClose }: Props) {
 }
 
 function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: () => void }) {
-  const createMutation = useCreateAdminPrivacyBaseMutation()
-  const updateMutation = useUpdateAdminPrivacyBaseMutation(base?.id ?? '')
+  // 단건 응답은 cycleBoundary·yearlyReset이 null이고 이웃 행 판정도 바뀔 수 있다 — 캐시에 넣지 않고 전역 무효화로 목록·시계열을 다시 받는다
+  const createMutation = $api.useMutation('post', '/api/admin/privacy-trade-bases')
+  const updateMutation = $api.useMutation('patch', '/api/admin/privacy-trade-bases/{id}')
+  const mutation = eitherMutation(
+    !!base,
+    createMutation, ({ create }: { create: AdminPrivacyBaseCreateRequest; update: AdminPrivacyBaseUpdateRequest }) => ({ body: create }),
+    updateMutation, ({ update }) => ({ body: update, params: { path: { id: base?.id ?? '' } } }),
+  )
   const form = useAppForm({
     schema,
     defaultValues: base
@@ -63,7 +69,7 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
           orders: [],
         }
       : { releaseDate: todayKst(), ticker: 'SOXL', currentCycleStart: '', currentCycleRealizedPnl: '0', avgPrice: '', holdings: '0', orders: [newOrderDraft()] },
-    mutation: base ? updateMutation : createMutation,
+    mutation,
     toPayload: (v) => {
       const fields = {
         currentCycleStart: Number(v.currentCycleStart),
@@ -71,7 +77,9 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
         avgPrice: v.avgPrice === '' ? null : Number(v.avgPrice),
         holdings: Number(v.holdings),
       }
-      return base ? fields : { releaseDate: v.releaseDate, ticker: v.ticker, ...fields, orders: v.orders.map(toOrderRequest) }
+      // 종목은 자유 입력이다 — 스펙 enum 밖의 값은 서버가 400으로 거부한다
+      const ticker = v.ticker as AdminPrivacyBaseCreateRequest['ticker']
+      return { create: { releaseDate: v.releaseDate, ticker, ...fields, orders: v.orders.map(toOrderRequest) }, update: fields }
     },
     successMessage: base ? 'P 매매표를 수정했습니다' : 'P 매매표를 등록했습니다',
     onDone,

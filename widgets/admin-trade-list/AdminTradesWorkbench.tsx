@@ -1,14 +1,8 @@
 'use client'
 
 import { useState } from 'react'
-import {
-  useAdminAccountsByUserQuery,
-  useAdminStrategiesByAccountQuery,
-  useAdminTradesQuery,
-  useAdminUserOptionsQuery,
-  useUpdateAdminStrategyStatusMutation,
-  userLabel,
-} from '@entities/admin'
+import { $api } from '@shared/api/client'
+import { useAdminTradesQuery, userLabel } from '@entities/admin'
 import { SectionError } from '@shared/ui/SectionError'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
@@ -42,10 +36,22 @@ export function AdminTradesWorkbench({ from, to, size }: Props) {
   const [selectedAccountId, setSelectedAccountId] = useState('')
   const [selectedStrategyId, setSelectedStrategyId] = useState('')
 
-  const userOptionsQuery = useAdminUserOptionsQuery()
-  const accountsQuery = useAdminAccountsByUserQuery(selectedUserId)
-  const strategiesQuery = useAdminStrategiesByAccountQuery(selectedAccountId)
-  const statusMutation = useUpdateAdminStrategyStatusMutation()
+  // 필터 드롭다운 후보 — 가입일 내림차순 첫 200명(서버 size 상한).
+  // ponytail: 첫 페이지만 — 사용자가 200명을 넘으면 검색형 선택으로 바꾼다
+  const userOptionsQuery = $api.useQuery('get', '/api/admin/users', { params: { query: { size: 200 } } })
+  // 사용자 선택 → 계좌 → 전략 순으로 이어지는 드롭다운 체인. enabled로 선행 선택이 비었을 때 조회 자체를 막는다
+  const accountsQuery = $api.useQuery(
+    'get', '/api/admin/users/{userId}/accounts',
+    { params: { path: { userId: selectedUserId } } },
+    { enabled: !!selectedUserId },
+  )
+  const strategiesQuery = $api.useQuery(
+    'get', '/api/admin/accounts/{accountId}/strategies',
+    { params: { path: { accountId: selectedAccountId } } },
+    { enabled: !!selectedAccountId },
+  )
+  // 계좌 현황 목록도 계좌별 전략 상태 배지를 싣는다 — 전역 규칙(/api/admin/accounts)이 둘 다 다시 받는다
+  const statusMutation = $api.useMutation('patch', '/api/admin/accounts/{accountId}/strategies/{strategyId}/status')
   const {
     items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
   } = useAdminTradesQuery({
@@ -57,15 +63,15 @@ export function AdminTradesWorkbench({ from, to, size }: Props) {
     size,
   })
 
-  const accounts = accountsQuery.data ?? []
-  const strategies = strategiesQuery.data ?? []
+  const accounts = accountsQuery.data?.items ?? []
+  const strategies = strategiesQuery.data?.items ?? []
 
   // 계좌/전략 조회 실패는 toast가 아니라 이 인라인 배너(AdminTradesFeedback)로 표시한다 — 운영 개입 화면이라 고정 배너가 낫다
   const actionError =
     (selectedUserId && accountsQuery.isError ? '계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
     ?? (strategiesQuery.isError ? '전략 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
 
-  const userOptions = (userOptionsQuery.data ?? []).map((user) => ({ id: user.id, label: userLabel(user.nickname, user.id) }))
+  const userOptions = (userOptionsQuery.data?.items ?? []).map((user) => ({ id: user.id, label: userLabel(user.nickname, user.id) }))
   const brokerOptions = uniqBy(
     accounts.flatMap((account) => (account.broker ? [account.broker] : [])),
     (broker) => broker,
@@ -101,8 +107,8 @@ export function AdminTradesWorkbench({ from, to, size }: Props) {
   function handleStrategyStatusToggle() {
     if (!selectedAccountId || !selectedStrategy) return
     const nextStatus = selectedStrategy.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'
-    // 실패 토스트는 mutation 훅의 onError가 띄운다 — 여기서 배너를 또 띄우면 중복이다
-    statusMutation.mutate({ accountId: selectedAccountId, strategyId: selectedStrategy.id, status: nextStatus })
+    // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
+    statusMutation.mutate({ params: { path: { accountId: selectedAccountId, strategyId: selectedStrategy.id } }, body: { status: nextStatus } })
   }
 
   return (

@@ -1,16 +1,12 @@
 import type { Currency, Schema } from '@shared/lib/api-schema'
+import type { paths } from '@shared/lib/api-types'
 
+// 허용 ETF는 관리자 운영 설정(meta.benchmarkEtf)이라 런타임 문자열이다 — 요청 경계에서만 스펙 enum으로 좁힌다(EtfRequestSymbol)
 export type EtfBenchmarkSymbol = string
+export type EtfRequestSymbol = NonNullable<NonNullable<paths['/api/stats/housing-benchmark/etf-series']['get']['parameters']['query']>['symbol']>
 
 export type StrategyTypeStats = Schema<'TypeStats'>
 export type StatsSummary = Schema<'StatsSummaryResponse'>
-
-export type EquityCurveParams = {
-  from?: string
-  to?: string
-  type?: string
-  currency?: Currency
-}
 
 export type EquityPoint = Schema<'EquityCurvePoint'>
 export type EquityCurve = Schema<'EquityCurveResponse'>
@@ -58,6 +54,3 @@ export type HousingBenchmarkSeries = Schema<'HousingBenchmarkSeriesResponse'>
 export type HousingBenchmarkRegion = Schema<'HousingBenchmarkRegionItem'>
 export type HousingBenchmarkRegionsList = Schema<'HousingBenchmarkRegionsResponse'>
 
-export type HousingPriceIndexSeries = Schema<'HousingPriceIndexSeriesResponse'>
-
-export type EtfPriceSeries = Schema<'EtfPriceSeriesResponse'>

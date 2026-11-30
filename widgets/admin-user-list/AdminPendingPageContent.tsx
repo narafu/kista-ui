@@ -1,11 +1,11 @@
 'use client'
 
-import { useAdminStatsQuery } from '@entities/admin'
+import { $api } from '@shared/api/client'
 import { PageHeader } from '@widgets/page-header'
 import { AdminPendingList } from './AdminPendingList'
 
 export function AdminPendingPageContent() {
-  const { data: stats } = useAdminStatsQuery()
+  const { data: stats } = $api.useQuery('get', '/api/admin/dashboard/stats')
   const pending = stats?.pendingCount ?? 0
 
   return (

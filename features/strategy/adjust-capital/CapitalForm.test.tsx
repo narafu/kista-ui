@@ -1,7 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { orderKeys } from '@entities/order'
-import { statsKeys } from '@entities/stats'
 import { tradeKeys } from '@entities/trade'
 import type { Strategy } from '@entities/strategy'
 import { apiError, mockApi } from '@testing/mockApi'
@@ -62,6 +61,8 @@ describe.each(['inject', 'withdraw'] as const)('CapitalForm(%s)', (kind) => {
   it('제출 → 확인 다이얼로그 → 확정하면 요청 바디를 보내고, 무효화가 끝난 뒤 onDone을 부른다', async () => {
     const { requests, onDone, queryClient } = renderForm(kind)
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const statsKey = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
+    queryClient.setQueryData(statsKey, {})
     type('250.5')
     fireEvent.click(screen.getByRole('button', { name: c.action }))
     expect(await screen.findByText(c.title)).toBeInTheDocument()
@@ -73,7 +74,7 @@ describe.each(['inject', 'withdraw'] as const)('CapitalForm(%s)', (kind) => {
     expect(posts(requests)[0]).toMatchObject({ path: `/api/trading-cycles/strategy-1/${c.path}`, body: { [c.field]: 250.5 } })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: orderKeys.preview('strategy-1') })
     expect(invalidate).toHaveBeenCalledWith({ queryKey: tradeKeys.all })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: statsKeys.all })
+    expect(queryClient.getQueryState(statsKey)?.isInvalidated).toBe(true)
   })
 
   it('서버가 거절하면 onDone을 부르지 않는다', async () => {

@@ -20,7 +20,8 @@ import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import { privacyRangeParams, useAdminPrivacyBasesQuery, useDeleteAdminPrivacyOrderMutation } from '@entities/privacy'
+import { $api } from '@shared/api/client'
+import { privacyRangeParams, useAdminPrivacyBasesQuery } from '@entities/privacy'
 import type { AdminPrivacyBase, AdminPrivacyOrder } from '@entities/privacy'
 import { PrivacyBaseFormDialog } from './PrivacyBaseFormDialog'
 import { PrivacyOrderFormDialog } from './PrivacyOrderFormDialog'
@@ -53,7 +54,7 @@ export function AdminPrivacyBaseTable({ range, from, to, size }: Props) {
   const [editOrderRef, setEditOrderRef] = useState<{ baseId: string; orderId: string } | null>(null)
   const [addOrderBaseId, setAddOrderBaseId] = useState<string | null>(null)
   const [deleteOrderRef, setDeleteOrderRef] = useState<{ baseId: string; orderId: string } | null>(null)
-  const deleteOrderMutation = useDeleteAdminPrivacyOrderMutation()
+  const deleteOrderMutation = $api.useMutation('delete', '/api/admin/privacy-trade-bases/{baseId}/orders/{orderId}')
 
   const findOrder = (ref: { baseId: string; orderId: string } | null) => {
     if (!ref) return undefined
@@ -82,7 +83,7 @@ export function AdminPrivacyBaseTable({ range, from, to, size }: Props) {
   function handleDeleteOrder() {
     if (!deleteOrderTarget) return
     deleteOrderMutation.mutate(
-      { baseId: deleteOrderTarget.baseId, orderId: deleteOrderTarget.order.id },
+      { params: { path: { baseId: deleteOrderTarget.baseId, orderId: deleteOrderTarget.order.id } } },
       {
         onSuccess: () => {
           toast.success('주문을 삭제했습니다')

@@ -4,7 +4,8 @@ import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { useQueryClient } from '@tanstack/react-query'
-import { reapply, userKeys } from '@entities/user'
+import { reapply } from '@entities/user'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { apiMsg } from '@shared/lib/api-client'
 import { Spinner } from '@shared/ui/Spinner'
 import { remainingCooldownMinutes } from './cooldown'
@@ -31,7 +32,7 @@ export function RejectedReapplyButton({ reapplyAvailableAt }: { reapplyAvailable
     setIsLoading(true)
     try {
       await reapply()
-      await queryClient.invalidateQueries({ queryKey: userKeys.me() })
+      await invalidateApiPaths(queryClient, ['/api/auth/me'], { exact: true })
       router.push('/pending')
     } catch (err) {
       setErrorMessage(apiMsg(err, '재신청 중 오류가 발생했습니다. 잠시 후 다시 시도해주세요.'))

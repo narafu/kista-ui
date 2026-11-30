@@ -78,7 +78,7 @@
 - **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount}`, `useWithdrawCapitalMutation`): 예수금을 계좌 통화로 인출한다. 실제 계좌 출금은 증권사에서 직접 해야 한다
   - 한도는 `Strategy.ledgerDeposit`(장부 예수금) 이하로 폼에서 검증한다. 서버가 미체결 매수 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐)
   - 폼 안내는 투자금 추가처럼 반영 시점 문장만 둔다
-- **캐시**: 성공 시 `orderKeys.preview`와 잔고 이력·성과(`tradeKeys.all`·`statsKeys.all`)를 무효화한다(인출·reconfigure-vr도 같다)
+- **캐시**: 성공 시 `orderKeys.preview`와 잔고 이력·성과(`tradeKeys.all`·`invalidateApiPaths(['/api/stats'])`)를 무효화한다(인출·reconfigure-vr도 같다)
   - 이유: 잔고 이력은 staleTime 5분이라 빠뜨리면 추가 결과가 바로 안 보인다
 
 #### 중간부터 시작

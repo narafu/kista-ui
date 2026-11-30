@@ -1,11 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import { describe, it, expect, vi } from 'vitest'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { SettingsPageContent } from './SettingsPageContent'
 
-vi.mock('@entities/user', async () => {
-  const actual = await vi.importActual<typeof import('@entities/user')>('@entities/user')
-  return { ...actual, useMeQuery: () => ({ data: { nickname: '테스터', status: 'ACTIVE', notificationPrefs: {} } }) }
-})
 vi.mock('@features/settings/delete-user-account', () => ({ DeleteAccountButton: () => null }))
 vi.mock('@features/settings/telegram-connect', () => ({ TelegramSection: () => null }))
 vi.mock('@features/settings/notification-channel', () => ({ NotificationSettings: () => null }))
@@ -16,9 +14,10 @@ vi.mock('@features/settings/notification-prefs', () => ({
 }))
 
 describe('SettingsPageContent', () => {
-  it('가계부 등록 알림 토글이 장 시작/마감 알림 아래에 노출된다', () => {
-    render(<SettingsPageContent />)
-    expect(screen.getByText('가계부 등록 알림')).toBeInTheDocument()
+  it('가계부 등록 알림 토글이 장 시작/마감 알림 아래에 노출된다', async () => {
+    mockApi({ 'GET /api/auth/me': { nickname: '테스터', status: 'ACTIVE', notificationPrefs: {} } as never })
+    renderApp(<SettingsPageContent />)
+    expect(await screen.findByText('가계부 등록 알림')).toBeInTheDocument()
     expect(screen.getByText('toggle:FINANCE_REMINDER')).toBeInTheDocument()
   })
 })
