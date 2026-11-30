@@ -1,22 +1,16 @@
 import type { ReactNode } from 'react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { apiError, mockApi } from '@testing/mockApi'
 import { useAccountCycleHistoryQuery } from './useCycleHistory'
-import type { CycleHistoryItem } from '../model/types'
 
-const { getAccountCycleHistoryMock } = vi.hoisted(() => ({ getAccountCycleHistoryMock: vi.fn() }))
-
-vi.mock('../api', () => ({
-  getAccountCycleHistory: getAccountCycleHistoryMock,
-  getStrategyCycleHistory: vi.fn(),
-}))
-
-const item = { createdAt: '2026-07-01T09:00:00Z', ticker: 'TSLA' } as CycleHistoryItem
+const item = { createdAt: '2026-07-01T09:00:00Z', ticker: 'TSLA' }
 const firstPage = { items: [item], nextCursor: 'c1', hasMore: true }
 
 function setup() {
-  const client = new QueryClient({ defaultOptions: { queries: { retry: false } } })
+  const client: QueryClient = createQueryClient()
   const wrapper = ({ children }: { children: ReactNode }) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
   const hook = renderHook(() => useAccountCycleHistoryQuery('account-1', {}), { wrapper })
   return { client, ...hook }
@@ -24,11 +18,12 @@ function setup() {
 
 describe('useAccountCycleHistoryQuery', () => {
   it('keeps loaded pages instead of reporting an error when a refetch fails', async () => {
-    getAccountCycleHistoryMock.mockResolvedValueOnce(firstPage)
+    let fail = false
+    mockApi({ 'GET /api/accounts/{accountId}/cycle-history': () => (fail ? apiError(500, { detail: 'boom' }) : (firstPage as never)) })
     const { client, result } = setup()
     await waitFor(() => expect(result.current.cycleHistory).toHaveLength(1))
 
-    getAccountCycleHistoryMock.mockRejectedValueOnce(new Error('boom'))
+    fail = true
     await act(() => client.refetchQueries())
 
     expect(result.current.isError).toBe(false)
@@ -36,19 +31,23 @@ describe('useAccountCycleHistoryQuery', () => {
   })
 
   it('reports a failed next page until the next attempt, even after another refetch succeeds', async () => {
-    getAccountCycleHistoryMock.mockResolvedValueOnce(firstPage)
+    let mode: 'ok' | 'fail' | 'last' = 'ok'
+    mockApi({
+      'GET /api/accounts/{accountId}/cycle-history': () =>
+        mode === 'fail' ? apiError(500, { detail: 'boom' }) : mode === 'last' ? ({ items: [], nextCursor: null, hasMore: false } as never) : (firstPage as never),
+    })
     const { client, result } = setup()
     await waitFor(() => expect(result.current.cycleHistory).toHaveLength(1))
 
-    getAccountCycleHistoryMock.mockRejectedValueOnce(new Error('boom'))
+    mode = 'fail'
     await act(() => result.current.fetchNextPage())
     expect(result.current.isFetchNextPageError).toBe(true)
 
-    getAccountCycleHistoryMock.mockResolvedValueOnce(firstPage)
+    mode = 'ok'
     await act(() => client.refetchQueries())
     expect(result.current.isFetchNextPageError).toBe(true)
 
-    getAccountCycleHistoryMock.mockResolvedValueOnce({ items: [], nextCursor: null, hasMore: false })
+    mode = 'last'
     await act(() => result.current.fetchNextPage())
     expect(result.current.isFetchNextPageError).toBe(false)
   })

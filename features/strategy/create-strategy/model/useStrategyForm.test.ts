@@ -1,8 +1,6 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayKst } from '@shared/lib/format'
-import { orderKeys } from '@entities/order'
-import { tradeKeys } from '@entities/trade'
 import { useStrategyForm } from './useStrategyForm'
 
 // todayKst() 기준 며칠 뒤/전 날짜를 yyyy-MM-dd로 계산 (달력일 산술만 필요 — UTC로 취급해도 안전)
@@ -16,19 +14,16 @@ function addDaysToKstDate(days: number): string {
 const runtimeRecurringMode = vi.hoisted(() => ({ defaultValue: 'HOLD' }))
 // 메타 VR 램프 기본값표 — 기본은 없음(구버전 api, 고정표로 대체)
 const vrRampMeta = vi.hoisted(() => ({ value: undefined as Record<string, Record<string, number>> | undefined }))
-const invalidateQueriesMock = vi.hoisted(() => vi.fn((_options?: unknown) => Promise.resolve()))
 let createSuccessHandler: ((saved?: { todayOpenBatchMissed?: boolean }) => void) | undefined
 const toastInfoMock = vi.hoisted(() => vi.fn())
 const pricesQueryMock = vi.hoisted(() => vi.fn((_accountId: string, _tickers: string[]) => ({ data: { TSLA: 100 } })))
 
 vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn(), info: toastInfoMock } }))
 
-vi.mock('@tanstack/react-query', () => ({
-  useQueryClient: () => ({ invalidateQueries: invalidateQueriesMock }),
-}))
-
+// 요청 변수는 `{ params, body }`다 — 바디 단언은 그대로 두려고 body만 mockXxxMutate로 넘기고 경로 변수는 따로 모은다
 const mockCreateMutate = vi.fn()
 const mockUpdateMutate = vi.fn()
+const mutateParams = vi.hoisted(() => ({ create: [] as unknown[], update: [] as unknown[] }))
 const seedModelState = {
   seedUsdInput: 1200,
   setSeedUsdInput: vi.fn(),
@@ -96,7 +91,6 @@ vi.mock('@entities/meta', async () => ({
 }))
 
 vi.mock('@entities/account', () => ({
-  invalidateLedgerTotals: (qc: { invalidateQueries: (o: unknown) => unknown }, id?: string) => Promise.resolve(qc.invalidateQueries({ queryKey: ['ledger', id] })).catch(() => null),
   useAccountPricesQuery: pricesQueryMock,
 }))
 
@@ -105,16 +99,16 @@ vi.mock('@entities/strategy', async () => ({
   ...(await import('@entities/strategy/model/poolLimitRamp')),
   ...(await import('@entities/strategy/model/actionState')),
   ...(await import('@entities/strategy/model/vrFieldMessages')),
-  useCreateStrategyMutation: (_accountId: string, onSuccess?: (saved?: { todayOpenBatchMissed?: boolean }) => void) => {
+  useCreateStrategyMutation: (onSuccess?: (saved?: { todayOpenBatchMissed?: boolean }) => void) => {
     createSuccessHandler = onSuccess
     return {
-    mutate: mockCreateMutate,
+    mutate: (vars: { params: unknown; body: unknown }) => { mutateParams.create.push(vars.params); mockCreateMutate(vars.body) },
     isPending: false,
     }
   },
-  useUpdateStrategyMutation: (_strategyId: string) => {
+  useUpdateStrategyMutation: () => {
     return {
-    mutate: mockUpdateMutate,
+    mutate: (vars: { params: unknown; body: unknown }) => { mutateParams.update.push(vars.params); mockUpdateMutate(vars.body) },
     isPending: false,
     }
   },
@@ -142,7 +136,8 @@ describe('useStrategyForm submit policy', () => {
     vrRampMeta.value = undefined
     mockCreateMutate.mockClear()
     mockUpdateMutate.mockClear()
-    invalidateQueriesMock.mockClear()
+    mutateParams.create = []
+    mutateParams.update = []
     toastInfoMock.mockClear()
     createSuccessHandler = undefined
     seedModelState.seedUsdInput = 1200
@@ -186,30 +181,7 @@ describe('useStrategyForm submit policy', () => {
     await act(async () => result.current.handleSubmit({ preventDefault() {} } as React.FormEvent))
     await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled())
     expect(mockCreateMutate).toHaveBeenCalledWith(expect.objectContaining({ recurringAmount: serializedAmount }))
-  })
-
-  it('invalidates order previews after strategy configuration changes', () => {
-    renderHook(() => useStrategyForm({ accountId: 'account-1' }))
-
-    createSuccessHandler?.()
-
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: orderKeys.all })
-    // stats는 $api 경로 키라 predicate로 무효화한다 — /api/stats 아래 GET이 대상인지 predicate를 직접 호출해 본다
-    const invalidatesStats = invalidateQueriesMock.mock.calls.some(([options]) =>
-      (options as { predicate?: (query: unknown) => boolean }).predicate?.({ queryKey: ['get', '/api/stats/summary'] }) === true)
-    expect(invalidatesStats).toBe(true)
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: tradeKeys.all })
-    expect(invalidateQueriesMock).toHaveBeenCalledWith({ queryKey: ['ledger', 'account-1'] })
-  })
-
-  it('still calls the form onSuccess callback after save even if one dependent invalidation rejects', async () => {
-    const onSuccess = vi.fn()
-    invalidateQueriesMock.mockRejectedValueOnce(new Error('stats refetch failed'))
-    renderHook(() => useStrategyForm({ accountId: 'account-1', onSuccess }))
-
-    await createSuccessHandler?.()
-
-    expect(onSuccess).toHaveBeenCalledOnce()
+    expect(mutateParams.create[0]).toEqual({ path: { accountId: 'account-1' } })
   })
 
   it('shows the open-batch notice only when the register response flags a missed open batch', async () => {
@@ -262,6 +234,7 @@ describe('useStrategyForm submit policy', () => {
       cycleSeedType: 'MAX',
     })
     expect(mockUpdateMutate.mock.calls[0][0]).not.toHaveProperty('initialDeposit')
+    expect(mutateParams.update[0]).toEqual({ path: { id: 'strategy-1' } })
   })
 
   it('edit payload sends changed cycleSeedType from current form state', async () => {

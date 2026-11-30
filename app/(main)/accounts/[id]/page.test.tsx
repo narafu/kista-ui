@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { ApiError } from '@shared/lib/api-client'
+import { apiError, mockApi } from '@testing/mockApi'
 
-const { getAuthTokenMock, listAccountsMock, notFoundMock } = vi.hoisted(() => ({
+const { getAuthTokenMock, notFoundMock } = vi.hoisted(() => ({
   getAuthTokenMock: vi.fn(),
-  listAccountsMock: vi.fn(),
   notFoundMock: vi.fn(() => {
     throw new Error('NEXT_NOT_FOUND')
   }),
@@ -17,33 +18,6 @@ vi.mock('@shared/lib/auth/token', () => ({
   },
 }))
 vi.mock('next/navigation', () => ({ notFound: notFoundMock }))
-vi.mock('@entities/account', () => ({
-  accountKeys: {
-    list: () => ['accounts', 'list'],
-    detail: (id: string) => ['accounts', 'detail', id],
-  },
-  accountListQueryOptions: (token?: string) => ({
-    queryKey: ['accounts', 'list'],
-    queryFn: () => listAccountsMock(token),
-  }),
-  accountDetailQueryOptions: (id: string, token?: string) => ({
-    queryKey: ['accounts', 'detail', id],
-    queryFn: async () => {
-      const accounts = await listAccountsMock(token)
-      return accounts.find((account: { id: string }) => account.id === id) ?? null
-    },
-  }),
-}))
-vi.mock('@entities/strategy', () => ({
-  strategyListByAccountQueryOptions: (id: string) => ({
-    queryKey: ['strategies', 'list', 'account', id],
-    queryFn: async () => [],
-  }),
-}))
-vi.mock('@entities/trade', () => ({
-  accountPortfolioQueryOptions: (id: string) => ({ queryKey: ['trades', 'portfolio', id], queryFn: vi.fn() }),
-}))
-vi.mock('@entities/order', () => ({ getAccountOrderPreviews: vi.fn().mockResolvedValue({}) }))
 vi.mock('@widgets/account-detail', () => ({
   AccountDetailTabs: () => null,
   AccountDetailContent: () => null,
@@ -55,14 +29,22 @@ import AccountDetailPage from './page'
 describe('AccountDetailPage', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
   })
 
-  it('propagates an account transport failure instead of converting it to not found', async () => {
-    const backendError = new Error('backend unavailable')
+  it('propagates an account server failure instead of converting it to not found', async () => {
     getAuthTokenMock.mockResolvedValue('server-token')
-    listAccountsMock.mockRejectedValue(backendError)
+    mockApi({ 'GET /api/accounts/{id}': apiError(500, { detail: 'backend unavailable' }) })
 
-    await expect(AccountDetailPage({ params: Promise.resolve({ id: 'account-1' }) })).rejects.toBe(backendError)
+    await expect(AccountDetailPage({ params: Promise.resolve({ id: 'account-1' }) })).rejects.toBeInstanceOf(ApiError)
     expect(notFoundMock).not.toHaveBeenCalled()
+  })
+
+  it('uses not found when the account lookup returns 404', async () => {
+    getAuthTokenMock.mockResolvedValue('server-token')
+    mockApi({ 'GET /api/accounts/{id}': apiError(404, { detail: 'not found' }) })
+
+    await expect(AccountDetailPage({ params: Promise.resolve({ id: 'missing' }) })).rejects.toThrow('NEXT_NOT_FOUND')
+    expect(notFoundMock).toHaveBeenCalledOnce()
   })
 })

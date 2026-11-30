@@ -1,22 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { CreateAccountStepper } from './CreateAccountStepper'
-
-vi.mock('@entities/meta', async () => {
-  const { testMeta, testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({
-    meta: testMeta,
-    labelOf: testLabelOf,
-    findBroker: (code: string) => testMeta.brokers.find(b => b.code === code),
-  }) }
-})
-
-vi.mock('@entities/account', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@entities/account')>()),
-  useCreateAccountMutation: () => ({ mutate: vi.fn(), isPending: false, isError: false, error: null }),
-  useTestBrokerConnectionMutation: () => ({ mutate: vi.fn(), reset: vi.fn(), isPending: false, isSuccess: false, isError: false }),
-}))
+import { renderApp } from '@testing/renderApp'
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),
@@ -25,7 +11,7 @@ vi.mock('next/navigation', () => ({
 describe('CreateAccountStepper MOCK broker', () => {
   it('collapses to a 3-step flow with no API key or account number steps', async () => {
     const user = userEvent.setup()
-    render(<CreateAccountStepper />)
+    renderApp(<CreateAccountStepper />)
 
     await user.click(screen.getByRole('button', { name: /모의계좌/ }))
 
@@ -49,7 +35,7 @@ describe('CreateAccountStepper MOCK broker', () => {
 
   it('메리츠는 증권사 → API 키 → 계좌 별칭 → 확인 4단계다', async () => {
     const user = userEvent.setup()
-    render(<CreateAccountStepper />)
+    renderApp(<CreateAccountStepper />)
     expect(screen.getByText('증권사')).toBeInTheDocument() // 고르기 전 스텝퍼 1번째 라벨
     await user.click(screen.getByRole('button', { name: /메리츠증권/ }))
     expect(screen.getByText('계좌 별칭')).toBeInTheDocument() // 스텝퍼 3번째 라벨

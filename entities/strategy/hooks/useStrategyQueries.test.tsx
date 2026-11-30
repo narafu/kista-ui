@@ -1,419 +1,320 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
 import type { PropsWithChildren } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
-import { ApiError } from '@shared/lib/api-client'
-
-import type { DcaConfigRequest, Strategy } from '../model/types'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { apiError, mockApi } from '@testing/mockApi'
+import type { Strategy } from '../model/types'
 import { vrSummary } from '../model/fixtures'
-import { strategyKeys } from '../model/queryKeys'
 import {
   useArchiveStrategyMutation,
   useCreateStrategyMutation,
-  useDcaExecutionsQuery,
   useDeleteStrategyMutation,
   useInjectCapitalMutation,
-  useWithdrawCapitalMutation,
   usePauseStrategyMutation,
   useReconfigureDcaMutation,
   useReconfigureVrMutation,
   useResumeStrategyMutation,
   useUpdateStrategyMutation,
-} from './useStrategyQueries'
+  useWithdrawCapitalMutation,
+} from './useStrategyMutations'
+import { useDcaExecutionsQuery } from './useStrategyQueries'
 
-const {
-  listAllStrategiesMock,
-  listStrategiesMock,
-  createStrategyMock,
-  updateStrategyMock,
-  injectCapitalMock,
-  withdrawCapitalMock,
-  reconfigureVrMock,
-  reconfigureDcaMock,
-  deleteStrategyMock,
-  archiveStrategyMock,
-  pauseStrategyMock,
-  resumeStrategyMock,
-  listDcaExecutionsMock,
-} = vi.hoisted(() => ({
-  listAllStrategiesMock: vi.fn(),
-  listStrategiesMock: vi.fn(),
-  createStrategyMock: vi.fn(),
-  updateStrategyMock: vi.fn(),
-  injectCapitalMock: vi.fn(),
-  withdrawCapitalMock: vi.fn(),
-  reconfigureVrMock: vi.fn(),
-  reconfigureDcaMock: vi.fn(),
-  deleteStrategyMock: vi.fn(),
-  archiveStrategyMock: vi.fn(),
-  pauseStrategyMock: vi.fn(),
-  resumeStrategyMock: vi.fn(),
-  listDcaExecutionsMock: vi.fn(),
-}))
+const strategyA = {
+  id: 'strategy-a', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'MAGX', cycleSeedType: 'MAX',
+  initialDeposit: 1000, divisionCount: 20, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
+} as Strategy
+const strategyB = { ...strategyA, id: 'strategy-b', ticker: 'TQQQ' } as Strategy
+const strategyOther = { ...strategyA, id: 'strategy-other', accountId: 'account-2', ticker: 'SOXL' } as Strategy
 
-vi.mock('../api', () => ({
-  listAllStrategies: listAllStrategiesMock,
-  listStrategies: listStrategiesMock,
-  createStrategy: createStrategyMock,
-  updateStrategy: updateStrategyMock,
-  injectCapital: injectCapitalMock,
-  withdrawCapital: withdrawCapitalMock,
-  reconfigureVr: reconfigureVrMock,
-  reconfigureDca: reconfigureDcaMock,
-  deleteStrategy: deleteStrategyMock,
-  archiveStrategy: archiveStrategyMock,
-  pauseStrategy: pauseStrategyMock,
-  resumeStrategy: resumeStrategyMock,
-  listDcaExecutions: listDcaExecutionsMock,
-  validateStrategy: vi.fn(),
-}))
+const allKey = $api.queryOptions('get', '/api/trading-cycles').queryKey
+const archivedKey = $api.queryOptions('get', '/api/trading-cycles', { params: { query: { includeArchived: true } } }).queryKey
+const accountKey = (accountId: string) =>
+  $api.queryOptions('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId } } }).queryKey
+const detailKey = (id: string) => $api.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id } } }).queryKey
 
-vi.mock('sonner', () => ({ toast: { success: vi.fn(), error: vi.fn() } }))
-
-const strategyA: Strategy = {
-  id: 'strategy-a',
-  accountId: 'account-1',
-  type: 'INFINITE',
-  status: 'ACTIVE',
-  ticker: 'MAGX',
-  cycleSeedType: 'MAX',
-  initialDeposit: 1000,
-  divisionCount: 20,
-  isReverseMode: false,
-  cycleInProgress: true,
-  allowedActions: [],
-  blockedActions: [],
+function setup() {
+  const queryClient = createQueryClient()
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return { queryClient, wrapper }
 }
 
-const strategyB: Strategy = {
-  ...strategyA,
-  id: 'strategy-b',
-  ticker: 'TQQQ',
+const itemsOf = (queryClient: QueryClient, key: readonly unknown[]) => queryClient.getQueryData<{ items: Strategy[] }>(key)?.items
+const seed = (queryClient: QueryClient, key: readonly unknown[], items: Strategy[]) => queryClient.setQueryData(key, { items })
+const seedLists = (queryClient: QueryClient, items: Strategy[]) => {
+  seed(queryClient, allKey, items)
+  seed(queryClient, accountKey('account-1'), items)
 }
-
-const strategyOtherAccount: Strategy = {
-  ...strategyA,
-  id: 'strategy-other',
-  accountId: 'account-2',
-  ticker: 'SOXL',
-}
-
-function createWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: PropsWithChildren) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  }
-}
-
-function createTestQueryClient() {
-  return new QueryClient({
-    defaultOptions: {
-      queries: { retry: false },
-      mutations: { retry: false },
-    },
-  })
-}
-
-function seedStrategyLists(queryClient: QueryClient, strategies: Strategy[]) {
-  queryClient.setQueryData(strategyKeys.listAll(), strategies)
-  queryClient.setQueryData(strategyKeys.listByAccount('account-1'), strategies)
-}
+const idVars = (id: string) => ({ params: { path: { id } } })
+const body = {} as never
 
 describe('strategy mutations', () => {
-  it('adds a created strategy to all and account lists', async () => {
-    const queryClient = createTestQueryClient()
-    seedStrategyLists(queryClient, [strategyA])
-    createStrategyMock.mockResolvedValue(strategyB)
+  it('등록 응답을 전체·계좌별 목록과 단건 캐시에 넣고 다른 계좌 목록에는 끼지 않는다', async () => {
+    const { requests } = mockApi({ 'POST /api/accounts/{accountId}/trading-cycles': strategyB as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA])
+    seed(queryClient, accountKey('account-2'), [strategyOther])
 
-    const { result } = renderHook(() => useCreateStrategyMutation('account-1'), {
-      wrapper: createWrapper(queryClient),
-    })
+    const { result } = renderHook(() => useCreateStrategyMutation(), { wrapper })
+    await result.current.mutateAsync({ params: { path: { accountId: 'account-1' } }, body: { type: 'INFINITE', cycleSeedType: 'MAX' } as never })
 
-    await result.current.mutateAsync({ type: 'INFINITE', cycleSeedType: 'MAX' })
-
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([strategyA, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([strategyA, strategyB])
+    expect(requests[0]).toMatchObject({ path: '/api/accounts/account-1/trading-cycles', body: { type: 'INFINITE', cycleSeedType: 'MAX' } })
+    expect(itemsOf(queryClient, allKey)).toEqual([strategyA, strategyB])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyA, strategyB])
+    expect(itemsOf(queryClient, accountKey('account-2'))).toEqual([strategyOther])
+    expect(queryClient.getQueryData(detailKey(strategyB.id))).toEqual(strategyB)
   })
 
-  it('replaces an updated strategy in all and account lists', async () => {
-    const queryClient = createTestQueryClient()
+  it('수정 응답으로 전체·계좌별 목록을 바꾼다', async () => {
     const saved = { ...strategyA, ticker: 'SOXL' }
-    seedStrategyLists(queryClient, [strategyA, strategyB])
-    updateStrategyMock.mockResolvedValue(saved)
+    mockApi({ 'PUT /api/trading-cycles/{id}': saved as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA, strategyB])
 
-    const { result } = renderHook(() => useUpdateStrategyMutation(strategyA.id), {
-      wrapper: createWrapper(queryClient),
-    })
+    const { result } = renderHook(() => useUpdateStrategyMutation(), { wrapper })
+    await result.current.mutateAsync({ ...idVars(strategyA.id), body: { ticker: 'SOXL' } as never })
 
-    await result.current.mutateAsync({ ticker: 'SOXL' })
-
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([saved, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([saved, strategyB])
+    expect(itemsOf(queryClient, allKey)).toEqual([saved, strategyB])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([saved, strategyB])
   })
 
-  it('changes pause and resume status in both lists', async () => {
-    const queryClient = createTestQueryClient()
-    seedStrategyLists(queryClient, [strategyA])
-    pauseStrategyMock.mockResolvedValue(undefined)
-    resumeStrategyMock.mockResolvedValue(undefined)
+  it('pause·resume은 두 목록의 상태를 바꾼다', async () => {
+    mockApi({ 'PATCH /api/trading-cycles/{id}/pause': undefined as never, 'PATCH /api/trading-cycles/{id}/resume': undefined as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA])
 
-    const pause = renderHook(() => usePauseStrategyMutation(), {
-      wrapper: createWrapper(queryClient),
-    })
-    await pause.result.current.mutateAsync(strategyA)
-
+    const { result } = renderHook(() => ({ pause: usePauseStrategyMutation(), resume: useResumeStrategyMutation() }), { wrapper })
+    await result.current.pause.mutateAsync(idVars(strategyA.id))
     const paused = { ...strategyA, status: 'PAUSED' }
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([paused])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([paused])
+    expect(itemsOf(queryClient, allKey)).toEqual([paused])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([paused])
 
-    const resume = renderHook(() => useResumeStrategyMutation(), {
-      wrapper: createWrapper(queryClient),
-    })
-    await resume.result.current.mutateAsync(paused)
-
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([strategyA])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([strategyA])
+    await result.current.resume.mutateAsync(idVars(strategyA.id))
+    expect(itemsOf(queryClient, allKey)).toEqual([strategyA])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyA])
   })
 
-  it('removes an archived strategy from both lists and invalidates the include-archived list', async () => {
-    const queryClient = createTestQueryClient()
-    seedStrategyLists(queryClient, [strategyA, strategyB])
-    queryClient.setQueryData(strategyKeys.listAllWithArchived(), [strategyA, strategyB])
-    archiveStrategyMock.mockResolvedValue(undefined)
+  it('보관하면 두 목록에서 빼고 보관 포함 목록은 그대로 두되 다시 받도록 표시한다', async () => {
+    mockApi({ 'PATCH /api/trading-cycles/{id}/archive': undefined as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA, strategyB])
+    seed(queryClient, archivedKey, [strategyA, strategyB])
 
-    const { result } = renderHook(() => useArchiveStrategyMutation(), {
-      wrapper: createWrapper(queryClient),
-    })
+    const { result } = renderHook(() => useArchiveStrategyMutation(), { wrapper })
+    await result.current.mutateAsync(idVars(strategyA.id))
 
-    await result.current.mutateAsync(strategyA)
-
-    expect(archiveStrategyMock).toHaveBeenCalledWith(strategyA.id)
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([strategyB])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([strategyB])
-    expect(queryClient.getQueryState(strategyKeys.listAllWithArchived())?.isInvalidated).toBe(true)
+    expect(itemsOf(queryClient, allKey)).toEqual([strategyB])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyB])
+    expect(itemsOf(queryClient, archivedKey)).toEqual([strategyA, strategyB])
+    expect(queryClient.getQueryState(archivedKey)?.isInvalidated).toBe(true)
   })
 
-  it('removes a deleted strategy from both lists', async () => {
-    const queryClient = createTestQueryClient()
-    seedStrategyLists(queryClient, [strategyA, strategyB])
-    deleteStrategyMock.mockResolvedValue(undefined)
+  it('삭제하면 두 목록과 보관 포함 목록에서 즉시 빼고 단건을 지운다', async () => {
+    mockApi({ 'DELETE /api/trading-cycles/{id}': undefined as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA, strategyB])
+    seed(queryClient, archivedKey, [strategyA, strategyB])
+    queryClient.setQueryData(detailKey(strategyA.id), strategyA)
 
-    const { result } = renderHook(() => useDeleteStrategyMutation(), {
-      wrapper: createWrapper(queryClient),
-    })
+    const { result } = renderHook(() => useDeleteStrategyMutation(), { wrapper })
+    await result.current.mutateAsync(idVars(strategyA.id))
 
-    await result.current.mutateAsync(strategyA)
-
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([strategyB])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([strategyB])
+    expect(itemsOf(queryClient, allKey)).toEqual([strategyB])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyB])
+    expect(itemsOf(queryClient, archivedKey)).toEqual([strategyB])
+    expect(queryClient.getQueryData(detailKey(strategyA.id))).toBeUndefined()
   })
 
-  it('materializes both complete cold lists before the create callback runs', async () => {
-    const queryClient = createTestQueryClient()
-    let resolveAll!: (strategies: Strategy[]) => void
-    let resolveByAccount!: (strategies: Strategy[]) => void
-    listAllStrategiesMock.mockReturnValue(new Promise<Strategy[]>((resolve) => {
-      resolveAll = resolve
-    }))
-    listStrategiesMock.mockReturnValue(new Promise<Strategy[]>((resolve) => {
-      resolveByAccount = resolve
-    }))
-    const callback = vi.fn()
-    createStrategyMock.mockResolvedValue(strategyB)
-    const create = renderHook(() => useCreateStrategyMutation('account-1', callback), {
-      wrapper: createWrapper(queryClient),
-    })
+  it('저장하면 보관 포함 목록과 종속 조회는 무효화하고 시드 미리보기는 건드리지 않는다', async () => {
+    mockApi({ 'PUT /api/trading-cycles/{id}': strategyA as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA])
+    seed(queryClient, archivedKey, [strategyA])
+    const dependent = [
+      ['get', '/api/trading-cycles/{id}/preview', { params: { path: { id: strategyA.id } } }],
+      ['get', '/api/accounts/{accountId}/portfolio', { params: { path: { accountId: 'account-1' } } }],
+      ['get', '/api/accounts/{accountId}/ledger-totals', { params: { path: { accountId: 'account-1' } } }],
+      ['get', '/api/stats/summary', undefined],
+    ]
+    const seedPreviewKey = ['get', '/api/accounts/{accountId}/strategy-seed-preview', { params: { path: { accountId: 'account-1' }, query: { type: 'DCA' } } }]
+    for (const key of [...dependent, seedPreviewKey]) queryClient.setQueryData(key, {})
 
-    const mutationPromise = create.result.current.mutateAsync({ type: 'INFINITE', cycleSeedType: 'MAX' })
+    const { result } = renderHook(() => useUpdateStrategyMutation(), { wrapper })
+    await result.current.mutateAsync({ ...idVars(strategyA.id), body })
 
-    await waitFor(() => expect(createStrategyMock).toHaveBeenCalled())
-    expect(callback).not.toHaveBeenCalled()
-    resolveAll([strategyA, strategyB, strategyOtherAccount])
-    await Promise.resolve()
-    expect(callback).not.toHaveBeenCalled()
-    resolveByAccount([strategyA, strategyB])
-    await mutationPromise
-
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([strategyA, strategyB, strategyOtherAccount])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([strategyA, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.detail(strategyB.id))).toEqual(strategyB)
-    expect(callback).toHaveBeenCalledOnce()
+    expect(queryClient.getQueryState(archivedKey)?.isInvalidated).toBe(true)
+    for (const key of dependent) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(seedPreviewKey)?.isInvalidated).toBe(false)
   })
 
-  it('materializes complete cold lists after an update', async () => {
-    const queryClient = createTestQueryClient()
-    const saved = { ...strategyA, ticker: 'SOXL' }
-    let allAtCallback: Strategy[] | undefined
-    let accountAtCallback: Strategy[] | undefined
-    listAllStrategiesMock.mockResolvedValue([saved, strategyB, strategyOtherAccount])
-    listStrategiesMock.mockResolvedValue([saved, strategyB])
-    updateStrategyMock.mockResolvedValue(saved)
-    const update = renderHook(() => useUpdateStrategyMutation(strategyA.id, () => {
-      allAtCallback = queryClient.getQueryData<Strategy[]>(strategyKeys.listAll())
-      accountAtCallback = queryClient.getQueryData<Strategy[]>(strategyKeys.listByAccount('account-1'))
-    }), {
-      wrapper: createWrapper(queryClient),
+  it('목록 캐시가 없으면 전체·계좌별 목록을 받아 채운 뒤에야 onSaved가 돈다', async () => {
+    let resolveAll!: () => void
+    const allGate = new Promise<void>((resolve) => { resolveAll = resolve })
+    const { requests } = mockApi({
+      'POST /api/accounts/{accountId}/trading-cycles': strategyB as never,
+      'GET /api/trading-cycles': async () => { await allGate; return { items: [strategyA, strategyB, strategyOther] } as never },
+      'GET /api/accounts/{accountId}/trading-cycles': { items: [strategyA, strategyB] } as never,
     })
+    const { queryClient, wrapper } = setup()
+    const onSaved = vi.fn()
 
-    await update.result.current.mutateAsync({ ticker: 'SOXL' })
+    const { result } = renderHook(() => useCreateStrategyMutation(onSaved), { wrapper })
+    const done = result.current.mutateAsync({ params: { path: { accountId: 'account-1' } }, body })
 
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([saved, strategyB, strategyOtherAccount])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([saved, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.detail(strategyA.id))).toEqual(saved)
-    expect(allAtCallback).toEqual([saved, strategyB, strategyOtherAccount])
-    expect(accountAtCallback).toEqual([saved, strategyB])
+    await waitFor(() => expect(requests.map((r) => r.path)).toContain('/api/trading-cycles'))
+    expect(onSaved).not.toHaveBeenCalled()
+    resolveAll()
+    await done
+
+    expect(itemsOf(queryClient, allKey)).toEqual([strategyA, strategyB, strategyOther])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyA, strategyB])
+    expect(queryClient.getQueryData(detailKey(strategyB.id))).toEqual(strategyB)
+    expect(onSaved).toHaveBeenCalledWith(strategyB)
   })
 
-  it('materializes complete cold lists after a status change', async () => {
-    const queryClient = createTestQueryClient()
-    const paused = { ...strategyA, status: 'PAUSED' }
-    listAllStrategiesMock.mockResolvedValue([paused, strategyB, strategyOtherAccount])
-    listStrategiesMock.mockResolvedValue([paused, strategyB])
-    pauseStrategyMock.mockResolvedValue(undefined)
-    const pause = renderHook(() => usePauseStrategyMutation(), {
-      wrapper: createWrapper(queryClient),
+  it('목록 캐시가 없는 상태 변경·삭제도 전체 목록을 받아 채운다', async () => {
+    mockApi({
+      'PATCH /api/trading-cycles/{id}/pause': undefined as never,
+      'DELETE /api/trading-cycles/{id}': undefined as never,
+      'GET /api/trading-cycles': { items: [strategyB, strategyOther] } as never,
+      'GET /api/accounts/{accountId}/trading-cycles': { items: [strategyB] } as never,
     })
+    const { queryClient, wrapper } = setup()
+    // 계좌를 알아야 목록을 채운다 — 단건 캐시에서 찾는다
+    queryClient.setQueryData(detailKey(strategyA.id), strategyA)
 
-    await pause.result.current.mutateAsync(strategyA)
+    const { result } = renderHook(() => ({ pause: usePauseStrategyMutation(), remove: useDeleteStrategyMutation() }), { wrapper })
+    await result.current.pause.mutateAsync(idVars(strategyA.id))
+    expect(queryClient.getQueryData<Strategy>(detailKey(strategyA.id))?.status).toBe('PAUSED')
+    expect(itemsOf(queryClient, allKey)).toEqual([strategyB, strategyOther])
 
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([paused, strategyB, strategyOtherAccount])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([paused, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.detail(strategyA.id))).toEqual(paused)
+    await result.current.remove.mutateAsync(idVars(strategyA.id))
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyB])
+    expect(queryClient.getQueryData(detailKey(strategyA.id))).toBeUndefined()
   })
 
-  it('replaces the reconfigured strategy in both lists and calls onSuccess', async () => {
-    const queryClient = createTestQueryClient()
+  it('VR 재설정은 캐시를 갱신하고 성공 토스트·onSaved를 부른다', async () => {
     const reconfigured: Strategy = { ...strategyA, vr: vrSummary({ value: 5000 }) }
-    seedStrategyLists(queryClient, [strategyA, strategyB])
-    reconfigureVrMock.mockResolvedValue(reconfigured)
-    const callback = vi.fn()
+    mockApi({ 'PUT /api/trading-cycles/{id}/vr-config': reconfigured as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA, strategyB])
+    const onSaved = vi.fn()
 
-    const { result } = renderHook(() => useReconfigureVrMutation(strategyA.id, callback), {
-      wrapper: createWrapper(queryClient),
-    })
+    const { result } = renderHook(() => useReconfigureVrMutation(onSaved), { wrapper })
+    await result.current.mutateAsync({ ...idVars(strategyA.id), body })
 
-    await result.current.mutateAsync({})
-
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([reconfigured, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([reconfigured, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.detail(strategyA.id))).toEqual(reconfigured)
-    expect(callback).toHaveBeenCalledOnce()
+    expect(itemsOf(queryClient, allKey)).toEqual([reconfigured, strategyB])
+    expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([reconfigured, strategyB])
+    expect(queryClient.getQueryData(detailKey(strategyA.id))).toEqual(reconfigured)
+    expect(toast.success).toHaveBeenCalledWith('VR 전략을 재설정했습니다')
+    expect(onSaved).toHaveBeenCalledOnce()
   })
 
-  it('materializes every remaining strategy after a cold delete', async () => {
-    const queryClient = createTestQueryClient()
-    listAllStrategiesMock.mockResolvedValue([strategyB, strategyOtherAccount])
-    listStrategiesMock.mockResolvedValue([strategyB])
-    deleteStrategyMock.mockResolvedValue(undefined)
-    const remove = renderHook(() => useDeleteStrategyMutation(), {
-      wrapper: createWrapper(queryClient),
-    })
+  it.each([
+    ['투자금 추가', () => useInjectCapitalMutation(), 'POST /api/trading-cycles/{id}/capital-injection', '투자금을 추가했습니다'],
+    ['투자금 인출', () => useWithdrawCapitalMutation(), 'POST /api/trading-cycles/{id}/capital-withdrawal', '투자금을 인출했습니다'],
+  ] as const)('%s 성공은 hook이 토스트를 띄운다', async (_name, useHook, key, message) => {
+    mockApi({ [key]: strategyA } as never)
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA])
 
-    await remove.result.current.mutateAsync(strategyA)
+    const { result } = renderHook(useHook as () => { mutateAsync: (v: never) => Promise<unknown> }, { wrapper })
+    await result.current.mutateAsync({ ...idVars(strategyA.id), body } as never)
 
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([strategyB, strategyOtherAccount])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([strategyB])
-    expect(queryClient.getQueryData(strategyKeys.detail(strategyA.id))).toBeUndefined()
+    expect(toast.success).toHaveBeenCalledWith(message)
+  })
+
+  it('DCA 재설정은 전략 id 경로로 보내 캐시를 갱신하고 onSaved를 부른다', async () => {
+    const reconfigured = { ...strategyA, type: 'DCA' } as Strategy
+    const { requests } = mockApi({ 'PUT /api/trading-cycles/{id}/dca-config': reconfigured as never })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA, strategyB])
+    const onSaved = vi.fn()
+    const dcaBody = { rules: [{ direction: 'BUY', frequency: 'DAILY' }] } as never
+
+    const { result } = renderHook(() => useReconfigureDcaMutation(onSaved), { wrapper })
+    await result.current.mutateAsync({ ...idVars(strategyA.id), body: dcaBody })
+
+    expect(requests[0]).toMatchObject({ path: '/api/trading-cycles/strategy-a/dca-config', body: dcaBody })
+    expect(queryClient.getQueryData(detailKey(strategyA.id))).toEqual(reconfigured)
+    expect(itemsOf(queryClient, allKey)).toEqual([reconfigured, strategyB])
+    expect(onSaved).toHaveBeenCalledOnce()
+  })
+
+  it('DCA 재설정이 실패하면 서버 detail을 토스트로 띄우고 onSaved·캐시 갱신은 하지 않는다', async () => {
+    mockApi({ 'PUT /api/trading-cycles/{id}/dca-config': () => apiError(400, { detail: '조건이 올바르지 않습니다' }) })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA, strategyB])
+    const onSaved = vi.fn()
+
+    const { result } = renderHook(() => useReconfigureDcaMutation(onSaved), { wrapper })
+    await expect(result.current.mutateAsync({ ...idVars(strategyA.id), body })).rejects.toThrow()
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('조건이 올바르지 않습니다'))
+    expect(onSaved).not.toHaveBeenCalled()
+    expect(itemsOf(queryClient, allKey)).toEqual([strategyA, strategyB])
+  })
+
+  it('서버 detail이 없으면 기본 문구로 토스트를 띄운다', async () => {
+    mockApi({ 'PUT /api/trading-cycles/{id}/dca-config': () => apiError(500) })
+    const { wrapper } = setup()
+
+    const { result } = renderHook(() => useReconfigureDcaMutation(), { wrapper })
+    await expect(result.current.mutateAsync({ ...idVars(strategyA.id), body })).rejects.toThrow()
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('요청을 처리하지 못했습니다.'))
+  })
+
+  it.each([
+    ['수정(예수금 newSeed)', () => useUpdateStrategyMutation(), 'PUT /api/trading-cycles/{id}'],
+    ['투자금 추가', () => useInjectCapitalMutation(), 'POST /api/trading-cycles/{id}/capital-injection'],
+    ['투자금 인출', () => useWithdrawCapitalMutation(), 'POST /api/trading-cycles/{id}/capital-withdrawal'],
+  ] as const)('%s이 400으로 거절되면 서버 detail을 토스트 한 번으로 그대로 보여 준다', async (_name, useHook, key) => {
+    const detail = '오늘 마감 리포트가 끝나기 전에는 예수금을 수정할 수 없습니다.'
+    mockApi({ [key]: () => apiError(400, { detail }) } as never)
+    const { wrapper } = setup()
+
+    const { result } = renderHook(useHook as () => { mutateAsync: (v: never) => Promise<unknown> }, { wrapper })
+    await expect(result.current.mutateAsync({ ...idVars(strategyA.id), body } as never)).rejects.toThrow()
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(detail))
+    expect(toast.error).toHaveBeenCalledOnce()
   })
 })
 
 describe('useDcaExecutionsQuery', () => {
-  const wrapperOf = (client: QueryClient) => ({ children }: PropsWithChildren) => <QueryClientProvider client={client}>{children}</QueryClientProvider>
-  const newClient = () => new QueryClient({ defaultOptions: { queries: { retry: false } } })
-
   it('더 보기는 받은 커서를 싣고 페이지를 이어 붙인다', async () => {
-    listDcaExecutionsMock
-      .mockResolvedValueOnce({ items: ['a'], nextCursor: 'c1', hasMore: true })
-      .mockResolvedValueOnce({ items: ['b'], hasMore: false })
-    const { result } = renderHook(() => useDcaExecutionsQuery('s1', { size: 20 }), { wrapper: wrapperOf(newClient()) })
+    const { requests } = mockApi({
+      'GET /api/trading-cycles/{id}/dca-executions': (req) =>
+        (req.query.get('cursor') ? { items: ['b'], hasMore: false } : { items: ['a'], nextCursor: 'c1', hasMore: true }) as never,
+    })
+    const { wrapper } = setup()
+    const { result } = renderHook(() => useDcaExecutionsQuery('s1', { size: 20 }), { wrapper })
     await waitFor(() => expect(result.current.items).toEqual(['a']))
     expect(result.current.hasNextPage).toBe(true)
 
     await act(async () => { await result.current.fetchNextPage() })
 
-    expect(listDcaExecutionsMock).toHaveBeenLastCalledWith('s1', { size: 20, cursor: 'c1' })
+    expect(requests.map((r) => [r.params.id, r.query.get('size'), r.query.get('cursor')])).toEqual([['s1', '20', null], ['s1', '20', 'c1']])
     expect(result.current.items).toEqual(['a', 'b'])
     expect(result.current.hasNextPage).toBe(false)
   })
 
-  it('필터가 바뀌면 키가 분리돼 첫 페이지부터 새로 호출하고 필터를 API에 넘긴다', async () => {
-    listDcaExecutionsMock.mockResolvedValue({ items: [], hasMore: false })
-    const client = newClient()
-    const { result, rerender } = renderHook(({ direction }: { direction?: string }) => useDcaExecutionsQuery('s1', { size: 10, direction }), { wrapper: wrapperOf(client), initialProps: {} as { direction?: string } })
+  it('필터가 바뀌면 키가 분리돼 첫 페이지부터 새로 호출하고 필터를 쿼리로 보낸다', async () => {
+    const { requests } = mockApi({ 'GET /api/trading-cycles/{id}/dca-executions': { items: [], hasMore: false } as never })
+    const { queryClient, wrapper } = setup()
+    const { result, rerender } = renderHook(
+      ({ direction }: { direction?: string }) => useDcaExecutionsQuery('s1', { size: 10, direction }),
+      { wrapper, initialProps: {} as { direction?: string } },
+    )
     await waitFor(() => expect(result.current.isLoading).toBe(false))
+
     rerender({ direction: 'SELL' })
-    await waitFor(() => expect(listDcaExecutionsMock).toHaveBeenLastCalledWith('s1', { size: 10, direction: 'SELL', cursor: undefined }))
-    expect(client.getQueryData(strategyKeys.dcaExecutions('s1', { size: 10, direction: 'SELL' }))).toBeDefined()
-  })
-})
 
-describe('useReconfigureDcaMutation', () => {
-  const dcaRequest: DcaConfigRequest = {
-    rules: [{ direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOC', sizing: { type: 'AMOUNT', amount: 300, percent: null }, shortfall: 'PARTIAL', conditions: [] }],
-  }
-
-  it('전략 id로 재설정 API를 호출하고 상세·목록 캐시를 갱신한 뒤 onSuccess를 호출한다', async () => {
-    const queryClient = createTestQueryClient()
-    const reconfigured = { ...strategyA, type: 'DCA' } as Strategy
-    seedStrategyLists(queryClient, [strategyA, strategyB])
-    reconfigureDcaMock.mockResolvedValue(reconfigured)
-    const callback = vi.fn()
-
-    const { result } = renderHook(() => useReconfigureDcaMutation(strategyA.id, callback), {
-      wrapper: createWrapper(queryClient),
-    })
-    await result.current.mutateAsync(dcaRequest)
-
-    expect(reconfigureDcaMock).toHaveBeenCalledWith(strategyA.id, dcaRequest)
-    expect(queryClient.getQueryData(strategyKeys.detail(strategyA.id))).toEqual(reconfigured)
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([reconfigured, strategyB])
-    expect(queryClient.getQueryData(strategyKeys.listByAccount('account-1'))).toEqual([reconfigured, strategyB])
-    expect(callback).toHaveBeenCalledOnce()
-  })
-
-  it('실패하면 서버 메시지로 에러 토스트를 띄우고 onSuccess와 캐시 갱신은 하지 않는다', async () => {
-    const queryClient = createTestQueryClient()
-    seedStrategyLists(queryClient, [strategyA, strategyB])
-    reconfigureDcaMock.mockRejectedValue(new ApiError(400, { detail: '조건이 올바르지 않습니다' }))
-    const callback = vi.fn()
-
-    const { result } = renderHook(() => useReconfigureDcaMutation(strategyA.id, callback), {
-      wrapper: createWrapper(queryClient),
-    })
-    await expect(result.current.mutateAsync(dcaRequest)).rejects.toBeInstanceOf(ApiError)
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('조건이 올바르지 않습니다'))
-    expect(callback).not.toHaveBeenCalled()
-    expect(queryClient.getQueryData(strategyKeys.listAll())).toEqual([strategyA, strategyB])
-  })
-
-  it('서버 메시지가 없으면 기본 문구로 에러 토스트를 띄운다', async () => {
-    const queryClient = createTestQueryClient()
-    reconfigureDcaMock.mockRejectedValue(new Error('boom'))
-
-    const { result } = renderHook(() => useReconfigureDcaMutation(strategyA.id), {
-      wrapper: createWrapper(queryClient),
-    })
-    await expect(result.current.mutateAsync(dcaRequest)).rejects.toThrow('boom')
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('저장에 실패했습니다.'))
-  })
-})
-
-describe('투자금 변경·수정 실패 토스트', () => {
-  it.each([
-    ['수정(예수금 newSeed)', () => useUpdateStrategyMutation(strategyA.id), updateStrategyMock, { newSeed: 500 }],
-    ['투자금 추가', () => useInjectCapitalMutation(strategyA.id), injectCapitalMock, { amount: 100 }],
-    ['투자금 인출', () => useWithdrawCapitalMutation(strategyA.id), withdrawCapitalMock, { amount: 100 }],
-  ] as const)('%s이 400으로 거절되면 서버 detail을 토스트 한 번으로 그대로 보여 준다', async (_name, useHook, apiMock, vars) => {
-    const detail = '오늘 마감 리포트가 끝나기 전에는 예수금을 수정할 수 없습니다.'
-    apiMock.mockRejectedValue(new ApiError(400, { detail }))
-    vi.mocked(toast.error).mockClear()
-
-    const { result } = renderHook(useHook as () => { mutateAsync: (v: never) => Promise<unknown> }, { wrapper: createWrapper(createTestQueryClient()) })
-    await expect(result.current.mutateAsync(vars as never)).rejects.toBeInstanceOf(ApiError)
-
-    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(detail))
-    expect(toast.error).toHaveBeenCalledOnce()
+    await waitFor(() => expect(requests.at(-1)?.query.get('direction')).toBe('SELL'))
+    expect(requests.at(-1)?.query.get('cursor')).toBeNull()
+    expect(queryClient.getQueryCache().findAll({ queryKey: ['get', '/api/trading-cycles/{id}/dca-executions'] })).toHaveLength(2)
   })
 })

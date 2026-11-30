@@ -1,6 +1,5 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { useMemo, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
@@ -9,10 +8,6 @@ import { AlertTriangle } from 'lucide-react'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { apiFieldMsg } from '@shared/lib/api-client'
-import { orderKeys } from '@entities/order'
-import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { invalidateLedgerTotals } from '@entities/account'
-import { tradeKeys } from '@entities/trade'
 import { StrategyValidationWarnings, useReconfigureVrMutation, useStrategyValidationQuery } from '@entities/strategy'
 import type { ReconfigureVrRequest } from '@entities/strategy'
 import { createReconfigureVrFormSchema, type ReconfigureVrFormValues } from './model/reconfigureVrFormSchema'
@@ -50,22 +45,12 @@ function toReconfigureVrRequest(values: ReconfigureVrFormValues): ReconfigureVrR
 
 export function ReconfigureVrForm({ accountId, strategy }: Props) {
   const router = useRouter()
-  const queryClient = useQueryClient()
   const vr = strategy.vr
 
   const backHref = `/accounts/${accountId}/strategies/${strategy.id}`
   const handleDone = () => router.push(backHref)
-  // 사이클 교체와 미체결 취소로 주문 미리보기·내역이 모두 낡는다 — 다른 도메인(order) 무효화이므로 feature가 소유한다
-  const handleReconfigureSuccess = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-      // 잔고 이력(cycle-history)·성과에 추가·인출 결과가 바로 보이도록 함께 무효화한다
-      queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
-      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
-      invalidateLedgerTotals(queryClient, accountId),
-    ])
-    handleDone()
-  }
+  // 사이클 교체·미체결 취소로 낡는 조회(주문·이력·원장 합산·통계)는 hook이 다시 받은 뒤 이 콜백이 돈다
+  const handleReconfigureSuccess = () => handleDone()
 
   const [confirmOpen, setConfirmOpen] = useState(false)
 
@@ -112,7 +97,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     },
   })
 
-  const mutation = useReconfigureVrMutation(strategy.id, handleReconfigureSuccess)
+  const mutation = useReconfigureVrMutation(handleReconfigureSuccess)
   const disabled = mutation.isPending
 
   // 서버 검증 — 바디는 제출 바디 그대로. 거절은 지금 입력의 결과만 막고, 검증 중·실패면 막지 않는다(제출에서 서버가 다시 거른다)
@@ -145,7 +130,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   }
 
   function handleConfirm() {
-    mutation.mutate(toReconfigureVrRequest(form.getValues()))
+    mutation.mutate({ params: { path: { id: strategy.id } }, body: toReconfigureVrRequest(form.getValues()) })
   }
 
   return (

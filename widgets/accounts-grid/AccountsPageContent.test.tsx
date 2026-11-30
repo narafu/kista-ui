@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import type { Account } from '@entities/account'
-import { accountKeys } from '@entities/account'
+import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { AccountsPageContent } from './AccountsPageContent'
 
@@ -31,6 +31,10 @@ vi.mock('@widgets/account-card', () => ({
 vi.mock('@features/account/create-account', () => ({
   NewAccountButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
 }))
+
+// 서버 순서 그대로의 목록 봉투를 캐시에 넣는다
+const accountsKey = $api.queryOptions('get', '/api/accounts').queryKey
+const seed = (client: QueryClient, accounts: Account[]) => client.setQueryData(accountsKey, { items: accounts })
 
 const account: Account = {
   id: 'account-1',
@@ -60,7 +64,7 @@ describe('AccountsPageContent', () => {
 
   function renderAccounts(accounts: Account[]) {
     const client = createQueryClient()
-    client.setQueryData(accountKeys.list(), accounts)
+    seed(client, accounts)
     renderWithClient(client)
   }
 
@@ -96,7 +100,7 @@ describe('AccountsPageContent', () => {
 
   it('renders the account empty state from query data rather than a server-only branch', () => {
     const client = createQueryClient()
-    client.setQueryData(accountKeys.list(), [])
+    seed(client, [])
 
     renderWithClient(client)
 
@@ -106,7 +110,7 @@ describe('AccountsPageContent', () => {
   it('resets "더 보기" to the first page when the broker filter changes', async () => {
     const many = Array.from({ length: 13 }, (_, i) => ({ ...toss, id: `k${i}`, nickname: `토스계좌 ${i}` }))
     const client = createQueryClient()
-    client.setQueryData(accountKeys.list(), [...many, meritz])
+    seed(client, [...many, meritz])
     const { rerender } = renderWithClient(client)
 
     await userEvent.click(screen.getByRole('button', { name: /더 보기/ }))
@@ -124,12 +128,12 @@ describe('AccountsPageContent', () => {
 
   it('removes a deleted account without remounting the page', async () => {
     const client = createQueryClient()
-    client.setQueryData(accountKeys.list(), [account])
+    seed(client, [account])
 
     renderWithClient(client)
     expect(screen.getByText('캐시 계좌')).toBeInTheDocument()
 
-    client.setQueryData(accountKeys.list(), [])
+    seed(client, [])
 
     await waitFor(() => {
       expect(screen.queryByText('캐시 계좌')).not.toBeInTheDocument()

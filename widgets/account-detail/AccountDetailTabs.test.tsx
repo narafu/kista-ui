@@ -1,12 +1,14 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { Account } from '@entities/account'
 import type { Strategy } from '@entities/strategy'
 import { AccountDetailTabs } from './AccountDetailTabs'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { renderApp } from '@testing/renderApp'
 
 const strategyListMock = vi.fn()
-const useStrategiesQueryMock = vi.fn()
 
 vi.mock('@widgets/strategy-list', () => ({
   StrategyList: (props: unknown) => {
@@ -19,15 +21,21 @@ vi.mock('./TradesTab', () => ({
   TradesTab: ({ accountId }: { accountId: string }) => <div data-testid="trades-tab-stub">{accountId}</div>,
 }))
 
-vi.mock('@entities/strategy', () => ({
-  useStrategiesQuery: (accountId: string) => useStrategiesQueryMock(accountId),
-}))
-
 vi.mock('@entities/meta', () => ({
   useMeta: () => ({
     labelOf: (_group: string, value: string) => value,
   }),
 }))
+
+// 전략 목록 캐시를 채워 렌더한다
+function renderTabs() {
+  const queryClient = createQueryClient()
+  queryClient.setQueryData(
+    $api.queryOptions('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } }).queryKey,
+    { items: [strategy] },
+  )
+  return renderApp(<AccountDetailTabs account={account} deposit={1000} posEvalUsd={2000} />, { queryClient })
+}
 
 const account: Account = {
   id: 'account-1',
@@ -55,10 +63,7 @@ const strategy: Strategy = {
 
 describe('AccountDetailTabs', () => {
   it('shows the summary tab (account summary + trades) by default on mobile', () => {
-    useStrategiesQueryMock.mockReturnValue({ data: [strategy] })
-    render(
-      <AccountDetailTabs account={account} deposit={1000} posEvalUsd={2000} />,
-    )
+    renderTabs()
 
     // 모바일 영역과 데스크탑 영역 모두 항상 렌더링되므로 계좌 요약 카드가 두 번 나타난다
     expect(screen.getAllByText('계좌 요약').length).toBeGreaterThan(0)
@@ -66,11 +71,8 @@ describe('AccountDetailTabs', () => {
   })
 
   it('switches to the strategy tab on mobile and hides the summary content', async () => {
-    useStrategiesQueryMock.mockReturnValue({ data: [strategy] })
     const user = userEvent.setup()
-    render(
-      <AccountDetailTabs account={account} deposit={1000} posEvalUsd={2000} />,
-    )
+    renderTabs()
 
     await user.click(screen.getByRole('tab', { name: '전략' }))
 
@@ -81,11 +83,8 @@ describe('AccountDetailTabs', () => {
   })
 
   it('모바일 탭은 화살표 키로 이동하면 바로 해당 패널로 전환된다', async () => {
-    useStrategiesQueryMock.mockReturnValue({ data: [strategy] })
     const user = userEvent.setup()
-    render(
-      <AccountDetailTabs account={account} deposit={1000} posEvalUsd={2000} />,
-    )
+    renderTabs()
 
     expect(screen.getByRole('tablist', { name: '계좌 상세 탭' })).toBeInTheDocument()
     await user.tab()
@@ -98,12 +97,8 @@ describe('AccountDetailTabs', () => {
   })
 
   it('passes hydrated strategy-query data to StrategyList', () => {
-    useStrategiesQueryMock.mockReturnValue({ data: [strategy] })
-    render(
-      <AccountDetailTabs account={account} deposit={1000} posEvalUsd={2000} />,
-    )
+    renderTabs()
 
-    expect(useStrategiesQueryMock).toHaveBeenCalledWith('account-1')
     expect(strategyListMock).toHaveBeenCalledWith(
       expect.objectContaining({ accountId: 'account-1', strategies: [strategy] }),
     )

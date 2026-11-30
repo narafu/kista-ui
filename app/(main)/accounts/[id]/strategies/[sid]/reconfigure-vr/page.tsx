@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { PageHeader } from '@widgets/page-header'
-import { actionState, findStrategy } from '@entities/strategy'
+import { actionState } from '@entities/strategy'
+import { loadStrategyForAccount } from '@features/strategy/create-strategy'
 import { ReconfigureVrForm, hasVr } from '@features/strategy/reconfigure-vr'
 import { requirePageToken } from '@shared/lib/auth/token'
 
@@ -17,7 +18,7 @@ export const metadata: Metadata = {
 export default async function ReconfigureVrPage({ params }: Props) {
   const { params: { id, sid }, token } = await requirePageToken(params)
 
-  const strategy = await findStrategy(id, sid, token)
+  const strategy = await loadStrategyForAccount(id, sid, token)
   if (!strategy || !hasVr(strategy)) {
     return notFound()
   }

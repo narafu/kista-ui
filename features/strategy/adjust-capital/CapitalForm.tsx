@@ -1,6 +1,5 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { useMemo, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import type { z } from 'zod'
@@ -12,10 +11,6 @@ import { AmountInput } from '@shared/ui/AmountInput'
 import { currencyUnit } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { type Currency } from '@shared/lib/api-schema'
-import { orderKeys } from '@entities/order'
-import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { invalidateLedgerTotals } from '@entities/account'
-import { tradeKeys } from '@entities/trade'
 import { useInjectCapitalMutation, useWithdrawCapitalMutation } from '@entities/strategy'
 import type { Strategy } from '@entities/strategy'
 import { injectCapitalFormSchema } from './model/injectCapitalFormSchema'
@@ -49,32 +44,18 @@ type Values = Record<string, number | null>
 
 interface Props {
   kind: CapitalKind
-  accountId: string
   strategy: Strategy
   currency: Currency // 계좌 통화 — 입력 단위·자릿수·금액 표기
   onDone: () => void // 취소·성공 뒤 — FormDialog의 close
 }
 
-export function CapitalForm({ kind, accountId, strategy, currency, onDone }: Props) {
+export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
   const c = KIND[kind]
-  const queryClient = useQueryClient()
   const [confirmOpen, setConfirmOpen] = useState(false)
 
-  // 다음 거래일 주문이 바뀌므로 주문 미리보기를 무효화 — 다른 도메인(order) 무효화이므로 feature가 소유한다.
-  // hook 단계 onSuccess라 끝날 때까지 pending이 이어지고, 그 뒤 onDone으로 닫힌다
-  const invalidate = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: orderKeys.preview(strategy.id) }).catch(() => null),
-      // 잔고 이력(cycle-history)·성과에 추가·인출 결과가 바로 보이도록 함께 무효화한다
-      queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
-      // 전략 합산 예수금·평가금이 바로 반영되도록 함께 무효화한다
-      invalidateLedgerTotals(queryClient, accountId),
-      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
-    ])
-  }
-  // 성공 토스트는 hook이 띄운다
-  const inject = useInjectCapitalMutation(strategy.id, invalidate)
-  const withdraw = useWithdrawCapitalMutation(strategy.id, invalidate)
+  // 성공 토스트와 종속 조회(주문 미리보기·이력·원장 합산·통계) 무효화는 hook이 한다 — pending이 끝난 뒤 onDone으로 닫힌다
+  const inject = useInjectCapitalMutation()
+  const withdraw = useWithdrawCapitalMutation()
 
   const schema = useMemo(
     () => (kind === 'inject' ? injectCapitalFormSchema : createWithdrawCapitalFormSchema(strategy.ledgerDeposit, currency)) as unknown as z.ZodType<Values, Values>,
@@ -85,7 +66,7 @@ export function CapitalForm({ kind, accountId, strategy, currency, onDone }: Pro
     defaultValues: { [c.field]: null },
     // 두 hook의 요청 타입이 달라 하나로 맞춘다 — 실제 바디는 toPayload가 KIND의 필드 이름으로 만든다
     mutation: (kind === 'inject' ? inject : withdraw) as unknown as typeof inject,
-    toPayload: (v) => ({ [c.field]: v[c.field] as number }) as never,
+    toPayload: (v) => ({ params: { path: { id: strategy.id } }, body: { [c.field]: v[c.field] as number } }) as never,
     onDone,
   })
   const value = useWatch({ control: form.control, name: c.field })

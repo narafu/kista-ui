@@ -4,11 +4,9 @@ import { dehydrate } from '@tanstack/react-query'
 import { PageHeader } from '@widgets/page-header'
 import { AccountsPageContent } from '@widgets/accounts-grid/AccountsPageContent'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { accountKeys, accountListQueryOptions } from '@entities/account'
-import { strategyListByAccountQueryOptions } from '@entities/strategy'
 import { NewAccountButton } from '@features/account/create-account'
 import { AddStrategyButton } from '@features/strategy/create-strategy'
-import type { Account } from '@entities/account'
+import { createServerApi } from '@shared/api/client'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
 export const metadata: Metadata = {
@@ -21,12 +19,13 @@ export default async function AccountsPage() {
   const queryClient = createQueryClient()
 
   if (token) {
-    await queryClient.prefetchQuery(accountListQueryOptions(token))
-    const accounts = queryClient.getQueryData<Account[]>(accountKeys.list()) ?? []
+    const serverApi = createServerApi(token)
+    // prefetch와 같게 실패는 삼키고 빈 목록으로 둔다
+    const accounts = (await queryClient.fetchQuery(serverApi.queryOptions('get', '/api/accounts')).catch(() => null))?.items ?? []
     await Promise.all(
       accounts.map((account) =>
         queryClient
-          .prefetchQuery(strategyListByAccountQueryOptions(account.id, token))
+          .prefetchQuery(serverApi.queryOptions('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } }))
           .catch(() => undefined),
       ),
     )

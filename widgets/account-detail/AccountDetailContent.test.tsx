@@ -2,8 +2,8 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 import { act, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { accountKeys, type Account } from '@entities/account'
-import { tradeKeys } from '@entities/trade'
+import type { Account } from '@entities/account'
+import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -14,6 +14,9 @@ const { tabsMock } = vi.hoisted(() => ({ tabsMock: vi.fn((_props: unknown) => nu
 vi.mock('./AccountDetailTabs', () => ({
   AccountDetailTabs: (props: unknown) => tabsMock(props),
 }))
+
+const detailKey = (id: string) => $api.queryOptions('get', '/api/accounts/{id}', { params: { path: { id } } }).queryKey
+const portfolioKey = (accountId: string) => $api.queryOptions('get', '/api/accounts/{accountId}/portfolio', { params: { path: { accountId } } }).queryKey
 
 const serverAccount: Account = {
   id: 'account-1',
@@ -30,7 +33,7 @@ const ledgerTotals: ApiHandlers = {
 
 function renderContent(account: Account, seed: (client: ReturnType<typeof createQueryClient>) => void = () => {}) {
   const queryClient = createQueryClient()
-  queryClient.setQueryData(accountKeys.detail(account.id), account)
+  queryClient.setQueryData(detailKey(account.id), account)
   seed(queryClient)
   renderApp(<AccountDetailContent accountId={account.id} initialAccount={account} />, { queryClient })
   return queryClient
@@ -40,10 +43,10 @@ describe('AccountDetailContent', () => {
   it('keeps a newer prewarmed detail when stale destination hydration arrives', () => {
     mockApi(ledgerTotals)
     const serverClient = createQueryClient()
-    serverClient.setQueryData(accountKeys.detail(serverAccount.id), serverAccount, { updatedAt: Date.now() - 1000 })
+    serverClient.setQueryData(detailKey(serverAccount.id), serverAccount, { updatedAt: Date.now() - 1000 })
     const browserClient = createQueryClient()
     const prewarmed = { ...serverAccount, nickname: 'Prewarmed nickname' }
-    browserClient.setQueryData(accountKeys.detail(serverAccount.id), prewarmed, { updatedAt: Date.now() })
+    browserClient.setQueryData(detailKey(serverAccount.id), prewarmed, { updatedAt: Date.now() })
 
     renderApp(
       <HydrationBoundary state={dehydrate(serverClient)}>
@@ -61,7 +64,7 @@ describe('AccountDetailContent', () => {
     const queryClient = renderContent(serverAccount)
 
     act(() => {
-      queryClient.setQueryData(accountKeys.detail(serverAccount.id), { ...serverAccount, nickname: 'Edited nickname' })
+      queryClient.setQueryData(detailKey(serverAccount.id), { ...serverAccount, nickname: 'Edited nickname' })
     })
 
     await waitFor(() => {
@@ -74,13 +77,13 @@ describe('AccountDetailContent', () => {
     mockApi(ledgerTotals)
     const liveAccount: Account = { ...serverAccount, broker: 'TOSS' }
     const queryClient = renderContent(liveAccount, (client) => {
-      client.setQueryData(tradeKeys.portfolio(liveAccount.id), { summary: { deposit: 100, posEvalUsd: 200 } })
+      client.setQueryData(portfolioKey(liveAccount.id), { summary: { deposit: 100, posEvalUsd: 200 } })
     })
 
     expect(tabsMock).toHaveBeenLastCalledWith(expect.objectContaining({ deposit: 100, posEvalUsd: 200 }))
 
     act(() => {
-      queryClient.setQueryData(tradeKeys.portfolio(liveAccount.id), { summary: { deposit: 50, posEvalUsd: 250 } })
+      queryClient.setQueryData(portfolioKey(liveAccount.id), { summary: { deposit: 50, posEvalUsd: 250 } })
     })
 
     await waitFor(() => {

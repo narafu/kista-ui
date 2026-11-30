@@ -56,6 +56,8 @@ export async function route(url, req, { upstream }) {
     const p = url.pathname
     if (p === '/api/trading-cycles') return { body: { items: [...(await upstreamList(url, req, upstream)).items, stockDca()] } }
     if (p === `/api/accounts/${stockAccountId}/trading-cycles`) return { body: { items: [...(await upstreamList(url, req, upstream)).items, stockDca()] } }
+    // 전략 단건(S8 5c부터 상세가 목록이 아니라 단건 GET을 읽는다)
+    if (p === `/api/trading-cycles/${STOCK_DCA_ID}`) return { body: stockDca() }
     // 같은 날 현재 규칙 1건 + 삭제된 규칙 1건 — 이력의 규칙 열·"삭제된 규칙" 표시 확인용
     if (p === `/api/trading-cycles/${STOCK_DCA_ID}/dca-executions`) return { body: { hasMore: false, items: [
       { ruleKey: 's-buy', direction: 'BUY', kstTradeDate: '2026-10-03', usSessionDate: '2026-10-02', status: 'ORDERED', skipReason: null, detail: null, referencePrice: 98.5, quantity: 3, order: null },

@@ -8,7 +8,6 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { $api } from '@shared/api/client'
-import { useCandlesRangeQuery } from '@entities/market'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
@@ -59,7 +58,13 @@ export function PrivacyBaseChart({ range, from, to }: Props) {
   // ponytail: 이력이 5년을 넘으면 오래된 구간은 종가·현금비중·재설정 추정이 빈다 — 그때 기간별로 나눠 조회한다
   const tickerBases = useMemo(() => allBases.filter((b) => b.ticker === ticker), [allBases, ticker])
   const candleRange = useMemo(() => candleRangeFor(tickerBases), [tickerBases])
-  const candlesQuery = useCandlesRangeQuery(ticker, candleRange)
+  // 기간 조회(양 끝 포함, 최대 5년 — 초과 시 400). 기간이 없으면 조회하지 않는다
+  const candlesQuery = $api.useQuery(
+    'get',
+    '/api/market/candles',
+    { params: { query: { ticker, from: candleRange?.from, to: candleRange?.to } } },
+    { enabled: candleRange != null },
+  )
   const windowFrom = range === 'ytd' ? latestYearlyResetByTicker(tickerBases).get(ticker)
     : range === 'custom' ? from || undefined
     : range === 'all' ? undefined
@@ -71,7 +76,7 @@ export function PrivacyBaseChart({ range, from, to }: Props) {
   const [showAvgGap, setShowAvgGap] = useState(false)
   // PC 차트 툴팁 — 값은 모바일처럼 차트 아래 정보 줄에 항상 나오고, 그래프를 가리는 떠다니는 툴팁은 켰을 때만 추가로 띄운다(기본 꺼짐)
   const [showPcTooltip, setShowPcTooltip] = useState(false)
-  const series = useMemo(() => buildPrivacyChartSeries(tickerBases, candlesQuery.data ?? []), [tickerBases, candlesQuery.data])
+  const series = useMemo(() => buildPrivacyChartSeries(tickerBases, candlesQuery.data?.items ?? []), [tickerBases, candlesQuery.data])
   const rows = useMemo(() => sliceSeriesByRange(series.rows, windowFrom, windowTo), [series.rows, windowFrom, windowTo])
   const missingCloseCount = rows.filter((r) => r.close == null).length
 

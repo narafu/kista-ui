@@ -1,31 +1,12 @@
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { act, renderHook, waitFor } from '@testing-library/react'
-import type { PropsWithChildren } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { describe, expect, it, vi } from 'vitest'
 
-import { orderKeys } from '@entities/order'
-import { accountKeys } from '@entities/account'
-import { tradeKeys } from '@entities/trade'
 import type { Strategy } from '@entities/strategy'
-import { ApiError } from '@shared/lib/api-client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { apiError, mockApi } from '@testing/mockApi'
 import { useManageStrategyMutations } from './useManageStrategyMutations'
-
-const pauseMutate = vi.fn()
-const resumeMutate = vi.fn()
-const deleteMutate = vi.fn()
-const archiveMutate = vi.fn()
-const { toastSuccessMock, toastErrorMock } = vi.hoisted(() => ({ toastSuccessMock: vi.fn(), toastErrorMock: vi.fn() }))
-
-vi.mock('@entities/strategy', () => ({
-  usePauseStrategyMutation: () => ({ mutate: pauseMutate, isPending: false }),
-  useResumeStrategyMutation: () => ({ mutate: resumeMutate, isPending: false }),
-  useDeleteStrategyMutation: () => ({ mutate: deleteMutate, isPending: false }),
-  useArchiveStrategyMutation: () => ({ mutate: archiveMutate, isPending: false }),
-}))
-
-vi.mock('sonner', () => ({
-  toast: { success: toastSuccessMock, error: toastErrorMock },
-}))
 
 const strategy: Strategy = {
   id: 'strategy-1',
@@ -42,141 +23,82 @@ const strategy: Strategy = {
   blockedActions: [],
 }
 
-const STATS_SUMMARY_KEY = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
+const PREVIEW_KEY = ['get', '/api/trading-cycles/{id}/preview', { params: { path: { id: strategy.id } } }]
+const STATS_KEY = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
+const TOTALS_KEY = ['get', '/api/accounts/{accountId}/ledger-totals', { params: { path: { accountId: strategy.accountId } } }]
+const HISTORY_KEY = ['get', '/api/accounts/{accountId}/cycle-history', { params: { path: { accountId: strategy.accountId } } }]
 
-function createWrapper(queryClient: QueryClient) {
-  return function Wrapper({ children }: PropsWithChildren) {
-    return <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
-  }
+const OK = {
+  'PATCH /api/trading-cycles/{id}/pause': undefined,
+  'PATCH /api/trading-cycles/{id}/resume': undefined,
+  'PATCH /api/trading-cycles/{id}/archive': undefined,
+  'DELETE /api/trading-cycles/{id}': undefined,
+} as never
+
+function setup(handlers: Parameters<typeof mockApi>[0] = {}, options?: Parameters<typeof useManageStrategyMutations>[0]) {
+  const api = mockApi({ ...(OK as object), ...handlers })
+  const queryClient = createQueryClient()
+  for (const key of [PREVIEW_KEY, STATS_KEY, TOTALS_KEY, HISTORY_KEY]) queryClient.setQueryData(key, {})
+  const view = renderHook(() => useManageStrategyMutations(options), {
+    wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
+  })
+  return { ...api, queryClient, ...view }
 }
 
 describe('useManageStrategyMutations', () => {
-  beforeEach(() => {
-    vi.clearAllMocks()
+  it.each([
+    ['pause', 'pause', '전략을 일시중지했습니다'],
+    ['resume', 'resume', '전략을 재개했습니다'],
+  ] as const)('%s 성공: 전략 id 경로로 요청하고 성공 토스트를 띄우며 종속 조회를 무효화한다', async (action, path, message) => {
+    const { result, queryClient, requests } = setup()
+    act(() => result.current[action](strategy))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith(message))
+    expect(requests[0]).toMatchObject({ method: 'PATCH', path: `/api/trading-cycles/strategy-1/${path}` })
+    for (const key of [PREVIEW_KEY, STATS_KEY, TOTALS_KEY, HISTORY_KEY]) {
+      expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+    }
   })
 
-  it('invalidates order previews after strategy configuration changes', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    queryClient.setQueryData(orderKeys.preview(strategy.id), { orders: [] })
-    queryClient.setQueryData(STATS_SUMMARY_KEY, { total: 1 })
-    queryClient.setQueryData(tradeKeys.strategyCycleHistory(strategy.id, null), { content: [] })
-    pauseMutate.mockImplementation((_strategy, options) => options.onSuccess())
-
-    const { result } = renderHook(() => useManageStrategyMutations(), {
-      wrapper: createWrapper(queryClient),
-    })
-
-    act(() => result.current.pause(strategy))
-
-    await waitFor(() => {
-      expect(queryClient.getQueryState(orderKeys.preview(strategy.id))?.isInvalidated).toBe(true)
-      expect(queryClient.getQueryState(STATS_SUMMARY_KEY)?.isInvalidated).toBe(true)
-      expect(queryClient.getQueryState(tradeKeys.strategyCycleHistory(strategy.id, null))?.isInvalidated).toBe(true)
-    })
-  })
-
-  it('shows a success toast and invalidates dependencies after resume', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    queryClient.setQueryData(orderKeys.preview(strategy.id), { orders: [] })
-    queryClient.setQueryData(STATS_SUMMARY_KEY, { total: 1 })
-    queryClient.setQueryData(tradeKeys.strategyCycleHistory(strategy.id, null), { content: [] })
-    resumeMutate.mockImplementation((_strategy, options) => options.onSuccess())
-
-    const { result } = renderHook(() => useManageStrategyMutations(), {
-      wrapper: createWrapper(queryClient),
-    })
-
-    act(() => result.current.resume(strategy))
-    await waitFor(() => {
-      expect(toastSuccessMock).toHaveBeenCalledWith('전략을 재개했습니다')
-      expect(queryClient.getQueryState(orderKeys.preview(strategy.id))?.isInvalidated).toBe(true)
-      expect(queryClient.getQueryState(STATS_SUMMARY_KEY)?.isInvalidated).toBe(true)
-      expect(queryClient.getQueryState(tradeKeys.strategyCycleHistory(strategy.id, null))?.isInvalidated).toBe(true)
-    })
-  })
-
-  it('shows a toast, invalidates dependencies and then calls onArchived after archive', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    queryClient.setQueryData(STATS_SUMMARY_KEY, { total: 1 })
-    archiveMutate.mockImplementation((_strategy, options) => options.onSuccess())
+  it('archive 성공: 토스트·무효화 뒤 onArchived를 부른다', async () => {
     const onArchived = vi.fn()
-
-    const { result } = renderHook(() => useManageStrategyMutations({ onArchived }), {
-      wrapper: createWrapper(queryClient),
-    })
-
+    const { result, queryClient } = setup({}, { onArchived })
     act(() => result.current.archive(strategy))
 
-    await waitFor(() => {
-      expect(toastSuccessMock).toHaveBeenCalledWith('전략을 보관했습니다')
-      expect(queryClient.getQueryState(STATS_SUMMARY_KEY)?.isInvalidated).toBe(true)
-      expect(onArchived).toHaveBeenCalled()
-    })
+    await waitFor(() => expect(onArchived).toHaveBeenCalledOnce())
+    expect(toast.success).toHaveBeenCalledWith('전략을 보관했습니다')
+    expect(queryClient.getQueryState(STATS_KEY)?.isInvalidated).toBe(true)
   })
 
-  it('navigates only after delete invalidates every dependent cache and shows its success toast', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    const resolvers: Array<() => void> = []
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockImplementation(
-      () => new Promise<void>((resolve) => {
-        resolvers.push(resolve)
-      }),
-    )
-    deleteMutate.mockImplementation((_strategy, options) => {
-      void options.onSuccess()
-    })
+  it('delete 성공: 종속 조회 무효화가 끝난 뒤에야 onDeleted를 부른다', async () => {
     const onDeleted = vi.fn()
-
-    const { result } = renderHook(() => useManageStrategyMutations({ onDeleted }), {
-      wrapper: createWrapper(queryClient),
+    const { result, queryClient } = setup({}, { onDeleted })
+    // 무효화 시점에 이미 onDeleted가 불렸는지 기록한다
+    let calledBeforeInvalidated: boolean | undefined
+    const original = queryClient.invalidateQueries.bind(queryClient)
+    vi.spyOn(queryClient, 'invalidateQueries').mockImplementation(async (...args) => {
+      calledBeforeInvalidated ??= onDeleted.mock.calls.length > 0
+      return original(...args)
     })
-
     act(() => result.current.remove(strategy))
 
-    expect(toastSuccessMock).toHaveBeenCalledWith('전략을 삭제했습니다')
-    expect(invalidate.mock.calls.map(([options]) => options)).toEqual([
-      { queryKey: orderKeys.all },
-      expect.objectContaining({ predicate: expect.any(Function) }), // stats — $api 경로 키 무효화
-      { queryKey: tradeKeys.all },
-      { queryKey: accountKeys.ledgerTotalsRoot() },
-    ])
-    expect(onDeleted).not.toHaveBeenCalled()
-
-    await act(async () => {
-      resolvers.forEach((resolve) => resolve())
-    })
     await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce())
-  })
-
-  it('still navigates away after delete even if one dependent invalidation rejects', async () => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    vi.spyOn(queryClient, 'invalidateQueries').mockRejectedValueOnce(new Error('stats refetch failed'))
-    deleteMutate.mockImplementation((_strategy, options) => {
-      void options.onSuccess()
-    })
-    const onDeleted = vi.fn()
-
-    const { result } = renderHook(() => useManageStrategyMutations({ onDeleted }), {
-      wrapper: createWrapper(queryClient),
-    })
-
-    act(() => result.current.remove(strategy))
-
-    expect(toastSuccessMock).toHaveBeenCalledWith('전략을 삭제했습니다')
-    await waitFor(() => expect(onDeleted).toHaveBeenCalledOnce())
+    expect(calledBeforeInvalidated).toBe(false)
+    expect(toast.success).toHaveBeenCalledWith('전략을 삭제했습니다')
+    expect(queryClient.getQueryState(PREVIEW_KEY)?.isInvalidated).toBe(true)
   })
 
   it.each([
-    ['resume', resumeMutate, '남은 원장($3.00)이 1주 가격($10.00)보다 작아 재개할 수 없습니다. 전략을 삭제한 뒤 충분한 투자금으로 다시 등록해야 합니다.'],
-    ['archive', archiveMutate, '오늘 접수된 주문이 마감 반영된 뒤 보관할 수 있습니다.'],
-  ] as const)('%s가 400으로 거절되면 서버 detail을 토스트 한 번으로 그대로 보여 준다', async (action, mutate, detail) => {
-    const queryClient = new QueryClient({ defaultOptions: { queries: { retry: false } } })
-    mutate.mockImplementation((_strategy, options) => options.onError(new ApiError(400, { detail })))
-
-    const { result } = renderHook(() => useManageStrategyMutations(), { wrapper: createWrapper(queryClient) })
+    ['resume', 'PATCH /api/trading-cycles/{id}/resume', '남은 원장($3.00)이 1주 가격($10.00)보다 작아 재개할 수 없습니다.'],
+    ['archive', 'PATCH /api/trading-cycles/{id}/archive', '오늘 접수된 주문이 마감 반영된 뒤 보관할 수 있습니다.'],
+  ] as const)('%s가 400으로 거절되면 서버 detail을 전역 토스트 한 번으로 보이고 성공 처리하지 않는다', async (action, key, detail) => {
+    const onArchived = vi.fn()
+    const { result } = setup({ [key]: apiError(400, { detail }) }, { onArchived })
     act(() => result.current[action](strategy))
 
-    expect(toastErrorMock).toHaveBeenCalledOnce()
-    expect(toastErrorMock).toHaveBeenCalledWith(detail)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledOnce())
+    expect(toast.error).toHaveBeenCalledWith(detail)
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(onArchived).not.toHaveBeenCalled()
   })
 })

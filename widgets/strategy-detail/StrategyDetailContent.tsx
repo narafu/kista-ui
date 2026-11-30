@@ -3,9 +3,9 @@
 import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 
-import { useAccountDetailQuery } from '@entities/account'
+import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
-import { actionState, useStrategyDetailQuery } from '@entities/strategy'
+import { actionState } from '@entities/strategy'
 import { PageHeader } from '@widgets/page-header'
 import { CapitalForm, type CapitalKind } from '@features/strategy/adjust-capital'
 import { FormDialog } from '@shared/ui/FormDialog'
@@ -35,8 +35,8 @@ export function StrategyDetailContent({
   initialStrategy,
 }: Props) {
   const { labelOf } = useMeta()
-  const accountQuery = useAccountDetailQuery(accountId)
-  const strategyQuery = useStrategyDetailQuery(accountId, strategyId)
+  const accountQuery = $api.useQuery('get', '/api/accounts/{id}', { params: { path: { id: accountId } } })
+  const strategyQuery = $api.useQuery('get', '/api/trading-cycles/{id}', { params: { path: { id: strategyId } } })
   const account = accountQuery.data === undefined ? initialAccount : accountQuery.data
   const strategy = strategyQuery.data === undefined ? initialStrategy : strategyQuery.data
 
@@ -108,7 +108,7 @@ export function StrategyDetailContent({
         title={CAPITAL_DIALOG[capital.kind].title}
         description={CAPITAL_DIALOG[capital.kind].description}
       >
-        {(close) => <CapitalForm key={capital.kind} kind={capital.kind} accountId={accountId} strategy={strategy} currency={currency} onDone={close} />}
+        {(close) => <CapitalForm key={capital.kind} kind={capital.kind} strategy={strategy} currency={currency} onDone={close} />}
       </FormDialog>
     </div>
   )

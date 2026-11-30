@@ -1,13 +1,7 @@
 'use client'
 
-import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useArchiveStrategyMutation, useDeleteStrategyMutation, usePauseStrategyMutation, useResumeStrategyMutation } from '@entities/strategy'
-import { orderKeys } from '@entities/order'
-import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { invalidateLedgerTotals } from '@entities/account'
-import { tradeKeys } from '@entities/trade'
-import { apiMsg } from '@shared/lib/api-client'
 import type { Strategy } from '@entities/strategy'
 
 interface Options {
@@ -16,54 +10,40 @@ interface Options {
 }
 
 export function useManageStrategyMutations({ onDeleted, onArchived }: Options = {}) {
-  const queryClient = useQueryClient()
   const pauseMutation = usePauseStrategyMutation()
   const resumeMutation = useResumeStrategyMutation()
   const deleteMutation = useDeleteStrategyMutation()
   const archiveMutation = useArchiveStrategyMutation()
 
-  async function invalidateDependents() {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
-      queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
-      // 전략 합산 예수금·평가금이 바로 반영되도록 함께 무효화한다
-      // 공용 경로라 계좌를 특정하지 않고 전 계좌를 무효화한다(의도된 폴백)
-      invalidateLedgerTotals(queryClient),
-    ])
-  }
-
-  function withActionFeedback<TVariables>(
-    mutation: { mutate: (variables: TVariables, opts: { onSuccess: () => void; onError: (error: unknown) => void }) => void },
-    variables: TVariables,
+  // 실패 토스트는 전역 MutationCache가, 종속 조회 무효화는 hook의 onSuccess가 끝낸 뒤 이 콜백이 돈다
+  function withActionFeedback(
+    mutation: { mutate: (variables: { params: { path: { id: string } } }, opts: { onSuccess: () => void }) => void },
+    strategy: Strategy,
     successMessage: string,
-    errorFallback: string,
     after?: () => void,
   ) {
-    mutation.mutate(variables, {
-      onSuccess: async () => {
+    mutation.mutate({ params: { path: { id: strategy.id } } }, {
+      onSuccess: () => {
         toast.success(successMessage)
-        await invalidateDependents()
         after?.()
       },
-      onError: (error) => toast.error(apiMsg(error, errorFallback)),
     })
   }
 
   function pause(strategy: Strategy) {
-    withActionFeedback(pauseMutation, strategy, '전략을 일시중지했습니다', '일시중지에 실패했습니다')
+    withActionFeedback(pauseMutation, strategy, '전략을 일시중지했습니다')
   }
 
   function resume(strategy: Strategy) {
-    withActionFeedback(resumeMutation, strategy, '전략을 재개했습니다', '재개에 실패했습니다')
+    withActionFeedback(resumeMutation, strategy, '전략을 재개했습니다')
   }
 
   function remove(strategy: Strategy) {
-    withActionFeedback(deleteMutation, strategy, '전략을 삭제했습니다', '삭제에 실패했습니다', onDeleted)
+    withActionFeedback(deleteMutation, strategy, '전략을 삭제했습니다', onDeleted)
   }
 
   function archive(strategy: Strategy) {
-    withActionFeedback(archiveMutation, strategy, '전략을 보관했습니다', '보관에 실패했습니다', onArchived)
+    withActionFeedback(archiveMutation, strategy, '전략을 보관했습니다', onArchived)
   }
 
   return {

@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requirePageToken } from '@shared/lib/auth/token'
-import { accountDetailQueryOptions } from '@entities/account'
+import { createServerApi } from '@shared/api/client'
+import { ApiError } from '@shared/lib/api-client'
+import type { Account } from '@entities/account'
 import { EditAccountForm } from '@features/account/edit-account'
 import { PageHeader } from '@widgets/page-header'
 import { createQueryClient } from '@shared/lib/query'
@@ -19,7 +21,12 @@ export default async function AccountEditPage({ params }: Props) {
   const { params: { id }, token } = await requirePageToken(params)
 
   const queryClient = createQueryClient()
-  const account = await queryClient.fetchQuery(accountDetailQueryOptions(id, token))
+  const account = (await queryClient
+    .fetchQuery(createServerApi(token).queryOptions('get', '/api/accounts/{id}', { params: { path: { id } } }))
+    .catch((e) => {
+      if (e instanceof ApiError && e.status === 404) return null
+      throw e
+    })) as Account | null
 
   if (!account) {
     return notFound()

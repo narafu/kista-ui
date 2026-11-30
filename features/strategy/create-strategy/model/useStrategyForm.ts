@@ -3,7 +3,6 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { RAMP_DEFAULTS_BY_MODE, actionState, useStrategyValidationQuery } from '@entities/strategy'
 import type { Strategy, StrategyRequest, StrategyValidation, VrRampDefaults, VrRampValues, VrRecurringMode } from '@entities/strategy'
 import { useAccountPricesQuery, type BrokerCode, type PriceMap } from '@entities/account'
@@ -127,7 +126,6 @@ export function useStrategyForm({
   initial,
   onSuccess,
 }: UseStrategyFormOptions): UseStrategyFormReturn {
-  const queryClient = useQueryClient()
   const {
     isMock, meta, findStrategyType, enabledStrategyTypes, brokerRestrictionNotes,
   } = useStrategyFormData(broker)
@@ -135,7 +133,7 @@ export function useStrategyForm({
   const settingsOf = (code: string) => meta.strategyTypes.find((t) => t.code === code)
   const defaultType = enabledStrategyTypes[0] ?? ''
 
-  const { submit, loading, submitError } = useStrategyMutations({ queryClient, accountId, initial, onSuccess })
+  const { submit, loading, submitError } = useStrategyMutations({ accountId, initial, onSuccess })
 
   // react-hook-form — type/ticker/autoStart/seedMode/divisionCount + VR 필드 관리
   const form = useForm<StrategyFormValues>({

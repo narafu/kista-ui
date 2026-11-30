@@ -1,40 +1,64 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import { loadAccountAndStrategyForEdit, loadAccountForNewStrategy } from './loadStrategyFormContext'
+import { apiError, mockApi } from '@testing/mockApi'
+import { loadAccountAndStrategyForEdit, loadAccountForNewStrategy, loadStrategyForAccount } from './loadStrategyFormContext'
 
-const { getAccountMock, findStrategyMock } = vi.hoisted(() => ({
-  getAccountMock: vi.fn(),
-  findStrategyMock: vi.fn(),
-}))
-
-vi.mock('@entities/account', () => ({ getAccount: getAccountMock }))
-vi.mock('@entities/strategy', () => ({ findStrategy: findStrategyMock }))
+const account = { id: 'account-1', nickname: 'main', broker: 'TOSS' }
+const strategy = { id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'INFINITE' }
 
 describe('strategy form route context', () => {
   beforeEach(() => {
-    getAccountMock.mockReset()
-    findStrategyMock.mockReset()
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
   })
 
   it('propagates an account transport failure from the new-strategy loader', async () => {
-    const backendError = new Error('backend unavailable')
-    getAccountMock.mockRejectedValue(backendError)
+    mockApi({ 'GET /api/accounts/{id}': apiError(500, { detail: 'backend unavailable' }) } as never)
 
-    await expect(loadAccountForNewStrategy('account-1', 'server-token')).rejects.toBe(backendError)
+    await expect(loadAccountForNewStrategy('account-1', 'server-token')).rejects.toMatchObject({ status: 500 })
   })
 
   it('propagates a strategy transport failure from the edit loader', async () => {
-    const backendError = new Error('backend unavailable')
-    getAccountMock.mockResolvedValue({ id: 'account-1' })
-    findStrategyMock.mockRejectedValue(backendError)
+    mockApi({
+      'GET /api/accounts/{id}': account,
+      'GET /api/trading-cycles/{id}': apiError(500, { detail: 'backend unavailable' }),
+    } as never)
 
-    await expect(loadAccountAndStrategyForEdit('account-1', 'strategy-1', 'server-token')).rejects.toBe(backendError)
+    await expect(loadAccountAndStrategyForEdit('account-1', 'strategy-1', 'server-token')).rejects.toMatchObject({ status: 500 })
   })
 
-  it('returns null only when successful lookups do not find the route resources', async () => {
-    getAccountMock.mockResolvedValue(null)
-    findStrategyMock.mockResolvedValue(null)
+  it('returns null only when the route resources answer 404', async () => {
+    mockApi({
+      'GET /api/accounts/{id}': apiError(404),
+      'GET /api/trading-cycles/{id}': apiError(404),
+    } as never)
 
     await expect(loadAccountAndStrategyForEdit('missing', 'missing', 'server-token')).resolves.toBeNull()
+  })
+
+  it('returns null for a strategy that belongs to another account', async () => {
+    mockApi({ 'GET /api/trading-cycles/{id}': { ...strategy, accountId: 'other' } } as never)
+
+    await expect(loadStrategyForAccount('account-1', 'strategy-1', 'server-token')).resolves.toBeNull()
+  })
+
+  it('returns null for an archived strategy (the old account list never returned it)', async () => {
+    mockApi({ 'GET /api/trading-cycles/{id}': { ...strategy, status: 'ARCHIVED' } } as never)
+
+    await expect(loadStrategyForAccount('account-1', 'strategy-1', 'server-token')).resolves.toBeNull()
+  })
+
+  it.each([400, 403])('returns null when the strategy lookup answers %i (malformed id, another user)', async (status) => {
+    mockApi({ 'GET /api/trading-cycles/{id}': apiError(status) } as never)
+
+    await expect(loadStrategyForAccount('account-1', 'strategy-1', 'server-token')).resolves.toBeNull()
+  })
+
+  it('loads the account and its strategy', async () => {
+    mockApi({ 'GET /api/accounts/{id}': account, 'GET /api/trading-cycles/{id}': strategy } as never)
+
+    await expect(loadAccountAndStrategyForEdit('account-1', 'strategy-1', 'server-token')).resolves.toMatchObject({
+      account: { id: 'account-1' },
+      strategy: { id: 'strategy-1' },
+    })
   })
 })

@@ -9,7 +9,7 @@ vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 's
 function render(actions: { allowedActions?: string[]; blockedActions?: Array<{ action: string; reasonCode: string }> }) {
   vi.stubEnv('API_BASE_URL', 'http://api.test')
   mockApi({
-    'GET /api/accounts/{accountId}/trading-cycles': { items: [{ id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'VR', status: 'ACTIVE', vr: {}, allowedActions: [], blockedActions: [], ...actions }] },
+    'GET /api/trading-cycles/{id}': { id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'VR', status: 'ACTIVE', vr: {}, allowedActions: [], blockedActions: [], ...actions },
   } as never)
   return ReconfigureVrPage({ params: Promise.resolve({ id: 'account-1', sid: 'strategy-1' }) })
 }

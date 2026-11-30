@@ -3,7 +3,6 @@
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { z } from 'zod'
 import { AlertTriangle } from 'lucide-react'
@@ -20,10 +19,6 @@ import { FormField } from '@shared/ui/form/FormField'
 import { useAppForm } from '@shared/ui/form/useAppForm'
 import { isEstimatedExpiry, kstTomorrow, useUpdateAccountMutation, useDeleteAccountMutation } from '@entities/account'
 import { useMeta } from '@entities/meta'
-import { strategyKeys } from '@entities/strategy'
-import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { orderKeys } from '@entities/order'
-import { tradeKeys } from '@entities/trade'
 import type { Account } from '@entities/account'
 import { CredentialsCard } from './CredentialsCard'
 
@@ -42,16 +37,18 @@ export function EditAccountForm({ account }: Props) {
   const [leaving, setLeaving] = useState(false)
   const showExpiry = isEstimatedExpiry(useMeta().findBroker(account.broker)?.apiKeyExpirySource)
   const router = useRouter()
-  const queryClient = useQueryClient()
 
-  const updateMutation = useUpdateAccountMutation(account.id)
-  const deleteMutation = useDeleteAccountMutation(account.id)
+  const updateMutation = useUpdateAccountMutation()
+  const deleteMutation = useDeleteAccountMutation()
   const form = useAppForm({
     schema,
     // 저장된 추정 만료일은 미리 채우지 않는다 — 과거 날짜가 그대로 전송돼 별칭 수정까지 실패하는 걸 막는다
     defaultValues: { nickname: account.nickname, apiKeyExpiresOn: '' },
     mutation: updateMutation,
-    toPayload: ({ nickname, apiKeyExpiresOn }) => ({ nickname, ...(showExpiry && apiKeyExpiresOn ? { apiKeyExpiresOn } : {}) }),
+    toPayload: ({ nickname, apiKeyExpiresOn }) => ({
+      params: { path: { id: account.id } },
+      body: { nickname, ...(showExpiry && apiKeyExpiresOn ? { apiKeyExpiresOn } : {}) },
+    }),
     successMessage: '계좌를 수정했습니다',
     onDone: () => router.push(`/accounts/${account.id}`),
   })
@@ -59,16 +56,10 @@ export function EditAccountForm({ account }: Props) {
   const deleteBlocked = deleteMutation.isPending || leaving
 
   function handleDelete() {
-    deleteMutation.mutate(undefined, {
-      onSuccess: async () => {
+    deleteMutation.mutate({ params: { path: { id: account.id } } }, {
+      onSuccess: () => {
         setLeaving(true)
         toast.success('계좌를 삭제했습니다')
-        await Promise.all([
-          queryClient.invalidateQueries({ queryKey: strategyKeys.all }).catch(() => null),
-          invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
-          queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-          queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
-        ])
         router.push('/accounts')
       },
     })

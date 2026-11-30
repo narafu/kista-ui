@@ -21,7 +21,7 @@
 
 - **`create-account/steps/BrokerStep`**: TOSS / MERITZ / MOCK 선택. `BrokerCode`는 `@shared/lib/api-schema`
   - `BROKER_UI`에 없는 코드는 카드가 렌더되지 않으므로(`return null`) 신규 브로커 추가 시 반드시 항목을 추가한다
-- **`create-account/steps/ApiStep`**: 모든 broker는 `useTestBrokerConnectionMutation` 연결 테스트 통과가 다음 단계 조건이다
+- **`create-account/steps/ApiStep`**: 모든 broker는 연결 테스트(`POST /api/accounts/connection-tests`, 인라인 `$api.useMutation`, `invalidate:false`·`silent`) 통과가 다음 단계 조건이다
   - 거래소 오류 코드 문구는 `@entities/account`의 `brokerErrorMessage`
   - MERITZ는 계좌번호 없이 App Key에 묶인 계좌 하나로 매매하므로 계좌마다 키를 따로 발급하라는 안내를 띄운다
   - MOCK은 이 스텝 자체를 거치지 않는다
@@ -58,7 +58,7 @@
   - 등록 후 `todayOpenBatchMissed` 토스트도 띄우지 않는다
 - **서버 검증·가용 예수금**: 서버 검증은 디바운스된 바디에 규칙이 있을 때만 보낸다(`useStrategyValidationQuery`의 `enabled`에 바디 판정 함수)
   - 예수금 입력은 다른 전략과 같은 `SeedInputSection`이고, 등록 때만 가용 예수금 참고값·비율 채우기를 보인다(초과해도 경고만, `minSeed` 없음)
-  - 값은 등록 검증(바디 = `buildDcaCreatePayload`, 못 만들면 검증 생략)의 `derived.availableCash`다. `derived`가 없으면(규칙 추가 전 400 등) `GET /api/accounts/{id}/strategy-seed-preview?type=DCA&ticker=`(`useDcaAvailableCashQuery`, 실패해도 알림·재시도 없음, `staleTime: 0`)를 쓴다
+  - 값은 등록 검증(바디 = `buildDcaCreatePayload`, 못 만들면 검증 생략)의 `derived.availableCash`다. `derived`가 없으면(규칙 추가 전 400 등) `GET /api/accounts/{id}/strategy-seed-preview?type=DCA&ticker=`(소비처 `$api.useQuery` + `select`, 실패해도 알림·재시도 없음, `staleTime: 0`은 `STALE_TIMES`)를 쓴다
 - **서버 거절 표시**: 지금 입력에 대한 서버 거절은 등록하지 않고 보유·시작예정일·규칙(`dca…`) 칸에, 그 밖은 등록 버튼 위에 보인다
   - 하단은 `aria-live="polite"`로 알리고 누르면 그 사유로 포커스한다. 규칙이 없을 때는 서버의 빈 규칙 거절을 숨긴다
   - VR 재설정도 같은 방식으로 확인 다이얼로그를 열지 않고 사유로 포커스한다
@@ -78,7 +78,7 @@
 - **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount}`, `useWithdrawCapitalMutation`): 예수금을 계좌 통화로 인출한다. 실제 계좌 출금은 증권사에서 직접 해야 한다
   - 한도는 `Strategy.ledgerDeposit`(장부 예수금) 이하로 폼에서 검증한다. 서버가 미체결 매수 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐)
   - 폼 안내는 투자금 추가처럼 반영 시점 문장만 둔다
-- **캐시**: 성공 시 `orderKeys.preview`와 잔고 이력·성과(`tradeKeys.all`·`invalidateApiPaths(['/api/stats'])`)를 무효화한다(인출·reconfigure-vr도 같다)
+- **캐시**: 성공 시 전략 mutation hook이 주문 미리보기·잔고 이력·성과·원장 합산을 다시 받는다(인출·reconfigure-vr도 같다, `entities.md` strategy)
   - 이유: 잔고 이력은 staleTime 5분이라 빠뜨리면 추가 결과가 바로 안 보인다
 
 #### 중간부터 시작
@@ -170,7 +170,7 @@
 
 ## widgets
 
-- **`strategy-detail`**: `useStrategyOrderPreviewQuery(strategyId)` 사용, 분할/리버스모드 배지 규칙 고정
+- **`strategy-detail`**: 주문 미리보기는 `$api.useQuery('get', '/api/trading-cycles/{id}/preview', …)`, 분할/리버스모드 배지 규칙 고정
   - 헤더 버튼은 서버 행위 판정을 따른다 — "VR 재설정"은 `RESET_VR`, DCA "수정"은 `EDIT_DCA_CONFIG`, INFINITE·PRIVACY "수정"은 `blockedActions`에 `ARCHIVED` 사유가 있을 때만 차단하고, VR에는 "수정"이 없다
   - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 시작금액), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
   - `isScheduledStart(strategy)`가 true면 상태 배지 그룹에 "N월 N일 시작예정" 배지(`--info`/`--info-bg` 토큰)를 추가한다

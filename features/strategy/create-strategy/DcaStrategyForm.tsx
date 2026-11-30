@@ -3,16 +3,13 @@
 import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useFieldArray, useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { useSubviewHistory } from '@shared/lib/subviewHistory'
 import { FormActions } from '@shared/ui/FormActions'
 import { apiFieldMsg } from '@shared/lib/api-client'
-import { invalidateLedgerTotals, type PriceMap } from '@entities/account'
-import { orderKeys } from '@entities/order'
-import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { tradeKeys } from '@entities/trade'
-import { StrategyValidationWarnings, useCreateStrategyMutation, useDcaAvailableCashQuery, useReconfigureDcaMutation, useStrategyValidationQuery } from '@entities/strategy'
+import type { PriceMap } from '@entities/account'
+import { $api } from '@shared/api/client'
+import { StrategyValidationWarnings, useCreateStrategyMutation, useReconfigureDcaMutation, useStrategyValidationQuery } from '@entities/strategy'
 import type { DcaDirection, Strategy, StrategyRequest } from '@entities/strategy'
 import { StrategyTickerSection } from './sections/StrategyTickerSection'
 import { ScheduledStartSection } from './sections/ScheduledStartSection'
@@ -69,23 +66,12 @@ export function DcaStrategyForm({ accountId, initial, availableTickers, defaultT
     else listRef.current?.querySelector<HTMLButtonElement>(`[data-add-direction="${target}"]`)?.focus()
   }, [editing])
 
-  const queryClient = useQueryClient()
-  // 훅 레벨 onSuccess로 넘겨 refetch가 끝날 때까지 mutation을 pending으로 둔다 — 호출부 onSuccess는 이미 success 상태라 등록 버튼이 다시 눌린다
-  // DCA는 공용 전략 폼 효과(useStrategyFormEffects)를 거치지 않아 같은 캐시를 직접 무효화한다
-  const invalidateDependents = async () => {
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
-      queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
-      invalidateLedgerTotals(queryClient, accountId),
-    ])
-  }
   const done = () => {
     toast.success(initial ? '전략을 수정했습니다' : '전략을 등록했습니다')
     onSuccess?.()
   }
-  const create = useCreateStrategyMutation(accountId, invalidateDependents)
-  const reconfigure = useReconfigureDcaMutation(initial?.id ?? '', invalidateDependents)
+  const create = useCreateStrategyMutation()
+  const reconfigure = useReconfigureDcaMutation()
   const pending = create.isPending || reconfigure.isPending
   const ticker = tickerCustomizable ? form.watch('ticker') : defaultTicker
   const toCreateBody = (v: DcaFormValues) => buildDcaCreatePayload(tickerCustomizable ? v : { ...v, ticker: defaultTicker })
@@ -105,7 +91,13 @@ export function DcaStrategyForm({ accountId, initial, availableTickers, defaultT
   // 가용 예수금(계좌 미배정 금액, 계좌 통화) — 다른 전략처럼 참고값·비율 채우기용이고 초과해도 막지 않는다. 등록만 조회.
   // 검증 파생값이 있으면 그 값, 없으면(규칙 추가 전 등) 시드 미리보기
   const derived = validation.data?.derived
-  const preview = useDcaAvailableCashQuery(accountId, ticker, { enabled: !initial && !!ticker && !derived })
+  const preview = $api.useQuery(
+    'get',
+    '/api/accounts/{accountId}/strategy-seed-preview',
+    // 폼 ticker는 string이고 생성 스키마는 종목 enum이다 — 서버가 허용값을 판정한다
+    { params: { path: { accountId }, query: { type: 'DCA', ticker: ticker as never } } },
+    { enabled: !initial && !!ticker && !derived, select: (d) => d.availableCash ?? null },
+  )
   const cash = derived ? derived.availableCash : preview.data
   const availableCash = cash == null ? null : Math.max(0, cash)
   // 서버 거절은 지금 입력의 결과만 — 검증 중·실패면 막지 않고 제출에서 서버가 다시 거른다
@@ -128,9 +120,9 @@ export function DcaStrategyForm({ accountId, initial, availableTickers, defaultT
   const focusReason = () => requestAnimationFrame(() => formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-submit-reason]')?.focus())
 
   const submit = form.handleSubmit((values) => {
-    if (initial) reconfigure.mutate(buildDcaConfig(values), { onSuccess: done })
+    if (initial) reconfigure.mutate({ params: { path: { id: initial.id } }, body: buildDcaConfig(values) }, { onSuccess: done })
     else if (serverError) focusReason()
-    else create.mutate(toCreateBody(values), { onSuccess: done })
+    else create.mutate({ params: { path: { accountId } }, body: toCreateBody(values) as never }, { onSuccess: done })
   }, focusReason)
 
   const openEditor = (index: number | null, direction: DcaDirection) => {

@@ -66,8 +66,7 @@ export function invalidateApiPaths(
   })
 }
 
-// 경로별 staleTime(기본 30초는 createQueryClient). 도메인을 $api로 옮길 때 그 도메인의 값을 여기로 옮긴다 —
-// docs/agents/shared.md "Stale Time" 표는 옮겨 끝나면 지운다
+// 경로별 staleTime(기본 30초는 createQueryClient — 계좌·전략 목록·단건 등). 커서 목록 키(끝이 'infinite')도 배열 접두로 받는다.
 // 키는 템플릿 경로 전체다 — setQueryDefaults는 경로 문자열을 같음으로 비교한다(접두 아님).
 const MINUTE = 60_000
 export const STALE_TIMES: ReadonlyArray<readonly [path: string, staleTime: number]> = [
@@ -91,4 +90,14 @@ export const STALE_TIMES: ReadonlyArray<readonly [path: string, staleTime: numbe
   ['/api/market/fear-greed', 10 * MINUTE],
   // 운영 설정 편집 화면. 앱 전역 소비는 meta(getMetaBundle, no-store)
   ['/api/admin/settings', 0],
+  // 거래 판단에 쓰는 라이브 값 — 마운트마다 다시 읽는다(시세, 추가·인출·등록으로 바뀌는 DCA 가용 예수금)
+  ['/api/accounts/{accountId}/prices', 0],
+  ['/api/accounts/{accountId}/strategy-seed-preview', 0],
+  // 카드 목록 재진입 시 재사용. 취소·전략 저장·체결은 명시적으로 무효화한다
+  ['/api/trading-cycles/{id}/preview', MINUTE],
+  ['/api/trading-cycles/{id}/orders', MINUTE],
+  // 과거 이력 중심
+  ['/api/accounts/{accountId}/cycle-history', 5 * MINUTE],
+  ['/api/trading-cycles/{id}/history', 5 * MINUTE],
+  ['/api/daily-trades', 5 * MINUTE],
 ]

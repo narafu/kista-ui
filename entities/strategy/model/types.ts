@@ -38,6 +38,4 @@ export type StrategyValidationTarget =
 type StrategyValidationResponse = Schema<'StrategyValidationResponse'>
 export type StrategyValidation = Omit<StrategyValidationResponse, 'derived'> & { derived: StrategyValidationResponse['derived'] | null }
 
-export type CapitalInjectionRequest = Schema<'CapitalInjectionRequest'>
-export type CapitalWithdrawalRequest = Schema<'CapitalWithdrawalRequest'>
 export type ReconfigureVrRequest = Schema<'VrConfigRequest'>

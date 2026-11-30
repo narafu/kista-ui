@@ -2,7 +2,8 @@ import { act, fireEvent, screen } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
 import { describe, expect, it } from 'vitest'
 
-import { strategyKeys, type Strategy } from '@entities/strategy'
+import type { Strategy } from '@entities/strategy'
+import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -26,10 +27,13 @@ const initial: Strategy = {
 
 // 폼이 시드 미리보기를 읽는다(전략 정책은 renderApp의 meta)
 const formApi = {
+  'GET /api/trading-cycles/{id}': initial,
   'GET /api/accounts/{accountId}/trading-cycles': { items: [initial] },
   'GET /api/accounts/{accountId}/prices': { prices: [] },
   'POST /api/trading-cycles/{id}/update-validations': { fieldErrors: [], warnings: [], derived: { minSeed: 100 } },
 } as never
+
+const detailKey = $api.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: initial.id } } }).queryKey
 
 const SEED_LOCKED = '예수금은 투자금 추가·인출로 바꿉니다'
 
@@ -44,12 +48,12 @@ describe('StrategyFormPage', () => {
   it('passes the live detail cache to the form so trade-driven holdings changes reach it without a refresh', async () => {
     mockApi(formApi)
     const queryClient = createQueryClient()
-    queryClient.setQueryData(strategyKeys.detail(initial.id), initial)
+    queryClient.setQueryData(detailKey, initial)
     renderApp(<StrategyFormPage accountId="account-1" initial={initial} />, { queryClient })
     expect(screen.queryByText(SEED_LOCKED)).not.toBeInTheDocument()
 
     act(() => {
-      queryClient.setQueryData(strategyKeys.detail(initial.id), { ...initial, currentHoldings: 3, allowedActions: [], blockedActions: [{ action: 'EDIT_SEED', reasonCode: 'HAS_HOLDINGS' }] })
+      queryClient.setQueryData(detailKey, { ...initial, currentHoldings: 3, allowedActions: [], blockedActions: [{ action: 'EDIT_SEED', reasonCode: 'HAS_HOLDINGS' }] })
     })
 
     expect(await screen.findByText(SEED_LOCKED)).toBeInTheDocument()

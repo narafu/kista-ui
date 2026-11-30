@@ -1,11 +1,7 @@
 import { render } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, type QueryKey } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
-import { orderKeys } from '@entities/order'
-import { strategyKeys } from '@entities/strategy'
-import { accountKeys } from '@entities/account'
-import { tradeKeys } from '@entities/trade'
-import { TRADE_DEPENDENT_KEYS, TradeNotificationBridge } from './TradeNotificationBridge'
+import { TradeNotificationBridge } from './TradeNotificationBridge'
 
 vi.mock('sonner', () => ({
   toast: { custom: vi.fn() },
@@ -17,17 +13,18 @@ declare const EventSource: {
 }
 
 const INVALIDATED: QueryKey[] = [
-  tradeKeys.accountCycleHistory('a1', { size: 20 }),
-  tradeKeys.strategyCycleHistory('s1', null),
-  tradeKeys.dailyRange(['a2', 'a1'], '2026-01-01', '2026-01-31'),
-  tradeKeys.portfolio('a1'),
-  strategyKeys.listAll(),
-  strategyKeys.listByAccount('a1'),
-  strategyKeys.detail('s1'),
-  strategyKeys.dcaExecutions('s1', { size: 20 }),
-  orderKeys.preview('s1'),
-  orderKeys.history('s1', { from: '2026-01-01', to: '2026-01-31', size: 20 }),
-  // stats는 $api 경로 키 — [method, 템플릿 경로, init]
+  // $api 경로 키 — [method, 템플릿 경로, init], 커서 목록은 끝에 'infinite'
+  ['get', '/api/accounts/{accountId}/cycle-history', { params: { path: { accountId: 'a1' }, query: { size: 20 } } }, 'infinite'],
+  ['get', '/api/trading-cycles/{id}/history', { params: { path: { id: 's1' }, query: {} } }, 'infinite'],
+  ['get', '/api/daily-trades', { params: { query: { from: '2026-01-01', to: '2026-01-31' } } }],
+  ['get', '/api/accounts/{accountId}/portfolio', { params: { path: { accountId: 'a1' } } }],
+  ['get', '/api/trading-cycles'],
+  ['get', '/api/trading-cycles', { params: { query: { includeArchived: true } } }],
+  ['get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: 'a1' } } }],
+  ['get', '/api/trading-cycles/{id}', { params: { path: { id: 's1' } } }],
+  ['get', '/api/trading-cycles/{id}/dca-executions', { params: { path: { id: 's1' }, query: { size: 20 } } }, 'infinite'],
+  ['get', '/api/trading-cycles/{id}/preview', { params: { path: { id: 's1' } } }],
+  ['get', '/api/trading-cycles/{id}/orders', { params: { path: { id: 's1' }, query: { from: '2026-01-01', to: '2026-01-31', size: 20 } } }, 'infinite'],
   ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }],
   ['get', '/api/stats/equity-curve', { params: { query: { from: '2026-01-01', to: '2026-02-01', type: 'INFINITE', currency: 'USD' } } }],
   ['get', '/api/stats/cycles', { params: { query: { accountId: 'a1', size: 20 } } }, 'infinite'],
@@ -40,9 +37,16 @@ const PRESERVED: QueryKey[] = [
   ['get', '/api/stats/housing-benchmark/index-series'],
   ['get', '/api/stats/housing-benchmark/etf-series', { params: { query: { symbol: 'SPY' } } }],
   ['get', '/api/stats/housing-benchmark/regions'],
+  // 전략 폼 서버 검증(POST 키) — 입력이 바뀔 때마다 다시 부른다
+  ['post', '/api/accounts/{accountId}/trading-cycle-validations', { params: { path: { accountId: 'a1' } } }, '{}'],
+  // 시드 미리보기 — 입력 중인 폼의 값
+  ['get', '/api/accounts/{accountId}/strategy-seed-preview', { params: { path: { accountId: 'a1' }, query: { type: 'DCA', ticker: 'QLD' } } }],
+  // 원장 합산·시세는 체결 무효화 대상이 아니다(전략 mutation이 원장 합산을 다시 받는다)
+  ['get', '/api/accounts/{accountId}/ledger-totals', { params: { path: { accountId: 'a1' } } }],
+  ['get', '/api/accounts/{accountId}/prices', { params: { path: { accountId: 'a1' }, query: { tickers: ['TQQQ'] } } }],
   // 계좌 메타(이름·증권사)는 체결과 무관
-  strategyKeys.validation('create:a1', '{}'),
-  accountKeys.list(),
+  ['get', '/api/accounts'],
+  ['get', '/api/accounts/{id}', { params: { path: { id: 'a1' } } }],
 ]
 
 describe('TradeNotificationBridge', () => {
@@ -60,10 +64,5 @@ describe('TradeNotificationBridge', () => {
 
     for (const key of INVALIDATED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(true)
     for (const key of PRESERVED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(false)
-  })
-
-  it('strategy lists를 details보다 먼저 무효화한다 (detail은 목록 캐시를 거쳐 조회)', () => {
-    const keys = TRADE_DEPENDENT_KEYS.map((key) => JSON.stringify(key))
-    expect(keys.indexOf(JSON.stringify(strategyKeys.lists()))).toBeLessThan(keys.indexOf(JSON.stringify(strategyKeys.details())))
   })
 })

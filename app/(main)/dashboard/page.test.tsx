@@ -12,10 +12,6 @@ vi.mock('@shared/lib/auth/token', () => ({
   getAuthToken: getAuthTokenMock,
 }))
 
-vi.mock('@entities/account', () => ({
-  accountListQueryOptions: vi.fn(() => ({ queryKey: ['accounts'], queryFn: async () => [] })),
-}))
-
 // dehydrate된 상태를 붙잡는다 — 실패한 서버 prefetch가 hydrate되지 않는지 본다
 vi.mock('@shared/lib/query', async (importOriginal) => ({
   ...(await importOriginal<typeof import('@shared/lib/query')>()),
@@ -66,6 +62,19 @@ describe('DashboardPage holiday prefetch', () => {
     const request = vi.mocked(fetch).mock.calls.map(([input]) => input as Request).find((r) => new URL(r.url).pathname === '/api/market/holidays')
     expect(request?.headers.get('authorization')).toBeNull()
     expect(holidayKeys()).toHaveLength(1)
+  })
+
+  it('인증된 사용자는 계좌 목록을 토큰을 붙여 prefetch해 hydrate한다', async () => {
+    const exp = Math.floor(Date.now() / 1000) + 3600
+    getAuthTokenMock.mockResolvedValue(`h.${btoa(JSON.stringify({ exp }))}.s`)
+    const { requests } = mockApi({ 'GET /api/market/holidays': { items: [] }, 'GET /api/accounts': { items: [] } })
+
+    render(await DashboardPage())
+
+    expect(requests.map((r) => r.path).sort()).toEqual(['/api/accounts', '/api/market/holidays'])
+    const accountsRequest = vi.mocked(fetch).mock.calls.map(([input]) => input as Request).find((r) => new URL(r.url).pathname === '/api/accounts')
+    expect(accountsRequest?.headers.get('authorization')).toMatch(/^Bearer /)
+    expect(hydrated.state?.queries.some((q) => q.queryKey[1] === '/api/accounts')).toBe(true)
   })
 
   it('still prefetches holidays for an unauthenticated visitor', async () => {

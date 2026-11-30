@@ -1,29 +1,23 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { accountKeys } from '@entities/account'
 import { MetaProvider } from '@entities/meta'
 import type { DcaRule, Strategy } from '@entities/strategy'
 import { DcaStrategyForm } from './DcaStrategyForm'
 import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { apiError, mockApi } from '@testing/mockApi'
 
 const createMutate = vi.fn()
 const createPending = vi.hoisted(() => ({ value: false }))
-const cashPreview = vi.hoisted(() => ({ data: undefined as number | null | undefined, enabled: [] as boolean[] }))
-const hookSuccess = vi.hoisted(() => ({ create: undefined as (() => Promise<void>) | undefined }))
+// 시드 미리보기 응답: undefined면 조회 실패(500), 아니면 그 availableCash
+const cashPreview = vi.hoisted(() => ({ data: undefined as number | null | undefined }))
 const reconfigureMutate = vi.fn()
 const seedPreview = vi.hoisted(() => ({ availableCash: null as number | null, rejected: false, calls: [] as unknown[][], fieldErrors: [] as { field: string | null; detail: string }[] }))
 vi.mock('@entities/strategy', async (orig) => ({
   ...(await orig<typeof import('@entities/strategy')>()),
-  useCreateStrategyMutation: (_accountId: string, onSuccess?: () => Promise<void>) => {
-    hookSuccess.create = onSuccess
-    return { mutate: createMutate, isPending: createPending.value }
-  },
+  useCreateStrategyMutation: () => ({ mutate: createMutate, isPending: createPending.value }),
   useReconfigureDcaMutation: () => ({ mutate: reconfigureMutate, isPending: false }),
-  useDcaAvailableCashQuery: (_accountId: string, _ticker: string, options: { enabled: boolean }) => {
-    cashPreview.enabled.push(options.enabled)
-    return { data: cashPreview.data }
-  },
   useStrategyValidationQuery: (...args: unknown[]) => {
     seedPreview.calls.push(args)
     const derived = seedPreview.rejected ? null : { basePrice: null, minSeed: null, skipReason: null, availableCash: seedPreview.availableCash }
@@ -56,7 +50,8 @@ function existing(rules: DcaRule[]): Strategy {
   }
 }
 
-const queryClient = new QueryClient()
+let queryClient: QueryClient
+let requests: ReturnType<typeof mockApi>['requests']
 
 function renderForm(initial?: Strategy, header?: React.ReactNode, props: Partial<React.ComponentProps<typeof DcaStrategyForm>> = {}) {
   return render(
@@ -78,7 +73,10 @@ describe('DcaStrategyForm', () => {
     createPending.value = false
     seedPreview.rejected = false
     cashPreview.data = undefined
-    cashPreview.enabled = []
+    queryClient = createQueryClient()
+    ;({ requests } = mockApi({
+      'GET /api/accounts/{accountId}/strategy-seed-preview': () => (cashPreview.data === undefined ? apiError(500) : ({ availableCash: cashPreview.data } as never)),
+    }))
     // jsdom의 history.back은 popstate를 비동기로 쏘거나 생략할 수 있어 동기 popstate로 고정한다
     vi.spyOn(window.history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: null })))
   })
@@ -108,13 +106,10 @@ describe('DcaStrategyForm', () => {
     expect(screen.getByText('규칙 (1/10)')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    const payload = createMutate.mock.calls[0][0]
+    const payload = createMutate.mock.calls[0][0].body
+    expect(createMutate.mock.calls[0][0].params).toEqual({ path: { accountId: 'a1' } })
     expect(payload).toMatchObject({ type: 'DCA', ticker: 'UPRO', dca: { rules: [{ direction: 'BUY', sizing: { type: 'AMOUNT', amount: 300, percent: null } }] } })
     expect(payload.dca.rules[0]).not.toHaveProperty('ruleKey')
-    // 성공하면 전략 합산 예수금 캐시를 무효화한다
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
-    await hookSuccess.create?.()
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: accountKeys.ledgerTotals('a1') })
     expect(reconfigureMutate).not.toHaveBeenCalled()
   })
 
@@ -141,7 +136,7 @@ describe('DcaStrategyForm', () => {
     await screen.findByText('규칙 (1/10)')
     fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    expect(createMutate.mock.calls[0][0]).toMatchObject({ initialDeposit: 1500 })
+    expect(createMutate.mock.calls[0][0].body).toMatchObject({ initialDeposit: 1500 })
   })
 
   it('등록: 서버 검증이 지금 입력을 거절하면 사유를 보이고 등록하지 않는다', async () => {
@@ -171,7 +166,7 @@ describe('DcaStrategyForm', () => {
     expect(screen.queryByText('$1,700.00')).not.toBeInTheDocument() // 사이클 시작금액(보유 원가 포함)은 예수금이 아니다
     expect(screen.getByText('$91.50')).toBeInTheDocument()
     expect(screen.getByText('예수금은 투자금 추가·인출로 바꿉니다')).toBeInTheDocument()
-    expect(cashPreview.enabled).not.toContain(true)
+    expect(requests).toHaveLength(0)
     expect(seedPreview.calls.some((c) => (c[2] as { enabled: (body: unknown) => boolean }).enabled(c[1]))).toBe(false)
   })
 
@@ -201,7 +196,7 @@ describe('DcaStrategyForm', () => {
     fireEvent.change(screen.getByLabelText('수량'), { target: { value: '10' } })
     fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    expect(createMutate.mock.calls[0][0]).toMatchObject({ initialHoldings: 10, initialAvgPrice: 45.5 })
+    expect(createMutate.mock.calls[0][0].body).toMatchObject({ initialHoldings: 10, initialAvgPrice: 45.5 })
   })
 
   it('주식 등록: 규칙 1개를 채워 제출하면 요청 payload 전체가 고정된다', async () => {
@@ -212,7 +207,7 @@ describe('DcaStrategyForm', () => {
     await screen.findByText('규칙 (1/10)')
     fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    expect(createMutate.mock.calls[0][0]).toEqual({
+    expect(createMutate.mock.calls[0][0].body).toEqual({
       type: 'DCA', ticker: 'UPRO', cycleSeedType: 'NONE', scheduledStartDate: expect.any(String),
       dca: { rules: [{
         direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOC', shortfall: 'PARTIAL',
@@ -239,7 +234,7 @@ describe('DcaStrategyForm', () => {
 
     fireEvent.click(screen.getByRole('button', { name: '수정' }))
     await waitFor(() => expect(reconfigureMutate).toHaveBeenCalled())
-    expect(reconfigureMutate.mock.calls[0][0]).toEqual({
+    expect(reconfigureMutate.mock.calls[0][0].body).toEqual({
       rules: [
         expect.objectContaining({ ruleKey: 'b', direction: 'BUY', sizing: { type: 'AMOUNT', amount: 250, percent: null } }),
         expect.objectContaining({ ruleKey: null, direction: 'SELL', sizing: { type: 'AMOUNT', amount: 50, percent: null } }),
@@ -349,12 +344,14 @@ describe('DcaStrategyForm', () => {
     await screen.findByText('규칙 (1/10)')
   }
 
-  it('등록: 검증 파생값이 없으면(규칙 추가 전 400) 시드 미리보기의 가용 예수금으로 채우기 버튼을 보인다', () => {
+  it('등록: 검증 파생값이 없으면(규칙 추가 전 400) 시드 미리보기의 가용 예수금으로 채우기 버튼을 보인다', async () => {
     seedPreview.rejected = true
     cashPreview.data = 1500
     renderForm()
-    expect(cashPreview.enabled.at(-1)).toBe(true)
-    fireEvent.click(screen.getByRole('button', { name: '100%' }))
+    fireEvent.click(await screen.findByRole('button', { name: '100%' }))
+    expect(requests[0]).toMatchObject({ path: '/api/accounts/a1/strategy-seed-preview' })
+    expect(requests[0].query.get('type')).toBe('DCA')
+    expect(requests[0].query.get('ticker')).toBe('UPRO')
     expect(screen.getByLabelText('예수금 (USD)')).toHaveValue('1500')
   })
 
@@ -363,12 +360,13 @@ describe('DcaStrategyForm', () => {
     cashPreview.data = 1500
     renderForm()
     expect(screen.getByText('가용 예수금 $700.00')).toBeInTheDocument()
-    expect(cashPreview.enabled).not.toContain(true)
+    expect(requests).toHaveLength(0)
   })
 
-  it('등록: 미리보기가 값을 못 주면 버튼 없이 입력만 둔다', () => {
+  it('등록: 미리보기가 값을 못 주면 버튼 없이 입력만 둔다', async () => {
     seedPreview.rejected = true
     renderForm()
+    await waitFor(() => expect(requests).toHaveLength(1))
     expect(screen.queryByRole('button', { name: '100%' })).not.toBeInTheDocument()
     expect(screen.getByLabelText('예수금 (USD)')).toBeEnabled()
   })
@@ -397,7 +395,7 @@ describe('DcaStrategyForm', () => {
     await addBuyRule()
     fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    expect(createMutate.mock.calls[0][0]).toMatchObject({ ticker: 'UPRO' })
+    expect(createMutate.mock.calls[0][0].body).toMatchObject({ ticker: 'UPRO' })
     expect(seedPreview.calls.at(-1)?.[1]).toMatchObject({ ticker: 'UPRO' })
   })
 

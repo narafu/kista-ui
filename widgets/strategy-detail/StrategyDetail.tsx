@@ -5,7 +5,7 @@ import { useRouter } from 'next/navigation'
 import { Surface } from '@shared/ui/Surface'
 import { StrategyTradesTab } from '@widgets/cycle-history'
 import { useManageStrategyMutations } from '@features/strategy/manage-strategy'
-import { useStrategyOrderPreviewQuery } from '@entities/order'
+import { $api } from '@shared/api/client'
 import type { Strategy } from '@entities/strategy'
 import { nextOrderBannerText } from './orderBannerCopy'
 import { useTodayMarketStatus } from './useTodayMarketStatus'
@@ -25,7 +25,7 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
   const { push } = useRouter()
   const [closeOpen, setCloseOpen] = useState(false)
 
-  const { data: preview, isLoading: isLoadingPreview, isError, error: previewError } = useStrategyOrderPreviewQuery(strategy.id)
+  const { data: preview, isLoading: isLoadingPreview, isError, error: previewError } = $api.useQuery('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: strategy.id } } })
   // 재조회 실패는 이미 받은 미리보기를 덮지 않는다 — 데이터가 없을 때만 오류로 본다
   const isPreviewError = isError && !preview
 

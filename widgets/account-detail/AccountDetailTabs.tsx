@@ -1,7 +1,8 @@
 'use client'
 
 import { StrategyList } from '@widgets/strategy-list'
-import { useStrategiesQuery } from '@entities/strategy'
+import { $api } from '@shared/api/client'
+import type { Strategy } from '@entities/strategy'
 import { AccountSummaryCard } from './AccountSummaryCard'
 import { TradesTab } from './TradesTab'
 import { SegmentedTabs } from '@shared/ui/SegmentedTabs'
@@ -16,7 +17,8 @@ interface Props {
 }
 
 export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, ledgerTotalsError }: Props) {
-  const { data: strategies, isError: strategiesError } = useStrategiesQuery(account.id)
+  const { data, isError: strategiesError } = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
+  const strategies = data?.items as Strategy[] | undefined
   const rightPanel = <TradesTab accountId={account.id} />
 
   const summary = (

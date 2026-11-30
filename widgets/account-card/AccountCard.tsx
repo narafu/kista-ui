@@ -3,7 +3,8 @@
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
 import { useMeta } from '@entities/meta'
-import { useStrategiesQuery, strategyStatusAccent, strategyTypeShort } from '@entities/strategy'
+import { $api } from '@shared/api/client'
+import { strategyStatusAccent, strategyTypeShort } from '@entities/strategy'
 import type { Account } from '@entities/account'
 import type { Strategy } from '@entities/strategy'
 import { Badge } from '@shared/ui/Badge'
@@ -21,8 +22,8 @@ interface Props {
 }
 
 export function AccountCard({ account }: Props) {
-  const strategiesQuery = useStrategiesQuery(account.id)
-  const strategies = strategiesQuery.data ?? EMPTY_STRATEGIES
+  const strategiesQuery = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
+  const strategies = (strategiesQuery.data?.items as Strategy[] | undefined) ?? EMPTY_STRATEGIES
   const { findBroker, labelOf } = useMeta()
   const broker = findBroker(account.broker)
   const brokerLabel = broker?.label ?? account.broker

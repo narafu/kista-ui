@@ -15,14 +15,3 @@ export function useMarketSessionQuery() {
   const { data, isFetching, isError } = $api.useQuery('get', '/api/market/session')
   return { session: data, loading: isFetching, isError }
 }
-
-// 기간 조회(양 끝 포함, 최대 5년 — 초과 시 400). 기간이 없으면 조회하지 않는다.
-// ponytail: widgets/admin-privacy-trade-list/PrivacyBaseChart가 Candle[]을 받아 쓰므로 items를 풀어 준다 — 그 화면이 $api로 옮겨지면 select와 이 hook을 지운다
-export function useCandlesRangeQuery(ticker: string, range: { from: string; to: string } | null) {
-  return $api.useQuery(
-    'get',
-    '/api/market/candles',
-    { params: { query: { ticker, from: range?.from, to: range?.to } } },
-    { enabled: range != null, select: (data) => data.items },
-  )
-}

@@ -136,13 +136,16 @@ describe('EditAccountForm', () => {
     await userEvent.click(deleteButton)
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/accounts'))
     expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/accounts/acc-1')
+    // 이동 뒤에도(요청은 끝났다) leaving이 확인을 잠근다
+    expect(screen.getByRole('button', { name: '삭제 중…' })).toBeDisabled()
     expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다')
   })
 
   it('종속 도메인 캐시 무효화가 하나 실패해도 삭제 뒤 이동한다', async () => {
     mockApi({ ...base, 'DELETE /api/accounts/{id}': undefined as never })
     const queryClient = createQueryClient()
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockRejectedValueOnce(new Error('stats refetch failed')).mockResolvedValue(undefined)
+    // 종속 조회 무효화는 hook이 기다린다 — 다시 받기가 실패해도 삭제는 성공으로 보고 이동한다
+    const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockRejectedValueOnce(new Error('stats refetch failed'))
     renderApp(<EditAccountForm account={account} />, { queryClient })
 
     await userEvent.click(screen.getByText('계좌 삭제'))
@@ -150,7 +153,7 @@ describe('EditAccountForm', () => {
     await userEvent.click(screen.getByRole('button', { name: '영구 삭제' }))
 
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/accounts'))
-    expect(invalidate).toHaveBeenCalledTimes(4)
+    expect(invalidate).toHaveBeenCalledTimes(1)
     expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다')
   })
 
@@ -167,7 +170,7 @@ describe('EditAccountForm', () => {
     const deleteButton = screen.getByRole('button', { name: '영구 삭제' })
     await userEvent.click(deleteButton)
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다'))
+    // 종속 조회를 기다리는 동안은 mutation이 진행 중이라 확인이 잠긴다
     await waitFor(() => expect(screen.getByRole('button', { name: '삭제 중…' })).toBeDisabled())
     expect(useRouter().push).not.toHaveBeenCalledWith('/accounts')
     expect(requests.filter((r) => r.method === 'DELETE')).toHaveLength(1)

@@ -5,7 +5,7 @@ import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { fmtDecimal } from '@shared/lib/format'
 import { useMeta } from '@entities/meta'
-import { useStrategyOrderPreviewQuery } from '@entities/order'
+import { $api } from '@shared/api/client'
 import type { OrderWarning, OrderWarningCode } from '@entities/order'
 import { seedBadgeClass, strategyStatusAccent, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import type { Strategy } from '@entities/strategy'
@@ -166,7 +166,7 @@ function PcLayout({ strategy, accountLabel, usesDivisionCount, isVr, scheduledSt
 
 function CycleStrategyCard({ accountId, strategy, accountLabel }: Props) {
   const { findStrategyType, labelOf } = useMeta()
-  const { data: preview } = useStrategyOrderPreviewQuery(strategy.id)
+  const { data: preview } = $api.useQuery('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: strategy.id } } })
   const usesDivisionCount = (findStrategyType(strategy.type)?.divisionCounts?.length ?? 0) > 0
   const isVr = strategy.vr != null // VR 전략 여부 — vr 필드 존재 여부로 판정
   const scheduledStart = isScheduledStart(strategy) // startDate가 오늘 이후면 아직 매매 시작 전

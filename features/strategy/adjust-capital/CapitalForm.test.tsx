@@ -1,7 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { orderKeys } from '@entities/order'
-import { tradeKeys } from '@entities/trade'
 import type { Strategy } from '@entities/strategy'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -36,7 +34,7 @@ function renderForm(kind: CapitalKind, handlers: Parameters<typeof mockApi>[0] =
     ...handlers,
   })
   const onDone = vi.fn()
-  const view = renderApp(<CapitalForm kind={kind} currency="USD" accountId="account-1" strategy={s} onDone={onDone} />)
+  const view = renderApp(<CapitalForm kind={kind} currency="USD" strategy={s} onDone={onDone} />)
   return { ...api, onDone, ...view }
 }
 
@@ -60,7 +58,10 @@ describe.each(['inject', 'withdraw'] as const)('CapitalForm(%s)', (kind) => {
 
   it('제출 → 확인 다이얼로그 → 확정하면 요청 바디를 보내고, 무효화가 끝난 뒤 onDone을 부른다', async () => {
     const { requests, onDone, queryClient } = renderForm(kind)
-    const invalidate = vi.spyOn(queryClient, 'invalidateQueries')
+    const previewKey = ['get', '/api/trading-cycles/{id}/preview', { params: { path: { id: 'strategy-1' } } }]
+    const totalsKey = ['get', '/api/accounts/{accountId}/ledger-totals', { params: { path: { accountId: 'account-1' } } }]
+    queryClient.setQueryData(previewKey, {})
+    queryClient.setQueryData(totalsKey, {})
     const statsKey = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
     queryClient.setQueryData(statsKey, {})
     type('250.5')
@@ -72,8 +73,8 @@ describe.each(['inject', 'withdraw'] as const)('CapitalForm(%s)', (kind) => {
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
     expect(posts(requests)).toHaveLength(1)
     expect(posts(requests)[0]).toMatchObject({ path: `/api/trading-cycles/strategy-1/${c.path}`, body: { [c.field]: 250.5 } })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: orderKeys.preview('strategy-1') })
-    expect(invalidate).toHaveBeenCalledWith({ queryKey: tradeKeys.all })
+    expect(queryClient.getQueryState(previewKey)?.isInvalidated).toBe(true)
+    expect(queryClient.getQueryState(totalsKey)?.isInvalidated).toBe(true)
     expect(queryClient.getQueryState(statsKey)?.isInvalidated).toBe(true)
   })
 
@@ -100,7 +101,7 @@ describe('CapitalForm 종류별 안내', () => {
     expect(screen.getByText(/1회 매수금이 커지고 회차가 앞당겨집니다/)).toBeInTheDocument()
     expect(screen.queryByText(/현재 장부 예수금/)).not.toBeInTheDocument()
     expect(screen.queryByLabelText('편입 주식 수')).not.toBeInTheDocument()
-    rerender(<CapitalForm kind="inject" currency="USD" accountId="account-1" strategy={{ ...strategy, type: 'PRIVACY' }} onDone={() => {}} />)
+    rerender(<CapitalForm kind="inject" currency="USD" strategy={{ ...strategy, type: 'PRIVACY' }} onDone={() => {}} />)
     expect(screen.getByText(/추가 금액에 맞춰 배수가 다시 계산됩니다/)).toBeInTheDocument()
   })
 
@@ -108,7 +109,7 @@ describe('CapitalForm 종류별 안내', () => {
     const { rerender } = renderForm('withdraw')
     expect(screen.getByText('현재 장부 예수금 $1,000.00')).toBeInTheDocument()
     expect(screen.getByText(/1회 매수금이 줄고 회차가 뒤로 밀립니다/)).toBeInTheDocument()
-    rerender(<CapitalForm kind="withdraw" currency="USD" accountId="account-1" strategy={{ ...strategy, type: 'PRIVACY' }} onDone={() => {}} />)
+    rerender(<CapitalForm kind="withdraw" currency="USD" strategy={{ ...strategy, type: 'PRIVACY' }} onDone={() => {}} />)
     expect(screen.getByText(/배수가 다시 계산되고/)).toBeInTheDocument()
   })
 

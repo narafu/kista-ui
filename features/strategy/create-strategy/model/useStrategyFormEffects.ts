@@ -2,49 +2,36 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import type { QueryClient } from '@tanstack/react-query'
 import { useCreateStrategyMutation, useUpdateStrategyMutation } from '@entities/strategy'
 import type { Strategy, StrategyRequest } from '@entities/strategy'
-import { orderKeys } from '@entities/order'
-import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { invalidateLedgerTotals } from '@entities/account'
-import { tradeKeys } from '@entities/trade'
 import { apiFieldMsg } from '@shared/lib/api-client'
 
 export function useStrategyMutations({
-  queryClient,
   accountId,
   initial,
   onSuccess,
 }: {
-  queryClient: QueryClient
   accountId: string
   initial?: Strategy
   onSuccess?: () => void
 }) {
-  const handleMutationSuccess = async (saved?: Strategy) => {
+  // hook의 onSuccess(캐시 갱신·종속 조회 무효화)가 끝난 뒤 불린다 — 그동안 mutation은 pending이다
+  const handleMutationSuccess = (saved?: Strategy) => {
     toast.success(initial ? '전략을 수정했습니다' : '전략을 등록했습니다')
     // 오늘 시작인데 오늘 개장 배치(22:00) 이후 등록 — 동작은 그대로, 오늘 밤 장 시작 주문이 나가지 않음만 안내
     if (!initial && saved?.todayOpenBatchMissed) {
       toast.info('오늘 개장 배치(22:00)가 지나 오늘 밤 장 시작 주문은 나가지 않습니다. 장 시작 주문은 다음 거래일부터 자동으로 나갑니다.', { duration: 10000 })
     }
-    await Promise.all([
-      queryClient.invalidateQueries({ queryKey: orderKeys.all }).catch(() => null),
-      invalidateApiPaths(queryClient, ['/api/stats']).catch(() => null),
-      queryClient.invalidateQueries({ queryKey: tradeKeys.all }).catch(() => null),
-      // 전략 합산 예수금·평가금이 바로 반영되도록 함께 무효화한다
-      invalidateLedgerTotals(queryClient, accountId),
-    ])
     onSuccess?.()
   }
-  const createMutation = useCreateStrategyMutation(accountId, handleMutationSuccess)
-  const updateMutation = useUpdateStrategyMutation(initial?.id ?? '', handleMutationSuccess)
+  const createMutation = useCreateStrategyMutation(handleMutationSuccess)
+  const updateMutation = useUpdateStrategyMutation(handleMutationSuccess)
 
   function submit(payload: StrategyRequest) {
     if (initial) {
-      updateMutation.mutate(payload)
+      updateMutation.mutate({ params: { path: { id: initial.id } }, body: payload as never })
     } else {
-      createMutation.mutate(payload)
+      createMutation.mutate({ params: { path: { accountId } }, body: payload as never })
     }
   }
 

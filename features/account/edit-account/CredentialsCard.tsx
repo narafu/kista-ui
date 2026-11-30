@@ -24,13 +24,16 @@ const schema = z.object({
 
 export function CredentialsCard({ account }: Props) {
   const showExpiry = isEstimatedExpiry(useMeta().findBroker(account.broker)?.apiKeyExpirySource)
-  const mutation = useUpdateCredentialsMutation(account.id)
+  const mutation = useUpdateCredentialsMutation()
   const { keyLabel, secretLabel, invalidMessage } = BROKER_CREDENTIAL[account.broker as CredentialBroker]
   const form: AppForm<z.infer<typeof schema>> = useAppForm({
     schema,
     defaultValues: { appKey: '', secretKey: '', apiKeyExpiresOn: '' },
     mutation,
-    toPayload: ({ appKey, secretKey, apiKeyExpiresOn }) => ({ appKey, secretKey, ...(showExpiry && apiKeyExpiresOn ? { apiKeyExpiresOn } : {}) }),
+    toPayload: ({ appKey, secretKey, apiKeyExpiresOn }) => ({
+      params: { path: { id: account.id } },
+      body: { appKey, secretKey, ...(showExpiry && apiKeyExpiresOn ? { apiKeyExpiresOn } : {}) },
+    }),
     successMessage: 'API 키를 재등록했습니다',
     onDone: () => form.reset(),
   })

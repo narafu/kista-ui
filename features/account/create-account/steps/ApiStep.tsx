@@ -3,9 +3,10 @@
 import { useReducer, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ApiKeyExpiryField, isEstimatedExpiry, kstTomorrow, useTestBrokerConnectionMutation } from '@entities/account'
+import { ApiKeyExpiryField, isEstimatedExpiry, kstTomorrow } from '@entities/account'
 import type { CredentialBroker } from '@entities/account'
 import { useMeta } from '@entities/meta'
+import { $api } from '@shared/api/client'
 import type { StepData } from '../CreateAccountStepper'
 import { ApiKeyField, ApiSecretField, ConnectionTest } from './ApiStepParts'
 
@@ -64,7 +65,7 @@ export function ApiStep({ data, onNext, onBack }: Props) {
     touchedKey: false,
     touchedSecret: false,
   })
-  const testMutation = useTestBrokerConnectionMutation()
+  const testMutation = $api.useMutation('post', '/api/accounts/connection-tests', { meta: { invalidate: false, silent: true } })
   const { findBroker } = useMeta()
   const [apiKeyExpiresOn, setApiKeyExpiresOn] = useState(data.apiKeyExpiresOn)
 
@@ -136,7 +137,7 @@ export function ApiStep({ data, onNext, onBack }: Props) {
         isSuccess={testMutation.isSuccess}
         isError={testMutation.isError}
         error={testMutation.error}
-        onTest={() => testMutation.mutate({ appKey: apiKey, appSecret: apiSecret, broker })}
+        onTest={() => testMutation.mutate({ body: { appKey: apiKey, appSecret: apiSecret, broker } })}
       />
 
       <div className="flex gap-3">

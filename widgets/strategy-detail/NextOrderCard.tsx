@@ -2,11 +2,13 @@
 
 import { useRef } from 'react'
 import { toast } from 'sonner'
+import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
-import { useCancelAllOrdersMutation, useCancelOneOrderMutation } from '@entities/order'
+import { $api } from '@shared/api/client'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { asyncFallback } from '@shared/ui/AsyncSection'
 import { EmptyState } from '@shared/ui/EmptyState'
 import type { Strategy } from '@entities/strategy'
@@ -166,11 +168,17 @@ export function NextOrderCard({
     ? '일시중지 중, 자동실행 되지 않음'
     : isEstimate ? estimateSubtitle(preview.tradeDate) : '매 거래일 개장 시 자동실행'
 
-  const cancelAllMutation = useCancelAllOrdersMutation(strategy.id)
-  const cancelOneMutation = useCancelOneOrderMutation(strategy.id)
+  const queryClient = useQueryClient()
+  const cancelAllMutation = $api.useMutation('delete', '/api/trading-cycles/{id}/execute', {
+    meta: { invalidate: false },
+    onSuccess: () => invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview']),
+  })
+  const cancelOneMutation = $api.useMutation('delete', '/api/orders/{orderId}', {
+    meta: { invalidates: ['/api/trading-cycles/{id}/preview'] },
+  })
 
-  function handleCancelOne(id: string) {
-    cancelOneMutation.mutate(id)
+  function handleCancelOne(orderId: string) {
+    cancelOneMutation.mutate({ params: { path: { orderId } } })
   }
 
   return (
@@ -203,7 +211,7 @@ export function NextOrderCard({
               unplacedDirections={unplacedDirections}
               warnings={preview?.warnings ?? []}
               onCancelAll={() =>
-                cancelAllMutation.mutate(undefined, {
+                cancelAllMutation.mutate({ params: { path: { id: strategy.id } } }, {
                   onSuccess: (r) => {
                     if (r.failedCount === 0) {
                       toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
@@ -217,7 +225,7 @@ export function NextOrderCard({
               }
               cancelAllPending={cancelAllMutation.isPending}
               onCancelOne={handleCancelOne}
-              cancellingId={cancelOneMutation.isPending ? cancelOneMutation.variables : null}
+              cancellingId={cancelOneMutation.isPending ? cancelOneMutation.variables.params.path.orderId : null}
               cancelPending={cancelOneMutation.isPending}
             />
           ) : (

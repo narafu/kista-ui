@@ -3,7 +3,7 @@ import { render, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Account } from '@entities/account'
-import { accountKeys } from '@entities/account'
+import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { DashboardContent } from './DashboardContent'
 
@@ -23,6 +23,9 @@ vi.mock('@widgets/dashboard/MarketChartCard', () => ({
 vi.mock('@features/account/create-account', () => ({
   NewAccountButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
 }))
+
+// 목록은 봉투({ items }) 그대로 캐시에 있다 — useAccountsQuery가 select로 푼다
+const accountsKey = $api.queryOptions('get', '/api/accounts').queryKey
 
 const account: Account = {
   id: 'account-1',
@@ -48,13 +51,13 @@ function renderWithClient(client: QueryClient) {
 describe('DashboardContent', () => {
   it('switches from the first-account CTA to the overview when the query cache gains an account', async () => {
     const client = createQueryClient()
-    client.setQueryData(accountKeys.list(), [])
+    client.setQueryData(accountsKey, { items: [] })
 
     renderWithClient(client)
     expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
     expect(screen.getAllByTestId('market-panels-sentinel').length).toBeGreaterThan(0)
 
-    client.setQueryData(accountKeys.list(), [account])
+    client.setQueryData(accountsKey, { items: [account] })
 
     await waitFor(() => {
       expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
@@ -74,7 +77,7 @@ describe('DashboardContent', () => {
     expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
     // enabled: false면 useQuery는 큐리를 절대 fetch하지 않는다 — 게스트가 401 → 자동로그아웃
     // 리로드 루프에 빠지지 않는지를 이 fetchStatus/dataUpdateCount로 검증한다
-    const queryState = client.getQueryState(accountKeys.list())
+    const queryState = client.getQueryState(accountsKey)
     expect(queryState?.fetchStatus ?? 'idle').toBe('idle')
     expect(queryState?.dataUpdateCount ?? 0).toBe(0)
   })

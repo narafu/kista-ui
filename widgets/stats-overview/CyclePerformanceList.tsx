@@ -5,7 +5,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useMeta } from '@entities/meta'
 import { useStatsCyclesQuery, type CycleStatusFilter } from '@entities/stats'
 import { useAccountsQuery } from '@entities/account'
-import { useAllStrategiesWithArchivedQuery } from '@entities/strategy'
+import { $api } from '@shared/api/client'
 import { useMemo, useState } from 'react'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
@@ -33,7 +33,8 @@ export function CyclePerformanceList({ typeFilter }: Props) {
   const [status, setStatus] = useState('ACTIVE')
   const [size, setSize] = useState('10')
   const accountsQuery = useAccountsQuery()
-  const strategiesQuery = useAllStrategiesWithArchivedQuery()
+  const strategiesQuery = $api.useQuery('get', '/api/trading-cycles', { params: { query: { includeArchived: true } } })
+  const strategies = strategiesQuery.data?.items
   const accountsById = useMemo(
     () => new Map(accountsQuery.data?.map((account) => [account.id, account]) ?? []),
     [accountsQuery.data],
@@ -45,15 +46,15 @@ export function CyclePerformanceList({ typeFilter }: Props) {
   )
   // 보관 전략의 성과도 통계에 남으므로 보관 포함 목록으로 종목 선택지를 만든다. 삭제된 전략의 사이클은 서버 통계에서 제외된다
   const tickerOptions = useMemo(
-    () => [{ value: ALL, label: '전체 종목' }, ...[...new Set(strategiesQuery.data?.map((strategy) => strategy.ticker))].sort().map((value) => ({ value, label: value }))],
-    [strategiesQuery.data],
+    () => [{ value: ALL, label: '전체 종목' }, ...[...new Set(strategies?.map((strategy) => strategy.ticker))].sort().map((value) => ({ value, label: value }))],
+    [strategies],
   )
   // 선택했던 계좌·종목이 삭제돼 선택지에서 사라지면 전체로 되돌린다 — 선택지 데이터가 없는(로딩) 동안엔 판단을 보류한다
   const accountId = !accountsQuery.data || accountOptions.some((option) => option.value === selectedAccountId) ? selectedAccountId : ALL
-  const ticker = !strategiesQuery.data || tickerOptions.some((option) => option.value === selectedTicker) ? selectedTicker : ALL
+  const ticker = !strategies || tickerOptions.some((option) => option.value === selectedTicker) ? selectedTicker : ALL
   const archivedStrategies = useMemo(
-    () => (strategiesQuery.data ?? []).filter((strategy) => strategy.status === 'ARCHIVED' && (!typeFilter || strategy.type === typeFilter) && (accountId === ALL || strategy.accountId === accountId) && (ticker === ALL || strategy.ticker === ticker)),
-    [strategiesQuery.data, typeFilter, accountId, ticker],
+    () => (strategies ?? []).filter((strategy) => strategy.status === 'ARCHIVED' && (!typeFilter || strategy.type === typeFilter) && (accountId === ALL || strategy.accountId === accountId) && (ticker === ALL || strategy.ticker === ticker)),
+    [strategies, typeFilter, accountId, ticker],
   )
   const filtered = accountId !== ALL || ticker !== ALL || status !== ALL
   const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStatsCyclesQuery({

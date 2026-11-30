@@ -2,14 +2,12 @@
 
 import Link from 'next/link'
 
-import { useQuery } from '@tanstack/react-query'
-import { accountLedgerTotalsQueryOptions, useAccountDetailQuery } from '@entities/account'
-import { accountPortfolioQueryOptions } from '@entities/trade'
+import { $api } from '@shared/api/client'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { PageHeader } from '@widgets/page-header'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
-import type { Account } from '@entities/account'
+import type { Account, AccountLedgerTotals } from '@entities/account'
 import { AccountDetailTabs } from './AccountDetailTabs'
 
 interface Props {
@@ -21,15 +19,14 @@ export function AccountDetailContent({
   accountId,
   initialAccount,
 }: Props) {
-  const { data } = useAccountDetailQuery(accountId)
-  const account = data === undefined ? initialAccount : data
+  const { data } = $api.useQuery('get', '/api/accounts/{id}', { params: { path: { id: accountId } } })
+  const account = data === undefined ? initialAccount : (data as Account)
+  const pathAccountId = { params: { path: { accountId } } }
   // MOCK 계좌는 주식 포트폴리오 대상이 아니라 서버 prefetch와 같은 조건으로 스킵
-  const { data: portfolio } = useQuery({
-    ...accountPortfolioQueryOptions(accountId),
+  const { data: portfolio } = $api.useQuery('get', '/api/accounts/{accountId}/portfolio', pathAccountId, {
     enabled: !!account && !isMockBroker(account.broker),
   })
-  const ledgerQuery = useQuery({
-    ...accountLedgerTotalsQueryOptions(accountId),
+  const ledgerQuery = $api.useQuery('get', '/api/accounts/{accountId}/ledger-totals', pathAccountId, {
     enabled: !!account,
   })
 
@@ -55,7 +52,7 @@ export function AccountDetailContent({
         account={account}
         deposit={portfolio?.summary?.deposit ?? 0}
         posEvalUsd={portfolio?.summary?.posEvalUsd ?? 0}
-        ledgerTotals={ledgerQuery.data}
+        ledgerTotals={ledgerQuery.data as AccountLedgerTotals | undefined}
         ledgerTotalsError={ledgerQuery.isError && !ledgerQuery.data}
       />
     </div>

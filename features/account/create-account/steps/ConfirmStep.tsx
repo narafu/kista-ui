@@ -37,7 +37,7 @@ export function ConfirmStep({ data, onBack }: Props) {
         ...(expiresOn ? { apiKeyExpiresOn: expiresOn } : {}),
         broker,
       }
-    mutate(req, {
+    mutate({ body: req }, {
       onSuccess: (saved) => {
         router.push(`/accounts/${saved.id}`)
       },

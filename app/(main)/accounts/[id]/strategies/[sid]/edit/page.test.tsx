@@ -2,7 +2,7 @@ import { HydrationBoundary } from '@shared/lib/query'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 
-import { strategyKeys } from '@entities/strategy'
+import { $api } from '@shared/api/client'
 import { mockApi } from '@testing/mockApi'
 import EditStrategyPage from './page'
 
@@ -21,13 +21,13 @@ describe('EditStrategyPage', () => {
     vi.stubEnv('API_BASE_URL', 'http://api.test')
     mockApi({
       'GET /api/accounts/{id}': { id: 'account-1', nickname: 'main', accountNoMasked: '1-***', broker: 'TOSS' },
-      'GET /api/accounts/{accountId}/trading-cycles': { items: [strategy] },
+      'GET /api/trading-cycles/{id}': strategy,
     } as never)
 
     const element = await EditStrategyPage({ params: Promise.resolve({ id: 'account-1', sid: 'strategy-1' }) })
 
     const seeded = findBoundary(element)?.props.state.queries.find(
-      (query) => JSON.stringify(query.queryKey) === JSON.stringify(strategyKeys.detail('strategy-1')),
+      (query) => JSON.stringify(query.queryKey) === JSON.stringify($api.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: 'strategy-1' } } }).queryKey),
     )
     expect(seeded?.state.data).toMatchObject({ id: 'strategy-1', ticker: 'TQQQ', currentHoldings: 2 })
   })
@@ -36,7 +36,7 @@ describe('EditStrategyPage', () => {
     vi.stubEnv('API_BASE_URL', 'http://api.test')
     mockApi({
       'GET /api/accounts/{id}': { id: 'account-1', nickname: 'main', accountNoMasked: '1-***', broker: 'TOSS' },
-      'GET /api/accounts/{accountId}/trading-cycles': { items: [{ id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'VR', status: 'ACTIVE' }] },
+      'GET /api/trading-cycles/{id}': { id: 'strategy-1', accountId: 'account-1', ticker: 'TQQQ', type: 'VR', status: 'ACTIVE' },
     } as never)
 
     await expect(EditStrategyPage({ params: Promise.resolve({ id: 'account-1', sid: 'strategy-1' }) })).rejects.toMatchObject({

@@ -1,5 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { apiError, mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import type { Account } from '@entities/account'
 import type { Strategy } from '@entities/strategy'
 import { AccountCard } from './AccountCard'
@@ -19,18 +23,17 @@ vi.mock('@entities/meta', async () => {
   }) }
 })
 
-vi.mock('@entities/strategy', () => ({
-  useStrategiesQuery: () => strategiesQueryState ?? { data: strategiesQueryData },
-  strategyStatusAccent: (status: string) => status === 'ACTIVE' ? undefined : 'var(--muted-foreground)',
-  strategyTypeShort: (type: string) => {
-    if (type === 'PRIVACY') return 'P'
-    if (type === 'INFINITE') return 'I'
-    return type
-  },
-}))
-
-let strategiesQueryData: Strategy[] = []
-let strategiesQueryState: { data?: Strategy[]; isPending?: boolean; isError?: boolean } | null = null
+// 전략 목록 캐시를 미리 채운다(없으면 조회가 나간다)
+function renderCard(account: Account, strategies?: Strategy[]) {
+  const queryClient = createQueryClient()
+  if (strategies) {
+    queryClient.setQueryData(
+      $api.queryOptions('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } }).queryKey,
+      { items: strategies },
+    )
+  }
+  return renderApp(<AccountCard account={account} />, { queryClient })
+}
 
 const baseAccount: Account = {
   id: 'account-1',
@@ -58,8 +61,6 @@ const baseStrategy: Strategy = {
 
 describe('AccountCard', () => {
   beforeEach(() => {
-    strategiesQueryData = []
-    strategiesQueryState = null
     vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-10-18T00:00:00+09:00'))
   })
@@ -70,45 +71,44 @@ describe('AccountCard', () => {
     ['EXPIRED', 'API 키 재등록 필요'],
     ['EXPIRING', 'API 키 만료 임박'],
   ] as const)('apiKeyExpiry.status가 %s면 배지를 보여준다', (status, label) => {
-    render(<AccountCard account={{ ...baseAccount, apiKeyExpiry: { status } }} />)
+    renderCard({ ...baseAccount, apiKeyExpiry: { status } }, [])
     expect(screen.getAllByText(label).length).toBeGreaterThan(0)
   })
 
   it.each([{ status: 'OK' }, { status: 'NONE' }] as const)('apiKeyExpiry가 %j면 만료 배지가 없다', (apiKeyExpiry) => {
-    render(<AccountCard account={{ ...baseAccount, apiKeyExpiry }} />)
+    renderCard({ ...baseAccount, apiKeyExpiry }, [])
     expect(screen.queryByText(/API 키/)).not.toBeInTheDocument()
   })
 
-  it('distinguishes loading and failed strategy queries from an empty strategy list', () => {
-    strategiesQueryState = { data: undefined, isPending: true, isError: false }
-    const { rerender } = render(<AccountCard account={baseAccount} />)
+  it('전략 목록을 받는 중이면 "불러오는 중…"이고 미등록으로 보이지 않는다', () => {
+    mockApi({ 'GET /api/accounts/{accountId}/trading-cycles': (() => new Promise(() => {})) as never })
+    renderCard(baseAccount)
     expect(screen.getAllByText('불러오는 중…')).toHaveLength(2)
     expect(screen.queryByText('전략 미등록')).not.toBeInTheDocument()
+  })
 
-    strategiesQueryState = { data: undefined, isPending: false, isError: true }
-    rerender(<AccountCard account={baseAccount} />)
-    expect(screen.getAllByText('전략 조회 실패')).toHaveLength(2)
+  it('전략 조회가 실패하면 "전략 조회 실패"로 보인다', async () => {
+    mockApi({ 'GET /api/accounts/{accountId}/trading-cycles': apiError(500, { detail: 'x' }) })
+    renderCard(baseAccount)
+    await waitFor(() => expect(screen.getAllByText('전략 조회 실패')).toHaveLength(2))
+  })
 
-    strategiesQueryState = { data: [], isPending: false, isError: false }
-    rerender(<AccountCard account={baseAccount} />)
+  it('전략이 없으면 "전략 미등록"이다', () => {
+    renderCard(baseAccount, [])
     expect(screen.getAllByText('전략 미등록')).toHaveLength(2)
   })
 
   it('hides the left accent strip when all strategies are active', () => {
-    strategiesQueryData = [baseStrategy]
-    const { container } = render(
-      <AccountCard account={baseAccount} />,
-    )
+    const strategies: Strategy[] = [baseStrategy]
+    const { container } = renderCard(baseAccount, strategies)
 
     expect(container.querySelector('[data-testid="account-status-accent"]')).not.toBeInTheDocument()
     expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument()
   })
 
   it('uses the muted accent when strategy statuses are mixed', () => {
-    strategiesQueryData = [baseStrategy, { ...baseStrategy, id: 'strategy-2', status: 'PAUSED' }]
-    const { container } = render(
-      <AccountCard account={baseAccount} />,
-    )
+    const strategies: Strategy[] = [baseStrategy, { ...baseStrategy, id: 'strategy-2', status: 'PAUSED' }]
+    const { container } = renderCard(baseAccount, strategies)
 
     const accent = container.querySelector('[data-testid="account-status-accent"]')
 
@@ -117,13 +117,11 @@ describe('AccountCard', () => {
   })
 
   it('renders compact strategy badges with status-colored border and text', () => {
-    strategiesQueryData = [
+    const strategies: Strategy[] = [
       { ...baseStrategy, id: 'strategy-1', type: 'PRIVACY', ticker: 'SOXL', status: 'PAUSED' },
       { ...baseStrategy, id: 'strategy-2', type: 'INFINITE', ticker: 'MAGX', status: 'ACTIVE' },
     ]
-    const { container } = render(
-      <AccountCard account={baseAccount} />,
-    )
+    const { container } = renderCard(baseAccount, strategies)
 
     expect(screen.getAllByText('P-SOXL · 일시중지')).toHaveLength(2)
     expect(screen.getAllByText('I-MAGX')).toHaveLength(2)
@@ -136,14 +134,12 @@ describe('AccountCard', () => {
   })
 
   it('top-aligns wrapped mobile strategy badges so multiple rows do not collapse toward the center', () => {
-    strategiesQueryData = [
+    const strategies: Strategy[] = [
       { ...baseStrategy, id: 'strategy-1', type: 'PRIVACY', ticker: 'SOXL' },
       { ...baseStrategy, id: 'strategy-2', type: 'INFINITE', ticker: 'MAGX' },
       { ...baseStrategy, id: 'strategy-3', type: 'PRIVACY', ticker: 'TSLL' },
     ]
-    render(
-      <AccountCard account={baseAccount} />,
-    )
+    renderCard(baseAccount, strategies)
 
     const mobileMainRow = screen.getAllByText('메인 계좌')[0]?.parentElement
     const strategyBadgeGroup = mobileMainRow?.children[1]
@@ -154,13 +150,11 @@ describe('AccountCard', () => {
   })
 
   it('uses fixed-height desktop strategy rows without the initial deposit amount', () => {
-    strategiesQueryData = [
+    const strategies: Strategy[] = [
       { ...baseStrategy, id: 'strategy-1', type: 'INFINITE', ticker: 'MAGX', initialDeposit: 2103 },
       { ...baseStrategy, id: 'strategy-2', type: 'PRIVACY', ticker: 'SOXL', initialDeposit: 6989 },
     ]
-    render(
-      <AccountCard account={baseAccount} />,
-    )
+    renderCard(baseAccount, strategies)
 
     const desktopBadge = screen.getByTestId('strategy-badge-strategy-1-desktop')
     const desktopRow = desktopBadge.closest('li')

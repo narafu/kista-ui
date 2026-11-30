@@ -2,8 +2,7 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { BenchmarkPageContent } from './BenchmarkPageContent'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { accountListQueryOptions } from '@entities/account'
-import { strategyListAllQueryOptions } from '@entities/strategy'
+import { createServerApi } from '@shared/api/client'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 import { todayKst } from '@shared/lib/format'
 
@@ -16,9 +15,10 @@ export default async function BenchmarkPage() {
 
   const queryClient = createQueryClient()
   if (token) {
+    const serverApi = createServerApi(token)
     await Promise.all([
-      queryClient.prefetchQuery(accountListQueryOptions(token)).catch(() => undefined),
-      queryClient.prefetchQuery(strategyListAllQueryOptions(token)).catch(() => undefined),
+      queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/accounts')).catch(() => undefined),
+      queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/trading-cycles')).catch(() => undefined),
     ])
   }
 

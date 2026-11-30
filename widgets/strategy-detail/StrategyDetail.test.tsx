@@ -1,10 +1,14 @@
-import { cloneElement } from 'react'
-import { fireEvent, render, screen } from '@testing-library/react'
+import { cloneElement, type ReactElement } from 'react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import type { Strategy } from '@entities/strategy'
 import { vrSummary } from '@entities/strategy/model/fixtures'
 import type { NextOrderPreview } from '@entities/order'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query'
+import { apiError, mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { StrategyDetail } from './StrategyDetail'
 
 const mockPush = vi.fn()
@@ -90,29 +94,25 @@ vi.mock('@features/strategy/manage-strategy', async (orig) => ({
   },
 }))
 
-const mockPreviewQuery = vi.fn(() => ({
-  data: { todayOrders: [], position: null, orders: [], skipReason: 'NO_CYCLE_HISTORY', otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null } as Partial<NextOrderPreview> | undefined,
-  isLoading: false,
-  isError: false,
-  error: null as unknown,
-}))
+const DEFAULT_PREVIEW = { todayOrders: [], position: null, orders: [], skipReason: 'NO_CYCLE_HISTORY', otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null } as Partial<NextOrderPreview>
+let previewData: Partial<NextOrderPreview> | undefined = DEFAULT_PREVIEW
 
-let cancelAllSuccessHandler: ((r: { cancelledCount: number; failedCount: number; credentialFailedCount: number }) => void) | undefined
+// 이 테스트가 보는 미리보기 응답을 정한다(렌더 때 단건 미리보기 캐시에 심는다)
+function seedPreview({ data }: { data?: Partial<NextOrderPreview> }) {
+  previewData = data
+}
 
-vi.mock('@entities/order', async () => {
-  const actual = await vi.importActual<typeof import('@entities/order')>('@entities/order')
-  return {
-    ...actual,
-    useStrategyOrderPreviewQuery: () => mockPreviewQuery(),
-    useCancelAllOrdersMutation: () => ({
-      mutate: (_: undefined, opts?: { onSuccess?: (r: { cancelledCount: number; failedCount: number; credentialFailedCount: number }) => void }) => {
-        cancelAllSuccessHandler = opts?.onSuccess
-      },
-      isPending: false,
-    }),
-    useCancelOneOrderMutation: () => ({ mutate: vi.fn(), isPending: false, variables: null }),
+afterEach(() => { previewData = DEFAULT_PREVIEW })
+
+// 신선한 캐시라 네트워크를 타지 않는다. previewData가 없으면 비워 둬 mockApi 응답을 받게 한다
+function renderDetail(ui: ReactElement<{ strategy: Strategy }>) {
+  const queryClient = createQueryClient()
+  if (previewData) {
+    const { queryKey } = $api.queryOptions('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: ui.props.strategy.id } } })
+    queryClient.setQueryData(queryKey, previewData)
   }
-})
+  return renderApp(ui, { queryClient })
+}
 
 vi.mock('@entities/market', () => ({
   useMonthlyHolidaysQuery: () => holidayQueryResult,
@@ -165,7 +165,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('shows strategy type and next cycle in the header metadata cards', () => {
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText('123-45')).not.toBeInTheDocument()
     expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('전략타입')
@@ -182,19 +182,19 @@ describe('StrategyDetail header card', () => {
     future.setDate(future.getDate() + 7)
     const futureDate = future.toISOString().slice(0, 10)
 
-    render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, startDate: futureDate }} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, startDate: futureDate }} />)
 
     expect(screen.getByTestId('strategy-status-group')).toHaveTextContent('시작예정')
   })
 
   it('hides the "시작예정" badge when startDate is today or absent', () => {
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByTestId('strategy-status-group')).not.toHaveTextContent('시작예정')
   })
 
   it('shows the localized paused badge and keeps reverse mode as a badge near status', () => {
-    render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED', isReverseMode: true }} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED', isReverseMode: true }} />)
 
     expect(screen.getByTestId('strategy-status-group')).toHaveTextContent('일시중지')
     expect(screen.queryByText('PAUSED')).not.toBeInTheDocument()
@@ -204,7 +204,7 @@ describe('StrategyDetail header card', () => {
 
   it('switches to the synchronized paused status and resume action from its query-owned parent', () => {
     const paused = { ...baseStrategy, status: 'PAUSED' }
-    const { rerender } = render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    const { rerender } = renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     fireEvent.click(screen.getByRole('button', { name: '일시중지' }))
     expect(pauseMutate).toHaveBeenCalledWith(baseStrategy)
@@ -216,17 +216,11 @@ describe('StrategyDetail header card', () => {
   })
 
   describe('주문이 없는 사유 안내 위치', () => {
-    const defaultPreviewImpl = mockPreviewQuery.getMockImplementation()!
-    afterEach(() => mockPreviewQuery.mockImplementation(defaultPreviewImpl))
-
     it('일시중지 + 사이클 종료 사유는 다음 주문 카드에만 보이고 전략 정보에는 없다', () => {
-      mockPreviewQuery.mockReturnValue({
+      seedPreview({
         data: { todayOrders: [], position: null, orders: [], skipReason: 'CYCLE_ENDED', otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null } as Partial<NextOrderPreview>,
-        isLoading: false,
-        isError: false,
-        error: null,
       })
-      render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED' }} />)
+      renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED' }} />)
 
       expect(screen.getAllByText(/사이클이 종료되었습니다/)).toHaveLength(1)
       expect(screen.getByText(/재개하면 새 사이클이 시작됩니다/)).toBeInTheDocument()
@@ -234,16 +228,17 @@ describe('StrategyDetail header card', () => {
       expect(screen.queryByText(/이 계획대로 매매가 진행됩니다/)).not.toBeInTheDocument()
     })
 
-    it('미리보기 오류 문구는 화면에 한 번만 나온다', () => {
-      mockPreviewQuery.mockReturnValue({ data: undefined, isLoading: false, isError: true, error: new Error('boom') })
-      render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    it('미리보기 오류 문구는 화면에 한 번만 나온다', async () => {
+      previewData = undefined
+      mockApi({ 'GET /api/trading-cycles/{id}/preview': apiError(500) })
+      renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
-      expect(screen.getAllByText('주문 미리보기를 불러오는 중 오류가 발생했습니다.')).toHaveLength(1)
+      expect(await screen.findAllByText('주문 미리보기를 불러오는 중 오류가 발생했습니다.')).toHaveLength(1)
     })
   })
 
   it('shows an alternate operating mode label when the strategy type has no division count', () => {
-    render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, type: 'PRIVACY', divisionCount: undefined }} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, type: 'PRIVACY', divisionCount: undefined }} />)
 
     expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('운용 방식')
     expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('매매표')
@@ -251,7 +246,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('redirects to the strategies list after deleting a strategy', () => {
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     deleteSuccessHandler?.()
 
@@ -259,7 +254,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('redirects to the account page after archiving a strategy', () => {
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     archiveSuccessHandler?.()
 
@@ -267,7 +262,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('보유 수량이 없으면 기본 선택이 보관이고 확인 시 archive를 호출한다', () => {
-    render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />)
 
     expect(screen.getByRole('radio', { name: /^보관/ })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: '보관' })) // 모킹된 다이얼로그는 항상 열려 있다
@@ -275,7 +270,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('삭제를 고르고 확인하면 remove를 호출한다', () => {
-    render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />)
 
     fireEvent.click(screen.getByRole('radio', { name: /^삭제/ }))
     fireEvent.click(screen.getByRole('button', { name: '삭제' }))
@@ -283,7 +278,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('보유 수량이 있으면 보관 선택지를 막고 삭제가 선택된다', () => {
-    render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 5 }} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 5 }} />)
 
     expect(screen.getByText('보유 수량이 남아 있으면 보관할 수 없습니다.')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /^보관/ })).toHaveAttribute('aria-disabled', 'true')
@@ -291,7 +286,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('shows recurring withdrawal mode in the operating-mode card without duplicating the strategy type', () => {
-    render(<StrategyDetail
+    renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -348,7 +343,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('shows the VR start date and next rollover date when startDate is set', () => {
-    render(<StrategyDetail
+    renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -386,7 +381,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('shows a dash for the next rollover when the server gives none but startDate is set', () => {
-    render(<StrategyDetail
+    renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{ ...baseStrategy, type: 'VR', ticker: 'TQQQ', divisionCount: undefined, initialDeposit: 2000, startDate: '2026-08-01', vr: vrSummary() }}
     />)
@@ -395,7 +390,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('shows the saving mode amount when recurringAmount is positive', () => {
-    render(<StrategyDetail
+    renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -427,7 +422,7 @@ describe('StrategyDetail header card', () => {
   })
 
   it('shows the hold mode label when recurringAmount is zero', () => {
-    render(<StrategyDetail
+    renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -470,9 +465,6 @@ describe('StrategyDetail server trading day (KST 토요일 새벽 = 미국 금�
       ledgerCheck: null,
       warnings: [],
     },
-    isLoading: false,
-    isError: false,
-    error: null,
   }
 
   beforeEach(() => {
@@ -488,27 +480,27 @@ describe('StrategyDetail server trading day (KST 토요일 새벽 = 미국 금�
 
   it('KST 주말이어도 서버가 거래일이라 하면 휴장 배너를 띄우지 않는다', () => {
     sessionQueryResult = { session: { tradeDateKst: '2026-11-07', tradingDay: true } }
-    mockPreviewQuery.mockReturnValueOnce(previewWithOrder)
+    seedPreview(previewWithOrder)
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText('오늘은 휴장일입니다')).not.toBeInTheDocument()
   })
 
   it('서버가 거래일이 아니라고 하면 휴장 배너를 띄운다', () => {
     sessionQueryResult = { session: { tradeDateKst: '2026-11-07', tradingDay: false } }
-    mockPreviewQuery.mockReturnValueOnce(previewWithOrder)
+    seedPreview(previewWithOrder)
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('오늘은 휴장일입니다')).toBeInTheDocument()
   })
 
   it('서버 거래일이 null이면 KST 날짜 판정으로 폴백한다', () => {
     sessionQueryResult = { session: { tradeDateKst: null, tradingDay: false } }
-    mockPreviewQuery.mockReturnValueOnce(previewWithOrder)
+    seedPreview(previewWithOrder)
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('오늘은 휴장일입니다')).toBeInTheDocument()
   })
@@ -528,7 +520,7 @@ describe('StrategyDetail market-holiday failure', () => {
   })
 
   it('does not classify an unknown weekday market status as a confirmed trading day', () => {
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: {
         todayOrders: [],
         position: null,
@@ -538,19 +530,16 @@ describe('StrategyDetail market-holiday failure', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('미국 증시 휴장 여부를 확인하지 못했습니다')).toBeInTheDocument()
   })
 
   it('shows the loading reason while weekday holiday status is still loading', () => {
     holidayQueryResult = { holidays: [], loading: true }
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: {
         todayOrders: [],
         position: null,
@@ -560,19 +549,16 @@ describe('StrategyDetail market-holiday failure', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('미국 증시 휴장 여부를 확인하는 중입니다')).toBeInTheDocument()
   })
 
   it('keeps the loading reason when a refetch retains today as a cached holiday', () => {
     holidayQueryResult = { holidays: ['2026-07-21'], loading: true }
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: {
         todayOrders: [],
         position: null,
@@ -582,12 +568,9 @@ describe('StrategyDetail market-holiday failure', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('미국 증시 휴장 여부를 확인하는 중입니다')).toBeInTheDocument()
   })
@@ -595,7 +578,7 @@ describe('StrategyDetail market-holiday failure', () => {
 
 describe('StrategyDetail unplaced order banner', () => {
   it('lists an AT_CLOSE buy as pending (not unplaced) while only the AT_OPEN sell is pre-placed', () => {
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: {
         todayOrders: [
           { id: 'o1', ticker: 'TQQQ', direction: 'SELL', orderType: 'LIMIT', timing: 'AT_OPEN', quantity: 1, price: 25, status: 'PLACED' },
@@ -610,12 +593,9 @@ describe('StrategyDetail unplaced order banner', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/미접수/)).not.toBeInTheDocument()
     expect(screen.getByText('장마감 30분 전 접수 예정')).toBeInTheDocument()
@@ -626,7 +606,7 @@ describe('StrategyDetail unplaced order banner', () => {
   })
 
   it('shows a buy-unplaced banner when today plan has BUY but no BUY was placed', () => {
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: {
         todayOrders: [
           { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: 25, status: 'PLACED' },
@@ -644,12 +624,9 @@ describe('StrategyDetail unplaced order banner', () => {
           { code: 'BUY_UNPLACED', detail: '접수 시점이 지난 매수 주문이 오늘 접수되지 않았습니다.' },
         ],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('전략 원장 예수금 부족으로 매수 미접수')).toBeInTheDocument()
     // 배너는 서버 문장 그대로
@@ -663,7 +640,7 @@ describe('StrategyDetail unplaced order banner', () => {
   })
 
   it('does not show a banner when every planned direction was placed', () => {
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: {
         todayOrders: [
           { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
@@ -679,19 +656,16 @@ describe('StrategyDetail unplaced order banner', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/미접수/)).not.toBeInTheDocument()
   })
 
   it('does not show a banner in preview mode even if the plan has a BUY order', () => {
     // 오늘 아무것도 접수되지 않은 상태(preview) — "아직 시도 안 함"과 "전량 거절"을 구분 못하므로 숨긴다
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: {
         todayOrders: [],
         position: null,
@@ -701,20 +675,17 @@ describe('StrategyDetail unplaced order banner', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/미접수/)).not.toBeInTheDocument()
   })
 })
 
 describe('StrategyDetail cancel-all toast', () => {
-  it('전체 취소 성공 시 로컬 상태 없이도 성공 토스트를 보여준다', () => {
-    mockPreviewQuery.mockReturnValueOnce({
+  it('전체 취소 성공 시 로컬 상태 없이도 성공 토스트를 보여준다', async () => {
+    seedPreview({
       data: {
         todayOrders: [
           { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' },
@@ -726,20 +697,21 @@ describe('StrategyDetail cancel-all toast', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    const { requests } = mockApi({
+      'GET /api/trading-cycles/{id}/preview': previewData as never,
+      'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
+    })
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
     fireEvent.click(screen.getByText('전체 취소'))
-    cancelAllSuccessHandler?.({ cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 })
 
-    expect(vi.mocked(toast.success)).toHaveBeenCalledWith('1건을 모두 취소했습니다')
+    await waitFor(() => expect(vi.mocked(toast.success)).toHaveBeenCalledWith('1건을 모두 취소했습니다'))
+    expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/trading-cycles/strategy-1/execute')
   })
 
-  it('증권사 키 만료로 취소 실패하면 키 재등록을 안내한다', () => {
-    mockPreviewQuery.mockReturnValueOnce({
+  it('증권사 키 만료로 취소 실패하면 키 재등록을 안내한다', async () => {
+    seedPreview({
       data: {
         todayOrders: [
           { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
@@ -751,20 +723,20 @@ describe('StrategyDetail cancel-all toast', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    mockApi({
+      'GET /api/trading-cycles/{id}/preview': previewData as never,
+      'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 1 },
+    })
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
     fireEvent.click(screen.getByText('전체 취소'))
-    cancelAllSuccessHandler?.({ cancelledCount: 0, failedCount: 1, credentialFailedCount: 1 })
 
-    expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('계좌 키를 다시 등록하세요'))
+    await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('계좌 키를 다시 등록하세요')))
   })
 
-  it.each([[undefined, '증권사에서 직접 확인하세요'], ['TOSS', '토스증권에서 직접 확인하세요']])('broker=%s로 일반 취소 실패하면 "%s"로 안내한다', (broker, text) => {
-    mockPreviewQuery.mockReturnValueOnce({
+  it.each([[undefined, '증권사에서 직접 확인하세요'], ['TOSS', '토스증권에서 직접 확인하세요']])('broker=%s로 일반 취소 실패하면 "%s"로 안내한다', async (broker, text) => {
+    seedPreview({
       data: {
         todayOrders: [
           { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
@@ -776,16 +748,16 @@ describe('StrategyDetail cancel-all toast', () => {
         ledgerCheck: null,
         warnings: [],
       },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
 
-    render(<StrategyDetail accountId="account-1" broker={broker} strategy={baseStrategy} />)
+    mockApi({
+      'GET /api/trading-cycles/{id}/preview': previewData as never,
+      'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 0 },
+    })
+    renderDetail(<StrategyDetail accountId="account-1" broker={broker} strategy={baseStrategy} />)
     fireEvent.click(screen.getByText('전체 취소'))
-    cancelAllSuccessHandler?.({ cancelledCount: 0, failedCount: 1, credentialFailedCount: 0 })
 
-    expect(vi.mocked(toast.warning)).toHaveBeenCalledWith(expect.stringContaining(text))
+    await waitFor(() => expect(vi.mocked(toast.warning)).toHaveBeenCalledWith(expect.stringContaining(text)))
   })
 })
 
@@ -809,18 +781,15 @@ describe('StrategyDetail ledger check', () => {
   const BUY_UNPLACED_WARNING = { code: 'BUY_UNPLACED', detail: '접수 시점이 지난 매수 주문이 오늘 접수되지 않았습니다.' }
 
   function mockPreview(overrides: Record<string, unknown>) {
-    mockPreviewQuery.mockReturnValueOnce({
+    seedPreview({
       data: { todayOrders: [], position: null, orders: [BUY], skipReason: null, otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null, warnings: [], ...overrides },
-      isLoading: false,
-      isError: false,
-      error: null,
     })
   }
 
   it('preview 모드에서 원장 부족 배너에 남은 원장과 필요 금액을 보여준다', () => {
     mockPreview({ ledgerCheck: SHORT, warnings: [LEDGER_WARNING] })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText(LEDGER_WARNING.detail)).toBeInTheDocument()
   })
@@ -828,7 +797,7 @@ describe('StrategyDetail ledger check', () => {
   it('warnings가 없는 구버전 응답이면 부족 배너 없이 그려진다', () => {
     mockPreview({ ledgerCheck: SHORT, warnings: undefined })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/전략 원장 예수금/)).not.toBeInTheDocument()
   })
@@ -836,7 +805,7 @@ describe('StrategyDetail ledger check', () => {
   it('원장이 충분하면 배너와 안내 문구를 보이지 않는다', () => {
     mockPreview({ ledgerCheck: { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false } })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/전략 원장 예수금 부족/)).not.toBeInTheDocument()
     expect(screen.queryByText('전략 원장에 맞춰 매수 주문을 줄여 접수합니다.')).not.toBeInTheDocument()
@@ -845,7 +814,7 @@ describe('StrategyDetail ledger check', () => {
   it('trimmed이면 부족 배너 없이 정보성 안내 한 줄만 보여준다', () => {
     mockPreview({ ledgerCheck: { remainingLedger: 80, requiredBuyUsd: 100, sufficient: true, trimmed: true } })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('전략 원장에 맞춰 매수 주문을 줄여 접수합니다.')).toBeInTheDocument()
     expect(screen.queryByText(/전략 원장 예수금 부족/)).not.toBeInTheDocument()
@@ -854,7 +823,7 @@ describe('StrategyDetail ledger check', () => {
   it('executed 모드에서 BUY가 원장 부족으로 미접수면 약속 문구 없이 배너와 사유를 보여준다', () => {
     mockPreview({ todayOrders: [PLACED_SELL], orders: [BUY, SELL], ledgerCheck: SHORT, warnings: [LEDGER_WARNING, BUY_UNPLACED_WARNING] })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText(LEDGER_WARNING.detail)).toBeInTheDocument()
     expect(screen.getByText('전략 원장 예수금 부족으로 매수 미접수')).toBeInTheDocument()
@@ -869,7 +838,7 @@ describe('StrategyDetail ledger check', () => {
   it('executed 모드에서 원장이 충분한 미접수 BUY는 장 마감 시 매수 예정으로 안내한다', () => {
     mockPreview({ todayOrders: [PLACED_SELL], orders: [BUY, SELL], ledgerCheck: { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false }, warnings: [BUY_UNPLACED_WARNING] })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('장 마감 시 매수 예정')).toBeInTheDocument()
     expect(screen.queryByText(/전략 원장 예수금 부족/)).not.toBeInTheDocument()
@@ -878,7 +847,7 @@ describe('StrategyDetail ledger check', () => {
   it('executed 모드에서 미접수 SELL은 장 마감 시 매도 재시도 예정으로 안내한다', () => {
     mockPreview({ todayOrders: [{ ...PLACED_SELL, direction: 'BUY' }], orders: [BUY, SELL], warnings: [{ code: 'SELL_UNPLACED', detail: '접수 시점이 지난 매도 주문이 오늘 접수되지 않았습니다.' }] })
 
-    render(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('장 마감 시 매도 재시도 예정')).toBeInTheDocument()
   })
@@ -897,7 +866,7 @@ describe('StrategyDetail ledger check', () => {
 
     function renderClosed(overrides: Record<string, unknown>, status = 'ACTIVE') {
       mockPreview({ tradeDate: '2026-12-01', marketClosedToday: true, ...overrides })
-      render(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status }} />)
+      renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status }} />)
     }
 
     it('휴장이면 배지·거래일 부제·점선 예상 주문을 보이고 휴장 배너는 겹치지 않는다', () => {

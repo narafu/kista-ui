@@ -1,44 +1,61 @@
-import { renderHook } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { useAccountPricesQuery } from './useAccountMarginQuery'
-import { accountKeys } from '../model/queryKeys'
+import { QueryClientProvider } from '@tanstack/react-query'
+import { renderHook, waitFor } from '@testing-library/react'
+import type { PropsWithChildren } from 'react'
+import { describe, expect, it } from 'vitest'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { apiError, mockApi } from '@testing/mockApi'
+import { useAccountPricesQuery } from './useAccountQueries'
 
-const { getPricesMock, useQueryMock } = vi.hoisted(() => ({
-  getPricesMock: vi.fn(),
-  useQueryMock: vi.fn(),
-}))
+function setup() {
+  const queryClient = createQueryClient()
+  const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
+  return { queryClient, wrapper }
+}
 
-vi.mock('@tanstack/react-query', () => ({
-  useMutation: vi.fn(),
-  useQuery: useQueryMock,
-  useQueryClient: vi.fn(),
-}))
+describe('useAccountPricesQuery', () => {
+  it('종목을 정렬한 키로 받고 시세를 못 받은(null) 종목은 뺀다', async () => {
+    const { requests } = mockApi({
+      'GET /api/accounts/{accountId}/prices': { prices: [{ ticker: 'SPY', price: 500 }, { ticker: 'TQQQ', price: null }] } as never,
+    })
+    const { queryClient, wrapper } = setup()
 
-vi.mock('sonner', () => ({
-  toast: { error: vi.fn() },
-}))
+    const { result } = renderHook(() => useAccountPricesQuery('account-1', ['TQQQ', 'SPY']), { wrapper })
 
-vi.mock('../api', () => ({
-  createAccount: vi.fn(),
-  deleteAccount: vi.fn(),
-  getPrices: getPricesMock,
-  testBrokerConnection: vi.fn(),
-  updateAccount: vi.fn(),
-}))
+    await waitFor(() => expect(result.current.data).toEqual({ SPY: 500 }))
+    expect(requests[0].query.getAll('tickers')).toEqual(['SPY', 'TQQQ'])
+    const sortedKey = $api.queryOptions('get', '/api/accounts/{accountId}/prices', { params: { path: { accountId: 'account-1' }, query: { tickers: ['SPY', 'TQQQ'] as never } } }).queryKey
+    expect(queryClient.getQueryData(sortedKey)).toBeDefined()
+  })
 
-describe('account live query freshness and error handling', () => {
-  it('keeps prices live and propagates request failures', async () => {
-    const failure = new Error('price request failed')
-    getPricesMock.mockRejectedValueOnce(failure)
-    useQueryMock.mockReturnValue({ data: undefined })
+  it('시세는 마운트마다 다시 받는다(staleTime 0)', async () => {
+    const { requests } = mockApi({ 'GET /api/accounts/{accountId}/prices': { prices: [] } as never })
+    const { wrapper } = setup()
 
-    renderHook(() => useAccountPricesQuery('account-1', ['TQQQ', 'SPY']))
+    const first = renderHook(() => useAccountPricesQuery('account-1', ['SPY']), { wrapper })
+    await waitFor(() => expect(first.result.current.isSuccess).toBe(true))
+    first.unmount()
+    const second = renderHook(() => useAccountPricesQuery('account-1', ['SPY']), { wrapper })
+    await waitFor(() => expect(requests).toHaveLength(2))
+    second.unmount()
+  })
 
-    const options = useQueryMock.mock.calls.at(-1)?.[0]
-    expect(options).toEqual(expect.objectContaining({
-      queryKey: accountKeys.prices('account-1', ['SPY', 'TQQQ']),
-      staleTime: 0,
-    }))
-    await expect(options.queryFn()).rejects.toThrow(failure)
+  it('요청 실패는 isError로 전달한다', async () => {
+    mockApi({ 'GET /api/accounts/{accountId}/prices': () => apiError(500, { detail: 'boom' }) })
+    const { wrapper } = setup()
+
+    const { result } = renderHook(() => useAccountPricesQuery('account-1', ['SPY']), { wrapper })
+
+    await waitFor(() => expect(result.current.isError).toBe(true))
+  })
+
+  it('종목이 없으면 요청하지 않는다', async () => {
+    const { requests } = mockApi({ 'GET /api/accounts/{accountId}/prices': { prices: [] } as never })
+    const { wrapper } = setup()
+
+    renderHook(() => useAccountPricesQuery('account-1', []), { wrapper })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+
+    expect(requests).toHaveLength(0)
   })
 })

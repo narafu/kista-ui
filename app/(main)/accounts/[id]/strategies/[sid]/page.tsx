@@ -3,9 +3,10 @@ import { dehydrate } from '@tanstack/react-query'
 import { notFound } from 'next/navigation'
 import { StrategyDetailContent } from '@widgets/strategy-detail'
 import { requirePageToken } from '@shared/lib/auth/token'
-import { accountDetailQueryOptions } from '@entities/account'
-import { strategyDetailQueryOptions } from '@entities/strategy'
-import { orderPreviewQueryOptions } from '@entities/order'
+import { createServerApi } from '@shared/api/client'
+import { ApiError } from '@shared/lib/api-client'
+import type { Account } from '@entities/account'
+import { isOpenableStrategy, nullIfMissingStrategy, type Strategy } from '@entities/strategy'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
 interface Props {
@@ -21,23 +22,29 @@ export default async function StrategyDetailPage({ params }: Props) {
   const { params: { id, sid }, token } = await requirePageToken(params)
 
   const queryClient = createQueryClient()
+  const serverApi = createServerApi(token)
+  const notFoundAsNull = (e: unknown) => {
+    if (e instanceof ApiError && e.status === 404) return null
+    throw e
+  }
   const [accountResult, strategyResult] = await Promise.allSettled([
-    queryClient.fetchQuery(accountDetailQueryOptions(id, token)),
-    queryClient.fetchQuery(strategyDetailQueryOptions(id, sid, token)),
+    queryClient.fetchQuery(serverApi.queryOptions('get', '/api/accounts/{id}', { params: { path: { id } } })).catch(notFoundAsNull),
+    queryClient.fetchQuery(serverApi.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: sid } } })).catch(nullIfMissingStrategy),
   ])
   if (accountResult.status === 'rejected') throw accountResult.reason
   if (strategyResult.status === 'rejected') throw strategyResult.reason
-  const account = accountResult.value
-  const strategy = strategyResult.value
+  const account = accountResult.value as Account | null
+  const strategy = strategyResult.value as Strategy | null
 
-  if (!account || !strategy) {
+  // 다른 계좌의 전략·보관 전략은 없는 화면으로 본다(옛 동작: 그 계좌의 보관 제외 목록에서만 찾음)
+  if (!account || !isOpenableStrategy(strategy, id)) {
     return notFound()
   }
 
   // "다음 주문" 배너·데이터가 하이드레이션 이후 재요청 없이 첫 페인트부터 보이도록 서버에서 미리 조회
   // DCA 상세에는 다음 주문 카드가 없다(제품 결정 D10, 서버 미리보기는 DCA도 지원) — 쓰지 않는 조회는 생략
   if (strategy.type !== 'DCA') {
-    await queryClient.prefetchQuery(orderPreviewQueryOptions(strategy.id, token)).catch(() => undefined)
+    await queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: strategy.id } } })).catch(() => undefined)
   }
 
   return (

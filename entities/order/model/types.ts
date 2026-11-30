@@ -10,5 +10,3 @@ export type OrderWarningCode = OrderWarning['code']
 export type NextOrderPreview = Schema<'NextOrdersResponse'>
 
 export type StrategyOrder = Schema<'StrategyOrderResponse'>
-
-export type CancelOrdersResult = Schema<'CancelOrdersResponse'>

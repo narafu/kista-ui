@@ -15,9 +15,7 @@ import type { Currency, Schema } from '@shared/lib/api-schema'
 
 export type CycleHistoryItem = Schema<'CycleHistoryResponse'>
 
-export type CycleHistoryPage = Schema<'CursorPageCycleHistoryResponse'>
 
-export type PortfolioSummary = Schema<'PortfolioSummaryResponse'>
 
 // 스펙의 currency enum에 JPY가 있어 UI Currency(USD|KRW)로 좁힌다
 export type DailyTransaction = Omit<Schema<'ItemDto'>, 'currency'> & { currency: Currency }
