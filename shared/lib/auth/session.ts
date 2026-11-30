@@ -47,7 +47,7 @@ export function clearSession(response: Response): void {
   for (const name of [KISTA_TOKEN_COOKIE, STATUS_COOKIE, RT_COOKIE]) response.headers.append('Set-Cookie', clearedCookie(name))
 }
 
-// 상태·역할로 가야 할 경로. null이면 그대로 둔다. proxy·로그인 콜백이 같이 쓴다.
+// 상태·역할로 가야 할 경로. null이면 그대로 둔다. proxy·로그인 콜백·승인 대기 화면이 같이 쓴다.
 // 상태가 PENDING·REJECTED면 역할을 읽지 않는다 — 승인 전 사용자 토큰에는 role 클레임이 없을 수 있다(api 13 U1)
 export function landingPath({ status, role }: { status: string; role?: string }, pathname: string): string | null {
   if (status === 'PENDING') return pathname === '/pending' ? null : '/pending'

@@ -6,8 +6,15 @@
 
 // 사용자 상태는 proxy.ts가 상태 캐시 쿠키가 있으면 /me 대신 그 값을 쓴다 — dev 사용자(ACTIVE)로 대기·반려 화면을 연다
 const statusCookies = (status) => ({ 'kista-user-status': status })
-// 대기 화면의 상태 SSE가 ACTIVE를 보내면 /dashboard로 이동한다 — 204로 닫아 재연결도 막는다
-const stubStatusStream = (p) => p.route('**/api/auth/status-stream', (r) => r.fulfill({ status: 204 }))
+// 대기 화면은 /api/auth/me를 주기 조회해 ACTIVE면 /dashboard로 간다 — dev 사용자(ACTIVE)라 응답의 status만 PENDING으로 바꾼다
+const stubPendingMe = (p) => p.route('**/api/auth/me', async (r) => {
+  try {
+    const res = await r.fetch()
+    await r.fulfill({ response: res, json: { ...(await res.json()), status: 'PENDING' } })
+  } catch {
+    await r.continue().catch(() => {}) // 페이지가 닫혔거나 본문이 JSON이 아니면 그대로 보낸다
+  }
+})
 
 const ACCT = '/accounts/[id]'
 const STRATEGY = `${ACCT}/strategies/[sid]`
@@ -17,7 +24,7 @@ export const ROUTES = [
   { path: '/', role: 'guest', redirect: true },
   { path: '/login', role: 'guest' },
   { path: '/dashboard', role: 'guest' },
-  { path: '/pending', role: 'user', cookies: statusCookies('PENDING'), setup: stubStatusStream },
+  { path: '/pending', role: 'user', cookies: statusCookies('PENDING'), setup: stubPendingMe },
   { path: '/rejected', role: 'user', cookies: statusCookies('REJECTED') },
   { path: '/dashboard', role: 'user' },
   { path: '/accounts', role: 'user' },

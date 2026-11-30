@@ -1,62 +1,43 @@
-import { describe, it, expect, vi, beforeEach } from 'vitest'
-import { render } from '@testing-library/react'
+import { describe, it, expect, vi, afterEach } from 'vitest'
+import { waitFor, act } from '@testing-library/react'
+import { useRouter } from 'next/navigation'
+import { renderApp } from '@testing/renderApp'
+import { mockApi } from '@testing/mockApi'
 import { PendingStatusWatcher } from './PendingStatusWatcher'
 
-// next/navigation mock — useRouter는 push 함수를 반환
-const mockPush = vi.fn()
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: mockPush }),
-}))
-
-// vitest.setup.ts의 MockEventSource 참조
-declare const EventSource: {
-  instances: Array<{ emit: (type: string, data: string) => void; onerror: ((e: Event) => void) | null; readyState: number }>
-}
+const me = (status: string) => ({ id: 'u1', status }) as never
 
 describe('PendingStatusWatcher', () => {
-  beforeEach(() => {
-    mockPush.mockClear()
-    EventSource.instances = []
+  afterEach(() => vi.useRealTimers())
+
+  it.each([
+    ['ACTIVE', '/dashboard'],
+    ['REJECTED', '/rejected'],
+  ])('%s 응답이면 %s로 replace', async (status, path) => {
+    mockApi({ 'GET /api/auth/me': me(status) })
+    renderApp(<PendingStatusWatcher />)
+    const router = useRouter()
+    await waitFor(() => expect(router.replace).toHaveBeenCalledWith(path))
   })
 
-  it('렌더링 시 null 반환 (DOM 요소 없음)', () => {
-    const { container } = render(<PendingStatusWatcher />)
-    expect(container.firstChild).toBeNull()
+  it('PENDING이면 이동하지 않는다', async () => {
+    const api = mockApi({ 'GET /api/auth/me': me('PENDING') })
+    const { queryClient } = renderApp(<PendingStatusWatcher />)
+    await waitFor(() => expect(queryClient.getQueryData(['get', '/api/auth/me'])).toBeDefined())
+    await act(async () => {}) // 데이터가 들어온 뒤의 effect까지 흘려보낸다
+    expect(api.requests.length).toBeGreaterThan(0)
+    expect(useRouter().replace).not.toHaveBeenCalled()
   })
 
-  it('status 이벤트에서 ACTIVE 수신 시 /dashboard로 이동', () => {
-    render(<PendingStatusWatcher />)
-
-    const source = EventSource.instances[0]
-    source.emit('status', 'ACTIVE')
-
-    expect(mockPush).toHaveBeenCalledWith('/dashboard')
-  })
-
-  it('status 이벤트에서 REJECTED 수신 시 /rejected로 이동', () => {
-    render(<PendingStatusWatcher />)
-
-    const source = EventSource.instances[0]
-    source.emit('status', 'REJECTED')
-
-    expect(mockPush).toHaveBeenCalledWith('/rejected')
-  })
-
-  it('PENDING 이벤트에는 navigate 미호출', () => {
-    render(<PendingStatusWatcher />)
-
-    const source = EventSource.instances[0]
-    source.emit('status', 'PENDING')
-
-    expect(mockPush).not.toHaveBeenCalled()
-  })
-
-  it('연결 오류에도 닫지 않음 — 브라우저 자동 재연결(kista-api 교체로 스트림이 끊겨도 이어짐)', () => {
-    render(<PendingStatusWatcher />)
-
-    const source = EventSource.instances[0]
-    source.onerror?.(new Event('error'))
-
-    expect(source.readyState).not.toBe(2)
+  it('30초 뒤 다시 조회하고 상태가 바뀌면 이동한다', async () => {
+    vi.useFakeTimers({ shouldAdvanceTime: true })
+    let status = 'PENDING'
+    const api = mockApi({ 'GET /api/auth/me': () => me(status) })
+    renderApp(<PendingStatusWatcher />)
+    await waitFor(() => expect(api.requests).toHaveLength(1))
+    status = 'ACTIVE'
+    await act(() => vi.advanceTimersByTimeAsync(30_000))
+    await waitFor(() => expect(useRouter().replace).toHaveBeenCalledWith('/dashboard'))
+    expect(api.requests).toHaveLength(2)
   })
 })

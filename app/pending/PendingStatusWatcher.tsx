@@ -2,26 +2,21 @@
 
 import { useEffect } from 'react'
 import { useRouter } from 'next/navigation'
+import { $api } from '@shared/api/client'
+import { landingPath } from '@shared/lib/auth/session'
 
+// 승인 대기 화면 — 화면이 보일 때(포커스마다, staleTime 0)와 30초마다 /me를 조회해 상태가 바뀌면 이동한다. 조회 실패는 표시하지 않는다(다음 조회가 이어 간다).
+// ponytail: 서버 page의 getMe와 /me를 한 번 더 부른다 — 대기 화면은 드물게 열려 hydration을 붙이지 않았다
 export function PendingStatusWatcher() {
   const router = useRouter()
+  const { data } = $api.useQuery('get', '/api/auth/me', undefined, { staleTime: 0, refetchInterval: 30_000, refetchOnWindowFocus: true })
+  const status = data?.status
 
   useEffect(() => {
-    const eventSource = new EventSource('/api/auth/status-stream')
-
-    const handleStatus = (e: MessageEvent) => {
-      if (e.data === 'ACTIVE') router.push('/dashboard')
-      if (e.data === 'REJECTED') router.push('/rejected')
-    }
-
-    eventSource.addEventListener('status', handleStatus)
-    // onerror에서 close하지 않는다 — 네트워크 끊김(kista-api 교체 등)은 브라우저가 자동 재연결하고, 비-200 응답은 브라우저가 스스로 닫는다
-
-    return () => {
-      eventSource.removeEventListener('status', handleStatus)
-      eventSource.close()
-    }
-  }, [router])
+    if (!status) return
+    const path = landingPath({ status }, '/pending')
+    if (path) router.replace(path)
+  }, [status, router])
 
   return null
 }

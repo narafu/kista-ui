@@ -17,7 +17,7 @@ services:
     mem_limit: 1536m   # Next.js standalone 서버. limit 합계는 kista-api compose 주석 참고(kista-ui 1536m 포함)
                        # 예외: blue/green 교체 중 수 분간은 kista-ui 2개(+1536m)로 합계가 호스트를 넘는다 — limit은 예약 아닌 상한(kista-api와 같은 2026-10-02 결정)
     # SIGTERM 시 Next.js(start-server)가 server.close()로 새 연결을 막고 처리 중 요청을 끝낸 뒤 종료한다.
-    # 단 SSE(/api/trades/stream·/api/auth/status-stream)는 스스로 끝나지 않아 매 교체마다 이 시간을 다 채우고 SIGKILL된다
+    # 단 SSE(/api/trades/stream)는 스스로 끝나지 않아 매 교체마다 이 시간을 다 채우고 SIGKILL된다
     # (클라이언트는 onerror 재연결) — 값이 곧 옛 컨테이너 정리 시간. kista-api graceful(30s+여유)과 맞춤
     # ponytail: 35s 넘는 요청(백테스트 등)은 끊긴다 — 실측으로 길면 늘릴 것
     stop_grace_period: 35s
