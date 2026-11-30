@@ -4,7 +4,7 @@ import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
 import { useCreateStrategyMutation, useUpdateStrategyMutation } from '@entities/strategy'
 import type { Strategy, StrategyRequest } from '@entities/strategy'
-import { apiFieldMsg } from '@shared/lib/api-client'
+import { apiFieldMsg } from '@shared/api/errors'
 
 export function useStrategyMutations({
   accountId,

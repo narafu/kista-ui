@@ -1,6 +1,6 @@
 import { getToken } from 'firebase/messaging'
 import { getFirebaseMessaging } from '@shared/lib/firebase'
-import { clientFetch, jsonBody } from '@shared/lib/api-client'
+import { api } from '@shared/api/client'
 
 const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? ''
 const SW_PATH = '/firebase-messaging-sw.js'
@@ -51,7 +51,7 @@ export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Pro
   if (!token) return 'token-failed'
 
   try {
-    await clientFetch<void>('/api/fcm/tokens', jsonBody('POST', { token, platform: 'WEB' }))
+    await api.POST('/api/fcm/tokens', { body: { token, platform: 'WEB' } })
   } catch {
     return 'register-failed'
   }
@@ -73,7 +73,7 @@ export async function unregisterPush(): Promise<void> {
       token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration })
     }
     if (!token) return
-    await clientFetch<void>(`/api/fcm/tokens/${encodeURIComponent(token)}`, { method: 'DELETE' })
+    await api.DELETE('/api/fcm/tokens/{token}', { params: { path: { token } } })
     cachedToken = null
   } catch {}
 }

@@ -1,5 +1,5 @@
 import type { SkipReason, OrderWarning, OrderWarningCode } from '@entities/order'
-import { ApiError, apiMsg } from '@shared/lib/api-client'
+import { ApiError, apiMsg } from '@shared/api/errors'
 import type { OrderDirection } from '@shared/lib/api-schema'
 
 export const SKIP_REASON_LABELS: Record<SkipReason, string> = {

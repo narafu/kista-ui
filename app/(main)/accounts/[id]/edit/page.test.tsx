@@ -1,5 +1,5 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import { apiError, mockApi } from '@testing/mockApi'
 
 const { getAuthTokenMock, notFoundMock } = vi.hoisted(() => ({

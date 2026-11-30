@@ -40,7 +40,9 @@ const SEED_LOCKED = '예수금은 투자금 추가·인출로 바꿉니다'
 describe('StrategyFormPage', () => {
   it('수정 폼에서 취소하면 상세 페이지로 이동한다', async () => {
     mockApi(formApi)
-    renderApp(<StrategyFormPage accountId="account-1" initial={initial} />)
+    const queryClient = createQueryClient()
+    queryClient.setQueryData(detailKey, initial)
+    renderApp(<StrategyFormPage accountId="account-1" strategyId={initial.id} />, { queryClient })
     fireEvent.click(await screen.findByRole('button', { name: '취소' }))
     expect(useRouter().push).toHaveBeenCalledWith('/accounts/account-1/strategies/strategy-1')
   })
@@ -49,7 +51,7 @@ describe('StrategyFormPage', () => {
     mockApi(formApi)
     const queryClient = createQueryClient()
     queryClient.setQueryData(detailKey, initial)
-    renderApp(<StrategyFormPage accountId="account-1" initial={initial} />, { queryClient })
+    renderApp(<StrategyFormPage accountId="account-1" strategyId={initial.id} />, { queryClient })
     expect(screen.queryByText(SEED_LOCKED)).not.toBeInTheDocument()
 
     act(() => {

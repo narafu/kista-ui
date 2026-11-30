@@ -35,7 +35,7 @@ function renderContent(account: Account, seed: (client: ReturnType<typeof create
   const queryClient = createQueryClient()
   queryClient.setQueryData(detailKey(account.id), account)
   seed(queryClient)
-  renderApp(<AccountDetailContent accountId={account.id} initialAccount={account} />, { queryClient })
+  renderApp(<AccountDetailContent accountId={account.id} />, { queryClient })
   return queryClient
 }
 
@@ -50,7 +50,7 @@ describe('AccountDetailContent', () => {
 
     renderApp(
       <HydrationBoundary state={dehydrate(serverClient)}>
-        <AccountDetailContent accountId={serverAccount.id} initialAccount={serverAccount} />
+        <AccountDetailContent accountId={serverAccount.id} />
       </HydrationBoundary>,
       { queryClient: browserClient },
     )

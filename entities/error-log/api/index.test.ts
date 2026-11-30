@@ -1,35 +1,27 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
+import { apiError, mockApi } from '@testing/mockApi'
 import { reportClientError } from './index'
 
-const { clientFetchMock, jsonBodyMock } = vi.hoisted(() => ({
-  clientFetchMock: vi.fn(),
-  jsonBodyMock: vi.fn((method: string, body: unknown) => ({ method, body })),
-}))
-
-vi.mock('@shared/lib/api-client', () => ({
-  clientFetch: clientFetchMock,
-  jsonBody: jsonBodyMock,
-}))
-
 describe('entities/error-log/api reportClientError', () => {
-  beforeEach(() => {
-    clientFetchMock.mockReset()
-    jsonBodyMock.mockClear()
-  })
-
   it('POST /api/client-errors로 전달한다', async () => {
-    clientFetchMock.mockResolvedValue(undefined)
+    const { requests } = mockApi({ 'POST /api/client-errors': undefined as never })
 
     await reportClientError({ errorType: 'TypeError', message: 'boom' })
 
-    expect(clientFetchMock).toHaveBeenCalledWith(
-      '/api/client-errors',
-      { method: 'POST', body: { errorType: 'TypeError', message: 'boom' }, keepalive: true },
-    )
+    expect(requests).toMatchObject([{ method: 'POST', path: '/api/client-errors', body: { errorType: 'TypeError', message: 'boom' } }])
+  })
+
+  it('keepalive로 보낸다 — 리포트 직후 새로고침돼도 요청이 끊기지 않게', async () => {
+    mockApi({ 'POST /api/client-errors': undefined as never })
+    const spy = vi.mocked(globalThis.fetch)
+
+    await reportClientError({ errorType: 'ChunkLoadError' })
+
+    expect((spy.mock.calls[0][0] as Request).keepalive).toBe(true)
   })
 
   it('요청 실패는 무시하고 throw하지 않는다', async () => {
-    clientFetchMock.mockRejectedValue(new Error('network error'))
+    mockApi({ 'POST /api/client-errors': apiError(500) })
 
     await expect(reportClientError({ errorType: 'TypeError' })).resolves.toBeUndefined()
   })

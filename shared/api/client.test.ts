@@ -1,6 +1,7 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, apiError } from '@testing/mockApi'
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
+import { fetchWithSession } from '@shared/lib/auth/browserSession'
 import { createQueryClient } from '@shared/lib/query'
 import { $api, api, createServerApi } from './client'
 
@@ -28,7 +29,7 @@ describe('$api + mockApi', () => {
   })
 })
 
-// clientFetch에서 옮긴 401 규칙(선행 테스트 2): 갱신 1회 → 재시도, 거절 → 로그아웃, 알 수 없음 → 503, 동시 401 단일화
+// 브라우저 전송의 401 규칙(선행 테스트 2): 갱신 1회 → 재시도, 거절 → 로그아웃, 알 수 없음 → 503, 동시 401 단일화
 describe('브라우저 전송의 401 처리', () => {
   function route(handlers: Record<string, () => Response | Promise<Response>>) {
     const fetchMock = vi.fn(async (input: RequestInfo | URL, init?: RequestInit) => {
@@ -92,14 +93,13 @@ describe('브라우저 전송의 401 처리', () => {
     await expect(api.GET('/api/auth/me')).rejects.toMatchObject({ status: 502, body: null })
   })
 
-  it('$api와 clientFetch의 동시 401은 갱신을 한 번만 보낸다', async () => {
+  it('$api 두 건과 fetchWithSession 직접 호출의 동시 401은 갱신을 한 번만 보낸다', async () => {
     let refreshed = false
     const fetchMock = route({
       'GET /api/auth/me': () => json(refreshed ? 200 : 401, {}),
       'POST /api/auth/refresh': async () => { await new Promise((r) => setTimeout(r, 10)); refreshed = true; return json(200, {}) },
     })
-    const { clientFetch } = await import('@shared/lib/api-client')
-    await Promise.all([api.GET('/api/auth/me'), clientFetch('/api/auth/me')])
+    await Promise.all([api.GET('/api/auth/me'), api.GET('/api/auth/me'), fetchWithSession(() => globalThis.fetch('/api/auth/me'))])
     expect(callsTo(fetchMock, '/api/auth/refresh')).toHaveLength(1)
   })
 })

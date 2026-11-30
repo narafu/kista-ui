@@ -35,7 +35,7 @@ describe('getMetaBundle', () => {
   it('throws ApiError when fetch fails', async () => {
     process.env.API_BASE_URL = 'https://api.example.test'
     const { getMetaBundle } = await import('./index')
-    const { ApiError } = await import('@shared/lib/api-client')
+    const { ApiError } = await import('@shared/api/errors')
     vi.spyOn(globalThis, 'fetch')
       .mockResolvedValueOnce(new Response(null, { status: 500 }))
 

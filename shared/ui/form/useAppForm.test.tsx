@@ -5,7 +5,8 @@ import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
-import { ApiError, clientFetch } from '@shared/lib/api-client'
+import { api } from '@shared/api/client'
+import { ApiError } from '@shared/api/errors'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FormActions } from '../FormActions'
@@ -17,7 +18,7 @@ const schema = z.object({ name: z.string().trim().min(1, '이름을 입력하세
 function CategoryForm({ onDone }: { onDone: () => void }) {
   const mutation = useMutation({
     mutationFn: (body: { name: string; sortOrder: number; type: 'EXPENSE' }) =>
-      clientFetch('/api/finance/categories', { method: 'POST', body: JSON.stringify(body) }),
+      api.POST('/api/finance/categories', { body }),
   })
   const form = useAppForm({
     schema,

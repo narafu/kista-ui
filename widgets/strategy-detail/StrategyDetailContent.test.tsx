@@ -52,12 +52,7 @@ function createClient() {
 
 function content() {
   return (
-    <StrategyDetailContent
-      accountId={serverAccount.id}
-      strategyId={serverStrategy.id}
-      initialAccount={serverAccount}
-      initialStrategy={serverStrategy}
-    />
+    <StrategyDetailContent accountId={serverAccount.id} strategyId={serverStrategy.id} />
   )
 }
 

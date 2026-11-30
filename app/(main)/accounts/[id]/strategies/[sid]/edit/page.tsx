@@ -36,7 +36,7 @@ export default async function EditStrategyPage({ params }: Props) {
     <div className="max-w-lg mx-auto">
       <HydrationBoundary state={dehydrate(queryClient)}>
         <PageHeader eyebrow={strategy.ticker} eyebrowHref={`/accounts/${id}/strategies/${sid}`} title="전략 수정" description="전략 매매 조건 변경" />
-        <StrategyFormPage accountId={id} initial={strategy} broker={account.broker} />
+        <StrategyFormPage accountId={id} strategyId={sid} broker={account.broker} />
       </HydrationBoundary>
     </div>
   )

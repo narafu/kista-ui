@@ -135,7 +135,7 @@ const baseFormState = {
   handleSubmit: vi.fn((e: React.FormEvent) => { e.preventDefault(); return true }),
 }
 
-const initialStrategy: Strategy = {
+const baseStrategy: Strategy = {
   id: 'strategy-1',
   accountId: 'account-1',
   type: 'INFINITE',
@@ -173,7 +173,7 @@ describe('StrategyForm initial holdings section', () => {
   it('hides the initial holdings section in edit mode', () => {
     useStrategyFormMock.mockReturnValue(baseFormState)
 
-    render(<StrategyForm accountId="account-1" initial={initialStrategy} />)
+    render(<StrategyForm accountId="account-1" initial={baseStrategy} />)
 
     expect(screen.queryByTestId('initial-holdings-section')).not.toBeInTheDocument()
   })
@@ -193,7 +193,7 @@ describe('StrategyForm scheduled start section', () => {
   it('hides the scheduled start section in edit mode', () => {
     useStrategyFormMock.mockReturnValue(baseFormState)
 
-    render(<StrategyForm accountId="account-1" initial={initialStrategy} />)
+    render(<StrategyForm accountId="account-1" initial={baseStrategy} />)
 
     expect(screen.queryByTestId('scheduled-start-section')).not.toBeInTheDocument()
   })
@@ -203,7 +203,7 @@ describe('StrategyForm seed section', () => {
   it('shows read-only starting amount instead of the editable seed section in edit mode', () => {
     useStrategyFormMock.mockReturnValue(baseFormState)
 
-    render(<StrategyForm accountId="account-1" initial={initialStrategy} />)
+    render(<StrategyForm accountId="account-1" initial={baseStrategy} />)
 
     expect(screen.queryByTestId('seed-input-section')).not.toBeInTheDocument()
     expect(screen.getByText('예수금')).toBeInTheDocument()
@@ -217,7 +217,7 @@ describe('StrategyForm seed section', () => {
       canEditSeed: true,
     })
 
-    render(<StrategyForm accountId="account-1" initial={{ ...initialStrategy, currentHoldings: 0 }} />)
+    render(<StrategyForm accountId="account-1" initial={{ ...baseStrategy, currentHoldings: 0 }} />)
 
     expect(screen.getByTestId('seed-input-section')).toBeInTheDocument()
   })
@@ -423,7 +423,7 @@ describe('StrategyForm VR settings section', () => {
 })
 
 describe('StrategyForm DCA 수정 모드', () => {
-  const dcaInitial = { ...initialStrategy, id: 'dca-1', type: 'DCA', ticker: 'QLD' } as Strategy
+  const dcaInitial = { ...baseStrategy, id: 'dca-1', type: 'DCA', ticker: 'QLD' } as Strategy
 
   it('initial.type이 DCA면 form.type과 무관하게 DcaStrategyForm을 렌더한다', () => {
     useStrategyFormMock.mockReturnValue({ ...baseFormState, type: 'INFINITE', availableTickers: ['UPRO', 'QLD'] })

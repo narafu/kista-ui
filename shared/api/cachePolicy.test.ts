@@ -1,6 +1,6 @@
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import { createQueryClient } from '@shared/lib/query'
 import { invalidateApiPaths, resourcePath } from './cachePolicy'
 

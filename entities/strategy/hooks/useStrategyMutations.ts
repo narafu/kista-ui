@@ -178,7 +178,8 @@ export function useResumeStrategyMutation() {
 // 삭제·보관 공통 — 상세 캐시를 지우고 일반 목록에서 뺀다
 async function removeFromLists(queryClient: QueryClient, id: string) {
   const accountId = findAccountId(queryClient, id)
-  queryClient.removeQueries({ queryKey: detailKey(id), exact: true })
+  // 보고 있는 상세(활성)는 지우지 않는다 — 상세는 useSuspenseQuery라 지우면 다시 받아 404로 오류 화면이 뜬다. 호출부가 이동하면 비활성이 되어 gc된다
+  queryClient.removeQueries({ queryKey: detailKey(id), exact: true, type: 'inactive' })
   await updateLists(queryClient, (items) => items.filter((item) => item.id !== id), accountId)
 }
 

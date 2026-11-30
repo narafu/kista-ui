@@ -1,18 +1,24 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { ensurePushRegistered, hasPushPermission } from './index'
 
-const { clientFetchMock, getTokenMock, getFirebaseMessagingMock } = vi.hoisted(() => ({
-  clientFetchMock: vi.fn(),
+const { getTokenMock, getFirebaseMessagingMock } = vi.hoisted(() => ({
   getTokenMock: vi.fn(),
   getFirebaseMessagingMock: vi.fn(),
 }))
 
-vi.mock('@shared/lib/api-client', () => ({
-  clientFetch: clientFetchMock,
-  jsonBody: (method: string, body: unknown) => ({ method, body: JSON.stringify(body) }),
-}))
 vi.mock('firebase/messaging', () => ({ getToken: getTokenMock }))
 vi.mock('@shared/lib/firebase', () => ({ getFirebaseMessaging: getFirebaseMessagingMock }))
+
+let requests: ApiRequest[]
+let failPost: boolean
+function mockFcm() {
+  failPost = false
+  ;({ requests } = mockApi({
+    'POST /api/fcm/tokens': (() => (failPost ? apiError(500) : undefined)) as never,
+    'DELETE /api/fcm/tokens/{token}': undefined as never,
+  }))
+}
 
 const requestPermission = vi.fn()
 const register = vi.fn()
@@ -27,7 +33,7 @@ function stubBrowser(permission: string) {
 
 describe('푸시 등록', () => {
   beforeEach(() => {
-    clientFetchMock.mockReset().mockResolvedValue(undefined)
+    mockFcm()
     getTokenMock.mockReset().mockResolvedValue('tok')
     getFirebaseMessagingMock.mockReset().mockReturnValue({})
     requestPermission.mockReset().mockResolvedValue('granted')
@@ -49,14 +55,14 @@ describe('푸시 등록', () => {
     expect(await ensurePushRegistered({ prompt: false })).toBe('denied')
     expect(requestPermission).not.toHaveBeenCalled()
     expect(register).not.toHaveBeenCalled()
-    expect(clientFetchMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
   })
 
   it('권한 팝업을 그냥 닫으면(default) 차단이 아니라 token-failed', async () => {
     stubBrowser('default')
     requestPermission.mockResolvedValue('default')
     expect(await ensurePushRegistered({ prompt: true })).toBe('token-failed')
-    expect(clientFetchMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
   })
 
   it('서비스 워커 등록이 실패하면 처리되지 않은 rejection 없이 token-failed', async () => {
@@ -70,7 +76,7 @@ describe('푸시 등록', () => {
     stubBrowser('default')
     requestPermission.mockResolvedValue('denied')
     expect(await ensurePushRegistered({ prompt: true })).toBe('denied')
-    expect(clientFetchMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
   })
 
   it('브라우저가 지원하지 않으면 unsupported', async () => {
@@ -84,10 +90,7 @@ describe('푸시 등록', () => {
   it('성공하면 토큰을 서버에 POST하고 registered', async () => {
     stubBrowser('granted')
     expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
-    expect(clientFetchMock).toHaveBeenCalledWith('/api/fcm/tokens', {
-      method: 'POST',
-      body: JSON.stringify({ token: 'tok', platform: 'WEB' }),
-    })
+    expect(requests).toMatchObject([{ method: 'POST', path: '/api/fcm/tokens', body: { token: 'tok', platform: 'WEB' } }])
   })
 
   it('토큰 발급이 실패하면 token-failed', async () => {
@@ -99,7 +102,7 @@ describe('푸시 등록', () => {
 
   it('서버 등록이 실패하면 register-failed', async () => {
     stubBrowser('granted')
-    clientFetchMock.mockRejectedValue(new Error('500'))
+    failPost = true
     expect(await ensurePushRegistered({ prompt: false })).toBe('register-failed')
   })
 
@@ -118,7 +121,7 @@ describe('unregisterPush', () => {
     // 모듈 변수 캐시 토큰을 비우려고 모듈을 새로 읽는다
     vi.resetModules()
     ;({ unregisterPush } = await import('./index'))
-    clientFetchMock.mockReset().mockResolvedValue(undefined)
+    mockFcm()
     getTokenMock.mockReset().mockResolvedValue('token/with special+chars')
     getFirebaseMessagingMock.mockReset().mockReturnValue({})
     requestPermission.mockReset()
@@ -134,10 +137,7 @@ describe('unregisterPush', () => {
   it('권한이 granted면 URL 인코딩된 토큰 경로로 DELETE를 보낸다', async () => {
     stubBrowser('granted')
     await unregisterPush()
-    expect(clientFetchMock).toHaveBeenCalledWith(
-      '/api/fcm/tokens/token%2Fwith%20special%2Bchars',
-      { method: 'DELETE' },
-    )
+    expect(requests).toMatchObject([{ method: 'DELETE', path: '/api/fcm/tokens/token%2Fwith%20special%2Bchars' }])
   })
 
   it('이 기기에 구독이 없으면 새 토큰을 만들지 않고 끝난다', async () => {
@@ -146,13 +146,13 @@ describe('unregisterPush', () => {
     await unregisterPush()
     expect(getTokenMock).not.toHaveBeenCalled()
     expect(register).not.toHaveBeenCalled()
-    expect(clientFetchMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
   })
 
   it('권한이 default면 요청·서버 호출 없이 끝난다', async () => {
     stubBrowser('default')
     await unregisterPush()
-    expect(clientFetchMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
     expect(requestPermission).not.toHaveBeenCalled()
   })
 })

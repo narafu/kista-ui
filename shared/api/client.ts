@@ -1,7 +1,7 @@
 import createFetchClient, { type Client, type Middleware } from 'openapi-fetch'
 import createClient from 'openapi-react-query'
 import type { paths } from '@shared/lib/api-types'
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import { fetchWithSession } from '@shared/lib/auth/browserSession'
 import { getApiBaseUrl } from '@shared/lib/env'
 import { findProxyRoute } from '@shared/lib/proxy/upstream'
@@ -20,7 +20,7 @@ const throwOnError: Middleware = {
   },
 }
 
-// 브라우저 전송: 같은 origin의 Route Handler(단일 프록시)를 부른다. 401 갱신·로그아웃은 clientFetch와 같은 fetchWithSession.
+// 브라우저 전송: 같은 origin의 Route Handler(단일 프록시)를 부른다. 401 갱신·로그아웃은 fetchWithSession이 맡는다.
 // 호출 시점의 globalThis.fetch를 읽는다(테스트 mockApi가 전역 fetch를 바꾼다)
 async function browserFetch(request: Request): Promise<Response> {
   if (typeof window === 'undefined') throw new Error('$api는 브라우저 전용이다 — 서버는 createServerApi(token)로 prefetch한다')

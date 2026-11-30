@@ -5,7 +5,7 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Surface } from '@shared/ui/Surface'
-import { apiErrorCode, apiMsg, isServerRestarting, SERVER_RESTART_MESSAGE } from '@shared/lib/api-client'
+import { apiErrorCode, apiMsg, isServerRestarting, SERVER_RESTART_MESSAGE } from '@shared/api/errors'
 
 interface Props {
   message?: string

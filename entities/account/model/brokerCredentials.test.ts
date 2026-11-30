@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import { brokerErrorMessage } from './brokerCredentials'
 
 function apiError(status: number, code: string, detail = '서버 메시지') {

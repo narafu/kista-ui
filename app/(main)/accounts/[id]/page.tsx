@@ -5,7 +5,7 @@ import { AccountDetailContent } from '@widgets/account-detail'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { createServerApi } from '@shared/api/client'
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import type { Account } from '@entities/account'
 import { seedOrderPreviews } from '@entities/order'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
@@ -57,10 +57,7 @@ export default async function AccountDetailPage({ params }: Props) {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <AccountDetailContent
-        accountId={id}
-        initialAccount={account}
-      />
+      <AccountDetailContent accountId={id} />
     </HydrationBoundary>
   )
 }

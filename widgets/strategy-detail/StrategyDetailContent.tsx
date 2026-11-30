@@ -11,8 +11,6 @@ import { CapitalForm, type CapitalKind } from '@features/strategy/adjust-capital
 import { FormDialog } from '@shared/ui/FormDialog'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
-import type { Account } from '@entities/account'
-import type { Strategy } from '@entities/strategy'
 import { StrategyDetail } from './StrategyDetail'
 import { DcaStrategyDetail } from './DcaStrategyDetail'
 
@@ -24,26 +22,15 @@ const CAPITAL_DIALOG = {
 interface Props {
   accountId: string
   strategyId: string
-  initialAccount: Account
-  initialStrategy: Strategy
 }
 
-export function StrategyDetailContent({
-  accountId,
-  strategyId,
-  initialAccount,
-  initialStrategy,
-}: Props) {
+export function StrategyDetailContent({ accountId, strategyId }: Props) {
   const { labelOf } = useMeta()
-  const accountQuery = $api.useQuery('get', '/api/accounts/{id}', { params: { path: { id: accountId } } })
-  const strategyQuery = $api.useQuery('get', '/api/trading-cycles/{id}', { params: { path: { id: strategyId } } })
-  const account = accountQuery.data === undefined ? initialAccount : accountQuery.data
-  const strategy = strategyQuery.data === undefined ? initialStrategy : strategyQuery.data
+  const { data: account } = $api.useSuspenseQuery('get', '/api/accounts/{id}', { params: { path: { id: accountId } } })
+  const { data: strategy } = $api.useSuspenseQuery('get', '/api/trading-cycles/{id}', { params: { path: { id: strategyId } } })
 
   // 닫히는 동안에도 제목·본문이 바뀌지 않게 마지막 종류를 남겨 둔다
   const [capital, setCapital] = useState<{ kind: CapitalKind; open: boolean }>({ kind: 'inject', open: false })
-
-  if (!account || !strategy) return null
 
   const currency = 'USD'
   // 서버 판정(allowed/blocked/미지원)을 그대로 따른다 — blocked는 비활성 + 사유를 접근 가능한 설명으로 연결

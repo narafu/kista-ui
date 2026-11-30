@@ -1,5 +1,5 @@
 import { MutationCache, QueryClient } from '@tanstack/react-query'
-import { apiMsg } from '@shared/lib/api-client'
+import { apiMsg } from '@shared/api/errors'
 import { apiMutationKey, invalidationPrefixes, isDeletedItemQuery, matchesPrefixes, STALE_TIMES } from '@shared/api/cachePolicy'
 
 export const QUERY_DEFAULT_STALE_TIME = 30_000

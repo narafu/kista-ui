@@ -1,5 +1,5 @@
 import { createServerApi } from '@shared/api/client'
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import { createQueryClient } from '@shared/lib/query'
 import type { Account } from '@entities/account'
 import { isOpenableStrategy, nullIfMissingStrategy, type Strategy } from '@entities/strategy'

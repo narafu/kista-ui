@@ -1,4 +1,4 @@
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import type { Strategy } from './types'
 
 // 전략 단건 GET의 "없음" — 404, 남의 전략(403), 형식이 틀린 id(400). 옛 목록 조회에서는 셋 다 "목록에 없음"(404 화면)이었다.

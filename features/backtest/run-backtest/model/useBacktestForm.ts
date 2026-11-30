@@ -1,7 +1,7 @@
 'use client'
 
 import { useState } from 'react'
-import { apiInlineMsg } from '@shared/lib/api-client'
+import { apiInlineMsg } from '@shared/api/errors'
 import { useMeta } from '@entities/meta'
 import { useBacktestMutation } from '@entities/backtest'
 import type { BacktestParams, BacktestType } from '@entities/backtest'

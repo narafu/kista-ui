@@ -1,4 +1,4 @@
-import { ApiError } from '@shared/lib/api-client'
+import { ApiError } from '@shared/api/errors'
 import { getApiBaseUrl } from '@shared/lib/env'
 import type { MetaBundle } from '../model/types'
 

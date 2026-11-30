@@ -143,7 +143,7 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     expect(fetchMock.mock.calls[0][0]).toBe(`${API}/api/fcm/tokens/${encodeURIComponent(token)}`)
   })
 
-  it('4xx 본문은 그대로 전달한다(clientFetch가 TOKEN_BLACKLISTED를 읽는다)', async () => {
+  it('4xx 본문은 그대로 전달한다(fetchWithSession이 TOKEN_BLACKLISTED를 읽는다)', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ error: 'TOKEN_BLACKLISTED' }, { status: 401 }))
     const response = await dispatch('GET', '/api/finance/accounts')
     expect(response.status).toBe(401)

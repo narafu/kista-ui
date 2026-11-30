@@ -9,7 +9,7 @@ export interface ProxyRoute {
   // 하위 경로 없이 prefix 그대로만 받는다(정적 엔드포인트)
   exact?: true
   // 비인증 공개 엔드포인트 — 쿠키 토큰을 읽지도 붙이지도 않는다. kista-api JwtAuthFilter는 permitAll 경로에서도
-  // 무효 토큰(만료·블랙리스트·stale role)에 401을 줘, 붙이면 비회원이 clientFetch 로그아웃을 맞는다
+  // 무효 토큰(만료·블랙리스트·stale role)에 401을 줘, 붙이면 비회원이 브라우저 세션 로그아웃을 맞는다
   public?: true
   // 운영 판단용 가변 데이터 — 브라우저 HTTP 캐시에 남기지 않는다
   noStore?: true

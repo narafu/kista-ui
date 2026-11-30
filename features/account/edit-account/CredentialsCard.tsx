@@ -8,7 +8,7 @@ import { useAppForm, type AppForm } from '@shared/ui/form/useAppForm'
 import { Input } from '@/components/ui/input'
 import { useMeta } from '@entities/meta'
 import { Surface } from '@shared/ui/Surface'
-import { apiFieldErrors } from '@shared/lib/api-client'
+import { apiFieldErrors } from '@shared/api/errors'
 import { isEstimatedExpiry, kstTomorrow, useUpdateCredentialsMutation, BROKER_CREDENTIAL, brokerErrorMessage } from '@entities/account'
 import type { Account, CredentialBroker } from '@entities/account'
 

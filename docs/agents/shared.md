@@ -3,9 +3,9 @@
 도메인 지식 없이 어디서나 사용 가능한 유틸리티. `shared/` 안에서 상위 계층 import는 금지한다. 구성은 `ls shared/`로 확인한다.
 캐시 소유권·hydration·mutation 동기화 규범은 `docs/agents/entities.md`를 따른다. router.refresh() 허용 범위·체결 SSE 무효화 대상과 stale time 기준은 아래 참고.
 
-## api-client
+## api
 
-`apiFetch`(`@shared/lib/api-client`)는 Server Component 전용(token 필요), `clientFetch`는 Client Component 전용이다. `clientFetch<void>`로 204 응답도 처리한다.
+`shared/api/client.ts`의 `$api`(Client Component, Route Handler 경유)·`api`(openapi-fetch 직접 호출)와 `createServerApi(token)`(Server Component 전용, token 필요)이 kista-api를 부른다. 에러 타입과 문구 헬퍼(`ApiError`·`apiMsg`·`apiFieldErrors`·`isServerRestarting` 등)는 `@shared/api/errors`다. 204 응답은 `undefined`로 돌려준다.
 
 - 401이면 RT로 갱신해 재시도하고, **갱신이 거절되면 자동 로그아웃**한다. 로그아웃은 갱신 거절(401)과, 갱신 성공 뒤 재시도도 401일 때뿐이다.
 - 갱신 결과를 알 수 없으면(`/api/auth/refresh`가 401 외 상태이거나 네트워크 실패 — Route Handler는 api의 5xx·408·429·timeout(5초)·연결 실패를 503으로 낸다) 로그아웃하지 않고 503 `ApiError`를 던진다.
@@ -42,7 +42,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 #### 체결 SSE는 refresh 없이 무효화만 한다
 
-`entities/trade/providers/TradeNotificationProvider.tsx`는 SSE `trade` 이벤트를 받으면 toast를 띄우고 주입된 `onTrade`를 호출할 뿐 `router.refresh()`를 하지 않는다. refresh를 함께 호출하면 prefetch 키가 hydrate와 invalidate refetch로 두 번 조회된다.
+`entities/trade/providers/TradeNotificationProvider.tsx`는 SSE `trade` 이벤트를 받으면 toast를 띄우고 주입된 `onTrade`를 호출할 뿐 `router.refresh()`를 하지 않는다. 다시 연결될 때(`onResync`)도 같은 무효화 목록을 쓴다. refresh를 함께 호출하면 prefetch 키가 hydrate와 invalidate refetch로 두 번 조회된다.
 
 - **전제**: 체결로 바뀌는 값은 전부 React Query 키로 조회된다. 키 없이 SSR prop으로 렌더되던 체결 민감 값 두 가지는 이관을 마쳤다.
   - `/accounts/[id]`의 예수금·평가금: `GET /api/accounts/{accountId}/portfolio`

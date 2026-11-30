@@ -1,6 +1,4 @@
-import { getApiBaseUrl } from '@shared/lib/env'
 import type { ErrorCode } from '@shared/lib/api-schema'
-import { fetchWithSession } from '@shared/lib/auth/browserSession'
 
 export class ApiError extends Error {
   constructor(
@@ -63,49 +61,4 @@ export function apiErrorCode(err: unknown): ErrorCode | undefined {
   if (!(err instanceof ApiError)) return undefined
   const code = (err.body as { code?: unknown } | null)?.code
   return typeof code === 'string' ? (code as ErrorCode) : undefined
-}
-
-// !ok면 body를 방어적으로 json 파싱해 ApiError throw, 204/content-length 0이면 undefined, 그 외 json 반환
-async function parseApiResponse<T>(res: Response): Promise<T> {
-  if (!res.ok) {
-    let body: unknown = null
-    try { body = await res.json() } catch {}
-    throw new ApiError(res.status, body)
-  }
-  if (res.status === 204 || res.headers.get('content-length') === '0') return undefined as T
-  return res.json()
-}
-
-// Client Component 전용 — Route Handler 경유 fetch. 401 갱신·로그아웃은 fetchWithSession(browserSession)
-export async function clientFetch<T>(path: string, options?: RequestInit): Promise<T> {
-  return parseApiResponse<T>(await fetchWithSession(() => fetch(path, options)))
-}
-
-export function jsonBody(method: string, body: unknown): RequestInit {
-  return {
-    method,
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify(body),
-  }
-}
-
-export async function apiFetch<T>(
-  path: string,
-  options: RequestInit = {},
-  accessToken: string
-): Promise<T> {
-  const url = `${getApiBaseUrl()}${path}`
-
-  // 인증 데이터 — Next 기본값에 기대지 않고 Data Cache 미사용을 고정한다(cacheComponents 도입 시 기본값이 바뀜)
-  const response = await fetch(url, {
-    cache: 'no-store',
-    ...options,
-    headers: {
-      'Content-Type': 'application/json',
-      'Authorization': `Bearer ${accessToken}`,
-      ...options.headers,
-    },
-  })
-
-  return parseApiResponse<T>(response)
 }

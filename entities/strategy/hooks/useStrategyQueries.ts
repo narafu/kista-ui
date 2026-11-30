@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '@shared/api/client'
-import { ApiError, apiFieldErrors, apiMsg } from '@shared/lib/api-client'
+import { ApiError, apiFieldErrors, apiMsg } from '@shared/api/errors'
 import type { paths } from '@shared/lib/api-types'
 import { useDebouncedValue } from '@shared/lib/hooks/use-debounced-value'
 import { useCursorInfiniteQuery } from '@shared/lib/query'

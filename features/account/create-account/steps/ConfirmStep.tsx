@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 
 import { BROKER_CREDENTIAL, brokerErrorMessage, isEstimatedExpiry, useCreateAccountMutation } from '@entities/account'
 import { useMeta } from '@entities/meta'
-import { apiInlineMsg } from '@shared/lib/api-client'
+import { apiInlineMsg } from '@shared/api/errors'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@shared/ui/Spinner'
 import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'

@@ -5,7 +5,7 @@ import { useEffect, useState } from 'react'
 import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormProps, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
-import { apiFieldErrors } from '@shared/lib/api-client'
+import { apiFieldErrors } from '@shared/api/errors'
 
 /** 서버 ProblemDetail의 `fieldErrors[{field, detail}]`(api T7)를 RHF 이름으로 바꾼다 — 배열 경로 `rules[0].amount` → `rules.0.amount`. field null은 그대로 */
 export function serverFieldErrors(err: unknown): { field: string | null; message: string }[] {

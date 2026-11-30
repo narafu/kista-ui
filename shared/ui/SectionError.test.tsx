@@ -1,7 +1,7 @@
 import { fireEvent, render, screen, waitFor } from '@testing-library/react'
 import { QueryClient, QueryClientProvider, useQuery } from '@tanstack/react-query'
 import { describe, expect, it, vi } from 'vitest'
-import { ApiError, SERVER_RESTART_MESSAGE } from '@shared/lib/api-client'
+import { ApiError, SERVER_RESTART_MESSAGE } from '@shared/api/errors'
 import { SectionError } from './SectionError'
 
 const refresh = vi.fn()

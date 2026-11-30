@@ -1,4 +1,4 @@
-import { apiErrorCode, apiInlineMsg } from '@shared/lib/api-client'
+import { apiErrorCode, apiInlineMsg } from '@shared/api/errors'
 import type { ErrorCode } from '@shared/lib/api-schema'
 import type { BrokerCode } from './types'
 

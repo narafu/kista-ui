@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { useQueryClient } from '@tanstack/react-query'
 import { reapply } from '@entities/user'
 import { $api } from '@shared/api/client'
-import { ApiError, apiMsg } from '@shared/lib/api-client'
+import { ApiError, apiMsg } from '@shared/api/errors'
 import { remainingCooldownMinutes } from './cooldown'
 
 export function ReapplyButton({ reapplyAvailableAt }: { reapplyAvailableAt?: string | null }) {
