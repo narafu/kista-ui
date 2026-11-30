@@ -17,7 +17,7 @@
 
 호스트 프로비저닝(OCI 인스턴스·방화벽·Docker 설치·로그 로테이션 등)과 도메인·Caddy·Reserved IP 관리는 `kista-infra` 레포가 전담한다 — 상세 절차는 그 레포 README의 "서버 재구축 시 순서" 참고.
 
-`/opt/kista-ui/` 디렉터리 생성·`.env` 렌더링·release 업로드는 kista-infra 워크플로가 자동으로 처리한다 — 수동으로 만들거나 `.env`를 직접 편집할 필요 없다. 직접 편집해도 다음 kista-infra 배포 때 소실된다(위 "서버 레이아웃" 참고). 환경변수 변경은 반드시 kista-infra의 `scripts/env.sh edit kista-ui` 경로로만 한다.
+`/opt/kista-ui/` 디렉터리 생성·`.env` 렌더링·release 업로드는 kista-infra 워크플로가 자동으로 처리한다 — 수동으로 만들거나 `.env`를 직접 편집할 필요 없다. 직접 편집해도 다음 kista-infra 배포 때 소실된다(위 "서버 레이아웃" 참고). 환경변수 변경은 반드시 kista-infra에서 `sops edit secrets/kista-ui.env` 후 커밋하는 경로로만 한다.
 
 ## GitHub Secrets
 
@@ -29,10 +29,9 @@
 
 ## .env 내용
 
-`NEXT_PUBLIC_*`는 빌드 타임에 이미지에 인라인되므로 서버 `.env`에 다시 넣을 필요 없다. 서버 `.env`에는 `API_BASE_URL`(kista-ui 런타임이 실제로 소비 — `environment:`로 컨테이너에 주입됨)과 `UI_DOMAIN`이 있다. `TRADING_API_BASE_URL`이 남아 있어도 compose가 읽지 않는다 — 옛 release 롤백용이라 kista-infra에서 롤백 창이 지난 뒤 지운다. **`UI_DOMAIN`은 이 레포의 스택에서는 더 이상 아무것도 소비하지 않는 사실상 흔적값이다** — kista-infra의 Caddy는 자신의 `/opt/kista-infra/.env`(`infra.env.gpg`에서 렌더링)에 담긴 자체 `UI_DOMAIN`을 참조하며, kista-ui의 `docker-compose.yml`도 더 이상 `UI_DOMAIN`을 읽지 않는다. 옛 release(`required-env`가 `UI_DOMAIN`을 요구하던 번들)로 롤백할 수 있도록 kista-infra 3단계 전까지는 `.env`에 남겨 둔다. `API_BASE_URL`이 비어 있으면 `docker-compose.yml`의 `${VAR:?}` 보간이 서버 `reconcile.sh`의 첫 compose 호출(변경 전 조회)에서 실패한다. 이 `.env` 자체는 `kista-infra`의 배포 워크플로가 `secrets/kista-ui.env.gpg`에서 매 배포마다 렌더링·덮어쓴다 — 값을 바꾸려면 kista-infra의 `scripts/env.sh edit kista-ui`로 암호화 파일을 직접 수정해야 하며, 서버 `.env`를 직접 편집해도 다음 kista-infra 배포 때 덮어써진다.
+`NEXT_PUBLIC_*`는 빌드 타임에 이미지에 인라인되므로 서버 `.env`에 다시 넣을 필요 없다. 서버 `.env`에는 `API_BASE_URL` 하나만 있다(kista-ui 런타임이 실제로 소비 — `environment:`로 컨테이너에 주입됨). `TRADING_API_BASE_URL`(S8 진입점 단일화로 compose가 읽지 않음)은 롤백 창이 지난 뒤 kista-infra에서 지웠다(infra `a2f35cc`, 2026-11-30). `UI_DOMAIN`도 없다 — Caddy는 kista-infra `infra.env`의 자체 `UI_DOMAIN`을 쓴다. `API_BASE_URL`이 비어 있으면 `docker-compose.yml`의 `${VAR:?}` 보간이 서버 `reconcile.sh`의 첫 compose 호출(변경 전 조회)에서 실패한다. 이 `.env` 자체는 kista-infra의 배포 워크플로가 `secrets/kista-ui.env`(sops 암호화)에서 매 배포마다 렌더링·덮어쓴다 — 값을 바꾸려면 kista-infra에서 `sops edit secrets/kista-ui.env` 후 커밋해야 하며, 서버 `.env`를 직접 편집해도 다음 kista-infra 배포 때 덮어써진다.
 
 ```dotenv
-UI_DOMAIN=kista-app.com
 API_BASE_URL=https://api.kista-app.com
 ```
 
