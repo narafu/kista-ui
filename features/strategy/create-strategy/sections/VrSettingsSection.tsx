@@ -3,7 +3,7 @@
 import { useId } from 'react'
 import { Label } from '@/components/ui/label'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
-import type { VrFields } from '../model/useStrategyForm'
+import type { VrFields } from '../model/vrFields'
 import type { StrategyFieldSettings } from '@entities/meta'
 import { OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@entities/strategy'
 import { AmountInput } from '@shared/ui/AmountInput'

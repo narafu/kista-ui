@@ -139,6 +139,45 @@ describe('useAppForm 옵션 통과', () => {
   })
 })
 
+describe('useAppForm onInvalid', () => {
+  function InvalidForm({ onInvalid, mutate }: { onInvalid: (errors: object) => void; mutate: () => void }) {
+    const form = useAppForm({
+      schema,
+      defaultValues: { name: '', sortOrder: '1' },
+      mutation: { mutate, isPending: false },
+      onInvalid,
+    })
+    return (
+      <form onSubmit={form.submit}>
+        <FormField control={form.control} name="name" label="이름">
+          {(field) => <Input {...field} />}
+        </FormField>
+        <FormActions form={form} label="저장" />
+      </form>
+    )
+  }
+
+  it('zod가 거절하면 오류 객체로 onInvalid를 부르고 mutate는 부르지 않는다', async () => {
+    const onInvalid = vi.fn()
+    const mutate = vi.fn()
+    renderApp(<InvalidForm onInvalid={onInvalid} mutate={mutate} />)
+    await userEvent.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(onInvalid).toHaveBeenCalledOnce())
+    expect(onInvalid.mock.calls[0][0]).toMatchObject({ name: { message: '이름을 입력하세요.' } })
+    expect(mutate).not.toHaveBeenCalled()
+  })
+
+  it('통과하면 onInvalid 없이 mutate를 부른다', async () => {
+    const onInvalid = vi.fn()
+    const mutate = vi.fn()
+    renderApp(<InvalidForm onInvalid={onInvalid} mutate={mutate} />)
+    await userEvent.type(screen.getByLabelText('이름'), '식비')
+    await userEvent.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(mutate).toHaveBeenCalledOnce())
+    expect(onInvalid).not.toHaveBeenCalled()
+  })
+})
+
 describe('serverFieldErrors', () => {
   it('fieldErrors의 배열 경로를 RHF 이름으로 바꾸고 field null은 남긴다', () => {
     const err = new ApiError(400, { fieldErrors: [

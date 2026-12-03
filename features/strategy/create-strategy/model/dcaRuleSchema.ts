@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { todayKst } from '@shared/lib/format'
-import { STOCK_WEEKDAYS, type DcaOrderType, type DcaRule, type Strategy } from '@entities/strategy'
+import { STOCK_WEEKDAYS, type DcaOrderType, type DcaRule } from '@entities/strategy'
 
 export const LAST_DAY = 'LAST' // 매월 말일 — payload에서 dayOfMonth null로 직렬화
 export const DAY_OPTIONS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), LAST_DAY]
@@ -76,7 +76,7 @@ export const dcaRuleSchema = z.object({
   }
 })
 
-// DCA 가지의 공통 칸 모양·교차검증 — 판별 유니언(strategyFormSchema)과 옛 DcaStrategyForm 스키마가 공유한다
+// DCA 가지의 칸 모양·교차검증 — 판별 유니언(strategyFormSchema)의 DCA 가지
 export const dcaFormShape = {
   ticker: z.string().min(1, '종목을 선택하세요'),
   scheduledStartDate: z.string().nullable(),
@@ -112,11 +112,7 @@ export function refineDcaForm(
   }
 }
 
-// 옛 DcaStrategyForm용 — 유형 필드가 없는 DCA 전용 폼 스키마. Task 4(폼 통합)가 DcaStrategyForm과 함께 지운다
-export const legacyDcaFormSchema = z.object(dcaFormShape).superRefine(refineDcaForm)
-
 export type DcaRuleFormValues = z.infer<typeof dcaRuleSchema>
-export type DcaFormValues = z.infer<typeof legacyDcaFormSchema>
 export type DcaConditionFormValue = DcaRuleFormValues['conditions'][number]
 
 export function buildDcaRuleDefaults(direction: DcaRuleFormValues['direction']): DcaRuleFormValues {
@@ -127,7 +123,7 @@ export function buildDcaRuleDefaults(direction: DcaRuleFormValues['direction']):
   }
 }
 
-function ruleToFormValue(r: DcaRule): DcaRuleFormValues {
+export function ruleToFormValue(r: DcaRule): DcaRuleFormValues {
   return {
     ruleKey: r.ruleKey,
     direction: r.direction,
@@ -143,18 +139,5 @@ function ruleToFormValue(r: DcaRule): DcaRuleFormValues {
     conditions: r.conditions.map((c) => ({
       indicator: c.indicator, operator: c.operator, threshold: c.threshold ?? null, smaPeriod: c.smaPeriod ?? null,
     })),
-  }
-}
-
-export function buildDcaFormDefaults(initial: Strategy | undefined, defaultTicker: string): DcaFormValues {
-  const d = initial?.dca
-  if (!initial || !d) {
-    return {
-      ticker: defaultTicker, scheduledStartDate: todayKst(), initialDeposit: 0, initialHoldings: null, initialAvgPrice: null, rules: [],
-    }
-  }
-  return {
-    ticker: initial.ticker, scheduledStartDate: null, initialDeposit: null, initialHoldings: null, initialAvgPrice: null,
-    rules: d.rules.map(ruleToFormValue),
   }
 }

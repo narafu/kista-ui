@@ -2,10 +2,17 @@ import { describe, expect, it } from 'vitest'
 import type { DcaRule, Strategy } from '@entities/strategy'
 import { dcaRule as buildDcaRule, strategy as buildStrategy } from '@entities/strategy/model/fixtures'
 import { todayKst } from '@shared/lib/format'
+import { z } from 'zod'
 import {
-  buildDcaFormDefaults, buildDcaRuleDefaults, legacyDcaFormSchema, dcaRuleSchema, MAX_DCA_RULES,
-  type DcaFormValues, type DcaRuleFormValues,
+  buildDcaRuleDefaults, dcaFormShape, dcaRuleSchema, MAX_DCA_RULES, refineDcaForm,
+  type DcaRuleFormValues,
 } from './dcaRuleSchema'
+import { strategyFormDefaults } from './strategyFormSchema'
+
+// 판별 유니언의 DCA 가지(type 칸 제외) — 옛 DCA 폼 스키마와 같은 조각
+const dcaBranchSchema = z.object(dcaFormShape).superRefine(refineDcaForm)
+type DcaFormValues = z.infer<typeof dcaBranchSchema>
+const dcaDefaults = (initial: Strategy | undefined, defaultTicker: string) => strategyFormDefaults(initial, 'DCA', undefined, defaultTicker) as Extract<ReturnType<typeof strategyFormDefaults>, { type: 'DCA' }>
 
 const rule: DcaRuleFormValues = {
   ruleKey: null, direction: 'BUY', orderType: 'MOC',
@@ -22,10 +29,10 @@ const ruleIssue = (v: Partial<DcaRuleFormValues>, path: string) => {
   return r.success ? undefined : r.error.issues.find((i) => i.path.join('.') === path)?.message
 }
 const formIssue = (v: Partial<DcaFormValues>, path: string) => {
-  const r = legacyDcaFormSchema.safeParse({ ...base, ...v })
+  const r = dcaBranchSchema.safeParse({ ...base, ...v })
   return r.success ? undefined : r.error.issues.find((i) => i.path.join('.') === path)?.message
 }
-const formOk = (v: Partial<DcaFormValues>) => legacyDcaFormSchema.safeParse({ ...base, ...v }).success
+const formOk = (v: Partial<DcaFormValues>) => dcaBranchSchema.safeParse({ ...base, ...v }).success
 const cond = { indicator: 'RSI' as const, operator: 'LTE' as const, threshold: 35, smaPeriod: null }
 
 describe('dcaRuleSchema', () => {
@@ -102,7 +109,7 @@ describe('dcaRuleSchema', () => {
   })
 })
 
-describe('legacyDcaFormSchema', () => {
+describe('DCA 가지 스키마', () => {
   it('기본값 통과', () => expect(formOk({})).toBe(true))
   it('시작예정일은 오늘 이후만 허용', () => {
     expect(formOk({ scheduledStartDate: todayKst() })).toBe(true)
@@ -144,7 +151,7 @@ describe('buildDcaRuleDefaults', () => {
   })
 })
 
-describe('buildDcaFormDefaults', () => {
+describe('strategyFormDefaults(DCA)', () => {
   const dcaRule = (o: Partial<DcaRule>) => buildDcaRule({
     direction: 'SELL', dayOfMonth: 15, orderType: 'MOO', sizing: { type: 'AMOUNT', amount: 250, percent: null }, nextExecution: null, ...o,
   })
@@ -153,15 +160,15 @@ describe('buildDcaFormDefaults', () => {
   })
 
   it('등록 기본값은 규칙 없음', () => {
-    expect(buildDcaFormDefaults(undefined, 'UPRO')).toEqual({
-      ticker: 'UPRO', scheduledStartDate: todayKst(), initialDeposit: 0, initialHoldings: null, initialAvgPrice: null, rules: [],
+    expect(dcaDefaults(undefined, 'UPRO')).toEqual({
+      type: 'DCA', ticker: 'UPRO', scheduledStartDate: todayKst(), initialDeposit: 0, initialHoldings: null, initialAvgPrice: null, rules: [],
     })
   })
   it('dca가 없는 initial도 기본값', () => {
-    expect(buildDcaFormDefaults({ ...strategy([]), dca: undefined } as Strategy, 'UPRO').ticker).toBe('UPRO')
+    expect(dcaDefaults({ ...strategy([]), dca: undefined } as Strategy, 'UPRO').ticker).toBe('UPRO')
   })
   it('수정 기본값은 순서·ruleKey·sizing을 보존한다', () => {
-    const v = buildDcaFormDefaults(strategy([
+    const v = dcaDefaults(strategy([
       dcaRule({ ruleKey: 'a' }),
       dcaRule({ ruleKey: 'b', sizing: { type: 'HOLDING_PERCENT', amount: null, percent: 50 }, dayOfMonth: null }),
     ]), 'UPRO')
@@ -171,11 +178,11 @@ describe('buildDcaFormDefaults', () => {
     expect(v.rules[1]).toMatchObject({ sizingType: 'HOLDING_PERCENT', amount: null, percent: 50, dayOfMonth: 'LAST' })
   })
   it('MONTHLY가 아니면 dayOfMonth는 null', () => {
-    const v = buildDcaFormDefaults(strategy([dcaRule({ frequency: 'WEEKLY', dayOfWeek: 'FRIDAY' })]), 'UPRO')
+    const v = dcaDefaults(strategy([dcaRule({ frequency: 'WEEKLY', dayOfWeek: 'FRIDAY' })]), 'UPRO')
     expect(v.rules[0]).toMatchObject({ dayOfMonth: null, dayOfWeek: 'FRIDAY' })
   })
   it('조건의 누락된 threshold·smaPeriod는 null', () => {
-    const v = buildDcaFormDefaults(strategy([dcaRule({ conditions: [
+    const v = dcaDefaults(strategy([dcaRule({ conditions: [
       { indicator: 'SMA', operator: 'LT', smaPeriod: 200 }, { indicator: 'RSI', operator: 'LTE', threshold: 35 },
     ] })]), 'UPRO')
     expect(v.rules[0].conditions).toEqual([

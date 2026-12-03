@@ -1,9 +1,9 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MetaProvider } from '@entities/meta'
+import { MetaProvider, type MetaBundle } from '@entities/meta'
 import type { DcaRule, Strategy } from '@entities/strategy'
-import { DcaStrategyForm } from './DcaStrategyForm'
+import { StrategyForm } from './StrategyForm'
 import { testMeta } from '@entities/meta/__fixtures__/testMeta'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi } from '@testing/mockApi'
@@ -13,6 +13,12 @@ const createPending = vi.hoisted(() => ({ value: false }))
 // 시드 미리보기 응답: undefined면 조회 실패(500), 아니면 그 availableCash
 const cashPreview = vi.hoisted(() => ({ data: undefined as number | null | undefined }))
 const reconfigureMutate = vi.fn()
+// 종목 버튼의 현재가 — 옛 DCA 전용 폼의 prices prop 자리
+const prices = vi.hoisted(() => ({ value: null as Record<string, number> | null }))
+vi.mock('@entities/account', async (orig) => ({
+  ...(await orig<typeof import('@entities/account')>()),
+  useAccountPricesQuery: () => ({ data: prices.value ?? undefined, isError: false }),
+}))
 const seedPreview = vi.hoisted(() => ({ availableCash: null as number | null, rejected: false, calls: [] as unknown[][], fieldErrors: [] as { field: string | null; detail: string }[] }))
 vi.mock('@entities/strategy', async (orig) => ({
   ...(await orig<typeof import('@entities/strategy')>()),
@@ -26,15 +32,18 @@ vi.mock('@entities/strategy', async (orig) => ({
   },
 }))
 
-const meta = {
+// 등록 가능한 유형은 DCA 하나 — 첫 화면이 DCA다(옛 DCA 전용 폼 단독 렌더와 같은 출발점)
+const dcaMeta = (tickerCustomizable = true) => ({
   ...testMeta,
+  tickers: [{ code: 'UPRO' }, { code: 'QLD' }] as MetaBundle['tickers'],
   strategyTypes: [{
     code: 'DCA', label: 'DCA', description: 'DCA', supportedBrokers: [], availableTickers: ['UPRO', 'QLD'], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false,
     divisionCounts: [], orderTypes: ['MOO', 'MOC'], directions: ['BUY', 'SELL'],
     frequencies: ['DAILY', 'WEEKLY', 'MONTHLY'], conditionIndicators: ['AVG_PRICE', 'SMA', 'RSI', 'FEAR_GREED'],
-    enabled: true, fields: { ticker: { customizable: true, allowedValues: ['UPRO'], defaultValue: 'UPRO' } },
+    enabled: true, fields: { ticker: { customizable: tickerCustomizable, allowedValues: ['UPRO', 'QLD'], defaultValue: 'UPRO' } },
   }],
-}
+}) as MetaBundle
+const meta = dcaMeta()
 
 function rule(ruleKey: string, amount: number, o: Partial<DcaRule> = {}): DcaRule {
   return {
@@ -53,17 +62,17 @@ function existing(rules: DcaRule[]): Strategy {
 let queryClient: QueryClient
 let requests: ReturnType<typeof mockApi>['requests']
 
-function renderForm(initial?: Strategy, header?: React.ReactNode, props: Partial<React.ComponentProps<typeof DcaStrategyForm>> = {}) {
+function renderForm(initial?: Strategy) {
   return render(
     <QueryClientProvider client={queryClient}><MetaProvider meta={meta}>
-      <DcaStrategyForm accountId="a1" initial={initial} availableTickers={['UPRO', 'QLD']} defaultTicker="UPRO" tickerCustomizable prices={null} header={header} {...props} />
+      <StrategyForm accountId="a1" initial={initial} />
     </MetaProvider></QueryClientProvider>,
   )
 }
 
 const row = (name: RegExp) => screen.getByRole('button', { name })
 
-describe('DcaStrategyForm', () => {
+describe('StrategyForm(DCA)', () => {
   beforeEach(() => {
     createMutate.mockClear()
     reconfigureMutate.mockClear()
@@ -73,6 +82,7 @@ describe('DcaStrategyForm', () => {
     createPending.value = false
     seedPreview.rejected = false
     cashPreview.data = undefined
+    prices.value = null
     queryClient = createQueryClient()
     ;({ requests } = mockApi({
       'GET /api/accounts/{accountId}/strategy-seed-preview': () => (cashPreview.data === undefined ? apiError(500) : ({ availableCash: cashPreview.data } as never)),
@@ -159,7 +169,8 @@ describe('DcaStrategyForm', () => {
   })
 
   it('수정: 예수금은 읽기전용이고 가용 예수금을 조회하지 않는다', () => {
-    renderForm({ ...existing([rule('a', 100)]), initialDeposit: 1700, ledgerDeposit: 700 }, undefined, { prices: { QLD: 91.5 } })
+    prices.value = { QLD: 91.5 }
+    renderForm({ ...existing([rule('a', 100)]), initialDeposit: 1700, ledgerDeposit: 700 })
     expect(screen.queryByLabelText(/^예수금/)).not.toBeInTheDocument()
     expect(screen.getByText('현재 장부 예수금')).toBeInTheDocument()
     expect(screen.getByText('$700.00')).toBeInTheDocument()
@@ -167,7 +178,10 @@ describe('DcaStrategyForm', () => {
     expect(screen.getByText('$91.50')).toBeInTheDocument()
     expect(screen.getByText('예수금은 투자금 추가·인출로 바꿉니다')).toBeInTheDocument()
     expect(requests).toHaveLength(0)
-    expect(seedPreview.calls.some((c) => (c[2] as { enabled: (body: unknown) => boolean }).enabled(c[1]))).toBe(false)
+    expect(seedPreview.calls.some((c) => {
+      const { enabled } = c[2] as { enabled: boolean | ((body: unknown) => boolean) }
+      return typeof enabled === 'function' ? enabled(c[1]) : enabled
+    })).toBe(false)
   })
 
   it('등록: 매도 규칙이 있고 수량이 비면 보유 0 캡션, 매수만이면 없다', async () => {
@@ -274,12 +288,12 @@ describe('DcaStrategyForm', () => {
   })
 
   it('header(유형 선택)는 목록 화면에만 있고 편집 화면엔 없다', async () => {
-    renderForm(existing([rule('a', 100)]), <div>type-section</div>)
-    expect(screen.getByText('type-section')).toBeInTheDocument()
+    renderForm(existing([rule('a', 100)]))
+    expect(screen.getByText('매매 전략')).toBeInTheDocument()
     fireEvent.click(row(/\$100/))
-    expect(screen.queryByText('type-section')).not.toBeInTheDocument()
+    expect(screen.queryByText('매매 전략')).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '이전' }))
-    await screen.findByText('type-section')
+    await screen.findByText('매매 전략')
   })
 
   it('등록: 매수 규칙에 평단가 조건이 있고 수량이 비면 보유 0 캡션', async () => {
@@ -377,7 +391,8 @@ describe('DcaStrategyForm', () => {
   })
 
   it('등록: 종목 버튼에 현재가를 보인다', () => {
-    renderForm(undefined, undefined, { prices: { UPRO: 80, QLD: 91.5 } })
+    prices.value = { UPRO: 80, QLD: 91.5 }
+    renderForm()
     expect(screen.getByRole('button', { name: /QLD/ })).toHaveTextContent('$91.50')
   })
 
@@ -386,8 +401,8 @@ describe('DcaStrategyForm', () => {
     // 폼이 마운트된 뒤 관리자 설정이 바뀌어도 고정값이 실린다
     fireEvent.click(screen.getByRole('button', { name: 'QLD' }))
     rerender(
-      <QueryClientProvider client={queryClient}><MetaProvider meta={meta}>
-        <DcaStrategyForm accountId="a1" availableTickers={['UPRO', 'QLD']} defaultTicker="UPRO" tickerCustomizable={false} prices={null} />
+      <QueryClientProvider client={queryClient}><MetaProvider meta={dcaMeta(false)}>
+        <StrategyForm accountId="a1" />
       </MetaProvider></QueryClientProvider>,
     )
     expect(screen.queryByRole('button', { name: 'QLD' })).not.toBeInTheDocument()
@@ -427,8 +442,8 @@ describe('DcaStrategyForm', () => {
 
   it('등록 중에는 유형 선택·규칙 줄·추가 버튼을 잠근다', async () => {
     createPending.value = true
-    renderForm(existing([rule('a', 100)]), <button type="button">유형 선택</button>)
-    expect(screen.getByRole('button', { name: '유형 선택' })).toBeDisabled()
+    renderForm(existing([rule('a', 100)]))
+    expect(screen.getByText('매매 전략').closest('fieldset')).toBeDisabled()
     expect(row(/\$100/)).toBeDisabled()
     expect(screen.getByRole('button', { name: '매수 규칙 추가' })).toBeDisabled()
   })

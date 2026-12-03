@@ -12,7 +12,7 @@ import {
   isInvalidVr,
   isRuntimeValueInvalid,
 } from './strategyFormGuards'
-import type { VrFields } from './useStrategyForm'
+import type { VrFields } from './vrFields'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 

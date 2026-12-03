@@ -38,27 +38,33 @@
 - **수정 모드 시작금액**: 기본적으로 `initialDeposit` 읽기 전용이다(안내: "예수금은 투자금 추가·인출로 바꿉니다")
   - 서버 판정 `EDIT_SEED`가 허용일 때만(`actionState` — INFINITE·PRIVACY의 보유 0·진행 중 사이클) 등록과 같은 시드 입력 UI를 쓰고 저장 payload에 포함한다
 - **`sections/DivisionCountSection`**: `usesDivisionCount`와 `typeMeta.divisionCounts` 기반 렌더
+- **구조(골격 하나)**: `StrategyForm` 골격 + `useStrategyForm`(`useAppForm` + 판별 유니언 `createStrategyFormSchema(메타 vrRampDefaults)`) 하나가 네 유형을 등록·수정한다
+  - 폼 값 이름 = 요청 바디 이름(`initialHoldings`·`initialAvgPrice`·`scheduledStartDate`·`initialVrValue` 등). 제출 400 `fieldErrors`는 마운트된 칸(보유·시작예정일 — `useController`)에 붙고 나머지는 버튼 위 한 줄(`root.server`, `FormActions`)이다. 지금 입력의 검증 결과가 있으면 그 문장을 지운다
+  - 제출·검증 바디는 같은 `toStrategySubmission(values, ctx)`(종류로 `buildStrategyPayload`·`buildDcaCreatePayload`·`buildDcaConfig` 선택, 결과 `kind`로 create/update/dca-config mutation 선택)
+  - 가드(`strategyFormGuards`)는 zod와 별개로 유지한다(2026-11-25 사용자 결정) — 입력은 `toVrFields(values)`
+  - 섹션 예외: 시작예정일만 `FormField required`(`*`)다. 보유 쌍은 `AmountInput`이 `aria-describedby` 대신 `errorId`(주면 aria-invalid도 켬)를 받고 두 칸에 걸친 쌍 사유가 있어 `FormField` 밖에서 `useController`로 등록하고, 선택형 섹션(분할·종목·사이클·예수금·VR 설정)은 props 표시 컴포넌트를 유지해 골격이 `watch`/`setValue`로 연결한다(이 칸들의 제출 400은 `root.server`)
+  - 유형을 바꾸면(`setType`) 그 유형 가지의 기본값으로 `reset`하되 옛 전환처럼 보유(평단가·수량)·시작예정일·사이클 설정(자동 시작·투자금 모드 — VR·DCA를 거쳐 돌아와도 마지막 값)은 남긴다 — 다른 유형의 값(종목·분할 수·VR 설정·DCA 규칙·예수금)이 바디로 새지 않는다. 전환 전에 뜬 보유 칸 오류는 다시 검사해 남긴다. 같은 유형을 다시 고르면 아무것도 하지 않는다. 저장 중에는 유형 선택을 `fieldset disabled`로 잠근다
+  - 수정의 시드 첫 값은 저장값(`initialDeposit`) — 시드 수정 판정(`seedUsd !== initial.initialDeposit`)의 기준이다
 
 #### DCA 분기
 
-- **폼 분리**: `StrategyForm`은 유형 선택을 유지하고, 유형이 DCA(등록) 또는 `initial.type === 'DCA'`(수정)면 별도 `DcaStrategyForm`(자체 RHF + zod `dcaFormSchema`, `buildDcaPayload`)을 렌더한다
-  - 이유: `useStrategyForm`의 submit guard가 시드·예수금·VR에 묶여 있어 재사용하지 않는다. `useStrategyForm`의 검증은 DCA에서 꺼 둔다(DCA 폼이 따로 부른다)
+- **섹션**: 유형이 DCA면 골격이 `sections/DcaSection`을 렌더한다(같은 폼·스키마의 DCA 가지). 시드·VR 가드는 DCA에 적용하지 않는다(형식은 zod, 거절은 서버 검증)
 - **규칙 편집 뷰**: 폼은 규칙 목록 + 같은 화면 규칙 편집 뷰(`rules[]`)다
   - 편집 뷰마다 `shared/lib/subviewHistory`로 고유 토큰을 단 이력 항목을 하나 쌓아 브라우저 뒤로가기가 목록 뷰로 돌아오게 한다
-  - 등록의 유형 선택은 `header` prop으로 넘겨 목록 뷰에만 렌더한다. 이유: 편집 뷰에서 유형을 바꾸면 폼이 언마운트되며 편집 이력 칸만 남아 ESC가 두 번 필요하다
+  - 유형 선택(`header`)·사유·버튼(`footer`)은 목록 뷰에만 렌더한다. 이유: 편집 뷰에서 유형을 바꾸면 편집 이력 칸만 남아 ESC가 두 번 필요하다. 편집 뷰는 바깥 `<form>` 밖이다(`DcaRuleEditor`가 자체 제출)
 - **수정·섹션**: 수정은 `PUT /dca-config`(`useReconfigureDcaMutation`)로 저장하며 종목만 읽기 전용이다(방향은 규칙별 고정)
   - 섹션 순서는 다른 전략과 같이 종목 → 보유 → 시작예정일 → 예수금 → 규칙이다
   - 보유 시작값·예수금(`initialDeposit`, 계좌 통화·0 이상·0에서 시작하며 0·빈 값이면 생략)은 등록 전용이고, 수정은 읽기 전용 유형·예수금(`ReadOnlySeedSection`)을 보인다
   - 종목 카드에는 현재가를 보이며(5개부터 4열), 관리자 `ticker.customizable=false`면 기본 종목을 읽기 전용으로 보이고 payload·검증 바디도 기본 종목으로 강제한다
-  - `useStrategyFormData`의 `enabledStrategyTypes`는 계좌 시장의 티커를 쓸 수 있는 유형만 남긴다
+  - `usableStrategyTypes`(`useStrategyForm.ts`)의 `enabledStrategyTypes`는 계좌 시장의 티커를 쓸 수 있는 유형만 남긴다
 - **입력 검증·제출**: 보유·시작예정일은 입력 즉시 검증하고, 막힌 제출은 첫 오류 칸(`aria-invalid`·`data-submit-reason`)으로 포커스를 옮긴다
   - 저장 중에는 유형 선택·규칙 줄·추가 버튼을 `fieldset disabled`로 잠근다
   - DCA는 원장 예수금·보유 안에서만 매수·매도한다(서버가 실잔고를 보지 않음)
   - "말일" = `dayOfMonth: null`. DCA 규칙 편집은 메타 주문 유형 중 MOO·MOC만 보이고 스키마도 둘만 받는다
   - 등록 후 `todayOpenBatchMissed` 토스트도 띄우지 않는다
-- **서버 검증·가용 예수금**: 서버 검증은 디바운스된 바디에 규칙이 있을 때만 보낸다(`useStrategyValidationQuery`의 `enabled`에 바디 판정 함수)
+- **서버 검증·가용 예수금**: 검증 쿼리는 `useStrategyForm` 한 곳이다. DCA 등록은 디바운스된 바디에 규칙이 있을 때만 보내고(`enabled`에 바디 판정 함수), DCA 수정은 검증하지 않는다
   - 예수금 입력은 다른 전략과 같은 `SeedInputSection`이고, 등록 때만 가용 예수금 참고값·비율 채우기를 보인다(초과해도 경고만, `minSeed` 없음)
-  - 값은 등록 검증(바디 = `buildDcaCreatePayload`, 못 만들면 검증 생략)의 `derived.availableCash`다. `derived`가 없으면(규칙 추가 전 400 등) `GET /api/accounts/{id}/strategy-seed-preview?type=DCA&ticker=`(소비처 `$api.useQuery` + `select`, 실패해도 알림·재시도 없음, `staleTime: 0`은 `STALE_TIMES`)를 쓴다
+  - 값은 등록 검증(바디 = `buildDcaCreatePayload`, 못 만들면 검증 생략)의 `derived.availableCash`다. `derived`가 없으면(`hasValidationDerived`) `DcaSection`이(규칙 추가 전 400 등) `GET /api/accounts/{id}/strategy-seed-preview?type=DCA&ticker=`(소비처 `$api.useQuery` + `select`, 실패해도 알림·재시도 없음, `staleTime: 0`은 `STALE_TIMES`)를 쓴다
 - **서버 거절 표시**: 지금 입력에 대한 서버 거절은 등록하지 않고 보유·시작예정일·규칙(`dca…`) 칸에, 그 밖은 등록 버튼 위에 보인다
   - 하단은 `aria-live="polite"`로 알리고 누르면 그 사유로 포커스한다. 규칙이 없을 때는 서버의 빈 규칙 거절을 숨긴다
   - VR 재설정도 같은 방식으로 확인 다이얼로그를 열지 않고 사유로 포커스한다
@@ -84,7 +90,7 @@
 #### 중간부터 시작
 
 - **범위**: 이미 종목을 보유 중인 사용자가 기존 평단가·수량을 입력해 그 지점부터 시작한다. 세 전략(INFINITE·PRIVACY·VR) 공통이며 등록 전용(수정 불가)
-- **전송**: `InitialHoldingsSection`이 공통 입력(평단가·수량)을 렌더하고, `useStrategyForm`의 `vrFields.avgPrice`/`quantity`를 그대로 `initialHoldings`(정수)·`initialAvgPrice`(소수)로 보낸다 — 곱하지 않는다
+- **전송**: `InitialHoldingsSection`이 공통 입력(평단가·수량, 폼 컨텍스트 `useController`)을 렌더하고 폼 값 `initialHoldings`(정수)·`initialAvgPrice`(소수)를 그대로 보낸다 — 곱하지 않는다
   - 이유: 서버가 등록 시점 전일종가×보유수량으로 V값을 직접 계산한다
 - **검증**: 수량>0이면 평단가>0 필수, 평단가>0이면 수량>0 필수(양방향). 둘 다 음수·수량 소수 입력은 차단한다
   - 이유: 서버는 quantity<=0이면 avgPrice를 payload에서 생략해 조용히 버리므로 UI가 선제 안내한다
@@ -92,7 +98,7 @@
 
 #### 증권사 제한
 
-- 유형 메타 `supportedBrokers`(빈 배열·누락 = 전체 허용)에 계좌 증권사가 없으면 등록 유형 목록에서 숨기고 "<유형> 전략은 <증권사> 계좌에서만 등록할 수 있습니다" 안내를 남긴다(`useStrategyFormData`, 모의계좌는 문구에서 제외)
+- 유형 메타 `supportedBrokers`(빈 배열·누락 = 전체 허용)에 계좌 증권사가 없으면 등록 유형 목록에서 숨기고 "<유형> 전략은 <증권사> 계좌에서만 등록할 수 있습니다" 안내를 남긴다(`usableStrategyTypes`, 모의계좌는 문구에서 제외)
 - 현재 PRIVACY = MERITZ·MOCK(주문은 장마감 30분 전 LIMIT VWAP). 서버도 위반 시 400
 
 #### 시작예정일

@@ -3,7 +3,7 @@
 사용자의 단일 액션을 구현하는 레이어. feature 슬라이스끼리 cross-import 금지 — 두 feature를 조합해야 하면 `widgets/`에서 처리한다(일반 계층 규칙은 `architecture.md`). 슬라이스 목록은 `find features -maxdepth 2 -type d`로 확인한다.
 
 - **가계부(finance)**: `docs/agents/finance.md` 필수 Read — 관련: `features/finance/*`, `features/asset/save-asset`, `useShareFinanceTransactionMutation`
-- **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `strategy/create-strategy`, `StrategyFormPage`, `DcaStrategyForm`, `BrokerStep`, `backtest/run-backtest`
+- **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `strategy/create-strategy`, `StrategyFormPage`, `StrategyForm`(DCA는 `sections/DcaSection`), `BrokerStep`, `backtest/run-backtest`
 
 ## 주요 슬라이스 quirk
 

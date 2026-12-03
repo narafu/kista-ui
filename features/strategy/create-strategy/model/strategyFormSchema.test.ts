@@ -166,10 +166,10 @@ describe('strategyFormDefaults', () => {
     })
   })
 
-  it('INFINITE 수정: 저장값, 시드·보유·시작예정일은 null', () => {
-    const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAINTAIN', divisionCount: 30 })
+  it('INFINITE 수정: 저장값(시드 포함 — 시드 수정 판정 기준), 보유·시작예정일은 null', () => {
+    const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAINTAIN', divisionCount: 30, initialDeposit: 1200 })
     expect(strategyFormDefaults(initial, 'PRIVACY', settings(), 'SOXL')).toEqual({
-      type: 'INFINITE', ticker: 'TSLA', scheduledStartDate: null, initialDeposit: null, initialHoldings: null, initialAvgPrice: null,
+      type: 'INFINITE', ticker: 'TSLA', scheduledStartDate: null, initialDeposit: 1200, initialHoldings: null, initialAvgPrice: null,
       autoStart: true, seedMode: 'KEEP', divisionCount: 30,
     })
     expect(strategyFormDefaults({ ...initial, cycleSeedType: 'NONE' }, 'INFINITE', undefined, 'SOXL')).toMatchObject({ autoStart: false, seedMode: 'MAX' })
@@ -190,6 +190,12 @@ describe('strategyFormDefaults', () => {
 
   it('VR 메타가 없으면 고정 기본값(HOLD·2주·15%)', () => {
     expect(strategyFormDefaults(undefined, 'VR', undefined, 'TQQQ')).toMatchObject({ recurringMode: 'HOLD', intervalWeeks: 2, bandWidth: 15 })
+  })
+
+  it('등록 가능한 유형이 없으면(빈 type) 무한매수 칸 모양으로 두고 zod는 거절한다', () => {
+    const v = strategyFormDefaults(undefined, '', undefined, '')
+    expect(v).toMatchObject({ type: '', ticker: '', initialDeposit: 0, autoStart: true, seedMode: 'MAX', divisionCount: 1 })
+    expect(createStrategyFormSchema(undefined).safeParse(v).success).toBe(false)
   })
 
   it('DCA 등록: 규칙 없음, 예수금 0', () => {

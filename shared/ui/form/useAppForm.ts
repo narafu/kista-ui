@@ -2,7 +2,7 @@
 
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useEffect, useState } from 'react'
-import { useForm, type DefaultValues, type FieldValues, type Path, type UseFormProps, type UseFormReturn } from 'react-hook-form'
+import { useForm, type DefaultValues, type FieldValues, type Path, type SubmitErrorHandler, type UseFormProps, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
 import { apiFieldErrors } from '@shared/api/errors'
@@ -13,7 +13,7 @@ export function serverFieldErrors(err: unknown): { field: string | null; message
 }
 
 // 기존 entities mutation hook(useMutation 결과)을 그대로 받는다 — 02의 $api.useMutation도 같은 모양이다
-interface MutationLike<TPayload> {
+export interface MutationLike<TPayload> {
   mutate(payload: TPayload, options: { onSuccess: () => void; onError: (err: unknown) => void }): void
   isPending: boolean
 }
@@ -30,7 +30,7 @@ export function eitherMutation<TPayload, A, B>(
     : { isPending: first.isPending, mutate: (payload, options) => first.mutate(toFirst(payload), options) }
 }
 
-// 아래 여섯 개 밖의 옵션(values, resetOptions, mode 등)은 useForm에 그대로 넘긴다. 서버값을 따라가는 폼은 defaultValues 대신 values를 준다
+// 아래 일곱 개 밖의 옵션(values, resetOptions, mode 등)은 useForm에 그대로 넘긴다. 서버값을 따라가는 폼은 defaultValues 대신 values를 준다
 type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<TInput, unknown, TOutput>, 'resolver' | 'defaultValues' | 'values'> & {
   schema: z.ZodType<TOutput, TInput>
   // 생성·수정은 호출부가 mode로 hook 하나를 골라 넘긴다
@@ -40,6 +40,8 @@ type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<
   // 성공 토스트를 hook이 이미 띄우면 넘기지 않는다
   successMessage?: string
   onDone?: () => void
+  // zod가 거절했을 때(제출 안 함) — 사유 포커스 등 폼별 처리
+  onInvalid?: SubmitErrorHandler<TInput>
 } & ({ defaultValues: DefaultValues<TInput>; values?: TInput } | { defaultValues?: DefaultValues<TInput>; values: TInput })
 
 export type AppForm<TInput extends FieldValues = FieldValues, TOutput = TInput> = UseFormReturn<TInput, unknown, TOutput> & {
@@ -51,7 +53,7 @@ export type AppForm<TInput extends FieldValues = FieldValues, TOutput = TInput> 
 // 폼 구현 하나 — zod 검증(형식만), 제출, 진행 상태, 성공 처리, 서버 필드 오류 매핑을 묶는다.
 // 진행 상태는 RHF isSubmitting이 아니라 mutation.isPending이다(mutate는 기다리지 않고, hook의 async onSuccess까지 pending이 이어진다)
 export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayload = TOutput>({
-  schema, mutation, toPayload, successMessage, onDone, ...formProps
+  schema, mutation, toPayload, successMessage, onDone, onInvalid, ...formProps
 }: Options<TInput, TOutput, TPayload>): AppForm<TInput, TOutput> {
   const form = useForm<TInput, unknown, TOutput>({ ...formProps, resolver: zodResolver(schema as never) })
   // 서버 거절 칸 포커스는 진행이 끝난 뒤에 준다 — onError 시점엔 disabled={isPending} 입력이 아직 잠겨 focus()가 먹지 않는다
@@ -84,6 +86,6 @@ export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayloa
         if (unmatched.length > 0) form.setError('root.server', { type: 'server', message: unmatched.join(' ') })
       },
     })
-  })
+  }, onInvalid)
   return { ...form, submit, isPending: mutation.isPending }
 }

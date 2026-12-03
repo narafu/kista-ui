@@ -1,11 +1,15 @@
 'use client'
 
-import type { SubmitReasonField } from './model/strategyFormGuards'
+import type { ReactNode } from 'react'
+import { FormProvider, useFormContext } from 'react-hook-form'
 import { FormActions } from '@shared/ui/FormActions'
 import { Button } from '@/components/ui/button'
 import { useMeta } from '@entities/meta'
-import { useStrategyForm } from './model/useStrategyForm'
-import type { UseStrategyFormReturn } from './model/useStrategyForm'
+import { StrategyValidationWarnings, type Strategy } from '@entities/strategy'
+import type { BrokerCode } from '@entities/account'
+import { useStrategyForm, type StrategyReasonField, type UseStrategyFormReturn } from './model/useStrategyForm'
+import type { StrategyFormValues } from './model/strategyFormSchema'
+import type { VrFields } from './model/vrFields'
 import { StrategyTypeSection } from './sections/StrategyTypeSection'
 import { StrategyTickerSection } from './sections/StrategyTickerSection'
 import { SeedInputSection } from './sections/SeedInputSection'
@@ -15,10 +19,8 @@ import { DivisionCountSection } from './sections/DivisionCountSection'
 import { VrSettingsSection } from './sections/VrSettingsSection'
 import { InitialHoldingsSection } from './sections/InitialHoldingsSection'
 import { ScheduledStartSection } from './sections/ScheduledStartSection'
-import { DcaStrategyForm } from './DcaStrategyForm'
+import { DcaSection } from './sections/DcaSection'
 import { StrategyFormSkeleton } from './StrategyFormSkeleton'
-import { StrategyValidationWarnings, type Strategy } from '@entities/strategy'
-import type { BrokerCode } from '@entities/account'
 
 interface Props {
   accountId: string
@@ -28,173 +30,186 @@ interface Props {
   onCancel?: () => void
 }
 
-function divisionCountOptions(form: UseStrategyFormReturn, initial?: Strategy): number[] {
-  return form.divisionCountSettings?.allowedValues ?? (initial?.divisionCount ? [initial.divisionCount] : [])
-}
+type Model = UseStrategyFormReturn
 
-function SeedSection({ form, initial }: { form: UseStrategyFormReturn; initial?: Strategy }) {
-  if (initial && !form.canEditSeed) {
+// VR 폼 이름(요청 바디) ↔ 입력 컴포넌트 이름(VrFields). 초기 V만 이름이 다르다
+const vrName = (field: keyof VrFields) => (field === 'initialValue' ? 'initialVrValue' : field === 'avgPrice' ? 'initialAvgPrice' : field === 'quantity' ? 'initialHoldings' : field)
+
+function SeedSection({ model, initial }: { model: Model; initial?: Strategy }) {
+  const { watch, setValue } = useFormContext<StrategyFormValues>()
+  if (initial && !model.canEditSeed) {
     return <ReadOnlySeedSection type={initial.type} initialDeposit={initial.initialDeposit} />
   }
   return (
     <SeedInputSection
       hint={initial ? '첫 매매 전이라 예수금 수정이 가능합니다' : undefined}
-      seedUsdInput={form.seedUsdInput}
-      setSeedUsdInput={form.setSeedUsdInput}
-      availableCash={form.availableCash}
-      minSeed={form.minSeed}
-      isBelowMinSeed={form.isBelowMinSeed}
-      loading={form.loading}
-      mockBadgeLabel={form.isMock ? '모의계좌' : undefined}
+      seedUsdInput={watch('initialDeposit') ?? null}
+      setSeedUsdInput={(v) => setValue('initialDeposit', v)}
+      availableCash={model.availableCash}
+      minSeed={model.minSeed}
+      isBelowMinSeed={model.isBelowMinSeed}
+      loading={model.form.isPending}
+      mockBadgeLabel={model.isMock ? '모의계좌' : undefined}
     />
+  )
+}
+
+function InfiniteSettings({ model }: { model: Model }) {
+  const { watch, setValue } = useFormContext<StrategyFormValues>()
+  const values = watch()
+  if (values.type !== 'INFINITE' && values.type !== 'PRIVACY') return null
+  return (
+    <CycleSeedSection
+      autoStart={values.autoStart}
+      setAutoStart={(v) => setValue('autoStart', v)}
+      seedMode={values.seedMode}
+      setSeedMode={(m) => setValue('seedMode', m)}
+      loading={model.form.isPending}
+    />
+  )
+}
+
+function VrSection({ model, recurringError }: { model: Model; recurringError?: string }) {
+  const { watch, setValue, getFieldState, trigger, formState: { errors } } = useFormContext<StrategyFormValues>()
+  const values = watch()
+  if (values.type !== 'VR') return null
+  const fields: VrFields = {
+    avgPrice: values.initialAvgPrice ?? null, quantity: values.initialHoldings ?? null,
+    intervalWeeks: values.intervalWeeks ?? null, bandWidth: values.bandWidth ?? null,
+    recurringAmount: values.recurringAmount ?? null, initialValue: values.initialVrValue ?? null,
+    initialGradient: values.initialGradient ?? null, gGraceWeeks: values.gGraceWeeks ?? null,
+    gStepWeeks: values.gStepWeeks ?? null, gMax: values.gMax ?? null,
+    initialPoolLimitRate: values.initialPoolLimitRate ?? null, pGraceWeeks: values.pGraceWeeks ?? null,
+    pStepWeeks: values.pStepWeeks ?? null, poolLimitFloor: values.poolLimitFloor ?? null,
+  }
+  const fieldErrors = errors as Partial<Record<string, { message?: string }>>
+  const vrErrors = Object.fromEntries((Object.keys(fields) as (keyof VrFields)[]).map((key) => [key, fieldErrors[vrName(key)]?.message]))
+  return (
+    <VrSettingsSection
+      fields={fields}
+      setField={(field, value) => {
+        const name = vrName(field) as Parameters<typeof getFieldState>[0]
+        // 적립 금액은 절댓값 — 부호는 적립 방향이 정한다
+        setValue(name, field === 'recurringAmount' && value !== null ? Math.abs(value) : value)
+        // 이미 뜬 칸 오류만 다시 검사한다(제출 전에 새로 띄우지 않는다)
+        if (getFieldState(name).error) void trigger(name)
+      }}
+      recurringMode={values.recurringMode}
+      setRecurringMode={(mode) => {
+        setValue('recurringMode', mode)
+        if (mode === 'HOLD') setValue('recurringAmount', 0)
+      }}
+      loading={model.form.isPending}
+      vrRampDefaults={model.vrRampDefaults}
+      settings={model.vrSettings}
+      recurringError={recurringError}
+      errors={vrErrors}
+    />
+  )
+}
+
+// 막힌 제출 사유(칸에 붙지 않는 것)·경고·버튼 — 모든 유형 공통
+function Footer({ model, onCancel, initial }: { model: Model; onCancel?: () => void; initial?: Strategy }) {
+  return (
+    <>
+      <div aria-live="polite">
+        {model.submitDisabledReason && !model.submitDisabledField && (
+          <div className="flex items-center gap-3 py-3">
+            <p data-submit-reason tabIndex={-1} className="text-sm font-semibold text-warn">
+              {model.submitDisabledReason}
+            </p>
+            {model.seedCheck === 'failed' && (
+              <Button type="button" variant="outline" size="sm" onClick={model.retryValidation}>다시 시도</Button>
+            )}
+          </div>
+        )}
+      </div>
+      <StrategyValidationWarnings warnings={model.warnings} unavailable={model.validationUnavailable} />
+      {/* 제출 400 중 칸에 붙지 않는 문장(root.server)은 FormActions가 버튼 위에 그린다 */}
+      <FormActions
+        form={model.form}
+        onCancel={onCancel}
+        locked={model.runtimeConfigUnavailable}
+        label={initial ? '수정' : '등록'}
+        className="py-6"
+      />
+    </>
   )
 }
 
 export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }: Props) {
   const { meta } = useMeta()
-  const form = useStrategyForm({ accountId, broker, initial, onSuccess })
-  const enabledTypeSet = new Set(form.enabledStrategyTypes)
+  const model = useStrategyForm({ accountId, broker, initial, onSuccess })
+  const { form } = model
+  const type = form.watch('type')
+  const enabledTypeSet = new Set(model.enabledStrategyTypes)
   const strategyTypes = initial
     ? meta.strategyTypes
     : meta.strategyTypes.filter(({ code }) => enabledTypeSet.has(code))
 
-  if (form.initializing) {
+  if (model.initializing) {
     return <StrategyFormSkeleton hasCancel={!!onCancel} />
   }
 
-  // DCA는 시드·분할·VR과 무관한 별도 폼 — 유형 선택(등록)만 공유하고 나머지는 DcaStrategyForm이 렌더
-  if ((initial?.type ?? form.type) === 'DCA') {
-    return (
-      <DcaStrategyForm
-        key={initial?.id ?? 'new'}
-        accountId={accountId}
-        initial={initial}
-        availableTickers={initial ? [initial.ticker] : form.availableTickers}
-        defaultTicker={form.defaultTicker}
-        tickerCustomizable={form.tickerCustomizable}
-        prices={form.prices}
-        isMock={form.isMock}
-        onSuccess={onSuccess}
-        onCancel={onCancel}
-        header={<StrategyTypeSection initial={initial} type={form.type} setType={form.setType} loading={form.loading} strategyTypes={strategyTypes} restrictionNotes={form.brokerRestrictionNotes} />}
-      />
-    )
-  }
-
-  const fieldError = (f: SubmitReasonField) => (form.submitDisabledField === f ? form.submitDisabledReason ?? undefined : undefined)
-
-  return (
-    <form onSubmit={(e) => {
-      const formEl = e.currentTarget
-      // 막힌 제출은 사유로 포커스를 옮긴다 — 사유는 렌더 뒤에 생길 수 있어 다음 프레임에 찾는다. 접힌 고급 설정 안의 칸이면 펼친다
-      const focusReason = () => requestAnimationFrame(() => {
-        const target = formEl.querySelector<HTMLElement>('[aria-invalid="true"], [data-submit-reason]')
-        const details = target?.closest('details')
-        if (details) details.open = true
-        target?.focus()
-      })
-      if (!form.handleSubmit(e, focusReason)) focusReason()
-    }}>
+  // 저장 중 유형을 바꾸면 성공 처리 전에 폼 값이 갈린다 — 진행 중에는 유형 선택을 잠근다
+  const typeSection: ReactNode = (
+    <fieldset disabled={form.isPending} className="min-w-0">
       <StrategyTypeSection
         initial={initial}
-        type={form.type}
-        setType={form.setType}
-        loading={form.loading}
+        type={type}
+        setType={model.setType}
+        loading={form.isPending}
         strategyTypes={strategyTypes}
-        restrictionNotes={form.brokerRestrictionNotes}
+        restrictionNotes={model.brokerRestrictionNotes}
       />
+    </fieldset>
+  )
+  const footer = <Footer model={model} onCancel={onCancel} initial={initial} />
+  const fieldError = (f: StrategyReasonField) => (model.submitDisabledField === f ? model.submitDisabledReason ?? undefined : undefined)
 
-      <DivisionCountSection
-        visible={form.usesDivisionCount}
-        divisionCount={form.divisionCount}
-        setDivisionCount={form.setDivisionCount}
-        loading={form.loading}
-        isEdit={!!initial}
-        options={divisionCountOptions(form, initial)}
-        customizable={form.divisionCountSettings?.customizable ?? false}
-      />
+  return (
+    <FormProvider {...form}>
+      {type === 'DCA' ? (
+        // DCA 규칙 편집은 화면 전체를 바꾼다(유형 선택·제출 버튼 없음) — 섹션이 목록/편집 화면 전환을 갖는다
+        <DcaSection accountId={accountId} model={model} initial={initial} header={typeSection} footer={footer} />
+      ) : (
+        <>
+          {typeSection}
+          <form onSubmit={model.onSubmit}>
+            <DivisionCountSection
+              visible={model.usesDivisionCount}
+              divisionCount={form.watch('divisionCount') ?? 1}
+              setDivisionCount={(n) => form.setValue('divisionCount', n)}
+              loading={form.isPending}
+              isEdit={!!initial}
+              options={model.divisionCountSettings?.allowedValues ?? (initial?.divisionCount ? [initial.divisionCount] : [])}
+              customizable={model.divisionCountSettings?.customizable ?? false}
+            />
 
-      <StrategyTickerSection
-        initial={initial}
-        ticker={form.ticker}
-        availableTickers={form.availableTickers}
-        prices={form.prices}
-        basePrice={form.basePrice}
-        loading={form.loading}
-        onTickerChange={form.handleTickerChange}
-        customizable={form.tickerCustomizable}
-      />
+            <StrategyTickerSection
+              initial={initial}
+              ticker={form.watch('ticker')}
+              availableTickers={model.availableTickers}
+              prices={model.prices}
+              basePrice={model.basePrice}
+              loading={form.isPending}
+              onTickerChange={(code) => form.setValue('ticker', code)}
+              customizable={model.tickerCustomizable}
+            />
 
-      {!initial && (
-        <InitialHoldingsSection
-          avgPrice={form.vrFields.avgPrice}
-          quantity={form.vrFields.quantity}
-          setField={form.setVrField}
-          loading={form.loading}
-          error={fieldError('holdings')}
-          errors={{ avgPrice: form.vrErrors.avgPrice, quantity: form.vrErrors.quantity }}
-        />
+            {!initial && <InitialHoldingsSection loading={form.isPending} error={fieldError('holdings')} />}
+            {!initial && <ScheduledStartSection loading={form.isPending} error={fieldError('scheduledStart')} />}
+
+            <VrSection model={model} recurringError={fieldError('recurring')} />
+
+            <SeedSection model={model} initial={initial} />
+
+            <InfiniteSettings model={model} />
+
+            {footer}
+          </form>
+        </>
       )}
-
-      {!initial && (
-        <ScheduledStartSection
-          value={form.scheduledStartDate}
-          onChange={form.setScheduledStartDate}
-          loading={form.loading}
-          error={fieldError('scheduledStart')}
-        />
-      )}
-
-      {form.isVr && (
-        <VrSettingsSection
-          fields={form.vrFields}
-          setField={form.setVrField}
-          recurringMode={form.recurringMode}
-          setRecurringMode={form.setRecurringMode}
-          loading={form.loading}
-          vrRampDefaults={form.vrRampDefaults}
-          settings={form.vrSettings}
-          recurringError={fieldError('recurring')}
-          errors={form.vrErrors}
-        />
-      )}
-
-      <SeedSection form={form} initial={initial} />
-
-      {!form.isVr && (
-        <CycleSeedSection
-          autoStart={form.autoStart}
-          setAutoStart={form.setAutoStart}
-          seedMode={form.seedMode}
-          setSeedMode={form.setSeedMode}
-          loading={form.loading}
-        />
-      )}
-
-      <div aria-live="polite">
-        {form.submitDisabledReason && !form.submitDisabledField && (
-          <div className="flex items-center gap-3 py-3">
-            <p data-submit-reason tabIndex={-1} className="text-sm font-semibold text-warn">
-              {form.submitDisabledReason}
-            </p>
-            {form.seedCheck === 'failed' && (
-              <Button type="button" variant="outline" size="sm" onClick={form.retryValidation}>다시 시도</Button>
-            )}
-          </div>
-        )}
-      </div>
-
-      {form.submitError && <p role="alert" className="text-sm font-semibold text-status-error py-3">{form.submitError}</p>}
-
-      <StrategyValidationWarnings warnings={form.warnings} unavailable={form.validationUnavailable} />
-
-      <FormActions
-        onCancel={onCancel}
-        isPending={form.loading}
-        locked={form.runtimeConfigUnavailable}
-        label={initial ? '수정' : '등록'}
-        className="py-6"
-      />
-    </form>
+    </FormProvider>
   )
 }

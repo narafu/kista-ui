@@ -4,8 +4,7 @@ import type { Strategy, VrRecurringMode } from '@entities/strategy'
 import type { StrategyFieldSettings, StrategyTypeMeta } from '@entities/meta'
 import type { DivisionCount } from './strategyFormSchema'
 import type { VrRampDefaults } from '@entities/strategy'
-import type { VrFields } from './useStrategyForm'
-import { signedRecurringAmount } from './strategySubmission'
+import { signedRecurringAmount, type VrFields } from './vrFields'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 

@@ -1,5 +1,8 @@
 import type { DcaCondition, DcaConfigRequest, DcaRuleRequest, StrategyRequest } from '@entities/strategy'
-import { LAST_DAY, type DcaConditionFormValue, type DcaFormValues, type DcaRuleFormValues } from './dcaRuleSchema'
+import { LAST_DAY, type DcaConditionFormValue, type DcaRuleFormValues } from './dcaRuleSchema'
+import type { StrategyFormValues } from './strategyFormSchema'
+
+export type DcaPayloadInput = Omit<Extract<StrategyFormValues, { type: 'DCA' }>, 'type'>
 
 function toCondition(c: DcaConditionFormValue): DcaCondition {
   return c.indicator === 'SMA'
@@ -28,12 +31,12 @@ function toRule(r: DcaRuleFormValues): DcaRuleRequest {
 }
 
 // 수정용 — 기존 규칙은 ruleKey 재전송, 신규는 null
-export function buildDcaConfig(v: DcaFormValues): DcaConfigRequest {
+export function buildDcaConfig(v: DcaPayloadInput): DcaConfigRequest {
   return { rules: v.rules.map((r) => ({ ruleKey: r.ruleKey ?? null, ...toRule(r) })) }
 }
 
 // 등록용 — 규칙에 ruleKey 키를 만들지 않는다(보내면 400)
-export function buildDcaCreatePayload(v: DcaFormValues): StrategyRequest {
+export function buildDcaCreatePayload(v: DcaPayloadInput): StrategyRequest {
   return {
     type: 'DCA',
     ticker: v.ticker,

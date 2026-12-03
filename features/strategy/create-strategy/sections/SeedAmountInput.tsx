@@ -11,7 +11,7 @@ interface Props {
   onChange: (v: number | null) => void
   deposit: number | null
   minSeed: number | null
-  // 최소 투자금 판정은 보유 평가금액까지 합산하는 폼 검증(useSeedModel)을 그대로 따른다
+  // 최소 투자금 판정은 보유 평가금액까지 합산하는 폼 검증(useStrategyForm isBelowMinSeed)을 그대로 따른다
   belowMinSeed: boolean
   disabled?: boolean
 }

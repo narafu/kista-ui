@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { todayKst } from '@shared/lib/format'
 import type { StrategyTypeMeta } from '@entities/meta'
-import { buildDcaFormDefaults, dcaFormShape, refineDcaForm } from './dcaRuleSchema'
+import { dcaFormShape, refineDcaForm, ruleToFormValue } from './dcaRuleSchema'
 import {
   addGMaxBelowInitialIssue, vrRampShape,
   VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE,
@@ -12,37 +12,6 @@ export const divisionCountSchema = z.number().int().positive()
 export type DivisionCount = z.infer<typeof divisionCountSchema>
 
 const nonnegativeInt = () => z.number().int(INTEGER).nonnegative(NONNEGATIVE).nullable().optional()
-
-// rampDefaults: 메타 vrRampDefaults — gMax 교차검증의 초기 gradient 대체값. 없으면 입력값만으로 판정
-export function createLegacyStrategyFormSchema(rampDefaults: Partial<Record<VrRecurringMode, Pick<VrRampDefaults, 'initialGradient'>>> | undefined) {
-  return z.object({
-  type: z.string().min(1, '전략 타입을 선택하세요'),
-  ticker: z.string().min(1, '종목을 선택하세요'),
-  autoStart: z.boolean(),
-  seedMode: z.enum(['KEEP', 'MAX']),
-  divisionCount: divisionCountSchema,
-  avgPrice: z.number().min(0, NONNEGATIVE).nullable().optional(),
-  quantity: z.number().int(INTEGER).min(0, NONNEGATIVE).nullable().optional(),
-  intervalWeeks: z.number().int(INTEGER).min(1, POSITIVE).nullable().optional(),
-  bandWidth: z.number().positive(POSITIVE).nullable().optional(),
-  recurringAmount: nonnegativeInt(),
-  recurringMode: z.enum(['DEPOSIT', 'HOLD', 'WITHDRAW']),
-  initialValue: z.number().nonnegative(NONNEGATIVE).nullable().optional(),
-  scheduledStartDate: z.string().nullable().optional(),
-  // VR 램프 8필드 — 전부 optional. 4필드(initialGradient/gMax/initialPoolLimitRate/poolLimitFloor)는 비워도 buildStrategyPayload가
-  // 메타 vrRampDefaults(recurringMode별 표)로 채워 보낸다(표가 없으면 생략). 유예·단계주기 4필드는 생략 시 서버 기본값
-  ...vrRampShape,
-}).superRefine((values, ctx) => {
-    addGMaxBelowInitialIssue(ctx, {
-      initialGradient: values.initialGradient ?? rampDefaults?.[values.recurringMode]?.initialGradient,
-      gStepWeeks: values.gStepWeeks,
-      gMax: values.gMax,
-    })
-  })
-}
-
-// 옛 평면 폼 값 — useStrategyForm·strategyFormHelpers가 Task 4까지 쓴다
-export type LegacyStrategyFormValues = z.infer<ReturnType<typeof createLegacyStrategyFormSchema>>
 
 // ── 판별 유니언(type) — 폼 값 이름은 요청 바디 이름과 같다 ──
 
@@ -87,8 +56,8 @@ export function createStrategyFormSchema(rampDefaults: Partial<Record<VrRecurrin
 
 export type StrategyFormValues = z.input<ReturnType<typeof createStrategyFormSchema>>
 
-// 등록·수정 폼 첫 값 — 시드는 등록이 0, 수정은 저장값을 못 되돌리니 null. 시작예정일·보유도 등록 전용이라 수정은 null
-// DCA는 옛 buildDcaFormDefaults 그대로(수정은 규칙 ruleToFormValue). 유형별 가지에 있는 칸만 만든다
+// 등록·수정 폼 첫 값 — 시드는 등록이 0, 수정은 저장값(시드 수정 가능 여부·판정 기준). 시작예정일·보유는 등록 전용이라 수정은 null.
+// DCA 수정은 예수금을 고치지 않아(읽기전용 장부 예수금) null, 규칙은 저장값. 유형별 가지에 있는 칸만 만든다
 export function strategyFormDefaults(
   initial: Strategy | undefined,
   type: string,
@@ -96,14 +65,19 @@ export function strategyFormDefaults(
   defaultTicker: string,
 ): StrategyFormValues {
   const t = initial?.type ?? type
-  if (t === 'DCA') return { type: 'DCA', ...buildDcaFormDefaults(initial, defaultTicker) }
   const fields = initial ? undefined : settings?.fields // 유형별 등록 기본값(관리자 운영 설정)은 등록만
   const common = {
     ticker: initial?.ticker ?? defaultTicker,
     scheduledStartDate: initial ? null : todayKst(),
-    initialDeposit: initial ? null : 0,
+    initialDeposit: initial ? (t === 'DCA' ? null : initial.initialDeposit ?? null) : 0,
     initialHoldings: null,
     initialAvgPrice: null,
+  }
+  if (t === 'DCA') {
+    // 저장 규칙이 없는 응답(dca 누락)은 등록 기본값으로 연다(옛 DCA 폼 그대로)
+    return initial?.dca
+      ? { type: 'DCA', ...common, rules: initial.dca.rules.map(ruleToFormValue) }
+      : { type: 'DCA', ticker: defaultTicker, scheduledStartDate: todayKst(), initialDeposit: 0, initialHoldings: null, initialAvgPrice: null, rules: [] }
   }
   if (t === 'VR') {
     return {
@@ -117,10 +91,14 @@ export function strategyFormDefaults(
       initialPoolLimitRate: null, pGraceWeeks: null, pStepWeeks: null, poolLimitFloor: null,
     }
   }
-  return {
-    type: t as 'INFINITE' | 'PRIVACY', ...common,
+  const infinite = {
+    ...common,
     autoStart: initial ? initial.cycleSeedType !== 'NONE' : true,
-    seedMode: initial?.cycleSeedType === 'MAINTAIN' ? 'KEEP' : 'MAX',
+    seedMode: initial?.cycleSeedType === 'MAINTAIN' ? 'KEEP' as const : 'MAX' as const,
     divisionCount: (fields?.divisionCount?.defaultValue ?? initial?.divisionCount ?? 1) as DivisionCount,
   }
+  if (t === 'INFINITE' || t === 'PRIVACY') return { type: t, ...infinite }
+  // 등록 가능한 유형이 없거나(빈 type) 모르는 유형 — 어느 가지에도 맞지 않아 zod가 거절하고, 등록은 잠금(runtimeConfigUnavailable)이 막는다.
+  // 칸 모양만 무한매수 가지로 둔다(섹션이 읽는 값이 undefined가 되지 않게)
+  return { type: t, ...infinite } as unknown as StrategyFormValues
 }

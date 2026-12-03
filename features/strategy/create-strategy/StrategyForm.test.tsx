@@ -1,446 +1,245 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import type { Strategy } from '@entities/strategy'
+import { act, fireEvent, render, screen, waitFor } from '@testing-library/react'
+import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MetaProvider, type MetaBundle, type StrategyTypeMeta } from '@entities/meta'
+import { strategyTypeMeta, testMeta } from '@entities/meta/__fixtures__/testMeta'
+import type { Strategy, StrategyValidation } from '@entities/strategy'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { ApiError } from '@shared/api/errors'
+import { mockApi } from '@testing/mockApi'
 import { StrategyForm } from './StrategyForm'
 
-const useStrategyFormMock = vi.fn()
-const seedInputSectionMock = vi.fn()
-const initialHoldingsSectionMock = vi.fn()
-const scheduledStartSectionMock = vi.fn()
+// 실제 useStrategyForm·섹션을 렌더한다 — mutation·검증만 대역(진행 상태·응답·서버 거절을 고른다)
+type MutateOptions = { onSuccess: () => void; onError: (err: unknown) => void }
+const createMutate = vi.fn((_vars: { body: Record<string, unknown> }, _options?: MutateOptions) => {})
+const state = vi.hoisted(() => ({
+  pending: false,
+  // 검증 응답 — current가 없으면 "지금 입력의 결과 없음"(디바운스·대기)
+  validation: { fieldErrors: [], warnings: [], derived: { basePrice: 100, minSeed: 500, skipReason: null, availableCash: 1000 } } as unknown,
+  current: true,
+  isError: false,
+  refetch: (() => {}) as () => void,
+}))
 
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({
-    meta: {
-      strategyTypes: [{ code: 'INFINITE' }],
-    },
-    findStrategyType: () => ({
-      divisionCounts: [20, 30, 40],
-    }),
+vi.mock('@entities/account', async (orig) => ({
+  ...(await orig<typeof import('@entities/account')>()),
+  useAccountPricesQuery: () => ({ data: undefined, isError: false }),
+}))
+
+vi.mock('@entities/strategy', async (orig) => ({
+  ...(await orig<typeof import('@entities/strategy')>()),
+  useCreateStrategyMutation: () => ({ mutate: createMutate, isPending: state.pending }),
+  useUpdateStrategyMutation: () => ({ mutate: vi.fn(), isPending: state.pending }),
+  useReconfigureDcaMutation: () => ({ mutate: vi.fn(), isPending: state.pending }),
+  useStrategyValidationQuery: () => ({
+    data: state.isError ? undefined : state.validation,
+    current: state.isError || !state.current ? undefined : state.validation,
+    isLoading: false,
+    isError: state.isError,
+    refetch: state.refetch,
   }),
 }))
 
-vi.mock('./model/useStrategyForm', () => ({
-  useStrategyForm: (...args: unknown[]) => useStrategyFormMock(...args),
-}))
+const type = (code: string, fields: Partial<StrategyTypeMeta['fields']> = {}, over: Partial<StrategyTypeMeta> = {}) => strategyTypeMeta({
+  code, availableTickers: ['TQQQ'],
+  fields: { ticker: { customizable: false, allowedValues: ['TQQQ'], defaultValue: 'TQQQ' }, ...fields },
+  ...over,
+})
+const VR_FIELDS: Partial<StrategyTypeMeta['fields']> = {
+  recurringMode: { customizable: true, allowedValues: ['DEPOSIT', 'HOLD'], defaultValue: 'HOLD' },
+  bandWidth: { customizable: false, allowedValues: [15], defaultValue: 15 },
+  intervalWeeks: { customizable: false, allowedValues: [2], defaultValue: 2 },
+}
+const meta = (strategyTypes: StrategyTypeMeta[] = [
+  type('INFINITE'),
+  type('PRIVACY', {}, { requiresPrivacyBase: true }),
+  type('VR', VR_FIELDS), // 램프표(vrRampDefaults) 없음 — 타입상 optional
+  type('DCA', {}, { orderTypes: ['MOO', 'MOC'], directions: ['BUY', 'SELL'], frequencies: ['DAILY'], conditionIndicators: ['RSI'] }),
+]) => ({ ...testMeta, tickers: [{ code: 'TQQQ' }] as MetaBundle['tickers'], strategyTypes })
 
-vi.mock('./sections/StrategyTypeSection', () => ({
-  StrategyTypeSection: () => <div>type-section</div>,
-}))
+let queryClient: QueryClient
 
-vi.mock('./sections/StrategyTickerSection', () => ({
-  StrategyTickerSection: () => <div>ticker-section</div>,
-}))
-
-vi.mock('./sections/SeedInputSection', () => ({
-  SeedInputSection: (props: unknown) => {
-    seedInputSectionMock(props)
-    return <div data-testid="seed-input-section">seed-input-section</div>
-  },
-}))
-
-vi.mock('./sections/CycleSeedSection', () => ({
-  CycleSeedSection: () => <div>cycle-seed-section</div>,
-}))
-
-vi.mock('./sections/DivisionCountSection', () => ({
-  DivisionCountSection: () => <div>division-count-section</div>,
-}))
-
-vi.mock('./sections/VrSettingsSection', () => ({
-  VrSettingsSection: (props: { recurringError?: string }) => (
-    <div data-testid="vr-settings-section">
-      {props.recurringError}
-    </div>
-  ),
-}))
-
-vi.mock('./sections/InitialHoldingsSection', () => ({
-  InitialHoldingsSection: (props: unknown) => {
-    initialHoldingsSectionMock(props)
-    return <div data-testid="initial-holdings-section">initial-holdings-section{(props as { error?: string }).error}{(props as { errors?: { avgPrice?: string; quantity?: string } }).errors?.avgPrice}{(props as { errors?: { avgPrice?: string; quantity?: string } }).errors?.quantity}</div>
-  },
-}))
-
-vi.mock('./sections/ScheduledStartSection', () => ({
-  ScheduledStartSection: (props: unknown) => {
-    scheduledStartSectionMock(props)
-    return <div data-testid="scheduled-start-section">scheduled-start-section{(props as { error?: string }).error}</div>
-  },
-}))
-
-vi.mock('./DcaStrategyForm', () => ({
-  DcaStrategyForm: (props: { availableTickers: string[]; defaultTicker: string; header?: React.ReactNode }) => (
-    <>
-      {props.header}
-      <div data-testid="dca-strategy-form" data-default={props.defaultTicker}>{props.availableTickers.join(',')}</div>
-    </>
-  ),
-}))
-
-const baseFormState = {
-  type: 'INFINITE',
-  setType: vi.fn(),
-  usesDivisionCount: true,
-  ticker: 'TSLA',
-  availableTickers: ['TSLA'],
-  handleTickerChange: vi.fn(),
-  basePrice: 100,
-  prices: { TSLA: 100 },
-  seedUsdInput: 1200,
-  setSeedUsdInput: vi.fn(),
-  availableCash: 5000,
-  minSeed: 500,
-  isBelowMinSeed: false,
-  loadingBase: false,
-  canEditSeed: false,
-  seedUnavailableReason: null,
-  autoStart: true,
-  setAutoStart: vi.fn(),
-  seedMode: 'MAX' as const,
-  setSeedMode: vi.fn(),
-  divisionCount: 20,
-  setDivisionCount: vi.fn(),
-  divisionCountSettings: { customizable: true, allowedValues: [20, 30, 40], defaultValue: 20 },
-  tickerCustomizable: true,
-  enabledStrategyTypes: ['INFINITE', 'VR'],
-  runtimeConfigUnavailable: false,
-  isVr: false,
-  vrErrors: {},
-  vrFields: {
-    avgPrice: null,
-    quantity: null,
-    intervalWeeks: 4,
-    bandWidth: 15,
-    recurringAmount: 0,
-  },
-  setVrField: vi.fn(),
-  recurringMode: 'HOLD' as const,
-  setRecurringMode: vi.fn(),
-  scheduledStartDate: null,
-  setScheduledStartDate: vi.fn(),
-  vrSettings: {
-    recurringMode: { customizable: true, allowedValues: ['DEPOSIT', 'HOLD', 'WITHDRAW'], defaultValue: 'HOLD' },
-    bandWidth: { customizable: true, allowedValues: [10, 15, 20], defaultValue: 15 },
-    intervalWeeks: { customizable: true, allowedValues: [1, 2, 4], defaultValue: 2 },
-  },
-  loading: false,
-  initializing: false,
-  cannotSubmit: false,
-  submitDisabledReason: null,
-  submitDisabledField: null,
-  seedCheck: 'ok' as const,
-  retryValidation: vi.fn(),
-  warnings: [] as { code: string; detail: string }[],
-  validationUnavailable: false,
-  handleSubmit: vi.fn((e: React.FormEvent) => { e.preventDefault(); return true }),
+function renderForm(initial?: Strategy, strategyTypes?: StrategyTypeMeta[]) {
+  const ui = () => (
+    <QueryClientProvider client={queryClient}><MetaProvider meta={meta(strategyTypes)}>
+      <StrategyForm accountId="a1" initial={initial} />
+    </MetaProvider></QueryClientProvider>
+  )
+  const r = render(ui())
+  return { ...r, rerenderForm: () => r.rerender(ui()) }
 }
 
-const baseStrategy: Strategy = {
-  id: 'strategy-1',
-  accountId: 'account-1',
-  type: 'INFINITE',
-  status: 'ACTIVE',
-  ticker: 'TSLA',
-  cycleSeedType: 'MAX',
-  initialDeposit: 1200,
-  divisionCount: 20,
-  isReverseMode: false,
-  cycleInProgress: true,
-  allowedActions: [],
-  blockedActions: [],
-  currentHoldings: 3,
-}
+const seed = () => screen.getByLabelText('예수금 (USD)')
+const submit = (name = '등록') => screen.getByRole('button', { name })
+const selectType = (code: string) => fireEvent.click(screen.getByRole('button', { name: code }))
+const body = () => createMutate.mock.calls[0][0].body
+const lastOptions = () => createMutate.mock.calls.at(-1)![1]!
+const badRequest = (fieldErrors: { field: string | null; detail: string }[]) =>
+  new ApiError(400, { status: 400, detail: '입력값을 확인해 주세요.', fieldErrors })
 
-describe('StrategyForm initial holdings section', () => {
-  it('shows the initial holdings section for INFINITE create mode', () => {
-    initialHoldingsSectionMock.mockClear()
-    useStrategyFormMock.mockReturnValue(baseFormState)
+const baseStrategy = {
+  id: 's1', accountId: 'a1', status: 'ACTIVE', ticker: 'TQQQ', isReverseMode: false, cycleInProgress: true, blockedActions: [],
+} as const
+const infiniteStrategy = (o: Partial<Strategy> = {}) =>
+  ({ ...baseStrategy, type: 'INFINITE', cycleSeedType: 'MAX', initialDeposit: 1200, divisionCount: 40, allowedActions: [], ...o }) as Strategy
 
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByTestId('initial-holdings-section')).toBeInTheDocument()
+describe('StrategyForm 섹션 구성', () => {
+  beforeEach(() => {
+    createMutate.mockClear()
+    state.pending = false
+    state.current = true
+    state.isError = false
+    state.validation = { fieldErrors: [], warnings: [], derived: { basePrice: 100, minSeed: 500, skipReason: null, availableCash: 1000 } }
+    queryClient = createQueryClient()
+    mockApi({})
   })
 
-  it('shows the initial holdings section for VR create mode', () => {
-    initialHoldingsSectionMock.mockClear()
-    useStrategyFormMock.mockReturnValue({ ...baseFormState, type: 'VR', isVr: true })
+  it('등록은 보유·시작예정일·편집 가능한 예수금을 보이고, 무한매수는 사이클 설정, VR은 VR 설정을 보인다', () => {
+    renderForm()
+    expect(screen.getByLabelText('평단가')).toBeInTheDocument()
+    expect(screen.getByLabelText('시작예정일')).toBeInTheDocument()
+    expect(seed()).toBeEnabled()
+    expect(screen.getByRole('switch', { name: '다음 사이클 자동 시작' })).toBeInTheDocument()
+    expect(screen.queryByText('밸류 리밸런싱 설정')).not.toBeInTheDocument()
 
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByTestId('initial-holdings-section')).toBeInTheDocument()
+    selectType('VR')
+    expect(screen.getByLabelText('평단가')).toBeInTheDocument()
+    expect(screen.getByText('밸류 리밸런싱 설정')).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: '다음 사이클 자동 시작' })).not.toBeInTheDocument()
   })
 
-  it('hides the initial holdings section in edit mode', () => {
-    useStrategyFormMock.mockReturnValue(baseFormState)
-
-    render(<StrategyForm accountId="account-1" initial={baseStrategy} />)
-
-    expect(screen.queryByTestId('initial-holdings-section')).not.toBeInTheDocument()
-  })
-})
-
-describe('StrategyForm scheduled start section', () => {
-  it('shows the scheduled start section in create mode', () => {
-    scheduledStartSectionMock.mockClear()
-    useStrategyFormMock.mockReturnValue(baseFormState)
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByTestId('scheduled-start-section')).toBeInTheDocument()
-    expect(scheduledStartSectionMock).toHaveBeenCalledWith(expect.objectContaining({ value: null }))
-  })
-
-  it('hides the scheduled start section in edit mode', () => {
-    useStrategyFormMock.mockReturnValue(baseFormState)
-
-    render(<StrategyForm accountId="account-1" initial={baseStrategy} />)
-
-    expect(screen.queryByTestId('scheduled-start-section')).not.toBeInTheDocument()
-  })
-})
-
-describe('StrategyForm seed section', () => {
-  it('shows read-only starting amount instead of the editable seed section in edit mode', () => {
-    useStrategyFormMock.mockReturnValue(baseFormState)
-
-    render(<StrategyForm accountId="account-1" initial={baseStrategy} />)
-
-    expect(screen.queryByTestId('seed-input-section')).not.toBeInTheDocument()
-    expect(screen.getByText('예수금')).toBeInTheDocument()
+  it('수정은 보유·시작예정일이 없고, 시드 수정 불가면 읽기전용 예수금이다', () => {
+    renderForm(infiniteStrategy())
+    expect(screen.queryByLabelText('평단가')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('시작예정일')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('예수금 (USD)')).not.toBeInTheDocument()
     expect(screen.getByText('예수금은 투자금 추가·인출로 바꿉니다')).toBeInTheDocument()
     expect(screen.getByText('$1,200.00')).toBeInTheDocument()
   })
 
-  it('shows the editable seed section in edit mode when currentHoldings is zero', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      canEditSeed: true,
-    })
-
-    render(<StrategyForm accountId="account-1" initial={{ ...baseStrategy, currentHoldings: 0 }} />)
-
-    expect(screen.getByTestId('seed-input-section')).toBeInTheDocument()
+  it('수정에서 서버가 시드 수정을 허용하면 저장값이 든 예수금 입력을 보인다', () => {
+    renderForm(infiniteStrategy({ allowedActions: ['EDIT_SEED'], currentHoldings: 0 }))
+    expect(seed()).toHaveValue('1200')
+    expect(screen.getByText(/첫 매매 전이라 예수금 수정이 가능합니다/)).toBeInTheDocument()
   })
 
-  it('keeps the editable seed input section in create mode', () => {
-    useStrategyFormMock.mockReturnValue(baseFormState)
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByTestId('seed-input-section')).toBeInTheDocument()
-  })
-})
-
-describe('StrategyForm VR settings section', () => {
-  it('shows VR settings and hides cycle seed options for VR create mode', () => {
-    seedInputSectionMock.mockClear()
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      type: 'VR',
-      isVr: true,
-      usesDivisionCount: false,
-      vrFields: {
-        avgPrice: 300,
-        quantity: 10,
-        intervalWeeks: 4,
-        bandWidth: 15,
-        recurringAmount: 0,
-      },
-      setVrField: vi.fn(),
-    })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByTestId('vr-settings-section')).toBeInTheDocument()
-    expect(screen.queryByText('cycle-seed-section')).not.toBeInTheDocument()
-    expect(seedInputSectionMock).toHaveBeenCalledWith(expect.objectContaining({
-      hint: undefined,
-    }))
+  it('DCA는 규칙 목록을 보이고 분할 수·사이클 설정은 없다', () => {
+    renderForm()
+    selectType('DCA')
+    expect(screen.getByText('규칙 (0/10)')).toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: '다음 사이클 자동 시작' })).not.toBeInTheDocument()
   })
 
-  it('does not show VR settings for INFINITE create mode', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      isVr: false,
-      vrFields: {
-        avgPrice: null,
-        quantity: null,
-        intervalWeeks: 4,
-        bandWidth: 15,
-        recurringAmount: 0,
-      },
-      setVrField: vi.fn(),
-    })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.queryByTestId('vr-settings-section')).not.toBeInTheDocument()
+  it('등록 가능한 유형이 없을 때만 제출 버튼을 잠그고 이유를 보인다', () => {
+    renderForm(undefined, [type('INFINITE', {}, { enabled: false })])
+    expect(submit()).toBeDisabled()
+    expect(screen.getAllByText('현재 등록 가능한 전략이 없습니다.').length).toBeGreaterThan(0)
   })
 
-  it('shows a visible submit disabled reason when submit is blocked', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      cannotSubmit: true,
-      submitDisabledReason: '리밸런싱 주기는 1 이상 정수여야 합니다.',
-      isVr: true,
-    })
+  it('칸에 붙는 사유는 그 칸 아래 한 번만 보이고, 칸을 모르는 서버 거절은 하단에 보인다', () => {
+    state.validation = { fieldErrors: [{ field: 'scheduledStartDate', detail: '필드 사유입니다.' }], warnings: [], derived: null }
+    const { rerenderForm } = renderForm()
+    expect(screen.getAllByText('필드 사유입니다.')).toHaveLength(1)
+    expect(screen.getByLabelText('시작예정일')).toHaveAccessibleDescription('필드 사유입니다.')
 
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByText('리밸런싱 주기는 1 이상 정수여야 합니다.')).toBeInTheDocument()
-    // 제출 버튼은 진행 중·잠금일 때만 비활성 — 입력 오류로는 막지 않는다(a11y.md)
-    expect(screen.getByRole('button', { name: '등록' })).toBeEnabled()
+    state.validation = { fieldErrors: [{ field: 'ticker', detail: '이미 같은 종목의 전략이 있습니다.' }], warnings: [], derived: null }
+    rerenderForm()
+    expect(screen.getByText('이미 같은 종목의 전략이 있습니다.')).toHaveAttribute('data-submit-reason')
   })
 
-  it('막힌 제출은 사유로 포커스를 옮긴다', async () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      cannotSubmit: true,
-      submitDisabledReason: '최소 투자금 $500.00 이상이 필요합니다.',
-      handleSubmit: vi.fn((e: React.FormEvent) => { e.preventDefault(); return false }),
-    })
-    render(<StrategyForm accountId="account-1" />)
-    fireEvent.click(screen.getByRole('button', { name: '등록' }))
-    await waitFor(() => expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toHaveFocus())
-  })
-
-  it('등록 가능한 유형이 없을 때만 제출 버튼을 잠근다', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      runtimeConfigUnavailable: true,
-      cannotSubmit: true,
-      submitDisabledReason: '현재 등록 가능한 전략이 없습니다.',
-    })
-    render(<StrategyForm accountId="account-1" />)
-    expect(screen.getByRole('button', { name: '등록' })).toBeDisabled()
-  })
-
-  it('최소 투자금 확인이 실패하면 다시 시도 버튼으로 검증을 다시 부른다', () => {
-    const retryValidation = vi.fn()
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      cannotSubmit: true,
-      seedCheck: 'failed',
-      retryValidation,
-      submitDisabledReason: '최소 투자금을 확인하지 못했습니다. 다시 시도해주세요.',
-    })
-    render(<StrategyForm accountId="account-1" />)
+  it('PRIVACY 최소 투자금 확인이 실패하면 다시 시도 버튼으로 검증을 다시 부른다', () => {
+    state.isError = true
+    state.refetch = vi.fn()
+    renderForm()
+    selectType('PRIVACY')
+    expect(screen.getByText('최소 투자금을 확인하지 못했습니다. 다시 시도해주세요.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '다시 시도' }))
-    expect(retryValidation).toHaveBeenCalled()
+    expect(state.refetch).toHaveBeenCalled()
   })
 
   it('서버 검증 경고를 서버 문장 그대로 보인다', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      warnings: [{ code: 'AVAILABLE_CASH_EXCEEDED', detail: '입력 예수금이 가용 예수금 $1,000.00보다 큽니다.' }],
-    })
-    render(<StrategyForm accountId="account-1" />)
+    state.validation = {
+      fieldErrors: [], warnings: [{ code: 'AVAILABLE_CASH_EXCEEDED', detail: '입력 예수금이 가용 예수금 $1,000.00보다 큽니다.' }],
+      derived: { basePrice: 100, minSeed: 500, skipReason: null, availableCash: 1000 },
+    } satisfies StrategyValidation
+    renderForm()
     expect(screen.getByText('입력 예수금이 가용 예수금 $1,000.00보다 큽니다.')).toBeInTheDocument()
   })
 
-  it('shows a field reason once, inline only, not at the form bottom', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      cannotSubmit: true,
-      submitDisabledReason: '적립금을 0보다 크게 입력하세요.',
-      isVr: true,
-      submitDisabledField: 'recurring',
-    })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getAllByText('적립금을 0보다 크게 입력하세요.')).toHaveLength(1)
-    expect(screen.getByTestId('vr-settings-section')).toHaveTextContent('적립금을 0보다 크게 입력하세요.')
+  it('사유 문장 없이 막는 조합(허용값 밖 분할 수)은 하단에 일반 문구를 남긴다', async () => {
+    renderForm(undefined, [type('INFINITE', { divisionCount: { customizable: true, allowedValues: [20, 40], defaultValue: 30 } })])
+    fireEvent.change(seed(), { target: { value: '600' } })
+    fireEvent.click(submit())
+    await waitFor(() => expect(screen.getByText('입력값을 다시 확인하세요.')).toHaveFocus())
+    expect(createMutate).not.toHaveBeenCalled()
   })
-
-  it('보유 칸의 스키마 오류는 그 칸 아래에 그려진다(하단 일반 문구를 숨기는 근거)', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      vrErrors: { avgPrice: '0 이상으로 입력하세요.', quantity: '정수로 입력하세요.' },
-    })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    const section = screen.getByTestId('initial-holdings-section')
-    expect(section).toHaveTextContent('0 이상으로 입력하세요.')
-    expect(section).toHaveTextContent('정수로 입력하세요.')
-  })
-
-  it.each([
-    ['holdings', 'initial-holdings-section'],
-    ['scheduledStart', 'scheduled-start-section'],
-  ] as const)('shows a %s reason inline only, not at the form bottom', (field, testId) => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      cannotSubmit: true,
-      submitDisabledReason: '필드 사유입니다.',
-      submitDisabledField: field,
-    })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getAllByText('필드 사유입니다.', { exact: false })).toHaveLength(1)
-    expect(screen.getByTestId(testId)).toHaveTextContent('필드 사유입니다.')
-  })
-
-  it('shows a reason without a field at the form bottom', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      cannotSubmit: true,
-      submitDisabledReason: '현재 등록 가능한 전략이 없습니다.',
-      submitDisabledField: null,
-    })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByText('현재 등록 가능한 전략이 없습니다.')).toBeInTheDocument()
-  })
-
-  it('shows a resolver validation reason even when the pre-submit guard did not block', () => {
-    useStrategyFormMock.mockReturnValue({
-      ...baseFormState,
-      cannotSubmit: false,
-      submitDisabledReason: '입력값을 다시 확인해주세요.',
-    })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByText('입력값을 다시 확인해주세요.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '등록' })).toBeEnabled()
-  })
-
-  it('type=DCA면 DcaStrategyForm만 렌더하고 시드·분할 섹션은 렌더하지 않는다', () => {
-    useStrategyFormMock.mockReturnValue({ ...baseFormState, type: 'DCA', availableTickers: ['UPRO', 'QLD'] })
-
-    render(<StrategyForm accountId="account-1" />)
-
-    expect(screen.getByTestId('dca-strategy-form')).toHaveTextContent('UPRO,QLD')
-    expect(screen.getByText('type-section')).toBeInTheDocument()
-    expect(screen.queryByTestId('seed-input-section')).not.toBeInTheDocument()
-    expect(screen.queryByText('division-count-section')).not.toBeInTheDocument()
-  })
-
 })
 
-describe('StrategyForm DCA 수정 모드', () => {
-  const dcaInitial = { ...baseStrategy, id: 'dca-1', type: 'DCA', ticker: 'QLD' } as Strategy
-
-  it('initial.type이 DCA면 form.type과 무관하게 DcaStrategyForm을 렌더한다', () => {
-    useStrategyFormMock.mockReturnValue({ ...baseFormState, type: 'INFINITE', availableTickers: ['UPRO', 'QLD'] })
-
-    render(<StrategyForm accountId="account-1" initial={dcaInitial} />)
-
-    expect(screen.getByTestId('dca-strategy-form')).toBeInTheDocument()
-    expect(screen.queryByTestId('seed-input-section')).not.toBeInTheDocument()
-    expect(screen.queryByText('division-count-section')).not.toBeInTheDocument()
+describe('StrategyForm 통합 동작', () => {
+  beforeEach(() => {
+    createMutate.mockClear()
+    state.pending = false
+    state.current = true
+    state.isError = false
+    state.validation = { fieldErrors: [], warnings: [], derived: { basePrice: 100, minSeed: null, skipReason: null, availableCash: 1000 } }
+    queryClient = createQueryClient()
+    mockApi({})
   })
 
-  it('수정 모드에서는 종목을 initial.ticker 하나로 고정하고 유형은 읽기전용 섹션으로 넘긴다', () => {
-    useStrategyFormMock.mockReturnValue({ ...baseFormState, availableTickers: ['UPRO', 'QLD'] })
+  it('저장 중에는 유형 선택과 제출 버튼이 비활성', () => {
+    state.pending = true
+    renderForm()
+    expect(screen.getByRole('button', { name: 'VR' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: /등록 중/ })).toBeDisabled()
+    selectType('VR')
+    expect(screen.queryByText('밸류 리밸런싱 설정')).not.toBeInTheDocument()
+  })
 
-    render(<StrategyForm accountId="account-1" initial={dcaInitial} />)
+  it('서버 400 fieldErrors: initialHoldings는 그 칸에, dca.rules[0].amount는 버튼 위 한 줄', async () => {
+    state.current = false // 지금 입력의 검증 결과 없음(대기) — 제출 400 문장을 숨기지 않는다
+    renderForm()
+    fireEvent.change(seed(), { target: { value: '600' } })
+    fireEvent.click(submit())
+    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    act(() => lastOptions().onError(badRequest([
+      { field: 'initialHoldings', detail: '보유 수량이 너무 큽니다.' },
+      { field: 'dca.rules[0].amount', detail: '금액이 너무 큽니다.' },
+    ])))
+    expect(await screen.findByText('보유 수량이 너무 큽니다.')).toBeInTheDocument()
+    expect(screen.getByLabelText('수량')).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByLabelText('수량')).toHaveAccessibleDescription(/보유 수량이 너무 큽니다\./)
+    const serverLine = screen.getByText('금액이 너무 큽니다.')
+    expect(serverLine).toHaveAttribute('role', 'alert')
+    expect(serverLine.compareDocumentPosition(submit()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+  })
 
-    expect(screen.getByTestId('dca-strategy-form')).toHaveTextContent(/^QLD$/)
-    expect(screen.getByText('type-section')).toBeInTheDocument()
+  it('지금 입력의 검증 결과가 오면 이전 제출의 root.server 문장을 숨긴다', async () => {
+    state.current = false
+    const { rerenderForm } = renderForm()
+    fireEvent.change(seed(), { target: { value: '600' } })
+    fireEvent.click(submit())
+    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    act(() => lastOptions().onError(badRequest([{ field: null, detail: '이 증권사에서 등록할 수 없습니다.' }])))
+    expect(await screen.findByText('이 증권사에서 등록할 수 없습니다.')).toBeInTheDocument()
+
+    state.current = true
+    rerenderForm()
+    await waitFor(() => expect(screen.queryByText('이 증권사에서 등록할 수 없습니다.')).not.toBeInTheDocument())
+  })
+
+  it('메타에 VR 램프표가 없으면 램프 칸은 숫자 없이 "자동"이고 바디에 자동값을 싣지 않는다', async () => {
+    renderForm()
+    selectType('VR')
+    fireEvent.change(seed(), { target: { value: '1000' } })
+    expect(screen.getByLabelText('초기 gradient(G)')).toHaveAttribute('placeholder', '자동')
+    expect(screen.getByLabelText('gradient 상한')).toHaveAttribute('placeholder', '자동')
+    // 표가 있으면 막혔을 값(상한 < 표의 초기 gradient)도 교차검증 없이 서버에 맡긴다
+    fireEvent.change(screen.getByLabelText('gradient 상한'), { target: { value: '1' } })
+    fireEvent.click(submit())
+    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    expect(body()).toEqual({
+      type: 'VR', ticker: 'TQQQ', cycleSeedType: 'NONE', initialDeposit: 1000, scheduledStartDate: expect.any(String),
+      intervalWeeks: 2, bandWidth: 15, recurringAmount: 0, gMax: 1,
+    })
   })
 })

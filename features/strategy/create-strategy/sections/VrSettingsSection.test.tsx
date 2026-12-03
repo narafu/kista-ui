@@ -1,6 +1,6 @@
 import { fireEvent, render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { VrFields } from '../model/useStrategyForm'
+import type { VrFields } from '../model/vrFields'
 import { VrSettingsSection } from './VrSettingsSection'
 
 function getInputByLabelText(labelText: string) {

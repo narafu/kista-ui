@@ -4,7 +4,7 @@ import type { VrRecurringMode } from '@entities/strategy'
 import { VR_RAMP_DEFAULTS_FIXTURE } from '@entities/strategy/model/fixtures'
 import type { StrategyTypeMeta } from '@entities/meta'
 import { buildStrategyPayload, type BuildStrategyPayloadInput } from './buildStrategyPayload'
-import type { VrFields } from './useStrategyForm'
+import type { VrFields } from './vrFields'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 
