@@ -876,3 +876,17 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 차트 경고: recharts 3.8.1 `SizeDetectorContainer`가 측정 전 `initialDimension`(-1×-1)으로 `w > 0 || h > 0` 경고를 낸다. `CHART_INITIAL_DIMENSION = { width: -1, height: 1 }`(ChartFrame·PrivacyBaseChartInner) — 경고만 통과, 첫 렌더는 여전히 비어 있다. dev 대시보드 경고 4 → 0(변이 확인).
 - 검증: vitest 245파일 통과, typecheck·lint·knip 0, visual-diff 112쌍 차이 0(`/accounts` 목록 시나리오는 없어 전후 스크린샷을 따로 봄), e2e 18 통과, `/code-review medium`(important 1 — 1×1 첫 렌더 → 위 값으로 교체, nit 반영).
 - 남긴 것: 카드 hover가 장미색 테두리 대신 줄별 배경(StrategyCard와 다름, 사용자 확인 전), visual-diff에 `/accounts` 목록 시나리오 없음.
+
+## S9 실행 기록 — "지금 가능" 묶음 (2026-12-03, 기준 `6db5c51a`, api HEAD `a86a456b5`)
+
+서버 계약은 `gen:types` diff 0 상태. A·B를 worktree 두 개로 병렬, C는 B 병합 뒤 FSD 영역별 2개 병렬(Sonnet 구현, 컨트롤러 병합·커밋).
+
+- 10의 14 `9919965c`: 반려 화면 사유 카드 → 안내 문단, `.rejected-reason-card` 삭제. **ui 먼저** — api `cross-repo.md` U7 행에 "ui 제거 완료" 기록(api `4336ba3de`).
+- 05의 1(사용자 상태 라벨만) `49aa84ac`: `USER_STATUS_LABEL`·`ADMIN_USER_STATUS_LABEL` 삭제, `useMeta().labelOf('userStatuses')`. 결정 2(반려 통일)·`copy.md` 예외 삭제. 보이는 라벨: 설정 활성/대기/반려 → 승인 완료/승인 대기/반려, 관리자 승인/대기/거절 → 승인 완료/승인 대기/반려.
+- 10의 2 `f87d249d`: `/admin/pending` 삭제(`next.config.ts` 영구 리다이렉트 → `/admin/users?status=PENDING`), `/admin/users` 상태 필터(`SegmentedToggle`, URL `?status=`, `router.replace`), 대기 행에서 승인·반려. `AdminPendingList`는 개요의 최근 5건으로 남김. 놓친 가드(`scripts/shared/routes.mjs`의 `pending` 행)는 a11y-check가 잡아 `5d83a02e`로 고침 — `check-routes`는 표에만 있는 경로를 잡지 않는다.
+- 05의 4 + 04의 5g 남은 일 `7942e9d5`: `BROKER_ERROR_MESSAGE` 삭제(서버 detail). 제품 코드 `apiMsg(`는 2곳 — 전역 `MutationCache`와 `ReapplyButton`(Route Handler 호출이라 전역 onError 밖의 토스트). 판정 명령: `git grep -n "apiMsg(" -- '*.ts' '*.tsx' ':!*.test.*' ':!shared/api/errors.ts'`. 인라인 4곳은 `apiInlineMsg`.
+- 06의 8(내비 제외) `f7c374d6`: `useUrlState`/`useUrlRange`가 `use-search-param`·`use-range-filter-state`를 흡수. `PaginationBar`·`PageSizeSelector`·`components/ui/pagination` 삭제(건수 선택 기능 사라짐, `PAGE_SIZE` 고정 — 06 56행), `BudgetManager` "더 보기". 전략 주문·DCA 실행·사이클 이력의 기간 필터가 URL(`ordRange`·`dcaRange`·`cycRange`)로(06 8절). 분기점 상수 `shared/lib/breakpoints.ts`.
+- 06의 2(일부) `87b38dbb` + 리뷰 수정 `84e1f9f0`: DCA 실행 이력·주문 내역·사이클 성과를 `DataList`로. 남은 표 이중 렌더 4곳은 `DataList` 확장이 필요해 그대로 둠 — `OrderRows`(NextOrderCard sticky 헤더 — region 없는 `bare`·sticky thead 필요), `FinanceRecordList`(서버 정렬 헤더·작업 열 모바일 슬롯), `AssetRecordRows`(전체 선택 체크박스 헤더 — `header` ReactNode), `AdminPrivacyBaseTable`(행 펼침). `lg:hidden` 파일은 18개 — 나머지 14개는 표가 아닌 레이아웃 분기라 판정 "5 이하"는 표 이중 렌더 기준으로만 읽는다. 06 보정 절의 `mobileHiddenWhen`은 지금 `DataList`에 없다(빈 규칙·사유는 "-").
+- **보류 11의 9**: 서버 `range` 프리셋은 `listBases`(P 매매표) 하나에만 있다(U6 미반영). `kstDateMinusDays`·`BENCHMARK_PERIODS`·`subtractMonths`는 stats·benchmark·주문/DCA/사이클·관리자 목록이 `from`/`to`만 받아 지울 수 없다. 서버가 `range`를 넓힌 뒤 한다(로드맵 4-2 V6).
+- 검증: typecheck·lint·knip 0, vitest 247파일 2007건 통과, e2e 18건 통과(worktree, 로컬 api), `/code-review medium`(important 2 — DCA 모바일 상태 배지·규칙 칸 nowrap, nit 4 중 3 반영 — `next.config.ts` CRLF→LF 섞임은 커밋 이력이라 유지). visual-diff(기준 `6db5c51a`): 차이는 의도한 것 — 반려 화면, 건수 선택기 삭제(전략 상세 PC −40px), 모바일 DataList 카드. a11y-check 위반 0(전체 1회 실행은 user mo/dark 누적 구간에서 브라우저 종료로 중단 — 구간 분할 재실행은 전부 0건).
+- 배포 순서: 10의 14는 ui 먼저(api U7이 그 뒤 필드 삭제). 나머지는 서버가 이미 배포한 계약 소비라 제약 없음.
