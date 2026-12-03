@@ -97,7 +97,7 @@ describe('DcaStrategyDetail', () => {
     expect(ruleFooter()).toHaveTextContent(`다음 판정 ${fmtDate('2026-10-31')} · 최근 -`)
     expect(within(card).queryByText('방향')).not.toBeInTheDocument()
     expect(screen.queryByTestId('dca-config-grid')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['전략 정보', '규칙', '회차별 실행 이력'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['전략 정보', '규칙', '회차별 실행 이력', '잔고 이력'])
   })
   it('규칙 카드: 최근 결과는 skip 사유만, 조건 없음 문구', () => {
     const r = { ...rule, conditions: [], shortfall: 'REJECT' as const, lastExecution: { kstTradeDate: '2026-10-21', status: 'SKIPPED', skipReason: 'CONDITION_NOT_MET' } }

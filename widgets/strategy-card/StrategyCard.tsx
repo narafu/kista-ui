@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
-import { fmtDecimal } from '@shared/lib/format'
+import { fmtDecimal, fmtDate } from '@shared/lib/format'
 import { useMeta } from '@entities/meta'
 import { $api } from '@shared/api/client'
 import type { OrderWarning, OrderWarningCode } from '@entities/order'
@@ -12,6 +12,7 @@ import type { Strategy } from '@entities/strategy'
 import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
 import { DcaStrategyCard } from './DcaStrategyCard'
+import { StrategyCardFooterRow } from './StrategyCardFooterRow'
 
 interface Props {
   accountId: string
@@ -153,12 +154,17 @@ function PcLayout({ strategy, accountLabel, usesDivisionCount, isVr, scheduledSt
           <ChevronRight className="ml-2 size-4 text-muted-foreground group-hover:text-brand-fg-soft transition-colors shrink-0" />
         </div>
       </div>
-      {/* 시드 정보 행 */}
-      {!isVr && (
-        <div className="flex items-center justify-between pl-5 pr-4 py-2 border-t border-border">
-          <span className="text-sm text-muted-foreground">다음 사이클</span>
+      {/* 하단 정보 행 — VR은 다음 사이클 시작일(상세와 같은 vr.nextRolloverDate), 그 외는 다음 사이클 시드 */}
+      {isVr ? (
+        <StrategyCardFooterRow label="다음 사이클 시작">
+          <span className="text-sm font-semibold text-foreground">
+            {strategy.vr?.nextRolloverDate ? fmtDate(strategy.vr.nextRolloverDate) : strategy.startDate ? '-' : '미설정'}
+          </span>
+        </StrategyCardFooterRow>
+      ) : (
+        <StrategyCardFooterRow label="다음 사이클">
           <Badge tone="none" size="sm" className={seedBadgeCls}>{seedLabel}</Badge>
-        </div>
+        </StrategyCardFooterRow>
       )}
     </div>
   )

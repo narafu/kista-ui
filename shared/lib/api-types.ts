@@ -2849,6 +2849,11 @@ export interface components {
              * @example 0
              */
             currentHoldings?: number | null;
+            /**
+             * @description 최신 포지션 장부 평단가 (USD, 포지션 없거나 보유 0이면 null) — currentHoldings와 같은 포지션 기준, 전 유형 공통
+             * @example 25.1234
+             */
+            avgPrice?: number | null;
             /** @description VR 전략 상세 (VR 전략만 non-null) */
             vr?: components["schemas"]["VrSummary"] | null;
             /** @description DCA 전략 상세 (DCA 전략만 non-null) */

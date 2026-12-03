@@ -4,6 +4,7 @@ import Link from 'next/link'
 import type { ReactNode } from 'react'
 import { ChevronRight } from 'lucide-react'
 import { fmtDate } from '@shared/lib/format'
+import { StrategyCardFooterRow } from './StrategyCardFooterRow'
 import { Badge } from '@shared/ui/Badge'
 import { cn } from '@shared/lib/utils'
 import { useMeta } from '@entities/meta'
@@ -90,19 +91,13 @@ export function DcaStrategyCard({ accountId, strategy, accountLabel }: Props) {
             <span className="font-bold text-xl tracking-tight text-foreground leading-none">{strategy.ticker}</span>
             {/* 사이클 카드처럼 규칙 요약을 티커 바로 옆에 둔다 */}
             {summary && <span className="shrink-0 whitespace-nowrap text-sm font-semibold text-foreground">{summary}</span>}
-            {!dca && <span className="ml-auto shrink-0">{chevron}</span>}
+            <span className="ml-auto shrink-0">{chevron}</span>
           </div>
         </div>
         {dca && (
-          <>
-            <div className="flex items-center justify-between pl-5 pr-4 py-2.5 border-t border-border bg-muted/30">
-              <span className="text-sm text-muted-foreground">{nextLabel}</span>
-              <div className="flex items-center gap-1.5">
-                <span className="text-sm font-semibold text-foreground">{nextValue}</span>
-                {chevron}
-              </div>
-            </div>
-          </>
+          <StrategyCardFooterRow label={nextLabel}>
+            <span className="text-sm font-semibold text-foreground">{nextValue}</span>
+          </StrategyCardFooterRow>
         )}
       </div>
     </Link>

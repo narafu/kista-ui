@@ -21,6 +21,12 @@ const archiveMutate = vi.fn()
 let holidayQueryResult: { holidays: string[]; isError?: boolean; loading?: boolean } = { holidays: [] }
 let sessionQueryResult: { session?: { tradeDateKst?: string | null; tradingDay?: boolean }; loading?: boolean; isError?: boolean } = {}
 
+// 보유 그리드의 시세 조회 — 이 파일의 mockApi 대상이 아니다
+vi.mock('@entities/account', async (orig) => ({
+  ...(await orig<typeof import('@entities/account')>()),
+  useAccountPricesQuery: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
+}))
+
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
 }))

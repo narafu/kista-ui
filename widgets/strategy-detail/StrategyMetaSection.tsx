@@ -11,6 +11,7 @@ import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
 import type { Strategy } from '@entities/strategy'
 import type { NextOrderPreview } from '@entities/order'
+import { HoldingGrid } from './HoldingGrid'
 import { recurringModeLabel } from './orderBannerCopy'
 
 // DcaStrategyDetail의 TILE과 같은 값 크기 — 모바일 2열 값 칸(약 100~115px)에 금액이 넘치지 않게 한 그리드 안에서 통일
@@ -105,7 +106,7 @@ function TopGrid({ strategy, cycleSeedLabel }: TopGridProps) {
 
 function SummaryGrid({ strategy, usesDivisionCount }: { strategy: Strategy; usesDivisionCount: boolean }) {
   return (
-    <div data-testid="strategy-summary-grid" className="grid grid-cols-2 gap-3">
+    <div data-testid="strategy-summary-grid" className="grid grid-cols-2 gap-3 lg:grid-cols-4 xl:grid-cols-2">
       <KpiCard
         label={usesDivisionCount ? '분할' : '운용 방식'}
         value={<span className="inline-flex items-center font-bold">{usesDivisionCount ? `${strategy.divisionCount}분할` : '매매표'}</span>}
@@ -113,7 +114,7 @@ function SummaryGrid({ strategy, usesDivisionCount }: { strategy: Strategy; uses
         valueClassName={TILE_VALUE}
       />
       <KpiCard
-        label="시작 예수금"
+        label="사이클 시작 자산"
         value={
           strategy.initialDeposit != null ? (
             <span className="inline-flex items-center font-bold"><Amount value={strategy.initialDeposit} currency="USD" /></span>
@@ -123,6 +124,8 @@ function SummaryGrid({ strategy, usesDivisionCount }: { strategy: Strategy; uses
         }
         valueClassName={TILE_VALUE}
       />
+      <KpiCard label="예수금" value={<Amount value={strategy.ledgerDeposit} currency="USD" />} valueClassName={TILE_VALUE} />
+      <KpiCard label="시작일" value={strategy.startDate ? fmtDate(strategy.startDate) : '미설정'} valueClassName={TILE_VALUE} />
     </div>
   )
 }
@@ -220,6 +223,8 @@ export function StrategyMetaSection({ strategy, preview, isLoadingPreview, isPre
 
       {/* VR 전용 KPI 그리드 — strategy.vr 존재 시에만 렌더 */}
       {strategy.vr && <VrGrid vr={strategy.vr} startDate={strategy.startDate} />}
+
+      <HoldingGrid accountId={strategy.accountId} ticker={strategy.ticker} holdings={strategy.currentHoldings} avgPrice={strategy.avgPrice} gridClassName="xl:grid-cols-2" />
 
       {usesDivisionCount ? (
         <PositionGrid preview={preview} isLoadingPreview={isLoadingPreview} isPreviewError={isPreviewError} />
