@@ -53,7 +53,7 @@ describe('StrategyMetaSection PositionGrid', () => {
 })
 
 describe('StrategyMetaSection SummaryGrid', () => {
-  it('분할 · 사이클 시작 자산 · 예수금 · 시작일 타일을 보이고 "시작 예수금"은 없다', () => {
+  it('분할 · 예수금 · 사이클 시작 자산 · 시작일 타일을 보이고 "시작 예수금"은 없다', () => {
     renderSection(undefined)
     for (const l of ['분할', '사이클 시작 자산', '예수금', '시작일', '보유 수량']) expect(screen.getByText(l)).toBeInTheDocument()
     expect(screen.queryByText('시작 예수금')).toBeNull()

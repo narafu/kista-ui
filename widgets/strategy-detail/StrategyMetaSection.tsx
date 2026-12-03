@@ -113,8 +113,11 @@ function SummaryGrid({ strategy, usesDivisionCount }: { strategy: Strategy; uses
         className="p-4 lg:p-5"
         valueClassName={TILE_VALUE}
       />
+      <KpiCard label="예수금" value={<Amount value={strategy.ledgerDeposit} currency="USD" />} valueClassName={TILE_VALUE} />
+      {/* 모바일 2열에서 라벨·날짜가 두 줄로 넘어가는 칸은 한 줄 전체 폭으로 둔다(VR 시작일과 같은 방식) */}
       <KpiCard
         label="사이클 시작 자산"
+        className="col-span-2 sm:col-span-1"
         value={
           strategy.initialDeposit != null ? (
             <span className="inline-flex items-center font-bold"><Amount value={strategy.initialDeposit} currency="USD" /></span>
@@ -124,8 +127,7 @@ function SummaryGrid({ strategy, usesDivisionCount }: { strategy: Strategy; uses
         }
         valueClassName={TILE_VALUE}
       />
-      <KpiCard label="예수금" value={<Amount value={strategy.ledgerDeposit} currency="USD" />} valueClassName={TILE_VALUE} />
-      <KpiCard label="시작일" value={strategy.startDate ? fmtDate(strategy.startDate) : '미설정'} valueClassName={TILE_VALUE} />
+      <KpiCard label="시작일" value={strategy.startDate ? fmtDate(strategy.startDate) : '미설정'} className="col-span-2 sm:col-span-1" valueClassName={TILE_VALUE} />
     </div>
   )
 }
