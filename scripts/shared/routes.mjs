@@ -53,7 +53,7 @@ export const ROUTES = [
   { path: '/finance/settings', role: 'user', dialogs: true },
   { path: '/settings', role: 'user', dialogs: true },
   { path: '/admin', role: 'admin' },
-  ...['users', 'pending', 'accounts', 'privacy-trades', 'settings', 'logs'].map((p) => ({ path: `/admin/${p}`, role: 'admin', dialogs: true })),
+  ...['users', 'accounts', 'privacy-trades', 'settings', 'logs'].map((p) => ({ path: `/admin/${p}`, role: 'admin', dialogs: true })),
   { path: '/admin/trades', role: 'admin' },
 ]
 
