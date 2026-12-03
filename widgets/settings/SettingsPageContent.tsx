@@ -2,7 +2,8 @@
 
 import { AlertTriangle } from 'lucide-react'
 
-import { USER_STATUS_LABEL, userStatusColorVar } from '@entities/user'
+import { userStatusColorVar } from '@entities/user'
+import { useMeta } from '@entities/meta'
 import { $api } from '@shared/api/client'
 import { DeleteAccountButton } from '@features/settings/delete-user-account'
 import { TelegramSection } from '@features/settings/telegram-connect'
@@ -16,6 +17,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
 export function SettingsPageContent() {
+  const { labelOf } = useMeta()
   const { data: user, isError } = $api.useQuery('get', '/api/auth/me')
   // 조회 실패 시 기본값(토글 켜짐 등)이 실제 설정처럼 보이지 않도록 화면 전체를 에러로 대체
   if (isError && !user) return <SectionError message="설정을 불러오지 못했습니다." />
@@ -34,7 +36,7 @@ export function SettingsPageContent() {
           </span>
           <div>
             <div className="text-base font-bold">{user?.nickname ?? '-'}</div>
-            {user?.status && <div className="text-sm font-semibold mt-0.5" style={{ color: userStatusColorVar(user.status) }}>{USER_STATUS_LABEL[user.status]}</div>}
+            {user?.status && <div className="text-sm font-semibold mt-0.5" style={{ color: userStatusColorVar(user.status) }}>{labelOf('userStatuses', user.status)}</div>}
           </div>
         </div>
         <div className="border-t border-border pt-4">

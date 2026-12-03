@@ -19,8 +19,7 @@ describe('AdminOverviewContent', () => {
     mockApi({ 'GET /api/admin/dashboard/stats': stats })
     const { queryClient } = renderApp(<AdminOverviewContent />)
     expect(await screen.findByText('1명')).toBeInTheDocument()
-    expect(screen.getByText('대기')).toBeInTheDocument()
-    expect(screen.getByText('승인 대기')).toBeInTheDocument()
+    expect(screen.getAllByText('승인 대기')).toHaveLength(2) // 통계 카드(메타 라벨) + 섹션 제목
 
     act(() => {
       queryClient.setQueryData(['get', '/api/admin/dashboard/stats'], { ...stats, pendingCount: 0, activeCount: 2 })
@@ -28,7 +27,7 @@ describe('AdminOverviewContent', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('1명')).not.toBeInTheDocument()
-      const activeCard = screen.getByText('승인').closest('div[class*="rounded-xl"]')
+      const activeCard = screen.getByText('승인 완료').closest('div[class*="rounded-xl"]')
       expect(activeCard).not.toBeNull()
       expect(within(activeCard as HTMLElement).getByText('2')).toBeInTheDocument()
     })

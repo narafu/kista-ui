@@ -13,7 +13,7 @@ import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { Badge } from '@shared/ui/Badge'
-import { ADMIN_USER_STATUS_LABEL, USER_STATUS_TONE } from '@entities/user'
+import { USER_STATUS_TONE } from '@entities/user'
 import { useMeta } from '@entities/meta'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 
@@ -66,7 +66,7 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
               <tr key={user.id} className="hover:bg-muted/30 transition-colors">
                 <TableDataCell className="font-medium whitespace-nowrap">{user.nickname ?? '-'}</TableDataCell>
                 <TableDataCell className="whitespace-nowrap">
-                  <Badge tone={USER_STATUS_TONE[user.status]}>{ADMIN_USER_STATUS_LABEL[user.status]}</Badge>
+                  <Badge tone={USER_STATUS_TONE[user.status]}>{labelOf('userStatuses', user.status)}</Badge>
                 </TableDataCell>
                 <TableDataCell className="whitespace-nowrap">
                   <Badge tone={user.role === 'ADMIN' ? 'admin' : 'neutral'}>{labelOf('userRoles', user.role)}</Badge>
