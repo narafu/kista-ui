@@ -1,5 +1,4 @@
 import { apiErrorCode, apiInlineMsg } from '@shared/api/errors'
-import type { ErrorCode } from '@shared/lib/api-schema'
 import type { BrokerCode } from './types'
 
 export type CredentialBroker = Exclude<BrokerCode, 'MOCK'>
@@ -10,15 +9,8 @@ export const BROKER_CREDENTIAL: Record<CredentialBroker, { keyLabel: string; sec
   MERITZ: { keyLabel: 'App Key', secretLabel: 'App Secret', invalidMessage: 'App Key와 App Secret을 다시 확인하세요. 메리츠증권 Open API 포털에서 발급받은 키여야 합니다.' },
 }
 
-// 증권사 공통으로 권한 부족(BROKER_PERMISSION_DENIED)을 돌려줄 수 있어 broker 공용 문구로 둔다
-const BROKER_ERROR_MESSAGE: Partial<Record<ErrorCode, string>> = {
-  BROKER_PERMISSION_DENIED: 'API 키 권한이 부족합니다. 증권사의 API 키 설정에서 조회·주문 권한을 켜세요.',
-  BROKER_RATE_LIMITED: '요청이 많아 잠시 제한되었습니다. 잠시 후 다시 시도해주세요.',
-}
-
-// 연결 테스트·계좌 등록·키 재등록 실패 문구. 자격증명 오류만 broker별 입력 항목을 짚고, 나머지는 서버 필드 문장(fieldErrors)이나 detail을 쓴다
+// 연결 테스트·계좌 등록·키 재등록 실패 문구. 자격증명 오류만 broker별 입력 항목을 짚고, 권한 부족·호출 한도 등 나머지는 서버 필드 문장(fieldErrors)이나 detail을 그대로 쓴다
 export function brokerErrorMessage(err: unknown, credentialInvalidMessage: string, fallback: string): string {
-  const code = apiErrorCode(err)
-  if (code === 'BROKER_CREDENTIAL_INVALID') return credentialInvalidMessage
-  return (code && BROKER_ERROR_MESSAGE[code]) || apiInlineMsg(err, fallback)
+  if (apiErrorCode(err) === 'BROKER_CREDENTIAL_INVALID') return credentialInvalidMessage
+  return apiInlineMsg(err, fallback)
 }

@@ -2,7 +2,7 @@
 
 import { keepPreviousData, useQuery } from '@tanstack/react-query'
 import { api } from '@shared/api/client'
-import { ApiError, apiFieldErrors, apiMsg } from '@shared/api/errors'
+import { ApiError, apiFieldErrors, apiInlineMsg } from '@shared/api/errors'
 import type { paths } from '@shared/lib/api-types'
 import { useDebouncedValue } from '@shared/lib/hooks/use-debounced-value'
 import { useCursorInfiniteQuery } from '@shared/lib/query'
@@ -40,7 +40,7 @@ async function validateStrategy(target: StrategyValidationTarget, body: unknown)
   } catch (err) {
     if (!(err instanceof ApiError) || err.status !== 400) throw err
     const fieldErrors = apiFieldErrors(err)
-    return { fieldErrors: fieldErrors.length > 0 ? fieldErrors : [{ field: null, detail: apiMsg(err, '입력값을 확인해 주세요.') }], warnings: [], derived: null }
+    return { fieldErrors: fieldErrors.length > 0 ? fieldErrors : [{ field: null, detail: apiInlineMsg(err, '입력값을 확인해 주세요.') }], warnings: [], derived: null }
   }
 }
 

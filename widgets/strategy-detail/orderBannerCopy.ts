@@ -1,5 +1,5 @@
 import type { SkipReason, OrderWarning, OrderWarningCode } from '@entities/order'
-import { ApiError, apiMsg } from '@shared/api/errors'
+import { ApiError, apiInlineMsg } from '@shared/api/errors'
 import type { OrderDirection } from '@shared/lib/api-schema'
 
 export const SKIP_REASON_LABELS: Record<SkipReason, string> = {
@@ -60,7 +60,7 @@ export function nextOrderBannerText(canExecute: boolean, mode: 'preview' | 'exec
 // kista-api가 사용자용 문구를 내려주고, 프록시는 그 외 5xx를 숨겨 detail이 없으므로 기본 문구로 떨어진다
 export function previewErrorMsg(error: unknown): string {
   if (error instanceof ApiError && error.status === 404) return '전략 사이클 정보를 찾을 수 없습니다.'
-  return apiMsg(error, '주문 미리보기를 불러오는 중 오류가 발생했습니다.')
+  return apiInlineMsg(error, '주문 미리보기를 불러오는 중 오류가 발생했습니다.')
 }
 
 // VR 정기 입출금 부호별 라벨 — 카드 자체가 "운용 방식"을 겸하므로 별도 recurringMode 필드 없이 amount 부호로만 판정한다

@@ -5,7 +5,7 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Surface } from '@shared/ui/Surface'
-import { apiErrorCode, apiMsg, isServerRestarting, SERVER_RESTART_MESSAGE } from '@shared/api/errors'
+import { apiErrorCode, apiInlineMsg, isServerRestarting, SERVER_RESTART_MESSAGE } from '@shared/api/errors'
 
 interface Props {
   message?: string
@@ -27,7 +27,7 @@ interface Props {
  */
 export function SectionError({ message: fallbackMessage = '통계를 불러오지 못했습니다.', serverRetry = false, bare = false, error }: Props) {
   const restarting = isServerRestarting(error)
-  const message = !restarting ? fallbackMessage : apiErrorCode(error) === 'ENGINE_RESTARTING' ? apiMsg(error, SERVER_RESTART_MESSAGE) : SERVER_RESTART_MESSAGE
+  const message = !restarting ? fallbackMessage : apiErrorCode(error) === 'ENGINE_RESTARTING' ? apiInlineMsg(error, SERVER_RESTART_MESSAGE) : SERVER_RESTART_MESSAGE
   if (serverRetry) return <ServerSectionError message={message} bare={bare} restarting={restarting} />
   return <QuerySectionError message={message} bare={bare} restarting={restarting} />
 }
