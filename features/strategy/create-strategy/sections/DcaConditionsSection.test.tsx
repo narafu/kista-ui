@@ -5,7 +5,7 @@ import { useForm } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
 import { MetaProvider } from '@entities/meta'
 import { DcaConditionsSection } from './DcaConditionsSection'
-import { buildDcaRuleDefaults, dcaRuleSchema, type DcaRuleFormValues } from '../model/dcaFormSchema'
+import { buildDcaRuleDefaults, dcaRuleSchema, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 import { testMeta } from '@entities/meta/__fixtures__/testMeta'
 
 function Harness({ direction = 'BUY', meta = testMeta, conditions = [] }: { direction?: 'BUY' | 'SELL'; meta?: typeof testMeta; conditions?: DcaRuleFormValues['conditions'] }) {

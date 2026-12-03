@@ -76,7 +76,8 @@ export const dcaRuleSchema = z.object({
   }
 })
 
-export const dcaFormSchema = z.object({
+// DCA 가지의 공통 칸 모양·교차검증 — 판별 유니언(strategyFormSchema)과 옛 DcaStrategyForm 스키마가 공유한다
+export const dcaFormShape = {
   ticker: z.string().min(1, '종목을 선택하세요'),
   scheduledStartDate: z.string().nullable(),
   initialDeposit: z.number().nullable(), // 등록 시 시작 원장 예수금(계좌 통화) — 0에서 시작, 비워도 0. 수정 모드는 항상 null
@@ -85,7 +86,12 @@ export const dcaFormSchema = z.object({
   rules: z.array(dcaRuleSchema)
     .min(1, '규칙을 추가하세요.')
     .max(MAX_DCA_RULES, `규칙은 최대 ${MAX_DCA_RULES}개입니다.`),
-}).superRefine((v, ctx) => {
+}
+
+export function refineDcaForm(
+  v: { scheduledStartDate: string | null, initialHoldings: number | null, initialAvgPrice: number | null },
+  ctx: z.RefinementCtx,
+) {
   // 등록 화면을 자정(KST) 넘겨 열어두면 기본값(오늘)이 어제가 된다 — 서버는 과거 날짜를 거부. 수정 모드는 null
   if (v.scheduledStartDate && v.scheduledStartDate < todayKst()) {
     ctx.addIssue({ code: 'custom', path: ['scheduledStartDate'], message: '시작예정일은 오늘 이후여야 합니다.' })
@@ -104,10 +110,13 @@ export const dcaFormSchema = z.object({
   } else if (p != null && p > 0 && (q == null || q <= 0)) {
     ctx.addIssue({ code: 'custom', path: ['initialHoldings'], message: '평단가를 입력하면 수량은 0보다 커야 합니다.' })
   }
-})
+}
+
+// 옛 DcaStrategyForm용 — 유형 필드가 없는 DCA 전용 폼 스키마. Task 4(폼 통합)가 DcaStrategyForm과 함께 지운다
+export const legacyDcaFormSchema = z.object(dcaFormShape).superRefine(refineDcaForm)
 
 export type DcaRuleFormValues = z.infer<typeof dcaRuleSchema>
-export type DcaFormValues = z.infer<typeof dcaFormSchema>
+export type DcaFormValues = z.infer<typeof legacyDcaFormSchema>
 export type DcaConditionFormValue = DcaRuleFormValues['conditions'][number]
 
 export function buildDcaRuleDefaults(direction: DcaRuleFormValues['direction']): DcaRuleFormValues {

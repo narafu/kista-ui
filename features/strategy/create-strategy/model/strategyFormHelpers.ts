@@ -1,9 +1,9 @@
 import type { UseFormReturn } from 'react-hook-form'
 import { todayKst } from '@shared/lib/format'
-import type { CycleSeedType, Strategy, StrategyValidation, VrRecurringMode } from '@entities/strategy'
+import type { Strategy, StrategyValidation, VrRecurringMode } from '@entities/strategy'
 import type { StrategyFieldSettings, StrategyTypeMeta } from '@entities/meta'
 import type { VrFields } from './useStrategyForm'
-import type { DivisionCount, StrategyFormValues } from './strategyFormSchema'
+import type { DivisionCount, LegacyStrategyFormValues } from './strategyFormSchema'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 
@@ -35,7 +35,7 @@ const VR_DEFAULTS = {
 }
 
 // 유형별 등록 기본값(관리자 운영 설정) — 첫 화면과 유형 변경이 같은 값을 쓴다. 시드는 유형과 무관하게 0에서 시작한다(useSeedModel)
-export function typeDefaultValues(settings: RuntimeStrategySettings | undefined): Partial<StrategyFormValues> {
+export function typeDefaultValues(settings: RuntimeStrategySettings | undefined): Partial<LegacyStrategyFormValues> {
   if (!settings) return {}
   const { ticker, divisionCount, bandWidth, intervalWeeks, recurringMode } = settings.fields
   return {
@@ -48,7 +48,7 @@ export function typeDefaultValues(settings: RuntimeStrategySettings | undefined)
 }
 
 // 등록은 defaultType 유형의 기본값을 채운다 — 수정은 저장값만
-export function buildStrategyFormDefaults(initial: Strategy | undefined, defaultType: string, settings?: RuntimeStrategySettings): StrategyFormValues {
+export function buildStrategyFormDefaults(initial: Strategy | undefined, defaultType: string, settings?: RuntimeStrategySettings): LegacyStrategyFormValues {
   const divisionCount: DivisionCount = initial?.divisionCount ?? 1
   return {
     type: initial?.type ?? defaultType ?? '',
@@ -66,14 +66,8 @@ export function buildStrategyFormDefaults(initial: Strategy | undefined, default
   }
 }
 
-// 적립 금액은 절댓값으로 입력받고 부호는 적립 방향이 정한다 — 거치는 0
-export function signedRecurringAmount(mode: VrRecurringMode, amount: number | null): number {
-  const magnitude = Math.abs(amount ?? 0)
-  return mode === 'HOLD' ? 0 : mode === 'WITHDRAW' ? -magnitude : magnitude
-}
-
 // VR 필드 watch (avgPrice·quantity는 중간부터 시작 공통 필드)
-export function watchVrFields(form: UseFormReturn<StrategyFormValues>): VrFields {
+export function watchVrFields(form: UseFormReturn<LegacyStrategyFormValues>): VrFields {
   return Object.fromEntries(VR_FIELD_KEYS.map((key) => [key, form.watch(key) ?? null])) as unknown as VrFields
 }
 
@@ -118,13 +112,7 @@ export function deriveSeedPreview(isVr: boolean, data: StrategyValidation['deriv
   }
 }
 
-// VR은 cycleSeedType 항상 NONE — 롤오버가 자체 사이클 교체 담당
-export function toCycleSeedType(isVr: boolean, autoStart: boolean, seedMode: 'KEEP' | 'MAX'): CycleSeedType {
-  if (isVr || !autoStart) return 'NONE'
-  return seedMode === 'KEEP' ? 'MAINTAIN' : 'MAX'
-}
-
-export function createFormSetters(form: UseFormReturn<StrategyFormValues>, settingsOf: (type: string) => RuntimeStrategySettings | undefined) {
+export function createFormSetters(form: UseFormReturn<LegacyStrategyFormValues>, settingsOf: (type: string) => RuntimeStrategySettings | undefined) {
   return {
     // 유형을 바꾸면 그 유형의 기본값으로 다시 채운다(사용자가 고른 종목·분할 수·VR 값은 버린다)
     setType: (t: string) => {
@@ -132,10 +120,10 @@ export function createFormSetters(form: UseFormReturn<StrategyFormValues>, setti
       form.setValue('type', t)
       // 유형이 바뀌면 VR 고급 설정도 비운다 — 스키마가 유형과 무관하게 검사해, 남으면 보이지 않는 칸 때문에 제출이 막힌다
       for (const [key, value] of Object.entries({ ...(changed ? VR_ADVANCED_DEFAULTS : {}), ...typeDefaultValues(settingsOf(t)) })) {
-        form.setValue(key as keyof StrategyFormValues, value)
+        form.setValue(key as keyof LegacyStrategyFormValues, value)
       }
       // 보유(avgPrice·quantity)는 전환 뒤에도 남으므로 그 오류는 두고, VR 전용 칸의 오류만 비운다
-      if (changed) form.clearErrors(Object.keys(VR_DEFAULTS) as (keyof StrategyFormValues)[])
+      if (changed) form.clearErrors(Object.keys(VR_DEFAULTS) as (keyof LegacyStrategyFormValues)[])
     },
     handleTickerChange: (code: string) => { form.setValue('ticker', code) },
     setAutoStart: (v: boolean) => { form.setValue('autoStart', v) },

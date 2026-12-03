@@ -10,7 +10,7 @@ import { useMeta } from '@entities/meta'
 import { directionBadgeClass } from '@entities/trade'
 import { DcaSettingsSection, DcaSizingSection } from './DcaSettingsSection'
 import { DcaConditionsSection } from './DcaConditionsSection'
-import { dcaRuleSchema, type DcaRuleFormValues } from '../model/dcaFormSchema'
+import { dcaRuleSchema, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
 interface Props {
   initial: DcaRuleFormValues

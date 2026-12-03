@@ -11,9 +11,10 @@ import { useStrategyFormData } from './useStrategyFormData'
 import { isBelowMinSeed as belowMinSeed, useSeedModel } from './useSeedModel'
 import { isInvalidBootstrap, isInvalidScheduledStart, isInvalidVr, isRuntimeValueInvalid, computeCannotSubmit, computeSubmitDisabled, computeVrAssets, INPUT_VALUE_SERVER_FIELDS, SERVER_FIELD_SLOT, type SeedCheck, type SubmitDisabled, type SubmitReasonField } from './strategyFormGuards'
 import { buildStrategyPayload } from './buildStrategyPayload'
-import { buildStrategyFormDefaults, createFormSetters, deriveRuntimeFields, deriveSeedPreview, toCycleSeedType, watchVrFields } from './strategyFormHelpers'
+import { buildStrategyFormDefaults, createFormSetters, deriveRuntimeFields, deriveSeedPreview, watchVrFields } from './strategyFormHelpers'
+import { toCycleSeedType } from './strategySubmission'
 import { useInitializing, useLoadFailToast, useStrategyMutations } from './useStrategyFormEffects'
-import { createStrategyFormSchema, type DivisionCount, type StrategyFormValues } from './strategyFormSchema'
+import { createLegacyStrategyFormSchema, type DivisionCount, type LegacyStrategyFormValues } from './strategyFormSchema'
 
 interface UseStrategyFormOptions {
   accountId: string
@@ -138,10 +139,10 @@ export function useStrategyForm({
 
   // gMax 교차검증의 초기 gradient 대체값 — 메타 VR 유형의 램프표(Task 4가 다시 옮긴다)
   const vrRampTable = findStrategyType('VR')?.vrRampDefaults ?? undefined
-  const schema = useMemo(() => createStrategyFormSchema(vrRampTable), [vrRampTable])
+  const schema = useMemo(() => createLegacyStrategyFormSchema(vrRampTable), [vrRampTable])
 
   // react-hook-form — type/ticker/autoStart/seedMode/divisionCount + VR 필드 관리
-  const form = useForm<StrategyFormValues>({
+  const form = useForm<LegacyStrategyFormValues>({
     resolver: zodResolver(schema),
     defaultValues: buildStrategyFormDefaults(initial, defaultType, settingsOf(defaultType)),
   })

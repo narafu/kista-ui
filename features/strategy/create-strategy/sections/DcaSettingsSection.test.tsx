@@ -4,7 +4,7 @@ import { useForm } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
 import { MetaProvider } from '@entities/meta'
 import { DcaSettingsSection, DcaSizingSection } from './DcaSettingsSection'
-import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaFormSchema'
+import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 import { testMeta } from '@entities/meta/__fixtures__/testMeta'
 
 function Harness({ defaults }: { defaults?: Partial<DcaRuleFormValues> }) {

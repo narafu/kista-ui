@@ -2,7 +2,7 @@ import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { MetaProvider } from '@entities/meta'
 import { DcaRuleEditor } from './DcaRuleEditor'
-import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaFormSchema'
+import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 import { testMeta } from '@entities/meta/__fixtures__/testMeta'
 
 const meta = {

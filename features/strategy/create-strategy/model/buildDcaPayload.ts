@@ -1,5 +1,5 @@
 import type { DcaCondition, DcaConfigRequest, DcaRuleRequest, StrategyRequest } from '@entities/strategy'
-import { LAST_DAY, type DcaConditionFormValue, type DcaFormValues, type DcaRuleFormValues } from './dcaFormSchema'
+import { LAST_DAY, type DcaConditionFormValue, type DcaFormValues, type DcaRuleFormValues } from './dcaRuleSchema'
 
 function toCondition(c: DcaConditionFormValue): DcaCondition {
   return c.indicator === 'SMA'

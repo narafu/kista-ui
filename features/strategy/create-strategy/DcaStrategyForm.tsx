@@ -18,7 +18,7 @@ import { InitialHoldingsSection } from './sections/InitialHoldingsSection'
 import { ReadOnlySeedSection } from './sections/ReadOnlySeedSection'
 import { DcaRuleList } from './sections/DcaRuleList'
 import { DcaRuleEditor } from './sections/DcaRuleEditor'
-import { buildDcaFormDefaults, buildDcaRuleDefaults, dcaFormSchema, type DcaFormValues, type DcaRuleFormValues } from './model/dcaFormSchema'
+import { buildDcaFormDefaults, buildDcaRuleDefaults, legacyDcaFormSchema, type DcaFormValues, type DcaRuleFormValues } from './model/dcaRuleSchema'
 import { buildDcaConfig, buildDcaCreatePayload } from './model/buildDcaPayload'
 import { SERVER_FIELD_SLOT } from './model/strategyFormGuards'
 
@@ -43,7 +43,7 @@ type FocusTarget = number | DcaDirection
 // 편집 화면은 브라우저 이력 한 칸을 쌓아 뒤로가기가 목록으로 돌아가게 한다(결정 7)
 export function DcaStrategyForm({ accountId, initial, availableTickers, defaultTicker, tickerCustomizable, prices, isMock = false, onSuccess, onCancel, header }: Props) {
   const form = useForm<DcaFormValues>({
-    resolver: zodResolver(dcaFormSchema),
+    resolver: zodResolver(legacyDcaFormSchema),
     defaultValues: buildDcaFormDefaults(initial, defaultTicker),
   })
   const { fields, append, update, remove } = useFieldArray({ control: form.control, name: 'rules' })

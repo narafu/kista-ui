@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useMeta } from '@entities/meta'
 import { dcaIndicatorLabel, type DcaIndicator, type DcaOperator } from '@entities/strategy'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
-import { MAX_DCA_CONDITIONS, type DcaConditionFormValue, type DcaRuleFormValues } from '../model/dcaFormSchema'
+import { MAX_DCA_CONDITIONS, type DcaConditionFormValue, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
 interface Props {
   form: UseFormReturn<DcaRuleFormValues>

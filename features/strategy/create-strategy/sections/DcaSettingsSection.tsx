@@ -8,7 +8,7 @@ import { AmountInput } from '@shared/ui/AmountInput'
 import { useMeta } from '@entities/meta'
 import { STOCK_WEEKDAYS, WEEKDAY_LABEL, type DcaWeekday } from '@entities/strategy'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
-import { DAY_OPTIONS, LAST_DAY, type DcaRuleFormValues } from '../model/dcaFormSchema'
+import { DAY_OPTIONS, LAST_DAY, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
 interface Props {
   form: UseFormReturn<DcaRuleFormValues>

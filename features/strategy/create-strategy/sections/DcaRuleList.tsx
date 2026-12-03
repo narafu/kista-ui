@@ -7,7 +7,7 @@ import { useMeta } from '@entities/meta'
 import { dcaIndicatorLabel, formatDcaCondition, DcaRuleSummaryLabel, type DcaDirection } from '@entities/strategy'
 import { directionBadgeClass } from '@entities/trade'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
-import { LAST_DAY, MAX_DCA_RULES, type DcaRuleFormValues } from '../model/dcaFormSchema'
+import { LAST_DAY, MAX_DCA_RULES, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
 interface Props {
   rules: DcaRuleFormValues[]

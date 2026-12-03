@@ -3,7 +3,7 @@ import type { StrategyFieldSettings, StrategyTypeMeta } from '@entities/meta'
 import type { DivisionCount } from './strategyFormSchema'
 import type { VrRampDefaults } from '@entities/strategy'
 import type { VrFields } from './useStrategyForm'
-import { signedRecurringAmount } from './strategyFormHelpers'
+import { signedRecurringAmount } from './strategySubmission'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 

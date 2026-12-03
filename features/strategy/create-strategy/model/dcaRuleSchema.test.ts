@@ -3,9 +3,9 @@ import type { DcaRule, Strategy } from '@entities/strategy'
 import { dcaRule as buildDcaRule, strategy as buildStrategy } from '@entities/strategy/model/fixtures'
 import { todayKst } from '@shared/lib/format'
 import {
-  buildDcaFormDefaults, buildDcaRuleDefaults, dcaFormSchema, dcaRuleSchema, MAX_DCA_RULES,
+  buildDcaFormDefaults, buildDcaRuleDefaults, legacyDcaFormSchema, dcaRuleSchema, MAX_DCA_RULES,
   type DcaFormValues, type DcaRuleFormValues,
-} from './dcaFormSchema'
+} from './dcaRuleSchema'
 
 const rule: DcaRuleFormValues = {
   ruleKey: null, direction: 'BUY', orderType: 'MOC',
@@ -22,10 +22,10 @@ const ruleIssue = (v: Partial<DcaRuleFormValues>, path: string) => {
   return r.success ? undefined : r.error.issues.find((i) => i.path.join('.') === path)?.message
 }
 const formIssue = (v: Partial<DcaFormValues>, path: string) => {
-  const r = dcaFormSchema.safeParse({ ...base, ...v })
+  const r = legacyDcaFormSchema.safeParse({ ...base, ...v })
   return r.success ? undefined : r.error.issues.find((i) => i.path.join('.') === path)?.message
 }
-const formOk = (v: Partial<DcaFormValues>) => dcaFormSchema.safeParse({ ...base, ...v }).success
+const formOk = (v: Partial<DcaFormValues>) => legacyDcaFormSchema.safeParse({ ...base, ...v }).success
 const cond = { indicator: 'RSI' as const, operator: 'LTE' as const, threshold: 35, smaPeriod: null }
 
 describe('dcaRuleSchema', () => {
@@ -102,7 +102,7 @@ describe('dcaRuleSchema', () => {
   })
 })
 
-describe('dcaFormSchema', () => {
+describe('legacyDcaFormSchema', () => {
   it('기본값 통과', () => expect(formOk({})).toBe(true))
   it('시작예정일은 오늘 이후만 허용', () => {
     expect(formOk({ scheduledStartDate: todayKst() })).toBe(true)
