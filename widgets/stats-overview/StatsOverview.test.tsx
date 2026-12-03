@@ -120,7 +120,7 @@ describe('StatsOverview', () => {
     expect(screen.queryByRole('button', { name: 'QQQ' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: 'QLD' })).not.toBeInTheDocument()
     expect(await screen.findAllByText('SOXL')).toHaveLength(2)
-    const cycleTable = screen.getByRole('table', { name: '사이클 성과' })
+    const cycleTable = within(screen.getByRole('region', { name: '사이클 성과 표' })).getByRole('table')
     expect(cycleTable.parentElement).toHaveClass('hidden', 'lg:block')
     for (const header of ['전략', '종목', '기간', '손익', '수익률']) {
       expect(within(cycleTable).getByRole('columnheader', { name: header })).toBeInTheDocument()

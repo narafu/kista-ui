@@ -1,11 +1,8 @@
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { EmptyState } from '@shared/ui/EmptyState'
-import { SectionError } from '@shared/ui/SectionError'
-import { LoadingRow } from '@shared/ui/LoadingRow'
 import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
-import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
-import { TableDataCell } from '@shared/ui/TableDataCell'
+import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
+import type { LoadMore } from '@shared/ui/data-list/LoadMoreButton'
 import { cn } from '@shared/lib/utils'
 import { fmtDate, pnlTextClass, fmtSignedPercent, roundMoney } from '@shared/lib/format'
 import type { CyclePerformance } from '@entities/stats'
@@ -41,98 +38,6 @@ function Period({ cycle }: { cycle: CyclePerformance }) {
   )
 }
 
-function CycleTable({ cycles, accountsById }: Props) {
-  const { labelOf } = useMeta()
-  return (
-    <div className="hidden overflow-x-auto lg:block" role="region" aria-label="사이클 성과 표" tabIndex={0}>
-      <table className={cn('w-full text-sm', evenColumnsClass(6))} aria-label="사이클 성과">
-        <thead className="bg-muted/50">
-          <tr>
-            <TableHeadCell>계좌</TableHeadCell>
-            <TableHeadCell>전략</TableHeadCell>
-            <TableHeadCell>종목</TableHeadCell>
-            <TableHeadCell>기간</TableHeadCell>
-            <TableHeadCell numeric>손익</TableHeadCell>
-            <TableHeadCell numeric>수익률</TableHeadCell>
-          </tr>
-        </thead>
-        <tbody>
-          {cycles.map((cycle) => (
-            <tr key={cycle.cycleId} className="border-t transition-colors hover:bg-muted/30">
-              <TableDataCell>
-                {accountsById.get(cycle.accountId) ? (
-                  <Badge tone="neutral" size="sm">
-                    {accountsById.get(cycle.accountId)?.nickname}
-                  </Badge>
-                ) : (
-                  <span className="text-muted-foreground">-</span>
-                )}
-              </TableDataCell>
-              <TableDataCell>
-                <Badge tone="brand" size="sm">
-                  {labelOf('strategyTypes', cycle.strategyType)}
-                </Badge>
-              </TableDataCell>
-              <TableDataCell className="font-medium tabular-nums">{cycle.ticker ?? '-'}</TableDataCell>
-              <TableDataCell className="text-muted-foreground">
-                <Period cycle={cycle} />
-              </TableDataCell>
-              <TableDataCell className={cn('tabular-nums whitespace-nowrap', pnlMoneyClass(cycle.pnl))}>
-                <PnlText pnl={cycle.pnl} />
-              </TableDataCell>
-              <TableDataCell className={cn('tabular-nums whitespace-nowrap', pnlClass(cycle.returnRate))}>
-                {fmtSignedPercent(cycle.returnRate)}
-              </TableDataCell>
-            </tr>
-          ))}
-        </tbody>
-      </table>
-    </div>
-  )
-}
-
-function CycleCardList({ cycles, accountsById }: Props) {
-  const { labelOf } = useMeta()
-  return (
-    <ul className="divide-y lg:hidden list-none p-0 m-0" aria-label="사이클 성과">
-      {cycles.map((cycle) => (
-        <li key={cycle.cycleId} className="px-4 py-4">
-          {/* 종목을 제목으로 두고 계좌명은 아래 보조 텍스트로 — 둘 다 굵은 글씨면 어느 쪽이 종목인지 구분되지 않는다 */}
-          <div className="flex items-start justify-between gap-3">
-            <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-              <span className="font-semibold tabular-nums">{cycle.ticker ?? '-'}</span>
-              <Badge tone="brand" size="sm">
-                {labelOf('strategyTypes', cycle.strategyType)}
-              </Badge>
-            </div>
-            <span className="shrink-0 text-right text-xs text-muted-foreground">
-              <Period cycle={cycle} />
-            </span>
-          </div>
-          {/* 계좌명과 손익·수익률을 한 줄에 — 손익·수익률은 줄이지 않고 긴 계좌명만 말줄임한다 */}
-          <div className="mt-1.5 flex items-center justify-between gap-3 text-sm">
-            <span className="min-w-0 truncate text-xs text-muted-foreground">{accountsById.get(cycle.accountId)?.nickname}</span>
-            <span className="flex shrink-0 items-center gap-3 whitespace-nowrap text-muted-foreground">
-              <span>
-                손익{' '}
-                <span className={pnlMoneyClass(cycle.pnl)}>
-                  <PnlText pnl={cycle.pnl} />
-                </span>
-              </span>
-              <span>
-                수익률{' '}
-                <span className={pnlClass(cycle.returnRate)}>
-                  {fmtSignedPercent(cycle.returnRate)}
-                </span>
-              </span>
-            </span>
-          </div>
-        </li>
-      ))}
-    </ul>
-  )
-}
-
 interface FilterSelectProps {
   items: { value: string; label: string }[]
   value: string
@@ -156,19 +61,37 @@ interface BodyProps extends Props {
   isLoading: boolean
   isError: boolean
   filtered: boolean
+  loadMore: LoadMore
 }
 
-export function CycleListBody({ isLoading, isError, filtered, ...listProps }: BodyProps) {
-  if (isLoading) return <LoadingRow />
-  // 카드 본문이 p-0(테이블 풀폭)이라 카드형 에러 폴백은 직접 여백을 준다
-  if (isError) return <div className="px-4 pb-4"><SectionError message="사이클 성과를 불러오지 못했습니다." /></div>
-  if (listProps.cycles.length === 0) {
-    return <EmptyState variant="text" message={filtered ? '조건에 맞는 사이클이 없습니다.' : '사이클 내역이 없습니다.'} />
-  }
+export function CycleListBody({ cycles, accountsById, isLoading, isError, filtered, loadMore }: BodyProps) {
+  const { labelOf } = useMeta()
+  const columns: DataListColumn<CyclePerformance>[] = [
+    {
+      key: 'account',
+      header: '계좌',
+      cell: (c) => {
+        const nickname = accountsById.get(c.accountId)?.nickname
+        return nickname ? <Badge tone="neutral" size="sm">{nickname}</Badge> : <span className="text-muted-foreground">-</span>
+      },
+    },
+    { key: 'strategy', header: '전략', mobile: 'badge', cell: (c) => <Badge tone="brand" size="sm">{labelOf('strategyTypes', c.strategyType)}</Badge> },
+    { key: 'ticker', header: '종목', mobile: 'title', className: 'font-medium tabular-nums', cell: (c) => c.ticker ?? '-' },
+    { key: 'period', header: '기간', className: 'text-muted-foreground', cell: (c) => <Period cycle={c} /> },
+    { key: 'pnl', header: '손익', numeric: true, className: (c) => pnlMoneyClass(c.pnl), cell: (c) => <PnlText pnl={c.pnl} /> },
+    { key: 'returnRate', header: '수익률', numeric: true, className: (c) => pnlClass(c.returnRate), cell: (c) => fmtSignedPercent(c.returnRate) },
+  ]
   return (
-    <div>
-      <CycleTable {...listProps} />
-      <CycleCardList {...listProps} />
-    </div>
+    <DataList
+      label="사이클 성과"
+      rows={cycles}
+      columns={columns}
+      rowKey={(c) => c.cycleId}
+      isLoading={isLoading}
+      isError={isError}
+      errorMessage="사이클 성과를 불러오지 못했습니다."
+      empty={filtered ? '조건에 맞는 사이클이 없습니다.' : '사이클 내역이 없습니다.'}
+      loadMore={loadMore}
+    />
   )
 }

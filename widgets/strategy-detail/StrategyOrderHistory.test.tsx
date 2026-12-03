@@ -6,7 +6,7 @@ import type { StrategyOrder } from '@entities/order'
 import { StrategyOrderHistory } from './StrategyOrderHistory'
 
 // 모바일 카드와 PC 표가 함께 렌더되므로 PC 표 영역으로 한정해 조회한다
-const inTable = () => within(screen.getByRole('region', { name: '주문 내역' }))
+const inTable = () => within(screen.getByRole('region', { name: '주문 내역 표' }))
 
 vi.mock('@entities/meta', async () => {
   const { testMeta, testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
@@ -75,7 +75,9 @@ describe('StrategyOrderHistory filters', () => {
 
     const headers = inTable().getAllByRole('columnheader').map((h) => h.textContent)
     expect(headers.indexOf('주문가')).toBe(headers.indexOf('수량') - 1)
-    expect(screen.getAllByText(/주문가/).some((el) => /주문가\s*\$120\.00\s*·\s*수량/.test(el.textContent ?? ''))).toBe(true)
+    const labels = [...document.querySelector('dl')!.querySelectorAll('dt')]
+    expect(labels.map((dt) => dt.textContent)).toEqual(['주문가', '수량', '체결가'])
+    expect(labels[0].nextElementSibling).toHaveTextContent('$100.00')
   })
 
   it('표는 날짜 열을 두고 같은 날짜 행을 날짜 셀 하나로 묶는다', () => {

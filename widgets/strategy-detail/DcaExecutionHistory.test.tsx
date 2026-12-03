@@ -20,7 +20,7 @@ const rule = { ruleKey: 'a', direction: 'BUY', frequency: 'DAILY', dayOfWeek: nu
 const row = { ruleKey: 'a', direction: 'BUY', kstTradeDate: '2026-09-30', status: 'ORDERED', skipReason: null, detail: null, quantity: 3, order: null }
 
 const base = { isLoading: false, isError: false, isPlaceholderData: false, hasNextPage: false, isFetchingNextPage: false, isFetchNextPageError: false, fetchNextPage: vi.fn() }
-const table = () => within(screen.getByRole('region', { name: '회차별 실행 이력' }))
+const table = () => within(screen.getByRole('region', { name: '회차별 실행 이력 표' }))
 
 describe('DcaExecutionHistory', () => {
   beforeEach(() => queryMock.mockReset())
@@ -83,10 +83,10 @@ describe('DcaExecutionHistory', () => {
     expect(card.getByText('3주')).toBeInTheDocument()
     expect(card.getByText('$87.40')).toBeInTheDocument() // 체결가 칸은 상태 라벨 없이 가격만
     expect(card.getByText('매일')).toBeInTheDocument() // 금액 요약 없이 주기만
-    expect(card.queryByText('-')).not.toBeInTheDocument() // 조건 없으면 줄 생략
+    expect(card.getByText('규칙').nextElementSibling).toHaveTextContent('-') // 조건이 없으면 '-'
     expect(card.getByText(testLabelOf('dcaSkipReasons', 'CONDITION_NOT_MET'))).toBeInTheDocument()
   })
-  it('모바일 카드: 조건이 있으면 조건 줄, 체결가가 없으면 주문 상태, 주문이 없으면 -', () => {
+  it('모바일 카드: 조건이 있으면 조건, 체결가가 없으면 주문 상태, 주문이 없으면 -', () => {
     const withCondition = { ...rule, conditions: [{ indicator: 'RSI', operator: 'LTE', threshold: 30 }] } as DcaRule
     queryMock.mockReturnValue({
       ...base, items: [

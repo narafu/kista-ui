@@ -7,7 +7,6 @@ import { useStatsCyclesQuery, type CycleStatusFilter } from '@entities/stats'
 import { useAccountsQuery } from '@entities/account'
 import { $api } from '@shared/api/client'
 import { useMemo, useState } from 'react'
-import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { PAGE_SIZE } from '@shared/lib/date-range'
 import { Badge } from '@shared/ui/Badge'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -87,10 +86,8 @@ export function CyclePerformanceList({ typeFilter }: Props) {
             cycles={items}
             accountsById={accountsById}
             filtered={filtered}
+            loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
           />
-          {items.length > 0 && (
-            <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
-          )}
           {/* 요약·추이·전략 유형 비교는 모의계좌를 빼고 집계하므로, 이 목록과 숫자가 어긋나는 이유를 알린다 */}
           <p className="border-t px-4 py-3 text-xs text-muted-foreground">
             모의계좌 사이클도 포함합니다. 요약·추이·전략 유형 비교는 모의계좌를 제외합니다.

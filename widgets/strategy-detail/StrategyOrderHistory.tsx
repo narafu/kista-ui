@@ -3,21 +3,14 @@
 import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { useStrategyOrdersQuery, orderStatusBadgeClass } from '@entities/order'
+import { useStrategyOrdersQuery, orderStatusBadgeClass, type StrategyOrder } from '@entities/order'
 import { directionBadgeClass } from '@entities/trade'
 import { useMeta } from '@entities/meta'
-import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
-import { EmptyState } from '@shared/ui/EmptyState'
-import { LoadingRow } from '@shared/ui/LoadingRow'
-import { SectionError } from '@shared/ui/SectionError'
 import { Badge } from '@shared/ui/Badge'
-import { DATE_GROUP_LABEL_CLASS } from '@shared/ui/dateGroup'
-import { evenColumnsClass, TableHeadCell } from '@shared/ui/TableHeadCell'
-import { TableDataCell } from '@shared/ui/TableDataCell'
+import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
 import { fmtDate, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
-import { cn, groupConsecutiveBy } from '@shared/lib/utils'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 import { useUrlRange } from '@shared/lib/hooks/use-url-state'
 import { ALL_FILTER_VALUE, OrderHistoryFilters, type OrderHistoryFilterValue } from './OrderHistoryFilters'
@@ -60,8 +53,26 @@ export function StrategyOrderHistory({ strategyId }: Props) {
   const emptyMessage = directionFilter !== ALL_FILTER_VALUE || orderTypeFilter !== ALL_FILTER_VALUE || (statusFilter !== ALL_FILTER_VALUE && statusFilter !== DEFAULT_STATUS_FILTER)
     ? '조건에 맞는 주문이 없습니다.'
     : rangeType === 'all' ? '주문 내역이 없습니다.' : '해당 기간에 주문 내역이 없습니다.'
-  // 날짜(fmtDate 결과)별 그룹 — 입력 순서 유지
-  const groups = groupConsecutiveBy(orders, (o) => fmtDate(o.tradeDate))
+  const columns: DataListColumn<StrategyOrder>[] = [
+    {
+      key: 'direction',
+      header: '방향',
+      mobile: 'title',
+      className: 'whitespace-nowrap',
+      cell: (o) => <Badge tone="none" size="sm" className={directionBadgeClass(o.direction)}>{labelOf('orderDirections', o.direction)}</Badge>,
+    },
+    { key: 'orderType', header: '유형', mobile: 'title', className: 'whitespace-nowrap', cell: (o) => <Badge tone="neutral" size="sm">{labelOf('orderTypes', o.orderType)}</Badge> },
+    { key: 'price', header: '주문가', numeric: true, cell: (o) => `$${fmtUsd(o.price)}` },
+    { key: 'quantity', header: '수량', numeric: true, cell: (o) => <OrderQuantity o={o} /> },
+    { key: 'filledPrice', header: '체결가', numeric: true, cell: (o) => (o.filledPrice != null ? `$${fmtUsd(o.filledPrice)}` : <span className="text-muted-foreground">-</span>) },
+    {
+      key: 'status',
+      header: '상태',
+      mobile: 'badge',
+      className: 'whitespace-nowrap',
+      cell: (o) => <Badge tone="none" size="sm" className={orderStatusBadgeClass(o.status)}>{labelOf('orderStatuses', o.status)}</Badge>,
+    },
+  ]
 
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
@@ -101,101 +112,22 @@ export function StrategyOrderHistory({ strategyId }: Props) {
           </div>
         </div>
       </div>
-      <div>
-        {isLoading ? (
-          <LoadingRow />
-        ) : isError ? (
-          <div className="px-6 pb-6"><SectionError message="주문 내역을 불러오지 못했습니다." error={error} /></div>
-        ) : orders.length === 0 ? (
-          <EmptyState variant="text" message={emptyMessage} />
-        ) : (
-          <div aria-busy={isPlaceholderData}>
-            {/* 모바일: 카드 리스트 */}
-            <div className="space-y-2 p-4 lg:hidden">
-              {groups.map((g, i) => (
-                <div key={`${g.key}-${i}`} className="space-y-1.5">
-                  <div className={DATE_GROUP_LABEL_CLASS}>{g.key}</div>
-                  {g.items.map((o) => (
-                    <div key={o.id} className="rounded-lg border border-border bg-card px-3 py-2.5 space-y-1.5">
-                      <div className="flex items-center justify-between gap-2">
-                        <div className="flex min-w-0 flex-wrap items-center gap-1.5">
-                          <Badge tone="none" size="sm" className={directionBadgeClass(o.direction)}>
-                            {labelOf('orderDirections', o.direction)}
-                          </Badge>
-                          <Badge tone="neutral" size="sm">
-                            {labelOf('orderTypes', o.orderType)}
-                          </Badge>
-                        </div>
-                        <Badge tone="none" size="sm" className={orderStatusBadgeClass(o.status)}>
-                          {labelOf('orderStatuses', o.status)}
-                        </Badge>
-                      </div>
-                      <div className="flex items-center justify-between gap-2 text-sm">
-                        <span className="text-muted-foreground">
-                          주문가 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">${fmtUsd(o.price)}</span> · 수량 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground"><OrderQuantity o={o} /></span>
-                        </span>
-                        <span className="shrink-0 whitespace-nowrap text-muted-foreground">
-                          체결가 <span className="tabular-nums font-semibold text-foreground">{o.filledPrice != null ? `$${fmtUsd(o.filledPrice)}` : '-'}</span>
-                        </span>
-                      </div>
-                    </div>
-                  ))}
-                </div>
-              ))}
-            </div>
-            <div className="hidden overflow-x-auto lg:block" role="region" aria-label="주문 내역" tabIndex={0}>
-              {/* PC 2단(xl)에서는 반 폭에 7열이 들어가도록 셀 여백·머리글 자간을 줄인다 */}
-              <table className={cn('w-full text-sm xl:[&_td]:px-1.5 xl:[&_th]:px-1.5 xl:[&_th]:tracking-normal', evenColumnsClass(7))}>
-                <thead className="bg-muted/50">
-                  <tr>
-                    <TableHeadCell className="whitespace-nowrap">날짜</TableHeadCell>
-                    <TableHeadCell className="whitespace-nowrap">방향</TableHeadCell>
-                    <TableHeadCell className="whitespace-nowrap">유형</TableHeadCell>
-                    <TableHeadCell numeric className="whitespace-nowrap">주문가</TableHeadCell>
-                    <TableHeadCell numeric className="whitespace-nowrap">수량</TableHeadCell>
-                    <TableHeadCell numeric className="whitespace-nowrap">체결가</TableHeadCell>
-                    <TableHeadCell className="whitespace-nowrap">상태</TableHeadCell>
-                  </tr>
-                </thead>
-                {groups.map((g, i) => (
-                  <tbody key={`${g.key}-${i}`}>
-                    {g.items.map((o, j) => (
-                      <tr key={o.id} className="border-t hover:bg-muted/30 transition-colors">
-                        {/* 하루 여러 건은 날짜 셀 하나로 묶는다 */}
-                        {j === 0 && (
-                          <th scope="rowgroup" rowSpan={g.items.length} className="px-4 py-3 text-center align-middle font-normal whitespace-nowrap tabular-nums text-muted-foreground">{g.key}</th>
-                        )}
-                        <TableDataCell className="whitespace-nowrap">
-                          <Badge tone="none" size="sm" className={directionBadgeClass(o.direction)}>
-                            {labelOf('orderDirections', o.direction)}
-                          </Badge>
-                        </TableDataCell>
-                        <TableDataCell className="whitespace-nowrap">
-                          <Badge tone="neutral" size="sm">
-                            {labelOf('orderTypes', o.orderType)}
-                          </Badge>
-                        </TableDataCell>
-                        <TableDataCell className="tabular-nums whitespace-nowrap">${fmtUsd(o.price)}</TableDataCell>
-                        <TableDataCell className="tabular-nums whitespace-nowrap">
-                          <OrderQuantity o={o} />
-                        </TableDataCell>
-                        <TableDataCell className="tabular-nums whitespace-nowrap">
-                          {o.filledPrice != null ? `$${fmtUsd(o.filledPrice)}` : <span className="text-muted-foreground">-</span>}
-                        </TableDataCell>
-                        <TableDataCell className="whitespace-nowrap">
-                          <Badge tone="none" size="sm" className={orderStatusBadgeClass(o.status)}>
-                            {labelOf('orderStatuses', o.status)}
-                          </Badge>
-                        </TableDataCell>
-                      </tr>
-                    ))}
-                  </tbody>
-                ))}
-              </table>
-            </div>
-            <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
-          </div>
-        )}
+      <div aria-busy={isPlaceholderData}>
+        <DataList
+          label="주문 내역"
+          rows={orders}
+          columns={columns}
+          rowKey={(o) => o.id}
+          isLoading={isLoading}
+          isError={isError}
+          error={error}
+          errorMessage="주문 내역을 불러오지 못했습니다."
+          empty={emptyMessage}
+          groupBy={{ header: '날짜', key: (o) => fmtDate(o.tradeDate) }}
+          loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
+          // PC 2단(xl)에서는 반 폭에 7열이 들어가도록 셀 여백·머리글 자간을 줄인다
+          tableClassName="xl:[&_td]:px-1.5 xl:[&_th]:px-1.5 xl:[&_th]:tracking-normal"
+        />
       </div>
     </Surface>
   )
