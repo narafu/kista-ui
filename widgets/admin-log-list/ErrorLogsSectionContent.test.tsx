@@ -29,7 +29,7 @@ describe('ErrorLogsSectionContent', () => {
     const { requests } = mockApi({ [LIST]: page(logs) })
     const params = { from: '2026-07-01', to: '2026-07-31', size: 10 }
 
-    const { queryClient } = renderApp(<ErrorLogsSectionContent size={10} range="custom" from={params.from} to={params.to} />)
+    const { queryClient } = renderApp(<ErrorLogsSectionContent range="custom" from={params.from} to={params.to} />)
     expect(await screen.findByText('first')).toBeInTheDocument()
     expect(requests[0].query.get('from')).toBe('2026-07-01')
     expect(requests[0].query.get('size')).toBe('10')
@@ -46,7 +46,7 @@ describe('ErrorLogsSectionContent', () => {
   it('shows the filtered empty copy when the range is not the default', async () => {
     mockApi({ [LIST]: page([]) })
 
-    renderApp(<ErrorLogsSectionContent size={10} range="30d" />)
+    renderApp(<ErrorLogsSectionContent range="30d" />)
 
     expect(await screen.findByText('조건에 맞는 오류가 없습니다.')).toBeInTheDocument()
   })

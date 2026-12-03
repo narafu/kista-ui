@@ -13,12 +13,11 @@ import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
-import type { RangePreset } from '@shared/lib/date-range'
+import { PAGE_SIZE, type RangePreset } from '@shared/lib/date-range'
 import { Badge } from '@shared/ui/Badge'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
-import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { $api } from '@shared/api/client'
 import { privacyRangeParams, useAdminPrivacyBasesQuery } from '@entities/privacy'
@@ -35,17 +34,16 @@ function describeOrder(order: AdminPrivacyOrder, labelOf: OrderLabelOf): string 
 }
 
 interface Props {
-  // 기간 프리셋과 URL의 from/to·size — 서버 조회 조건(privacyRangeParams)으로 바꿔 보낸다
+  // 기간 프리셋과 URL의 from/to — 서버 조회 조건(privacyRangeParams)으로 바꿔 보낸다
   range: RangePreset
   from?: string
   to?: string
-  size: number
 }
 
-export function AdminPrivacyBaseTable({ range, from, to, size }: Props) {
+export function AdminPrivacyBaseTable({ range, from, to }: Props) {
   const { labelOf } = useMeta()
   const { items: allBases, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminPrivacyBasesQuery({ ...privacyRangeParams(range, from, to), size })
+    useAdminPrivacyBasesQuery({ ...privacyRangeParams(range, from, to), size: PAGE_SIZE })
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
   const [createOpen, setCreateOpen] = useState(false)
   // 서버 객체를 복사해 두면 뮤테이션 후 낡은 값이 남으므로 id만 보관하고 렌더 때 캐시에서 찾는다.
@@ -98,8 +96,6 @@ export function AdminPrivacyBaseTable({ range, from, to, size }: Props) {
       <div className="mb-4 flex items-center justify-between gap-3">
         <RefreshingStatus active={isPlaceholderData} />
         <div className="flex items-center gap-2">
-          {/* 페이지 크기는 이 표에만 적용돼 차트 위가 아니라 표 머리에 둔다 — 값은 URL(size)이 SSOT */}
-          <PageSizeSelector value={String(size)} />
           <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setCreateOpen(true)}>
           <Plus className="size-3.5" />
           매매표 등록

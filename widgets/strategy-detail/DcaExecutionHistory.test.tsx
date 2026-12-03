@@ -7,7 +7,6 @@ import { DcaExecutionHistory } from './DcaExecutionHistory'
 
 const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }), useSearchParams: () => new URLSearchParams() }))
 vi.mock('@entities/meta', async () => {
   const { testLabelOf, testMeta } = await import('@entities/meta/__fixtures__/testMeta')
   return { useMeta: () => ({ meta: testMeta, labelOf: testLabelOf }) }

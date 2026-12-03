@@ -3,7 +3,6 @@ import {
   kstDateMinusDays,
   kstWeekStartDate,
   parseRangePreset,
-  parseSize,
   resolveRange,
   resolveRangeStrict,
 } from './date-range'
@@ -99,13 +98,5 @@ describe('parseRangePreset', () => {
     expect(parseRangePreset('180d', '30d', presets)).toBe('180d')
     expect(parseRangePreset('7d', '30d', presets)).toBe('30d')
     expect(parseRangePreset('bogus', '30d', presets)).toBe('30d')
-  })
-})
-
-describe('parseSize', () => {
-  it('허용 목록(10/30/50/100)만 통과, 그 외 10', () => {
-    expect(parseSize('50')).toBe(50)
-    expect(parseSize('999')).toBe(10)
-    expect(parseSize(undefined)).toBe(10)
   })
 })

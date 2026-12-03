@@ -32,11 +32,11 @@ const base: AdminPrivacyBase = {
 const listQueryKey = (query: Record<string, unknown>) => ['get', '/api/admin/privacy-trade-bases', { params: { query } }, 'infinite']
 
 type TableProps = Parameters<typeof AdminPrivacyBaseTable>[0]
-const DEFAULT_PROPS: TableProps = { range: 'all', size: 10 }
+const DEFAULT_PROPS: TableProps = { range: 'all' }
 
 const LIST = 'GET /api/admin/privacy-trade-bases' as const
 
-// 서버가 정렬·기간을 처리하므로 받은 페이지를 그대로 보인다 — 기본 조건(range=all·size=10)의 첫 페이지를 캐시에 시드한다
+// 서버가 정렬·기간을 처리하므로 받은 페이지를 그대로 보인다 — 기본 조건(range=all·size=10 고정)의 첫 페이지를 캐시에 시드한다
 // 시드한 쿼리도 마운트 때 한 번 다시 받는다(useCursorInfiniteQuery가 staleTime을 undefined로 넘겨 0이 된다) — 그 요청을 받을 대역도 함께 건다
 function renderTable(bases: AdminPrivacyBase[] = [base], props: Partial<TableProps> = {}, extra: Parameters<typeof mockApi>[0] = {}) {
   const api = mockApi({ [LIST]: { items: bases, hasMore: false }, ...extra })
@@ -46,7 +46,7 @@ function renderTable(bases: AdminPrivacyBase[] = [base], props: Partial<TablePro
 function renderSeededTable(bases: AdminPrivacyBase[], props: Partial<TableProps>) {
   const queryClient = createQueryClient()
   const merged = { ...DEFAULT_PROPS, ...props }
-  queryClient.setQueryData(listQueryKey({ ...privacyRangeParams(merged.range), size: merged.size }), { pages: [{ items: bases, hasMore: false }], pageParams: [undefined] })
+  queryClient.setQueryData(listQueryKey({ ...privacyRangeParams(merged.range), size: 10 }), { pages: [{ items: bases, hasMore: false }], pageParams: [undefined] })
   return renderApp(<AdminPrivacyBaseTable {...merged} />, { queryClient })
 }
 
@@ -170,18 +170,18 @@ describe('AdminPrivacyBaseTable server query', () => {
   const older: AdminPrivacyBase = { ...base, id: 'base-2', releaseDate: '2026-06-01', ticker: 'AAPL' }
   const listKey = 'GET /api/admin/privacy-trade-bases' as const
 
-  it('기간·연초 재설정·크기를 서버 쿼리 파라미터로 보낸다', async () => {
+  it('기간·연초 재설정·건수를 서버 쿼리 파라미터로 보낸다', async () => {
     const { requests } = mockApi({ [listKey]: { items: [base], hasMore: false } })
-    renderApp(<AdminPrivacyBaseTable range="ytd" size={30} />)
+    renderApp(<AdminPrivacyBaseTable range="ytd" />)
     expect(await screen.findByText('NVDA', { selector: 'td' })).toBeInTheDocument()
     expect(requests[0].path).toBe('/api/admin/privacy-trade-bases')
     expect(requests[0].query.get('sinceYearlyReset')).toBe('true')
-    expect(requests[0].query.get('size')).toBe('30')
+    expect(requests[0].query.get('size')).toBe('10')
   })
 
   it('커스텀 기간은 from/to를 그대로 보낸다', async () => {
     const { requests } = mockApi({ [listKey]: { items: [older], hasMore: false } })
-    renderApp(<AdminPrivacyBaseTable range="custom" from="2026-06-01" to="2026-06-30" size={10} />)
+    renderApp(<AdminPrivacyBaseTable range="custom" from="2026-06-01" to="2026-06-30" />)
     await screen.findByText('AAPL', { selector: 'td' })
     expect(requests[0].query.get('from')).toBe('2026-06-01')
     expect(requests[0].query.get('to')).toBe('2026-06-30')

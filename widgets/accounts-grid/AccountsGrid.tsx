@@ -5,7 +5,7 @@ import { AccountCard } from '@widgets/account-card'
 import type { Account } from '@entities/account'
 import { useMeta } from '@entities/meta'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { useSearchParam } from '@shared/lib/hooks/use-search-param'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { Button } from '@/components/ui/button'
 
 const PAGE_SIZE = 12
@@ -39,7 +39,7 @@ function AccountCards({ accounts }: Props) {
 }
 
 export function AccountsGrid({ accounts }: Props) {
-  const [param, setParam] = useSearchParam('broker')
+  const [param, setParam] = useUrlState('broker')
   const { findBroker } = useMeta()
 
   // 계좌 목록 등장 순서대로 증권사별 개수를 센다

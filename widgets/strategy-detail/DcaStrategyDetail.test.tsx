@@ -13,7 +13,6 @@ vi.mock('@entities/account', async (orig) => ({
   useAccountPricesQuery: (...args: unknown[]) => { prices.calls.push(args); return { data: prices.data } },
 }))
 
-vi.mock('next/navigation', () => ({ useRouter: () => ({ push: vi.fn() }) }))
 vi.mock('@features/strategy/manage-strategy', async (orig) => ({
   ...(await orig<typeof import('@features/strategy/manage-strategy')>()),
   useManageStrategyMutations: () => ({ pause: vi.fn(), resume: vi.fn(), remove: vi.fn(), isPausing: false, isResuming: false, isDeleting: false }),

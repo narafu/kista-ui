@@ -5,7 +5,7 @@ import { $api } from '@shared/api/client'
 import { useAdminTradesQuery, userLabel } from '@entities/admin'
 import { SectionError } from '@shared/ui/SectionError'
 import { EmptyState } from '@shared/ui/EmptyState'
-import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
+import { PAGE_SIZE } from '@shared/lib/date-range'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -17,7 +17,6 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 interface Props {
   from?: string
   to?: string
-  size: number
 }
 
 function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
@@ -30,7 +29,7 @@ function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
   })
 }
 
-export function AdminTradesWorkbench({ from, to, size }: Props) {
+export function AdminTradesWorkbench({ from, to }: Props) {
   const [selectedUserId, setSelectedUserId] = useState('')
   const [selectedBroker, setSelectedBroker] = useState('')
   const [selectedAccountId, setSelectedAccountId] = useState('')
@@ -60,7 +59,7 @@ export function AdminTradesWorkbench({ from, to, size }: Props) {
     userId: selectedUserId || undefined,
     accountId: selectedAccountId || undefined,
     strategyId: selectedStrategyId || undefined,
-    size,
+    size: PAGE_SIZE,
   })
 
   const accounts = accountsQuery.data?.items ?? []
@@ -138,7 +137,6 @@ export function AdminTradesWorkbench({ from, to, size }: Props) {
           <SectionTitle>거래 내역</SectionTitle>
           <RefreshingStatus active={isPlaceholderData} />
         </div>
-        <PageSizeSelector value={String(size)} />
       </div>
 
       <div aria-busy={isPlaceholderData}>

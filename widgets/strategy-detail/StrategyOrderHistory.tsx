@@ -18,8 +18,8 @@ import { TableDataCell } from '@shared/ui/TableDataCell'
 import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
 import { fmtDate, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
 import { cn, groupConsecutiveBy } from '@shared/lib/utils'
-import { resolveRangeStrict } from '@shared/lib/date-range'
-import { useRangeFilterState } from '@shared/lib/hooks/use-range-filter-state'
+import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
+import { useUrlRange } from '@shared/lib/hooks/use-url-state'
 import { ALL_FILTER_VALUE, OrderHistoryFilters, type OrderHistoryFilterValue } from './OrderHistoryFilters'
 
 const DEFAULT_STATUS_FILTER = 'FILLED'
@@ -42,7 +42,7 @@ export function OrderQuantity({ o }: { o: { quantity: number; filledQuantity?: n
 
 export function StrategyOrderHistory({ strategyId }: Props) {
   const { labelOf } = useMeta()
-  const { rangeType, customFrom, customTo, pageSize, setRangeType, setCustomFrom, setCustomTo, setPageSize } = useRangeFilterState()
+  const { rangeType, customFrom, customTo, setRangeType, setCustomFrom, setCustomTo } = useUrlRange('ord')
   const [directionFilter, setDirectionFilter] = useState<OrderHistoryFilterValue>(ALL_FILTER_VALUE)
   const [orderTypeFilter, setOrderTypeFilter] = useState<OrderHistoryFilterValue>(ALL_FILTER_VALUE)
   const [statusFilter, setStatusFilter] = useState<OrderHistoryFilterValue>(DEFAULT_STATUS_FILTER)
@@ -51,7 +51,7 @@ export function StrategyOrderHistory({ strategyId }: Props) {
   const serverFilter = (v: OrderHistoryFilterValue) => (v === ALL_FILTER_VALUE ? undefined : v)
   const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStrategyOrdersQuery(
     strategyId,
-    { from: range?.from, to: range?.to, direction: serverFilter(directionFilter), orderType: serverFilter(orderTypeFilter), status: serverFilter(statusFilter), size: Number(pageSize) },
+    { from: range?.from, to: range?.to, direction: serverFilter(directionFilter), orderType: serverFilter(orderTypeFilter), status: serverFilter(statusFilter), size: PAGE_SIZE },
     { enabled: range !== null },
   )
   // 커스텀 기간이 미완성이면 쿼리가 꺼져 키가 '전체' 기간과 같아지므로 캐시된 전체 목록을 보이지 않는다
@@ -74,8 +74,6 @@ export function StrategyOrderHistory({ strategyId }: Props) {
           <RangeFilterControls
             rangeType={rangeType}
             onRangeChange={setRangeType}
-            pageSize={pageSize}
-            onPageSizeChange={setPageSize}
             customFrom={customFrom}
             customTo={customTo}
             onCustomFromChange={setCustomFrom}

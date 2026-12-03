@@ -19,6 +19,7 @@ import { OrderRows } from './OrderRows'
 import { Button } from '@/components/ui/button'
 import { isMockBroker, type OrderDirection } from '@shared/lib/api-schema'
 import { useMeta } from '@entities/meta'
+import { XL_UP_QUERY } from '@shared/lib/breakpoints'
 import { useMediaQuery } from '@shared/lib/hooks/use-media-query'
 import { useScrolledToEnd } from '@shared/lib/hooks/use-scrolled-to-end'
 
@@ -154,7 +155,7 @@ export function NextOrderCard({
   const listRef = useRef<HTMLDivElement>(null)
   // PC 2단(xl)에서만 목록 영역이 스크롤 컨테이너다 — 그때만 키보드 스크롤 영역(region)으로 노출한다
   // (넘침 여부로 tabIndex를 토글하면 포커스 중 body로 빠진다)
-  const isXl = useMediaQuery('(min-width: 1280px)')
+  const isXl = useMediaQuery(XL_UP_QUERY)
   const atEnd = useScrolledToEnd(listRef)
   const placedOrders = preview?.todayOrders ?? []
   const orders = preview?.orders ?? []

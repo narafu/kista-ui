@@ -8,7 +8,7 @@ import { useAccountsQuery } from '@entities/account'
 import { $api } from '@shared/api/client'
 import { useMemo, useState } from 'react'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
-import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
+import { PAGE_SIZE } from '@shared/lib/date-range'
 import { Badge } from '@shared/ui/Badge'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { ArchivedStrategies } from './ArchivedStrategies'
@@ -31,7 +31,6 @@ export function CyclePerformanceList({ typeFilter }: Props) {
   const [selectedAccountId, setAccountId] = useState(ALL)
   const [selectedTicker, setTicker] = useState(ALL)
   const [status, setStatus] = useState('ACTIVE')
-  const [size, setSize] = useState('10')
   const accountsQuery = useAccountsQuery()
   const strategiesQuery = $api.useQuery('get', '/api/trading-cycles', { params: { query: { includeArchived: true } } })
   const strategies = strategiesQuery.data?.items
@@ -62,7 +61,7 @@ export function CyclePerformanceList({ typeFilter }: Props) {
     accountId: accountId === ALL ? undefined : accountId,
     ticker: ticker === ALL ? undefined : ticker,
     status: status === ALL ? undefined : (status as CycleStatusFilter),
-    size: Number(size),
+    size: PAGE_SIZE,
   })
 
   return (
@@ -79,7 +78,6 @@ export function CyclePerformanceList({ typeFilter }: Props) {
             <FilterSelect items={STATUS_OPTIONS} value={status} onChange={setStatus} ariaLabel="상태" triggerClassName="w-28" />
             <FilterSelect items={accountOptions} value={accountId} onChange={setAccountId} ariaLabel="계좌" triggerClassName="w-32" />
             <FilterSelect items={tickerOptions} value={ticker} onChange={setTicker} ariaLabel="종목" triggerClassName="w-28" />
-            <PageSizeSelector value={size} onChange={setSize} />
           </div>
         </div>
         <div aria-busy={isPlaceholderData}>

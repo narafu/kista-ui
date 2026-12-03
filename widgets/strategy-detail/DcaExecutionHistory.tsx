@@ -19,8 +19,8 @@ import { TableDataCell } from '@shared/ui/TableDataCell'
 import { fmtDate, fmtMoney } from '@shared/lib/format'
 import { SectionError } from '@shared/ui/SectionError'
 import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
-import { resolveRangeStrict } from '@shared/lib/date-range'
-import { useRangeFilterState } from '@shared/lib/hooks/use-range-filter-state'
+import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
+import { useUrlRange } from '@shared/lib/hooks/use-url-state'
 import { DcaExecutionFilters } from './DcaExecutionFilters'
 import { ALL_FILTER_VALUE } from './OrderHistoryFilters'
 import { OrderQuantity } from './StrategyOrderHistory'
@@ -29,13 +29,13 @@ type ExecutionItem = DcaExecution
 
 export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string; rules: DcaRule[] }) {
   const { labelOf } = useMeta()
-  const { rangeType, setRangeType, customFrom, setCustomFrom, customTo, setCustomTo, pageSize, setPageSize } = useRangeFilterState()
+  const { rangeType, setRangeType, customFrom, setCustomFrom, customTo, setCustomTo } = useUrlRange('dca')
   const [direction, setDirection] = useState(ALL_FILTER_VALUE)
   const [ruleKey, setRuleKey] = useState(ALL_FILTER_VALUE)
   const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
   const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDcaExecutionsQuery(
     strategyId,
-    { from: range?.from, to: range?.to, direction: direction === ALL_FILTER_VALUE ? undefined : direction, ruleKey: ruleKey === ALL_FILTER_VALUE ? undefined : ruleKey, size: Number(pageSize) },
+    { from: range?.from, to: range?.to, direction: direction === ALL_FILTER_VALUE ? undefined : direction, ruleKey: ruleKey === ALL_FILTER_VALUE ? undefined : ruleKey, size: PAGE_SIZE },
     { enabled: range !== null },
   )
   // 커스텀 기간이 미완성이면 쿼리가 꺼져 키가 '전체' 기간과 같아지므로 캐시된 전체 목록을 보이지 않는다
@@ -76,8 +76,6 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
           <RangeFilterControls
             rangeType={rangeType}
             onRangeChange={setRangeType}
-            pageSize={pageSize}
-            onPageSizeChange={setPageSize}
             customFrom={customFrom}
             customTo={customTo}
             onCustomFromChange={setCustomFrom}

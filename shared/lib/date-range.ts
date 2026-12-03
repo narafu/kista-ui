@@ -66,7 +66,8 @@ export function resolveRangeStrict(
   return resolveRange(preset, from, to)
 }
 
-const VALID_SIZES = new Set(['10', '30', '50', '100'])
+/** 목록 한 번에 받는 건수 — 더 보기로 이어 받는다. 사용자가 고르는 값이 아니다. */
+export const PAGE_SIZE = 10
 
 /**
  * allowed(= 화면에 노출한 프리셋 버튼)에 없는 값은 fallback으로 돌린다 — 버튼에 없는 ?range=90d가
@@ -80,8 +81,4 @@ export function parseRangePreset(
   return raw !== undefined && Object.hasOwn(RANGE_LABELS, raw) && allowed.includes(raw as RangePreset)
     ? (raw as RangePreset)
     : fallback
-}
-
-export function parseSize(raw: string | undefined): number {
-  return raw !== undefined && VALID_SIZES.has(raw) ? Number(raw) : 10
 }

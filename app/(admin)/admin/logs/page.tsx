@@ -5,7 +5,7 @@ import { createServerApi } from '@shared/api/client'
 import { LogsFilterChips } from '@features/admin/logs'
 import { AnomaliesSection, ErrorLogsSectionContent, AuditLogsSection } from '@widgets/admin-log-list'
 import { PageHeader } from '@widgets/page-header'
-import { parseRangePreset, parseSize, resolveRange } from '@shared/lib/date-range'
+import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
 import { createQueryClient } from '@shared/lib/query'
 
 const LOG_TYPES = ['all', 'audit', 'error', 'anomaly'] as const
@@ -25,8 +25,8 @@ export default async function AdminLogsPage({
   searchParams: Promise<{
     type?: string
     anoRange?: string; anoFrom?: string; anoTo?: string
-    errRange?: string; errFrom?: string; errTo?: string; errSize?: string
-    audRange?: string; audFrom?: string; audTo?: string; audSize?: string
+    errRange?: string; errFrom?: string; errTo?: string
+    audRange?: string; audFrom?: string; audTo?: string
   }>
 }) {
   const params = await searchParams
@@ -35,8 +35,6 @@ export default async function AdminLogsPage({
   const anoRange = parseRangePreset(params.anoRange, '7d')
   const errRange = parseRangePreset(params.errRange, '7d')
   const audRange = parseRangePreset(params.audRange, '7d')
-  const errSize  = parseSize(params.errSize)
-  const audSize  = parseSize(params.audSize)
   const token = await getAuthToken()
 
   const showAudit   = logType === 'all' || logType === 'audit'
@@ -68,8 +66,8 @@ export default async function AdminLogsPage({
             to={params.anoTo}
           />
         )}
-        {showError && <ErrorLogsSectionContent size={errSize} range={errRange} from={params.errFrom} to={params.errTo} />}
-        {showAudit && <AuditLogsSection size={audSize} range={audRange} from={params.audFrom} to={params.audTo} />}
+        {showError && <ErrorLogsSectionContent range={errRange} from={params.errFrom} to={params.errTo} />}
+        {showAudit && <AuditLogsSection range={audRange} from={params.audFrom} to={params.audTo} />}
       </div>
     </div>
   )

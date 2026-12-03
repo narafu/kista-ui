@@ -5,6 +5,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { AdminTableBlock } from '@shared/ui/skeletons'
 import { Surface } from '@shared/ui/Surface'
 import { cn } from '@shared/lib/utils'
+import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
 
 // 현금비중 경고 기준 — 이 아래 구간은 배경 음영으로 구분한다
 export const CASH_THRESHOLD = 0.5
@@ -106,5 +107,5 @@ export function PrivacyTradesPageSkeleton() {
 
 // lg(1024px) 미만 여부 — 표(AdminPrivacyBaseTable)와 같은 경계. 서버 스냅샷은 false(PC 기준)
 export function useIsNarrow() {
-  return useMediaQuery('(max-width: 1023px)')
+  return useMediaQuery(BELOW_LG_QUERY)
 }

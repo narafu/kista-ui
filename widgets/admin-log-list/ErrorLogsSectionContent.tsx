@@ -6,26 +6,24 @@ import { useAdminErrorLogsQuery } from '@entities/admin'
 import { ErrorLogsSectionClient } from '@features/admin/error-logs'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { resolveRange } from '@shared/lib/date-range'
+import { PAGE_SIZE, resolveRange } from '@shared/lib/date-range'
 import { UrlRangeFilterBar, type RangePreset } from '@shared/ui/UrlRangeFilterBar'
 
 interface Props {
   /** from/to는 URL 원본(입력란 초기값) — 조회 날짜는 range로 여기서 해석한다 */
-  size: number
   range: RangePreset
   from?: string
   to?: string
 }
 
-export function ErrorLogsSectionContent({ size, range, from, to }: Props) {
+export function ErrorLogsSectionContent({ range, from, to }: Props) {
   const { items: logs, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminErrorLogsQuery({ ...resolveRange(range, from, to), size })
+    useAdminErrorLogsQuery({ ...resolveRange(range, from, to), size: PAGE_SIZE })
 
   return (
     <Surface as="section" size="compact">
@@ -38,11 +36,6 @@ export function ErrorLogsSectionContent({ size, range, from, to }: Props) {
           <Suspense fallback={null}>
             <UrlRangeFilterBar current={range} from={from} to={to} paramPrefix="err" />
           </Suspense>
-          <div className="ml-auto">
-            <Suspense fallback={null}>
-              <PageSizeSelector value={String(size)} sizeParamKey="errSize" />
-            </Suspense>
-          </div>
         </div>
       </div>
       {/* 조회 실패를 "기록된 오류가 없습니다."로 오인하지 않도록 상태를 먼저 구분한다 */}

@@ -5,10 +5,6 @@ import { TradesTab } from './TradesTab'
 
 const useAccountCycleHistoryQueryMock = vi.fn()
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({}),
-}))
-
 vi.mock('@entities/trade', () => ({
   useAccountCycleHistoryQuery: (id: string, params: unknown) => useAccountCycleHistoryQueryMock(id, params),
 }))

@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { useSearchParams } from 'next/navigation'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -13,10 +12,11 @@ import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { ShareableRowActions } from '@shared/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@shared/ui/GroupSharedBadge'
 import { ALL_FILTER_VALUE, CascadingCategorySelect } from '@shared/ui/CascadingCategorySelect'
-import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
-import { PaginationBar } from '@shared/ui/PaginationBar'
+import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
+import { PAGE_SIZE } from '@shared/lib/date-range'
 import { fmtKrw, todayKst } from '@shared/lib/format'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import {
   collectSubtreeIds,
   getCascadeLevels,
@@ -41,13 +41,7 @@ type BudgetStatus = 'UPCOMING' | 'ACTIVE' | 'ENDED'
 type StatusFilter = 'ALL' | BudgetStatus
 
 const STATUS_VALUES: StatusFilter[] = ['ALL', 'UPCOMING', 'ACTIVE', 'ENDED']
-const PAGE_SIZES = [10, 30, 50, 100]
-const DEFAULT_SIZE = 10
-
-function positiveInt(raw: string | null): number | null {
-  const n = Number(raw)
-  return Number.isInteger(n) && n > 0 ? n : null
-}
+const parseStatus = (raw: string | null): StatusFilter => STATUS_VALUES.find((v) => v === raw) ?? 'ACTIVE'
 
 // 시작 전(예정)을 따로 둔다 — 진행중이 아니면 전부 종료로 묶으면 시작일이 미래인 예산이 "종료"에 섞인다.
 function budgetStatus(budget: FinanceBudget, today: string): BudgetStatus {
@@ -68,43 +62,24 @@ export function BudgetManager({ type }: Props) {
 
   const budgets = allBudgets.filter((b) => getCategoryPath(categories, b.categoryId).length > 0)
 
-  const searchParams = useSearchParams()
-  const statusParam = searchParams.get('status') as StatusFilter | null
-  const statusFilter: StatusFilter = statusParam && STATUS_VALUES.includes(statusParam) ? statusParam : 'ACTIVE'
-  const categoryParam = searchParams.get('category')
+  // 새로고침·뒤로가기에도 필터가 남도록 URL에 둔다. 기본값은 생략한다.
+  const [statusFilter, setStatusParam] = useUrlState('status', parseStatus)
+  const [categoryParam, setCategoryParam] = useUrlState('category')
+  // 보여 줄 건수 — 필터가 바뀌면 처음 건수로 돌아간다
+  const [visibleCount, setVisibleCount] = useState(PAGE_SIZE)
   // 경로는 URL에 마지막 id 하나만 두고 트리에서 복원한다 — 트리에 없는 id면 빈 경로(전체)로 폴백
   const categoryPath = useMemo(
     () => (categoryParam ? getCategoryPath(categories, categoryParam).map((c) => c.id) : []),
     [categories, categoryParam],
   )
-  const sizeParam = positiveInt(searchParams.get('size'))
-  const size = sizeParam && PAGE_SIZES.includes(sizeParam) ? sizeParam : DEFAULT_SIZE
-  const pageParam = positiveInt(searchParams.get('page')) ?? 1
 
-  // 새로고침·뒤로가기에도 필터가 남도록 URL에 둔다. replaceState는 서버 왕복 없이
-  // useSearchParams와 동기화된다(Next.js 네이티브 history 지원). 기본값은 생략한다.
-  function updateParams(patch: Record<string, string | null>) {
-    const next = new URLSearchParams(searchParams.toString())
-    for (const [key, value] of Object.entries(patch)) {
-      if (value === null) next.delete(key)
-      else next.set(key, value)
-    }
-    const qs = next.toString()
-    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
-  }
-
-  // 필터 변경은 결과 집합을 바꾸므로 page를 지워 1페이지로 돌아간다.
   function setCategoryPath(path: string[]) {
-    updateParams({ category: path.at(-1) ?? null, page: null })
+    setCategoryParam(path.at(-1) ?? null)
+    setVisibleCount(PAGE_SIZE)
   }
   function setStatusFilter(value: StatusFilter) {
-    updateParams({ status: value === 'ACTIVE' ? null : value, page: null })
-  }
-  function setPage(next: number) {
-    updateParams({ page: next === 1 ? null : String(next) })
-  }
-  function handlePageSizeChange(next: string) {
-    updateParams({ size: next === String(DEFAULT_SIZE) ? null : next, page: null })
+    setStatusParam(value === 'ACTIVE' ? null : value)
+    setVisibleCount(PAGE_SIZE)
   }
 
   // 계단식 카테고리 필터: 특정 depth에서 멈추면 그 하위 전부를 포함해 매칭한다(AssetRecordList와 동일 패턴).
@@ -119,10 +94,7 @@ export function BudgetManager({ type }: Props) {
     (statusFilter === ALL_FILTER_VALUE || budgetStatus(b, today) === statusFilter),
   ), [budgets, categorySubtreeIds, statusFilter, today])
 
-  // 범위를 벗어난 page(삭제·필터로 결과가 줄어든 경우)는 마지막 페이지로 클램프한다
-  const totalPages = Math.max(1, Math.ceil(filtered.length / size))
-  const currentPage = Math.min(pageParam, totalPages)
-  const paged = filtered.slice((currentPage - 1) * size, currentPage * size)
+  const paged = filtered.slice(0, visibleCount)
 
   // 대상은 닫힌 뒤에도 남겨 둔다 — 닫힘 애니메이션 동안 제목·본문이 "예산 추가"로 바뀌지 않게
   const [formTarget, setFormTarget] = useState<FormTarget>({ mode: 'create' })
@@ -174,7 +146,6 @@ export function BudgetManager({ type }: Props) {
             <SelectItem value="ENDED">종료</SelectItem>
           </SelectContent>
         </Select>
-        <PageSizeSelector value={String(size)} onChange={handlePageSizeChange} />
         <Button type="button" variant="brand-soft" size="sm" className="ml-auto gap-1.5" onClick={() => openForm({ mode: 'create' })}>
           <Plus className="size-4" />
           예산 추가
@@ -230,7 +201,7 @@ export function BudgetManager({ type }: Props) {
               )
             })}
           </ul>
-          {totalPages > 1 && <PaginationBar page={currentPage} totalPages={totalPages} onPageChange={setPage} />}
+          <LoadMoreButton hasMore={filtered.length > visibleCount} onLoadMore={() => setVisibleCount((n) => n + PAGE_SIZE)} />
         </>
         )}
       </AsyncSection>

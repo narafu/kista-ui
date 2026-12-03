@@ -13,11 +13,6 @@ vi.mock('@entities/meta', async () => {
   return { useMeta: () => ({ meta: testMeta, labelOf: testLabelOf }) }
 })
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-}))
-
 const ORDERS: StrategyOrder[] = [
   { id: '1', tradeDate: '2026-07-29', direction: 'BUY', orderType: 'LIMIT', quantity: 1, price: 100, status: 'PLANNED', filledQuantity: null, filledPrice: null },
   { id: '2', tradeDate: '2026-07-29', direction: 'SELL', orderType: 'LOC', quantity: 2, price: 110, status: 'PLACED', filledQuantity: null, filledPrice: null },

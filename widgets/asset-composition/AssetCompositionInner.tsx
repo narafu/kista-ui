@@ -18,9 +18,9 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { fmtShortYearMonth, fmtDecimal } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { SectionError } from '@shared/ui/SectionError'
+import { SM_PX } from '@shared/lib/breakpoints'
 
 // Tailwind `sm` 브레이크포인트(640px)와 동일 기준 — globals.css 변경 시 함께 맞출 것.
-const MOBILE_BREAKPOINT_PX = 640
 
 function amountKey(item: string): string {
   return `${item}__amount`
@@ -92,7 +92,7 @@ function CompositionChart({ title, columns, segments, labelFor, colorFor }: Comp
               labelFormatter: (label) => fmtShortYearMonth(String(label)),
               formatter: (value, name, item) => {
                 const percent = typeof value === 'number' ? fmtDecimal(value, 1) : String(value)
-                const isMobile = typeof window !== 'undefined' && window.innerWidth < MOBILE_BREAKPOINT_PX
+                const isMobile = typeof window !== 'undefined' && window.innerWidth < SM_PX
                 const amount = isMobile ? undefined : amountFromPayload(item?.payload, String(name))
                 return [
                   <>

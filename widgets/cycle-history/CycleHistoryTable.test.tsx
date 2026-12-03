@@ -4,10 +4,6 @@ import { describe, expect, it, vi } from 'vitest'
 import type { CycleHistoryItem } from '@entities/trade'
 import { CycleHistoryTable } from './CycleHistoryTable'
 
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({}),
-}))
-
 function makeHook(result: {
   cycleHistory: CycleHistoryItem[]
   isLoading?: boolean

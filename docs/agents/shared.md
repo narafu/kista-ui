@@ -13,7 +13,7 @@
 
 ## date-range
 
-`lib/date-range.ts` — `RangePreset('7d'|'30d'|'all'|'custom')`, `resolveRange`/`resolveRangeStrict`, URL 쿼리 파서(`parseRangePreset`/`parseSize`). `UrlRangeFilterBar`와 함께 사용.
+`lib/date-range.ts` — `RangePreset('7d'|'30d'|'all'|'custom')`, `resolveRange`/`resolveRangeStrict`, URL 쿼리 파서(`parseRangePreset`), 목록 한 번에 받는 건수 `PAGE_SIZE`(사용자가 고르지 않는다 — 이어 받기는 "더 보기"). `UrlRangeFilterBar`와 함께 사용. 목록 필터를 URL에 두는 훅은 `useUrlState`(키 하나)·`useUrlRange(prefix)`(기간+커스텀 날짜, 한 화면에 목록이 여럿이면 prefix로 키를 나눈다)다 — `shared/lib/hooks/use-url-state.ts`. 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. JS 분기는 `shared/lib/breakpoints.ts` 상수를 쓴다(Tailwind `sm`·`lg`·`xl`과 같은 값).
 
 ## cache
 
@@ -86,7 +86,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 ## ui
 
-`shared/ui/`는 도메인 무관 커스텀 UI 컴포넌트 디렉토리다. 이름으로 역할이 자명한 것들(`Spinner`·`CardSkeleton`·`Badge`·`EmptyState`·`PageSizeSelector`·`PaginationBar`·`UrlRangeFilterBar`·`stepper/`) 외 비자명 규칙만 기록:
+`shared/ui/`는 도메인 무관 커스텀 UI 컴포넌트 디렉토리다. 이름으로 역할이 자명한 것들(`Spinner`·`CardSkeleton`·`Badge`·`EmptyState`·`UrlRangeFilterBar`·`stepper/`) 외 비자명 규칙만 기록:
 
 - `Surface` — 섹션 카드 셸은 이것 하나. `size`: `default` `p-4 sm:p-6`(설정·폼) / `compact` `p-4`(목록·차트·요약) / `flush` 여백 없음(표·차트를 가장자리까지, 안쪽 여백은 자식이). 레이아웃(flex·gap·overflow)은 className.
 - `SectionTitle` — 구역 제목 `h2`(`text-base font-medium lg:text-lg`), className에는 배치만 넣고 크기·굵기·색을 덮지 않는다. 예외로 손수 둔 제목: 상태색 "위험 구역"(설정·계좌 수정), 계좌 등록 `steps/*`의 마법사 단계 제목, sr-only, ref·id로 포커스·연결하는 제목, 폼 안 하위 구역의 h3

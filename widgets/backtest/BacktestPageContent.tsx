@@ -4,6 +4,7 @@ import { useEffect, useRef } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BacktestForm, useBacktestForm } from '@features/backtest/run-backtest'
 import { fmtDate, fmtUsd } from '@shared/lib/format'
+import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
 import { Surface } from '@shared/ui/Surface'
 import { EquityLineChart } from '@shared/ui/chart'
 import { BacktestSummaryCards } from './BacktestSummaryCards'
@@ -16,7 +17,7 @@ export function BacktestPageContent() {
 
   // 모바일(1열)은 결과가 폼 아래에 생겨 눈에 띄지 않으므로 실행을 시작하면 결과 영역으로 내려준다
   useEffect(() => {
-    if (!form.isLoading || !window.matchMedia('(max-width: 1023px)').matches) return
+    if (!form.isLoading || !window.matchMedia(BELOW_LG_QUERY).matches) return
     const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
     resultRef.current?.scrollIntoView({ behavior: reduceMotion ? 'auto' : 'smooth', block: 'start' })
   }, [form.isLoading])

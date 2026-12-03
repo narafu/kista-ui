@@ -33,7 +33,7 @@ const logWithoutPayload: AdminAuditLog = {
 
 function renderSection(items: AdminAuditLog[], props: { range?: '7d' | '30d' } = {}) {
   mockApi({ 'GET /api/admin/logs/audit': { items, hasMore: false } })
-  return renderApp(<AuditLogsSection size={10} range={props.range ?? '7d'} />)
+  return renderApp(<AuditLogsSection range={props.range ?? '7d'} />)
 }
 
 describe('AuditLogsSection', () => {

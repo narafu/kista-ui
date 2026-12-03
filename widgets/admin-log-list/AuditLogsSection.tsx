@@ -1,9 +1,8 @@
 'use client'
 
 import { Suspense } from 'react'
-import { resolveRange } from '@shared/lib/date-range'
+import { PAGE_SIZE, resolveRange } from '@shared/lib/date-range'
 import { UrlRangeFilterBar, type RangePreset } from '@shared/ui/UrlRangeFilterBar'
-import { PageSizeSelector } from '@shared/ui/PageSizeSelector'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -16,16 +15,15 @@ import { fmtDateTime } from '@shared/lib/format'
 import { useAdminAuditLogsQuery } from '@entities/admin'
 
 export function AuditLogsSection({
-  size, range, from, to,
+  range, from, to,
 }: {
   /** from/to는 URL 원본(입력란 초기값) — 조회 날짜는 range로 여기서 해석한다 */
-  size: number
   range: RangePreset
   from?: string
   to?: string
 }) {
   const { items: logs, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminAuditLogsQuery({ ...resolveRange(range, from, to), size })
+    useAdminAuditLogsQuery({ ...resolveRange(range, from, to), size: PAGE_SIZE })
 
   return (
     <Surface as="section" size="compact">
@@ -38,11 +36,6 @@ export function AuditLogsSection({
           <Suspense fallback={null}>
             <UrlRangeFilterBar current={range} from={from} to={to} paramPrefix="aud" />
           </Suspense>
-          <div className="ml-auto">
-            <Suspense fallback={null}>
-              <PageSizeSelector value={String(size)} sizeParamKey="audSize" />
-            </Suspense>
-          </div>
         </div>
       </div>
       {isError ? (

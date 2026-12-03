@@ -157,20 +157,6 @@ describe('BudgetManager', () => {
     expect(within(active).queryByText('진행중')).not.toBeInTheDocument()
   })
 
-  it('11건 이상이면 페이지가 나뉘고 다음 버튼으로 다음 페이지 항목을 볼 수 있다', async () => {
-    const user = userEvent.setup()
-    await renderManager(Array.from({ length: 11 }, (_, i) =>
-      budget({ id: `b${i}`, categoryId: 'cat-food', applyStartDate: `2026-01-${String(i + 1).padStart(2, '0')}`, amount: i }),
-    ))
-
-    const list = screen.getByRole('list', { name: '예산 목록' })
-    expect(within(list).getAllByRole('listitem')).toHaveLength(10)
-
-    await user.click(screen.getByRole('button', { name: '다음 페이지' }))
-
-    expect(within(list).getAllByRole('listitem')).toHaveLength(1)
-  })
-
   it('필터 결과가 없으면 등록된 예산 없음이 아니라 조건에 맞는 예산 없음을 보여준다', async () => {
     const user = userEvent.setup()
     await renderManager([budget({ id: 'b1', categoryId: 'cat-food' })])
@@ -182,7 +168,7 @@ describe('BudgetManager', () => {
     expect(screen.queryByText('등록된 예산이 없습니다.')).not.toBeInTheDocument()
   })
 
-  it('URL의 필터·페이지를 초기 상태로 읽는다', async () => {
+  it('URL의 필터를 초기 상태로 읽는다', async () => {
     window.history.replaceState(null, '', '/finance/budgets/expense?status=ENDED&category=cat-transit')
     await renderManager([
       budget({ id: 'a', categoryId: 'cat-food', applyStartDate: '2020-01-01', applyEndDate: '2020-12-31' }),
@@ -196,8 +182,8 @@ describe('BudgetManager', () => {
     expect(within(items[0]).getByText('종료')).toBeInTheDocument()
   })
 
-  it('잘못된 URL 값은 기본값(진행중·전체 카테고리·1페이지·10개)으로 폴백한다', async () => {
-    window.history.replaceState(null, '', '/finance/budgets/expense?status=FOO&category=nope&page=-3&size=7')
+  it('잘못된 URL 값은 기본값(진행중·전체 카테고리)으로 폴백한다', async () => {
+    window.history.replaceState(null, '', '/finance/budgets/expense?status=FOO&category=nope')
     await renderManager([
       budget({ id: 'active', categoryId: 'cat-food' }),
       budget({ id: 'ended', categoryId: 'cat-transit', applyStartDate: '2020-01-01', applyEndDate: '2020-12-31' }),
@@ -208,9 +194,9 @@ describe('BudgetManager', () => {
     expect(within(list).queryByText('교통')).not.toBeInTheDocument()
   })
 
-  it('필터 변경은 URL에 기록되고 page는 지워진다(기본값은 생략)', async () => {
+  it('필터 변경은 URL에 기록된다(기본값은 생략)', async () => {
     const user = userEvent.setup()
-    window.history.replaceState(null, '', '/finance/budgets/expense?page=2')
+    window.history.replaceState(null, '', '/finance/budgets/expense')
     await renderManager([budget({})])
 
     await user.click(screen.getByRole('combobox', { name: '적용 상태' }))
@@ -222,13 +208,17 @@ describe('BudgetManager', () => {
     expect(window.location.search).toBe('')
   })
 
-  it('범위를 벗어난 page는 마지막 페이지로 클램프한다', async () => {
-    window.history.replaceState(null, '', '/finance/budgets/expense?page=9')
+  it('10건까지 보이고 더 보기로 나머지를 잇는다', async () => {
+    const user = userEvent.setup()
     await renderManager(Array.from({ length: 11 }, (_, i) =>
       budget({ id: `b${i}`, categoryId: 'cat-food', applyStartDate: `2026-01-${String(i + 1).padStart(2, '0')}` }),
     ))
 
-    expect(within(screen.getByRole('list', { name: '예산 목록' })).getAllByRole('listitem')).toHaveLength(1)
+    const rows = () => within(screen.getByRole('list', { name: '예산 목록' })).getAllByRole('listitem')
+    expect(rows()).toHaveLength(10)
+    await user.click(screen.getByRole('button', { name: '더 보기' }))
+    expect(rows()).toHaveLength(11)
+    expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
   })
 
   describe('추가·복제·수정 대화상자', () => {

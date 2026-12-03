@@ -115,7 +115,7 @@ function setup(overrides: Handlers = {}) {
 }
 
 function renderWorkbench(props: Partial<React.ComponentProps<typeof AdminTradesWorkbench>> = {}) {
-  return renderApp(<AdminTradesWorkbench size={10} {...props} />)
+  return renderApp(<AdminTradesWorkbench {...props} />)
 }
 
 const pathsOf = (requests: ApiRequest[], method: string, path: string) =>

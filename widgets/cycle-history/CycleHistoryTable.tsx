@@ -9,8 +9,8 @@ import type { DateParams } from '@entities/trade/hooks/useCycleHistory'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
-import { useRangeFilterState } from '@shared/lib/hooks/use-range-filter-state'
-import { resolveRangeStrict } from '@shared/lib/date-range'
+import { useUrlRange } from '@shared/lib/hooks/use-url-state'
+import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 
 interface HistoryQueryResult {
   cycleHistory: CycleHistoryItem[]
@@ -53,10 +53,9 @@ const COLUMNS: DataListColumn<CycleHistoryItem>[] = [
 ]
 
 export function CycleHistoryTable({ title, id, useHistoryQuery, emptyIdMessage }: Props) {
-  const { rangeType, customFrom, customTo, pageSize, setRangeType, setCustomFrom, setCustomTo, setPageSize } =
-    useRangeFilterState()
+  const { rangeType, customFrom, customTo, setRangeType, setCustomFrom, setCustomTo } = useUrlRange('cyc')
   const baseParams = resolveRangeStrict(rangeType, customFrom, customTo)
-  const params = baseParams !== null ? { ...baseParams, size: Number(pageSize) } : null
+  const params = baseParams !== null ? { ...baseParams, size: PAGE_SIZE } : null
   const { cycleHistory, isLoading, isError, isFetchNextPageError, fetchNextPage, hasNextPage, isFetchingNextPage } = useHistoryQuery(id, params)
 
   if (!id && emptyIdMessage) {
@@ -76,8 +75,6 @@ export function CycleHistoryTable({ title, id, useHistoryQuery, emptyIdMessage }
           <RangeFilterControls
             rangeType={rangeType}
             onRangeChange={setRangeType}
-            pageSize={pageSize}
-            onPageSizeChange={setPageSize}
             customFrom={customFrom}
             customTo={customTo}
             onCustomFromChange={setCustomFrom}

@@ -153,10 +153,6 @@ describe('CyclePerformanceList', () => {
     await user.click(screen.getByRole('button', { name: '더 보기' }))
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
 
-    await user.click(screen.getByRole('combobox', { name: '페이지당 표시 개수' }))
-    await user.click(await screen.findByRole('option', { name: '30개' }))
-    expect(useStatsCyclesQueryMock).toHaveBeenLastCalledWith(expect.objectContaining({ size: 30 }))
-
     useStatsCyclesQueryMock.mockReturnValue({ items: [item], isLoading: false, isError: false, hasNextPage: false, fetchNextPage })
     rerender(<CyclePerformanceList />)
     expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()

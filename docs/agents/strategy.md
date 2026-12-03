@@ -13,7 +13,7 @@
   - 한 전략이 `rules[]`(규칙별 `ruleKey`·`direction`·`sizing`·`shortfall`)를 갖고, 보유 수량·평단은 원장 값 `currentHoldings`·`avgPrice`다(`StrategyDcaSummary`). 실행 이력 `DcaExecution`은 `ruleKey`·`direction`을 갖는다
   - 라벨은 `entities.md`의 `labelOf` 규칙을 따른다. DCA 고유: 요일명만 로컬 상수(`WEEKDAY_LABEL`, java DayOfWeek), 주문 유형도 메타 `labelOf('orderTypes')`("MOC(종가시장가)" 형식), 금액 방식·부족 시 정책은 메타 키 `dcaSizingTypes`·`dcaShortfallPolicies`
   - `MetaProvider.labelOf`는 누락된 메타 키를 가드한다. 이유: 1h 메타 캐시가 새 키보다 오래됐을 수 있다
-  - 실행 이력(`DcaExecutionHistory`)은 기간·방향·규칙 필터와 페이지 크기(`size`)를 서버 파라미터(`from`·`to`·`direction`·`ruleKey`, `DcaExecutionFilters`)로 보내는 커서 목록이다. 같은 날 안의 규칙 카드 순서(삭제 규칙은 맨 뒤)도 서버 정렬이라 화면에서 다시 정렬하지 않는다
+  - 실행 이력(`DcaExecutionHistory`)은 기간·방향·규칙 필터와 건수(`size`)를 서버 파라미터(`from`·`to`·`direction`·`ruleKey`, `DcaExecutionFilters`)로 보내는 커서 목록이다. 같은 날 안의 규칙 카드 순서(삭제 규칙은 맨 뒤)도 서버 정렬이라 화면에서 다시 정렬하지 않는다
   - 런타임 설정 `strategies.DCA`는 기본 enabled=false이며 관리자 폼은 DCA 키 누락을 가드한다
 - **DCA 금액**: 규칙의 금액은 `sizing`(방식+값)이고 금액 계열 필드는 `amount`(계좌 통화)다. `amountUsd`는 요청·응답 모두 없다
 
@@ -175,7 +175,7 @@
   - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 시작금액), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
   - `isScheduledStart(strategy)`가 true면 상태 배지 그룹에 "N월 N일 시작예정" 배지(`--info`/`--info-bg` 토큰)를 추가한다
   - 주문 내역의 방향·유형·상태 Select는 모바일에서 동일 너비 3열, PC에서 한 행으로 배치해 가로 넘침을 만들지 않는다
-  - 필터는 기간 조회 결과에 AND 조건으로 적용한 뒤 페이지네이션하며, 필터 변경 시 1페이지로 초기화하고 원본 주문 없음과 필터 결과 없음을 서로 다른 빈 상태로 표시한다
+  - 필터는 기간 조회 결과에 AND 조건으로 적용한 뒤 서버가 걸러 "더 보기"로 잇고, 원본 주문 없음과 필터 결과 없음을 서로 다른 빈 상태로 표시한다
 - **`strategy-card`**: VR은 분할 배지 대신 compact `V $3,000.00` 형식의 배지를 표시한다. 리버스모드 배지는 모바일·PC 둘 다 표시한다
   - 왼쪽 변은 일시중지일 때만 회색(`--muted-foreground`)이다. 이유: 운영중에 표시하면 주문 테두리와 색 의미가 겹친다. 일시중지면 배지 행에 meta 라벨(`strategyStatuses`) 배지를 함께 둔다
   - 위/오른쪽/아래 변은 운영중일 때만 서버 `warnings` 코드로 표시한다. 클라이언트는 판정하지 않고 코드→색·라벨만 매핑한다(`StrategyCard.tsx`의 `ORDER_SIGNAL_RULES`, 위에서부터 우선순위): `LEDGER_SHORTFALL`(빨강) > `ACCOUNT_CASH_PARTIAL`(주황) > `ACCOUNT_CASH_SHORTFALL`(빨강) > `HOLDINGS_SHORTFALL`(빨강) > `BUY_UNPLACED`·`SELL_UNPLACED`(주황). 해당 코드가 없고 오늘 접수된 주문이 있으면 녹색이다
