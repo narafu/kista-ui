@@ -42,10 +42,10 @@ let requests: { method: string; path: string; body: unknown }[] = []
 
 const PASSED = { fieldErrors: [], warnings: [], derived: {} }
 
-function renderForm(target: ReconfigureVrStrategy = strategy, validation: ApiHandlers['POST /api/trading-cycles/{id}/vr-config-validations'] = PASSED) {
+function renderForm(target: ReconfigureVrStrategy = strategy, validation: ApiHandlers['POST /api/trading-cycles/{id}/vr-config-validations'] = PASSED, put: unknown = strategy) {
   ;({ requests } = mockApi({
     'POST /api/trading-cycles/{id}/vr-config-validations': validation,
-    'PUT /api/trading-cycles/{id}/vr-config': strategy as never,
+    'PUT /api/trading-cycles/{id}/vr-config': put as never,
     // 저장 뒤 훅이 전략 목록을 다시 맞춘다
     'GET /api/trading-cycles': { items: [strategy] } as never,
     'GET /api/accounts/{accountId}/trading-cycles': { items: [strategy] } as never,
@@ -142,6 +142,22 @@ describe('ReconfigureVrForm', () => {
       initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20,
       initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5,
     })
+  })
+
+  it('섹션 제목에 (선택)을 붙이지 않는다', () => {
+    renderForm(strategy)
+    expect(screen.getByText('투자금 추가')).toBeInTheDocument()
+    expect(screen.getByText('투자금 인출')).toBeInTheDocument()
+    expect(screen.queryByText(/\(선택\)/)).not.toBeInTheDocument()
+  })
+
+  it('서버 400 fieldErrors bandWidth는 그 칸에 붙는다', async () => {
+    renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field: 'bandWidth', detail: '밴드 폭은 허용 범위를 벗어났습니다.' }] }))
+    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+    const msg = await screen.findByText('밴드 폭은 허용 범위를 벗어났습니다.')
+    expect(msg).toBeInTheDocument()
+    expect(screen.getByLabelText('밴드 폭')).toHaveAttribute('aria-invalid', 'true')
   })
 
   it('검증 호출이 실패해도(503) 제출을 막지 않는다 — 제출에서 서버가 다시 거른다', async () => {

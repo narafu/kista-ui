@@ -1,13 +1,11 @@
 'use client'
 
 import { useRouter } from 'next/navigation'
-import { useMemo, useRef, useState } from 'react'
-import { useForm } from 'react-hook-form'
-import { zodResolver } from '@hookform/resolvers/zod'
+import { useEffect, useMemo, useRef, useState } from 'react'
 import { AlertTriangle } from 'lucide-react'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
-import { apiFieldMsg } from '@shared/api/errors'
+import { useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
 import { StrategyValidationWarnings, useReconfigureVrMutation, useStrategyValidationQuery } from '@entities/strategy'
 import type { ReconfigureVrRequest } from '@entities/strategy'
 import { createReconfigureVrFormSchema, type ReconfigureVrFormValues } from './model/reconfigureVrFormSchema'
@@ -74,8 +72,17 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     [vr.initialGradient, vr.gStepWeeks, vr.gMax, vr.initialPoolLimitRate, vr.pStepWeeks, vr.poolLimitFloor, strategy.ledgerDeposit],
   )
 
-  const form = useForm<ReconfigureVrFormValues>({
-    resolver: zodResolver(schema),
+  const reconfigure = useReconfigureVrMutation(handleReconfigureSuccess)
+  // $api mutation 변수({ params, body })에 맞춘다 — 성공 토스트·이동은 hook이 한다
+  const mutation: MutationLike<ReconfigureVrRequest> = {
+    isPending: reconfigure.isPending,
+    mutate: (body, options) => reconfigure.mutate({ params: { path: { id: strategy.id } }, body }, options),
+  }
+
+  const form = useAppForm({
+    schema,
+    mutation,
+    toPayload: toReconfigureVrRequest,
     defaultValues: {
       bandWidth: vr.bandWidth,
       intervalWeeks: vr.intervalWeeks,
@@ -97,8 +104,9 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     },
   })
 
-  const mutation = useReconfigureVrMutation(handleReconfigureSuccess)
-  const disabled = mutation.isPending
+  // 칸이 setValue로만 제어돼 RHF가 마운트로 보지 않는다 — 서버 fieldErrors가 그 칸에 붙도록 이름을 등록한다(안 하면 전부 버튼 위 한 줄로 간다)
+  Object.keys(form.getValues()).forEach((name) => form.register(name as keyof ReconfigureVrFormValues))
+  const disabled = form.isPending
 
   // 서버 검증 — 바디는 제출 바디 그대로. 거절은 지금 입력의 결과만 막고, 검증 중·실패면 막지 않는다(제출에서 서버가 다시 거른다)
   const validation = useStrategyValidationQuery(
@@ -106,35 +114,27 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     toReconfigureVrRequest(form.watch()),
     { enabled: true },
   )
-  // 제출 400의 필드 문장 — 표시 전용(제출 차단에 넣지 않는다), 지금 입력의 검증 결과가 오면 숨기고 다음 제출이 지운다
-  const submitError = validation.current ? null : apiFieldMsg(mutation.error)
   // 같은 칸에 화면 검증 오류가 있으면 서버의 같은 지적은 겹쳐 보이지 않게 숨긴다
   const rejected = validation.current?.fieldErrors[0]
   const serverError = rejected?.field && rejected.field in form.formState.errors ? undefined : rejected
   const serverErrorRef = useRef<HTMLParagraphElement>(null)
+  const formRef = useRef<HTMLFormElement>(null)
 
-  // zodResolver는 항상 Promise를 반환하므로 form.handleSubmit()을 거치는 이상
-  // 이 콜백은 비동기일 수밖에 없다. 대신 여기서 명시적으로 form.trigger()를 await해
-  // createReconfigureVrFormSchema의 superRefine 교차 검증(gMax>=initialGradient,
-  // poolLimitFloor<=initialPoolLimitRate, 적립·인출 금액>0, injectShares>0이면 injectSharePrice 필수, 인출 예수금<=장부 예수금)을
-  // 통과했을 때만 확인 다이얼로그를 연다 — 검증 실패 시 다이얼로그 자체가 뜨지 않는다.
-  async function onSubmit(e: React.FormEvent<HTMLFormElement>) {
-    e.preventDefault()
-    const formEl = e.currentTarget
-    const valid = await form.trigger()
-    // 오류 칸의 aria-invalid는 렌더 뒤에 붙는다 — 다음 프레임에 첫 칸을 찾는다
-    // 부하로 첫 프레임이 렌더 커밋보다 빠를 수 있어 몇 프레임 더 찾는다
-    if (!valid) focusFirstInvalid(formEl)
-    else if (serverError) serverErrorRef.current?.focus()
-    else setConfirmOpen(true)
-  }
+  // 지금 입력의 검증 결과가 오면 제출 400 문장(root.server)을 숨긴다 — 문장이 있을 때만 지운다(없는데 지우면 루프)
+  const hasCurrentValidation = !!validation.current
+  const hasServerSentence = !!form.formState.errors.root?.server
+  useEffect(() => {
+    if (hasCurrentValidation && hasServerSentence) form.clearErrors('root.server')
+  }, [hasCurrentValidation, hasServerSentence, form])
 
-  function handleConfirm() {
-    mutation.mutate({ params: { path: { id: strategy.id } }, body: toReconfigureVrRequest(form.getValues()) })
-  }
+  // 형식·교차 검증(zod)을 통과했을 때만 확인 다이얼로그를 연다 — 서버가 거절한 입력이면 사유로 포커스를 옮긴다
+  const onSubmit = form.handleSubmit(
+    () => (serverError ? serverErrorRef.current?.focus() : setConfirmOpen(true)),
+    () => focusFirstInvalid(formRef.current!),
+  )
 
   return (
-    <form onSubmit={onSubmit} className="space-y-6">
+    <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
       <div className="flex items-start gap-2.5 rounded-sm bg-warn-bg text-warn px-4 py-3 text-sm font-medium">
         <AlertTriangle className="size-4 shrink-0 mt-0.5" />
         <p>설정을 하나라도 변경하면 진행 중인 사이클이 즉시 종료되고 새 사이클이 시작되며, 오늘 접수된 미체결 주문이 모두 취소됩니다.</p>
@@ -151,10 +151,9 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
       <div aria-live="polite">{serverError && <p ref={serverErrorRef} tabIndex={-1} className="text-sm font-semibold text-warn">{serverError.detail}</p>}</div>
       <StrategyValidationWarnings warnings={validation.current?.warnings ?? []} unavailable={validation.isError} />
 
-      {submitError && <p role="alert" className="text-sm font-semibold text-status-error">{submitError}</p>}
       <FormActions
+        form={form}
         onCancel={handleDone}
-        isPending={disabled}
         label="재설정"
         submitVariant="destructive"
         className="pt-2"
@@ -167,7 +166,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
         description="진행 중인 사이클이 즉시 종료되고 새 사이클이 시작됩니다. 오늘 접수된 미체결 주문은 모두 취소됩니다. 이 작업은 되돌릴 수 없습니다."
         confirmLabel="재설정 확정"
         pendingLabel="재설정 중…"
-        onConfirm={handleConfirm}
+        onConfirm={() => void form.submit()}
         pending={disabled}
       />
     </form>
