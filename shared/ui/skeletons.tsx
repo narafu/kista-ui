@@ -72,19 +72,6 @@ export function AdminOverviewSkeleton() {
   )
 }
 
-export function AdminCardListSkeleton() {
-  return (
-    <div className="animate-pulse">
-      <Skeleton className="h-8 w-40 mb-8" />
-      <div className="grid gap-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <Skeleton key={i} className="h-[72px] rounded-xl" />
-        ))}
-      </div>
-    </div>
-  )
-}
-
 /** 관리자 테이블 페이지 공용 — 헤더 1줄 + 행 `rows`개. */
 export function AdminTableBlock({ rows }: { rows: number }) {
   return (

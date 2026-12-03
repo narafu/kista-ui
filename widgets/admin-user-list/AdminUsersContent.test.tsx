@@ -1,0 +1,58 @@
+import { screen, waitFor } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { describe, expect, it, vi } from 'vitest'
+
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
+import { AdminUsersContent } from './AdminUsersContent'
+
+const push = vi.fn()
+vi.mock('next/navigation', () => ({
+  useRouter: () => ({ push }),
+  usePathname: () => '/admin/users',
+  useSearchParams: () => new URLSearchParams('status=PENDING'),
+}))
+
+const pendingUser = { id: 'user-1', nickname: '홍길동', status: 'PENDING', role: 'USER', createdAt: '2026-12-01T00:00:00' }
+
+const USERS = { 'GET /api/admin/users': { items: [pendingUser], hasMore: false } as never }
+const STATS = { totalUsers: 1, pendingCount: 1, activeCount: 0, rejectedCount: 0, totalAccounts: 0 }
+
+describe('AdminUsersContent', () => {
+  it('상태 필터 값을 목록 조회 status 쿼리로 보낸다', async () => {
+    const { requests } = mockApi({ ...USERS, 'GET /api/admin/dashboard/stats': STATS })
+    renderApp(<AdminUsersContent currentUserId={null} range="all" queryParams={{ status: 'PENDING' }} />)
+
+    expect(await screen.findByText('홍길동')).toBeInTheDocument()
+    expect(requests.find((r) => r.path === '/api/admin/users')?.query.get('status')).toBe('PENDING')
+    expect(screen.getByRole('button', { name: '승인 대기', pressed: true })).toBeInTheDocument()
+  })
+
+  it('필터를 고르면 ?status=로 이동하고 전체는 파라미터를 지운다', async () => {
+    const user = userEvent.setup()
+    mockApi({ ...USERS, 'GET /api/admin/dashboard/stats': STATS })
+    renderApp(<AdminUsersContent currentUserId={null} range="all" queryParams={{ status: 'PENDING' }} />)
+    await screen.findByText('홍길동')
+
+    await user.click(screen.getByRole('button', { name: '반려' }))
+    expect(push).toHaveBeenLastCalledWith('/admin/users?status=REJECTED')
+    await user.click(screen.getAllByRole('button', { name: '전체' })[0])
+    expect(push).toHaveBeenLastCalledWith('/admin/users')
+  })
+
+  it('대기 사용자 행에서 승인하면 status ACTIVE로 PATCH한다', async () => {
+    const user = userEvent.setup()
+    const { requests } = mockApi({
+      ...USERS,
+      'GET /api/admin/dashboard/stats': STATS,
+      'PATCH /api/admin/users/{userId}/status': undefined,
+    })
+    renderApp(<AdminUsersContent currentUserId={null} range="all" queryParams={{ status: 'PENDING' }} />)
+    await screen.findByText('홍길동')
+
+    await user.click(screen.getByRole('button', { name: '승인' }))
+    await user.click(screen.getByRole('button', { name: '승인' }))
+    await waitFor(() => expect(requests.some((r) => r.method === 'PATCH')).toBe(true))
+    expect(requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/admin/users/user-1/status', body: { status: 'ACTIVE' } })
+  })
+})

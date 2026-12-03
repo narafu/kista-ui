@@ -22,3 +22,8 @@ const USER_STATUS_COLOR_VAR: Record<UserStatus, string> = {
 export function userStatusColorVar(status: UserStatus): string {
   return USER_STATUS_COLOR_VAR[status]
 }
+
+/** URL 검색 파라미터 등 외부 문자열을 UserStatus로 좁힌다. 알 수 없는 값은 undefined. */
+export function parseUserStatus(raw: string | undefined): UserStatus | undefined {
+  return raw !== undefined && Object.hasOwn(USER_STATUS_TONE, raw) ? (raw as UserStatus) : undefined
+}

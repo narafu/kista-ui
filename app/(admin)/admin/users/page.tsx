@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
+import { parseUserStatus } from '@entities/user'
 import { AdminUsersContent } from '@widgets/admin-user-list'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
@@ -13,11 +14,11 @@ export const metadata: Metadata = {
 export default async function AdminUsersPage({
   searchParams,
 }: {
-  searchParams: Promise<{ range?: string; from?: string; to?: string }>
+  searchParams: Promise<{ range?: string; from?: string; to?: string; status?: string }>
 }) {
-  const { range: rawRange, from, to } = await searchParams
+  const { range: rawRange, from, to, status } = await searchParams
   const range = parseRangePreset(rawRange, 'all')
-  const queryParams = resolveRange(range, from, to)
+  const queryParams = { ...resolveRange(range, from, to), status: parseUserStatus(status) }
   const token = await getAuthToken()
   const queryClient = createQueryClient()
   const serverApi = token ? createServerApi(token) : null

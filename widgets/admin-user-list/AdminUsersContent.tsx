@@ -4,6 +4,7 @@ import { $api } from '@shared/api/client'
 import type { AdminUsersQueryParams } from '@entities/admin'
 import { PageHeader } from '@widgets/page-header'
 import { UrlRangeFilterBar } from '@shared/ui/UrlRangeFilterBar'
+import { AdminUserStatusFilter } from './AdminUserStatusFilter'
 import { AdminUsersTable } from './AdminUsersTable'
 
 interface Props {
@@ -16,8 +17,8 @@ interface Props {
 
 export function AdminUsersContent({ currentUserId, range, from, to, queryParams }: Props) {
   const { data: stats } = $api.useQuery('get', '/api/admin/dashboard/stats')
-  // 기간 필터가 걸리면 stats 총계와 맞지 않아 건수를 생략한다
-  const total = range === 'all' ? stats?.totalUsers : undefined
+  // 기간·상태 필터가 걸리면 stats 총계와 맞지 않아 건수를 생략한다
+  const total = range === 'all' && !queryParams.status ? stats?.totalUsers : undefined
 
   return (
     <>
@@ -26,7 +27,12 @@ export function AdminUsersContent({ currentUserId, range, from, to, queryParams 
       <AdminUsersTable
         currentUserId={currentUserId}
         queryParams={queryParams}
-        filterBar={<UrlRangeFilterBar current={range} from={from} to={to} />}
+        filterBar={
+          <div className="flex flex-wrap items-center gap-2">
+            <AdminUserStatusFilter current={queryParams.status} />
+            <UrlRangeFilterBar current={range} from={from} to={to} />
+          </div>
+        }
       />
     </>
   )

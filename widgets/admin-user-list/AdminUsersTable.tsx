@@ -2,6 +2,7 @@
 
 import { useAdminUsersQuery, userLabel } from '@entities/admin'
 import type { AdminUsersQueryParams } from '@entities/admin'
+import { ApproveRejectButtons } from '@features/admin/approve-reject'
 import { ChangeRoleButton } from '@features/admin/change-role'
 import { WithdrawUserButton } from '@features/admin/withdraw-user'
 import { fmtDate } from '@shared/lib/format'
@@ -25,19 +26,19 @@ interface Props {
 
 export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props) {
   const { items: users, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminUsersQuery({ from: queryParams?.from, to: queryParams?.to })
+    useAdminUsersQuery({ from: queryParams?.from, to: queryParams?.to, status: queryParams?.status })
   const { labelOf } = useMeta()
 
   if (isError) return <SectionError message="사용자 목록을 불러오지 못했습니다." />
   if (isLoading) return <LoadingRow />
 
-  // 기간 필터로 0건이 되어도 필터바는 남겨 사용자가 범위를 바꿔 복구할 수 있게 한다
+  // 기간·상태 필터로 0건이 되어도 필터바는 남겨 사용자가 범위를 바꿔 복구할 수 있게 한다
   if (users.length === 0) {
-    const filtered = !!queryParams?.from || !!queryParams?.to
+    const filtered = !!queryParams?.from || !!queryParams?.to || !!queryParams?.status
     return (
       <div className="space-y-4">
         {filterBar}
-        <EmptyState message={filtered ? '해당 기간에 가입한 사용자가 없습니다.' : '등록된 사용자가 없습니다.'} />
+        <EmptyState message={filtered ? '조건에 맞는 사용자가 없습니다.' : '등록된 사용자가 없습니다.'} />
       </div>
     )
   }
@@ -66,7 +67,10 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
               <tr key={user.id} className="hover:bg-muted/30 transition-colors">
                 <TableDataCell className="font-medium whitespace-nowrap">{user.nickname ?? '-'}</TableDataCell>
                 <TableDataCell className="whitespace-nowrap">
-                  <Badge tone={USER_STATUS_TONE[user.status]}>{labelOf('userStatuses', user.status)}</Badge>
+                  <div className="flex items-center gap-3">
+                    <Badge tone={USER_STATUS_TONE[user.status]}>{labelOf('userStatuses', user.status)}</Badge>
+                    {user.status === 'PENDING' && <ApproveRejectButtons userId={user.id} nickname={userLabel(user.nickname, user.id)} />}
+                  </div>
                 </TableDataCell>
                 <TableDataCell className="whitespace-nowrap">
                   <Badge tone={user.role === 'ADMIN' ? 'admin' : 'neutral'}>{labelOf('userRoles', user.role)}</Badge>

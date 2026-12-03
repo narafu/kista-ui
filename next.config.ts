@@ -9,7 +9,10 @@ const nextConfig: NextConfig = {
   allowedDevOrigins: ["127.0.0.1", "localhost"],
   // /strategies는 /accounts로 병합됐다 — 설치된 PWA·북마크용
   async redirects() {
-    return [{ source: "/strategies", destination: "/accounts", permanent: true }];
+    return [
+      { source: "/strategies", destination: "/accounts", permanent: true },
+      { source: "/admin/pending", destination: "/admin/users?status=PENDING", permanent: true },
+    ];
   },
 };
 

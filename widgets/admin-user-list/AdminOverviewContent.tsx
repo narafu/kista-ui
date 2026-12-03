@@ -34,7 +34,7 @@ export function AdminOverviewContent() {
             승인 대기
             {stats?.pendingCount ? <Badge tone="warn" size="sm" className="ml-2">{stats.pendingCount}명</Badge> : null}
           </SectionTitle>
-          <Link href="/admin/pending" className="inline-block py-2 -my-2 text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors">전체 보기 →</Link>
+          <Link href="/admin/users?status=PENDING" className="inline-block py-2 -my-2 text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors">전체 보기 →</Link>
         </div>
         <AdminPendingList max={5} />
       </section>
