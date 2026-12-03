@@ -6,7 +6,7 @@ export { seedBadgeClass, strategyStatusAccent, strategyTypeShort } from './model
 export { isScheduledStart, scheduledStartBadgeLabel } from './model/scheduled-start'
 export { actionState } from './model/actionState'
 export { isOpenableStrategy, nullIfMissingStrategy } from './model/serverLookup'
-export { VR_FLOOR_RATE, VR_G_MAX_BELOW_INITIAL, VR_INITIAL_RATE, VR_INTEGER, VR_NONNEGATIVE, VR_POSITIVE } from './model/vrFieldMessages'
+export { VR_INTEGER, VR_NONNEGATIVE, VR_POSITIVE } from './model/vrFieldMessages'
 export { POOL_LIMIT_FLOOR_ZERO_MESSAGE, vrRampInvalidReason } from './model/poolLimitRamp'
 export { useStrategyValidationQuery, useDcaExecutionsQuery } from './hooks/useStrategyQueries'
 export {

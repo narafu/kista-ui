@@ -12,9 +12,8 @@ interface Props {
   cancelHref?: string
   // 하위 화면에서 상위로 돌아가는 버튼이면 '이전' — 동작은 취소와 같다
   cancelLabel?: string
-  // useAppForm 폼은 form만 넘긴다(진행 상태와 이름이 맞지 않는 서버 필드 오류를 거기서 읽는다). 전략 폼(04-6 전)은 isPending을 직접 넘긴다
+  // useAppForm 폼은 form만 넘긴다(진행 상태와 이름이 맞지 않는 서버 필드 오류를 거기서 읽는다). 제출 상태가 없는 하위 화면은 생략하면 진행 중이 아니다
   form?: { isPending: boolean } & WithServerError
-  isPending?: boolean
   // 잠금: 지금 무엇을 입력해도 제출할 수 없는 서버 상태(월 마감 등)일 때만 준다. 빈 값·형식 오류로는
   // 잠그지 않는다 — 제출하면 zod가 필드에 오류를 붙인다
   locked?: boolean
@@ -27,8 +26,8 @@ interface Props {
 
 // 폼 맨 끝에 놓이는 취소(outline) + 제출(spinner) 버튼 행 — 모바일·PC 모두 화면에 띄우지(fixed) 않고
 // 콘텐츠 흐름 안에 둔다. AssetForm·StrategyForm·EditAccountForm·ReconfigureVrForm이 공유한다.
-export function FormActions({ onCancel, cancelHref, cancelLabel = '취소', form, isPending: pendingProp, locked = false, label, pendingLabel = `${label} 중…`, submitVariant = 'default', className }: Props) {
-  const isPending = form?.isPending ?? pendingProp ?? false
+export function FormActions({ onCancel, cancelHref, cancelLabel = '취소', form, locked = false, label, pendingLabel = `${label} 중…`, submitVariant = 'default', className }: Props) {
+  const isPending = form?.isPending ?? false
   const cancelClassName = cn(buttonVariants({ variant: 'outline', size: 'form' }), 'flex-1')
   return (
     <>

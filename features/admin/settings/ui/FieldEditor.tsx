@@ -1,7 +1,7 @@
 'use client'
 
 import { Switch } from '@/components/ui/switch'
-import type { RuntimeFieldSettings } from '@entities/runtime-config'
+import type { RuntimeFieldSettings } from '../model/runtimeSettings'
 import { normalizeText } from '../model/normalizers'
 import { ValueListEditor } from './ValueListEditor'
 

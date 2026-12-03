@@ -1,5 +1,5 @@
 import { VR_RECURRING_MODE_LABEL } from '@entities/strategy'
-import type { RuntimeConfig, RuntimeFieldSettings } from '@entities/runtime-config'
+import type { RuntimeConfig, RuntimeFieldSettings } from './runtimeSettings'
 
 type AdminSettingsErrors = Record<string, string>
 

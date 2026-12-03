@@ -17,13 +17,8 @@ import { useAppForm } from '@shared/ui/form/useAppForm'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { useMeta } from '@entities/meta'
-import { isMockBroker, type BrokerCode, type Schema } from '@shared/lib/api-schema'
-import {
-  DEFAULT_RUNTIME_BENCHMARKS,
-  type RuntimeBenchmarkFieldSettings,
-  type RuntimeConfig,
-  type RuntimeStrategyType,
-} from '@entities/runtime-config'
+import { isMockBroker, type BrokerCode, type Schema, type StrategyType } from '@shared/lib/api-schema'
+import type { RuntimeBenchmarkFieldSettings, RuntimeConfig } from '../model/runtimeSettings'
 import { validateAdminSettings } from '../model/validateAdminSettings'
 import { ToggleRow } from './ToggleRow'
 import { ValueListEditor } from './ValueListEditor'
@@ -35,7 +30,7 @@ import { normalizeNumber, normalizeSymbol } from '../model/normalizers'
 // 저장 시도 후 오류가 있으면 접힌 상태라도 펼친다 — 보이지 않는 오류로 저장만 막히지 않게
 function StrategyBlock({ control, strategy, label, summary, hasError, children }: {
   control: Control<RuntimeConfig>
-  strategy: RuntimeStrategyType
+  strategy: StrategyType
   label: string
   summary: string
   hasError: boolean
@@ -70,13 +65,6 @@ function StrategyBlock({ control, strategy, label, summary, hasError, children }
   )
 }
 
-function clone(value: RuntimeConfig): RuntimeConfig {
-  const next = structuredClone(value)
-  next.benchmarks ??= structuredClone(DEFAULT_RUNTIME_BENCHMARKS)
-  next.benchmarks.etf ??= structuredClone(DEFAULT_RUNTIME_BENCHMARKS.etf)
-  return next
-}
-
 export function AdminSettingsForm() {
   const { data, isError } = $api.useQuery('get', '/api/admin/settings')
 
@@ -107,7 +95,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   const queryClient = useQueryClient()
   const router = useRouter()
   // 서버값이 바뀔 때만 복제한다 — RHF는 values를 매 렌더 깊은 비교하므로 새 객체여도 다시 반영하진 않지만, 복제·비교를 렌더마다 하지 않게 메모한다
-  const serverSnapshot = useMemo(() => clone(settings), [settings])
+  const serverSnapshot = useMemo(() => structuredClone(settings), [settings])
   const activatesPendingUsersRef = useRef(false)
   // 저장 응답으로 캐시를 직접 쓴다 — 전역 무효화(같은 GET 재조회)는 중복이라 끈다
   const mutation = $api.useMutation('put', '/api/admin/settings', {
@@ -144,10 +132,10 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   }, [settings, reset])
 
   // 후보는 서버가 지원하는 종목(availableTickers)이다 — 관리자 허용값은 fields.ticker.allowedValues
-  const tickersOf = (strategy: RuntimeStrategyType) => meta.strategyTypes.find((type) => type.code === strategy)?.availableTickers
+  const tickersOf = (strategy: StrategyType) => meta.strategyTypes.find((type) => type.code === strategy)?.availableTickers
   // 배포 직후 낡은 응답엔 DCA 키가 없다 — 그대로 저장하면 kista-api가 400을 낸다
   const dca = draft.strategies.DCA
-  const hasError = (strategy: RuntimeStrategyType) => isSubmitted && !!errors.strategies?.[strategy]
+  const hasError = (strategy: StrategyType) => isSubmitted && !!errors.strategies?.[strategy]
   const submit = (event: FormEvent) => {
     if (!dca || form.isPending) {
       event.preventDefault()
@@ -298,7 +286,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
               <ValueListEditor
                 id="benchmark-etf"
                 label="ETF 벤치마크 자산"
-                field={field.value ?? DEFAULT_RUNTIME_BENCHMARKS.etf}
+                field={field.value}
                 error={fieldState.error?.message} inputRef={field.ref}
                 suggestions={etfSymbols}
                 normalize={normalizeSymbol}

@@ -16,7 +16,6 @@ vi.mock('@entities/meta', () => ({
   useMeta: () => ({
     meta: {
       strategyTypes: [
-        // enabled·fields·vrRampDefaults는 기존 runtime-config mock 값 그대로
         {
           code: 'INFINITE', availableTickers: ['MAGX', 'USD', 'TQQQ', 'SOXL'], divisionCounts: [20, 30, 40], enabled: true,
           fields: {

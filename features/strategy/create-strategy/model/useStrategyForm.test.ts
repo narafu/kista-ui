@@ -64,7 +64,7 @@ vi.mock('@entities/meta', async () => ({
   ...(await vi.importActual<typeof import('@entities/meta')>('@entities/meta')),
   useMeta: () => ({
     meta: {
-      // 전략별 enabled·fields(관리자 운영 설정) — 기존 runtime-config mock 값 그대로
+      // 전략별 enabled·fields(관리자 운영 설정)
       strategyTypes: [
         { code: 'INFINITE', availableTickers: ['TSLA'], enabled: true, fields: { ticker: { customizable: true, allowedValues: ['TSLA'], defaultValue: 'TSLA' }, divisionCount: { customizable: true, allowedValues: [20, 30, 40], defaultValue: 20 } } },
         { code: 'PRIVACY', availableTickers: ['SOXL'], enabled: true, fields: { ticker: { customizable: false, allowedValues: ['SOXL'], defaultValue: 'SOXL' } } },

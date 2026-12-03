@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, type ApiRequest } from '@testing/mockApi'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
-import type { RuntimeConfig } from '@entities/runtime-config'
+import type { RuntimeConfig } from '../model/runtimeSettings'
 import type { MetaBundle } from '@entities/meta'
 import { AdminSettingsForm } from './AdminSettingsForm'
 
@@ -222,21 +222,6 @@ describe('AdminSettingsForm', () => {
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
     expect(screen.getByRole('textbox', { name: '분할 수 추가' })).toHaveFocus()
     expect(puts()).toHaveLength(0)
-  })
-
-  // 낡은 응답(benchmarks 없음)은 전환 전처럼 기본 벤치마크를 채워 보낸다 — benchmarks: {}나 etf: undefined가 생기면 안 된다
-  it('benchmarks가 없는 응답을 저장하면 기본 벤치마크를 채운 바디를 보낸다', async () => {
-    const user = userEvent.setup()
-    const { benchmarks: _omit, ...legacy } = structuredClone(settings)
-    renderForm(legacy)
-    await user.click(screen.getByRole('switch', { name: '토스증권' }))
-    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-
-    expect(puts()[0].body).toEqual({
-      ...legacy,
-      brokers: { ...legacy.brokers, TOSS: { enabled: false } },
-      benchmarks: { etf: { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'SPY' } },
-    })
   })
 
   it('런타임 설정에 DCA 키가 없으면 새로고침 안내를 띄우고 저장을 막는다', async () => {

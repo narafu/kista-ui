@@ -11,7 +11,7 @@ import type { Schema } from '@shared/lib/api-schema'
 
 // VR 설정 입력 컨트롤 — 전략 등록 폼(features/strategy/create-strategy)과 백테스트 폼(features/backtest)이 공유한다
 
-// entities/runtime-config의 RuntimeFieldSettings와 구조 호환 — entities 간 cross-import 금지라 필요한 필드만 구조 타입으로 받는다
+// 관리자 설정의 RuntimeFieldSettings와 구조 호환 — entities 간 cross-import 금지라 필요한 필드만 구조 타입으로 받는다
 interface ChoiceSetting<T> {
   customizable: boolean
   allowedValues: T[]

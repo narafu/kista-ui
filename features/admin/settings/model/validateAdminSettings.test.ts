@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { RuntimeConfig } from '@entities/runtime-config'
+import type { RuntimeConfig } from './runtimeSettings'
 import { validateAdminSettings as validate } from './validateAdminSettings'
 
 const valid: RuntimeConfig = {

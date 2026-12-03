@@ -5,7 +5,7 @@ import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
-import type { RuntimeConfig } from '@entities/runtime-config'
+import type { RuntimeConfig } from '../model/runtimeSettings'
 import { AdminSettingsForm } from './AdminSettingsForm'
 
 const { toastErrorMock, toastSuccessMock, routerRefreshMock } = vi.hoisted(() => ({
