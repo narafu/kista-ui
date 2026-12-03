@@ -6,9 +6,9 @@ import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AdminUsersContent } from './AdminUsersContent'
 
-const push = vi.fn()
+const replace = vi.fn()
 vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push }),
+  useRouter: () => ({ replace }),
   usePathname: () => '/admin/users',
   useSearchParams: () => new URLSearchParams('status=PENDING'),
 }))
@@ -35,9 +35,9 @@ describe('AdminUsersContent', () => {
     await screen.findByText('홍길동')
 
     await user.click(screen.getByRole('button', { name: '반려' }))
-    expect(push).toHaveBeenLastCalledWith('/admin/users?status=REJECTED')
+    expect(replace).toHaveBeenLastCalledWith('/admin/users?status=REJECTED')
     await user.click(screen.getAllByRole('button', { name: '전체' })[0])
-    expect(push).toHaveBeenLastCalledWith('/admin/users')
+    expect(replace).toHaveBeenLastCalledWith('/admin/users')
   })
 
   it('대기 사용자 행에서 승인하면 status ACTIVE로 PATCH한다', async () => {

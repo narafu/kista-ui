@@ -51,13 +51,17 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
       <div key={i}>{formatDcaCondition(c, dcaIndicatorLabel(c.indicator, labelOf('dcaIndicators', c.indicator)), labelOf('dcaOperators', c.operator))}</div>
     ))
   }
+  const statusBadge = (r: ExecutionItem) => (
+    <Badge tone={r.status === 'ORDERED' ? 'none' : 'neutral'} size="sm" className={r.status === 'ORDERED' ? 'bg-info-bg text-info' : undefined}>{labelOf('dcaExecutionStatuses', r.status)}</Badge>
+  )
   const quantityText = (r: ExecutionItem) => (r.quantity != null ? <OrderQuantity o={{ quantity: r.quantity, filledQuantity: r.order?.filledQuantity }} /> : '-')
   // 칸 이름이 '체결가'라 상태 라벨을 반복하지 않는다 — 체결가가 없을 때만 주문 상태를 보여 준다
   const fillPriceText = (r: ExecutionItem) => (!r.order ? '-' : r.order.filledPrice != null ? fmtMoney(r.order.filledPrice, 'USD') : labelOf('orderStatuses', r.order.status))
   const columns: DataListColumn<ExecutionItem>[] = [
     { key: 'direction', header: '방향', mobile: 'title', className: 'whitespace-nowrap', cell: directionBadge },
     { key: 'schedule', header: '주기', mobile: 'title', className: 'whitespace-nowrap', cell: scheduleCell },
-    { key: 'rule', header: '규칙', className: 'whitespace-nowrap', cell: conditionCell },
+    { key: 'rule', header: '규칙', className: 'lg:whitespace-nowrap', cell: conditionCell },
+    { key: 'status', header: '상태', mobile: 'badge', className: 'whitespace-nowrap', cell: statusBadge },
     { key: 'quantity', header: '수량', numeric: true, className: 'break-keep', cell: quantityText },
     { key: 'fillPrice', header: '체결가', numeric: true, className: 'break-keep', cell: fillPriceText },
     // detail은 가변 길이 자유 텍스트라 최소 너비로 글자 단위 줄바꿈만 막는다

@@ -19,7 +19,7 @@ export function useUrlState<T = string | null>(
     if (value) next.set(key, value)
     else next.delete(key)
     const qs = next.toString()
-    window.history.replaceState(null, '', qs ? `?${qs}` : window.location.pathname)
+    window.history.replaceState(null, '', (qs ? `?${qs}` : window.location.pathname) + window.location.hash)
     rerender() // Next는 스스로 다시 그리지만 useSearchParams 대역은 URL을 구독하지 않는다 — 어느 쪽이든 새 값을 읽게 한다
   }
 

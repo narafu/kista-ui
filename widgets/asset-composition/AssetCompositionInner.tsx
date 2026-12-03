@@ -20,8 +20,6 @@ import { Amount } from '@shared/ui/Amount'
 import { SectionError } from '@shared/ui/SectionError'
 import { SM_PX } from '@shared/lib/breakpoints'
 
-// Tailwind `sm` 브레이크포인트(640px)와 동일 기준 — globals.css 변경 시 함께 맞출 것.
-
 function amountKey(item: string): string {
   return `${item}__amount`
 }

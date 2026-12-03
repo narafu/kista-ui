@@ -20,7 +20,7 @@ export function AdminUserStatusFilter({ current }: { current?: UserStatus }) {
     if (value === ALL) params.delete('status')
     else params.set('status', value)
     const qs = params.toString()
-    router.push(qs ? `${pathname}?${qs}` : pathname)
+    router.replace(qs ? `${pathname}?${qs}` : pathname)
   }
 
   return (

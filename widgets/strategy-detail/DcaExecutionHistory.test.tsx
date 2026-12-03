@@ -40,13 +40,13 @@ describe('DcaExecutionHistory', () => {
     expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
   })
 
-  it('PC 표는 결과·기준가 열 없이 수량·체결가 뒤 맨 오른쪽에 사유를 둔다', () => {
+  it('PC 표는 기준가 열 없이 수량·체결가 뒤 맨 오른쪽에 사유를 둔다', () => {
     queryMock.mockReturnValue({
       ...base, items: [row],
     })
     render(<DcaExecutionHistory strategyId="d1" rules={[rule]} />)
     const heads = table().getAllByRole('columnheader').map((h) => h.textContent)
-    expect(heads).toEqual(['날짜', '방향', '주기', '규칙', '수량', '체결가', '사유'])
+    expect(heads).toEqual(['날짜', '방향', '주기', '규칙', '상태', '수량', '체결가', '사유'])
   })
 
   it('같은 날 규칙별 행을 모두 보여주고 삭제된 규칙은 방향 배지와 함께 표시한다', () => {
@@ -80,6 +80,7 @@ describe('DcaExecutionHistory', () => {
     const { container } = render(<DcaExecutionHistory strategyId="d1" rules={[rule]} />)
     const card = within(container.querySelector('.p-4.lg\\:hidden') as HTMLElement)
     expect(card.queryByText('$86.50')).not.toBeInTheDocument() // 기준가는 표시하지 않는다
+    expect(card.getByText(testLabelOf('dcaExecutionStatuses', 'SKIPPED'))).toBeInTheDocument() // 실행 상태 배지
     expect(card.getByText('3주')).toBeInTheDocument()
     expect(card.getByText('$87.40')).toBeInTheDocument() // 체결가 칸은 상태 라벨 없이 가격만
     expect(card.getByText('매일')).toBeInTheDocument() // 금액 요약 없이 주기만
