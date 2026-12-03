@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
-import { RAMP_DEFAULTS_BY_MODE, actionState, useStrategyValidationQuery } from '@entities/strategy'
+import { actionState, useStrategyValidationQuery } from '@entities/strategy'
 import type { Strategy, StrategyRequest, StrategyValidation, VrRampDefaults, VrRampValues, VrRecurringMode } from '@entities/strategy'
 import { useAccountPricesQuery, type BrokerCode, type PriceMap } from '@entities/account'
 import type { StrategyFieldSettings } from '@entities/meta'
@@ -13,7 +13,7 @@ import { isInvalidBootstrap, isInvalidScheduledStart, isInvalidVr, isRuntimeValu
 import { buildStrategyPayload } from './buildStrategyPayload'
 import { buildStrategyFormDefaults, createFormSetters, deriveRuntimeFields, deriveSeedPreview, toCycleSeedType, watchVrFields } from './strategyFormHelpers'
 import { useInitializing, useLoadFailToast, useStrategyMutations } from './useStrategyFormEffects'
-import { strategyFormSchema, type DivisionCount, type StrategyFormValues } from './strategyFormSchema'
+import { createStrategyFormSchema, type DivisionCount, type StrategyFormValues } from './strategyFormSchema'
 
 interface UseStrategyFormOptions {
   accountId: string
@@ -91,7 +91,8 @@ export interface UseStrategyFormReturn {
   recurringMode: VrRecurringMode
   setRecurringMode: (mode: VrRecurringMode) => void
   // 램프 파라미터 미입력 시 서버로 전송될 실제값 — "자동" 플레이스홀더에 표시
-  vrRampDefaults: VrRampDefaults
+  // 메타에 램프표가 없으면 null — placeholder는 숫자 없이 "자동"
+  vrRampDefaults: VrRampDefaults | null
   vrSettings: {
     recurringMode?: StrategyFieldSettings<string>
     bandWidth?: StrategyFieldSettings<number>
@@ -135,9 +136,13 @@ export function useStrategyForm({
 
   const { submit, loading, submitError } = useStrategyMutations({ accountId, initial, onSuccess })
 
+  // gMax 교차검증의 초기 gradient 대체값 — 메타 VR 유형의 램프표(Task 4가 다시 옮긴다)
+  const vrRampTable = findStrategyType('VR')?.vrRampDefaults ?? undefined
+  const schema = useMemo(() => createStrategyFormSchema(vrRampTable), [vrRampTable])
+
   // react-hook-form — type/ticker/autoStart/seedMode/divisionCount + VR 필드 관리
   const form = useForm<StrategyFormValues>({
-    resolver: zodResolver(strategyFormSchema),
+    resolver: zodResolver(schema),
     defaultValues: buildStrategyFormDefaults(initial, defaultType, settingsOf(defaultType)),
   })
   const [resolverValidationReason, setResolverValidationReason] = useState<string | null>(null)
@@ -185,8 +190,7 @@ export function useStrategyForm({
   const { data: pricesData, isError: pricesError } = useAccountPricesQuery(accountId, availableTickers.slice(0, MAX_PRICE_TICKERS))
   const prices = pricesData ?? null
   const requiresPrivacyBase = typeMeta?.requiresPrivacyBase ?? false
-  // 메타가 없으면(구버전 api) 같은 값의 고정표 — 서버 VrRampInput.withDefaults와 같은 표
-  const rampDefaults: VrRampDefaults = typeMeta?.vrRampDefaults?.[recurringMode] ?? RAMP_DEFAULTS_BY_MODE[recurringMode]
+  const rampDefaults: VrRampDefaults | null = typeMeta?.vrRampDefaults?.[recurringMode] ?? null
 
   // 시드는 검증 바디(=제출 바디)에 들어가므로 검증보다 먼저 둔다
   const {

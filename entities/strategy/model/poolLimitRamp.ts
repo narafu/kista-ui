@@ -50,12 +50,13 @@ export function vrRampInvalidReason(input: {
   gMax: number | null
   pStepWeeks: number | null
   poolLimitFloor: number | null
-  initialGradient: number
-  initialPoolLimitRate: number
+  // 유효값(입력 ?? 메타 기본값) — 기본값을 모르면 null/undefined이고 그 교차 규칙은 건너뛴다
+  initialGradient: number | null | undefined
+  initialPoolLimitRate: number | null | undefined
 }): string | null {
   const { gStepWeeks, gMax, pStepWeeks, poolLimitFloor, initialGradient, initialPoolLimitRate } = input
-  if (gStepWeeks !== 0 && gMax !== null && gMax < initialGradient) return 'gradient 상한은 초기값 이상이어야 합니다.'
-  if (poolLimitFloor !== null && poolLimitFloor > initialPoolLimitRate) return 'poolLimitRate 하한은 초기값 이하여야 합니다.'
+  if (gStepWeeks !== 0 && gMax !== null && initialGradient != null && gMax < initialGradient) return 'gradient 상한은 초기값 이상이어야 합니다.'
+  if (poolLimitFloor !== null && initialPoolLimitRate != null && poolLimitFloor > initialPoolLimitRate) return 'poolLimitRate 하한은 초기값 이하여야 합니다.'
   if (poolLimitFloor === 0 && pStepWeeks !== 0) return POOL_LIMIT_FLOOR_ZERO_MESSAGE
   return null
 }

@@ -21,7 +21,8 @@ export {
   usePauseStrategyMutation,
   useResumeStrategyMutation,
 } from './hooks/useStrategyMutations'
-export { EMPTY_VR_RAMP, RAMP_DEFAULTS_BY_MODE, VR_RECURRING_MODE_LABEL } from './model/vrRamp'
+export { EMPTY_VR_RAMP, VR_RECURRING_MODE_LABEL } from './model/vrRamp'
+export { addGMaxBelowInitialIssue, vrRampShape } from './model/vrRampSchema'
 export type { VrRampDefaults, VrRampValues, VrRecurringMode } from './model/vrRamp'
 export {
   ChoiceButton,

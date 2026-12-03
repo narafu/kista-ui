@@ -1,8 +1,8 @@
 import { z } from 'zod'
 import { fmtMoney } from '@shared/lib/format'
 import {
-  POOL_LIMIT_FLOOR_ZERO_MESSAGE,
-  VR_FLOOR_RATE as FLOOR_RATE, VR_G_MAX_BELOW_INITIAL, VR_INITIAL_RATE as INITIAL_RATE, VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE,
+  POOL_LIMIT_FLOOR_ZERO_MESSAGE, addGMaxBelowInitialIssue, vrRampShape,
+  VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE,
 } from '@entities/strategy'
 
 // 서버는 빈 필드를 현재 값으로 이어받으므로 교차검증은 "입력값 ?? 현재값"(유효값)으로 계산한다
@@ -28,15 +28,7 @@ export function createReconfigureVrFormSchema(current?: CurrentVrRamp, ledgerDep
     recurringAmount: z.number().int(INTEGER).nullable().optional(),
     // 요청 바디에는 없는 화면 상태 — 부호만으로는 "적립을 골랐는데 금액 0"을 거치와 구분할 수 없어 함께 검증한다
     recurringMode: z.enum(['DEPOSIT', 'HOLD', 'WITHDRAW']).optional(),
-    initialGradient: positiveInt(),
-    gGraceWeeks: nonnegativeInt(),
-    gStepWeeks: nonnegativeInt(),
-    gMax: nonnegativeInt(),
-    initialPoolLimitRate: z.number().positive(INITIAL_RATE).max(1, INITIAL_RATE).nullable().optional(),
-    pGraceWeeks: nonnegativeInt(),
-    // pStepWeeks=0은 poolLimitRate 램프 비활성화(하한/유예 무관) — nonnegative로 0 허용, "0이 아니면 하한>0 필수"는 아래 superRefine에서 검증
-    pStepWeeks: nonnegativeInt(),
-    poolLimitFloor: z.number().nonnegative(FLOOR_RATE).max(1, FLOOR_RATE).nullable().optional(),
+    ...vrRampShape,
     injectShares: nonnegativeInt(),
     injectSharePrice: z.number().positive(POSITIVE).nullable().optional(),
     injectDeposit: nonnegativeAmount(),
@@ -50,9 +42,7 @@ export function createReconfigureVrFormSchema(current?: CurrentVrRamp, ledgerDep
     const initialPoolLimitRate = data.initialPoolLimitRate ?? current?.initialPoolLimitRate
     const pStepWeeks = data.pStepWeeks ?? current?.pStepWeeks
     const poolLimitFloor = data.poolLimitFloor ?? current?.poolLimitFloor
-    if (gStepWeeks !== 0 && gMax != null && initialGradient != null && gMax < initialGradient) {
-      ctx.addIssue({ code: 'custom', path: ['gMax'], message: VR_G_MAX_BELOW_INITIAL })
-    }
+    addGMaxBelowInitialIssue(ctx, { initialGradient, gStepWeeks, gMax })
     if (poolLimitFloor != null && initialPoolLimitRate != null && poolLimitFloor > initialPoolLimitRate) {
       ctx.addIssue({ code: 'custom', path: ['poolLimitFloor'], message: 'poolLimitRate 하한은 초기값 이하여야 합니다.' })
     }

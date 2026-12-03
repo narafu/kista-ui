@@ -1,6 +1,7 @@
 import { act, renderHook, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { todayKst } from '@shared/lib/format'
+import { VR_RAMP_DEFAULTS_FIXTURE } from '@entities/strategy/model/fixtures'
 import { useStrategyForm } from './useStrategyForm'
 
 // todayKst() 기준 며칠 뒤/전 날짜를 yyyy-MM-dd로 계산 (달력일 산술만 필요 — UTC로 취급해도 안전)
@@ -99,6 +100,7 @@ vi.mock('@entities/strategy', async () => ({
   ...(await import('@entities/strategy/model/poolLimitRamp')),
   ...(await import('@entities/strategy/model/actionState')),
   ...(await import('@entities/strategy/model/vrFieldMessages')),
+  ...(await import('@entities/strategy/model/vrRampSchema')),
   useCreateStrategyMutation: (onSuccess?: (saved?: { todayOpenBatchMissed?: boolean }) => void) => {
     createSuccessHandler = onSuccess
     return {
@@ -133,7 +135,7 @@ vi.mock('./useSeedModel', () => ({
 describe('useStrategyForm submit policy', () => {
   beforeEach(() => {
     runtimeRecurringMode.defaultValue = 'HOLD'
-    vrRampMeta.value = undefined
+    vrRampMeta.value = VR_RAMP_DEFAULTS_FIXTURE // 메타가 램프표를 준다(고정표 대체값은 없어졌다)
     mockCreateMutate.mockClear()
     mockUpdateMutate.mockClear()
     mutateParams.create = []
@@ -1172,7 +1174,7 @@ describe('useStrategyForm 서버 검증 연결', () => {
 
   beforeEach(() => {
     runtimeRecurringMode.defaultValue = 'HOLD'
-    vrRampMeta.value = undefined
+    vrRampMeta.value = VR_RAMP_DEFAULTS_FIXTURE // 메타가 램프표를 준다(고정표 대체값은 없어졌다)
     mockCreateMutate.mockClear()
     mockUpdateMutate.mockClear()
     seedModelState.seedUsdInput = 1200

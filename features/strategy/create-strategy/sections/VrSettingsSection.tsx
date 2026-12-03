@@ -20,7 +20,7 @@ interface Props {
     gMax: number
     initialPoolLimitRate: number
     poolLimitFloor: number
-  }
+  } | null
   settings: {
     recurringMode?: StrategyFieldSettings<string>
     bandWidth?: StrategyFieldSettings<number>

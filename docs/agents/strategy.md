@@ -162,7 +162,7 @@
 - **운영과 같은 조건**: 분할 수·밴드 폭·리밸런싱 주기·적립 모드의 선택지와 기본값은 meta `strategyTypes[].fields`, 램프 placeholder·검증 기본값은 VR의 `vrRampDefaults[적립 모드]`가 SSOT다
   - 사용자가 고르지 않은 값은 state에 복사하지 않고(override `null`) 읽는 시점에 meta 기본값으로 파생한다
   - VR 입력 컨트롤(`RecurringModeField`·`OptionChoiceGroup`·`VrRampFields`)은 등록 폼과 공유하려고 `entities/strategy/ui/VrFieldControls.tsx`에 있다
-  - 등록 폼도 메타 `vrRampDefaults[적립 방향]`을 "자동" 값으로 쓰고 그대로 전송한다(메타에 없으면 같은 값의 `RAMP_DEFAULTS_BY_MODE` — zod 스키마의 gMax 교차 검증도 이 고정표)
+  - 등록 폼도 메타 `vrRampDefaults[적립 방향]`을 "자동" 값으로 쓰고 그대로 전송한다(메타에 램프표가 없으면 "자동" placeholder만 보이고 4필드는 바디에서 생략, gMax 교차 검증도 건너뛴다 — UI 고정표는 없다)
 - **전송 규칙**: 램프 8필드는 미입력이면 `vr*` 파라미터를 생략해 서버(`VrRampParams.withDefaults()`)가 운영과 같은 기본값을 채운다. 초기 V도 선택(비우면 서버가 첫 거래일 종가×보유수량으로 산출)
   - 전략 유형 `enabled`는 백테스트에서 보지 않는다(비활성 전략도 실험 가능)
   - 사이클 연속(`cycleSeedType`, 라벨은 `meta.cycleSeedTypes`)은 INFINITE·PRIVACY에만 전송하고 기본 `MAX`(서버 생략 시 기본값과 동일)

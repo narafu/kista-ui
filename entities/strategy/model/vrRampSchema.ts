@@ -1,0 +1,31 @@
+import { z } from 'zod'
+import {
+  VR_FLOOR_RATE, VR_G_MAX_BELOW_INITIAL, VR_INITIAL_RATE, VR_INTEGER, VR_NONNEGATIVE, VR_POSITIVE,
+} from './vrFieldMessages'
+
+const nonnegativeInt = () => z.number().int(VR_INTEGER).nonnegative(VR_NONNEGATIVE).nullable().optional()
+
+// VR 램프 8필드 zod shape — 전략 등록·VR 재설정 폼이 공유. `z.object({ ...vrRampShape, ... })`로 쓴다
+export const vrRampShape = {
+  initialGradient: z.number().int(VR_INTEGER).positive(VR_POSITIVE).nullable().optional(),
+  gGraceWeeks: nonnegativeInt(),
+  // gStepWeeks=0은 gradient 램프 비활성화(상한/유예 무관)
+  gStepWeeks: nonnegativeInt(),
+  gMax: nonnegativeInt(),
+  initialPoolLimitRate: z.number().positive(VR_INITIAL_RATE).max(1, VR_INITIAL_RATE).nullable().optional(),
+  pGraceWeeks: nonnegativeInt(),
+  // pStepWeeks=0은 poolLimitRate 램프 비활성화(하한/유예 무관) — 0이 아니면 하한>0 필수 규칙은 각 폼 검증에서 처리
+  pStepWeeks: nonnegativeInt(),
+  poolLimitFloor: z.number().nonnegative(VR_FLOOR_RATE).max(1, VR_FLOOR_RATE).nullable().optional(),
+}
+
+// gMax가 초기 gradient보다 작은 교차 오류 — eff는 "입력값 ?? 기본/현재값"으로 계산한 유효값
+export function addGMaxBelowInitialIssue(
+  ctx: z.RefinementCtx,
+  eff: { initialGradient?: number | null; gStepWeeks?: number | null; gMax?: number | null },
+): void {
+  const { initialGradient, gStepWeeks, gMax } = eff
+  if (gStepWeeks !== 0 && gMax != null && initialGradient != null && gMax < initialGradient) {
+    ctx.addIssue({ code: 'custom', path: ['gMax'], message: VR_G_MAX_BELOW_INITIAL })
+  }
+}

@@ -22,7 +22,8 @@ export interface BuildStrategyPayloadInput {
   vrFields: VrFields
   recurringMode: VrRecurringMode
   // 램프 4필드 "자동"의 실제값 — 메타 vrRampDefaults[적립 방향]
-  rampDefaults: VrRampDefaults
+  // 메타에 램프표가 없으면 null — 빈 4필드는 바디에서 생략(서버 기본값)
+  rampDefaults: VrRampDefaults | null
   scheduledStartDate: string | null
 }
 
@@ -37,6 +38,10 @@ export function buildStrategyPayload(input: BuildStrategyPayloadInput): Strategy
     gGraceWeeks, gStepWeeks, gMax, initialPoolLimitRate, pGraceWeeks, pStepWeeks, poolLimitFloor, recurringAmount,
   } = vrFields
   const normalizedInitialSeed = seedUsd ?? 0
+  const autoGradient = initialGradient ?? rampDefaults?.initialGradient
+  const autoGMax = gMax ?? rampDefaults?.gMax
+  const autoPoolRate = initialPoolLimitRate ?? rampDefaults?.initialPoolLimitRate
+  const autoFloor = poolLimitFloor ?? rampDefaults?.poolLimitFloor
 
   return initial
     ? {
@@ -75,11 +80,11 @@ export function buildStrategyPayload(input: BuildStrategyPayloadInput): Strategy
           recurringAmount: signedRecurringAmount(recurringMode, recurringAmount),
           // 초기 V 직접 입력 — 있으면 전송, 없으면 생략(서버가 평가금 기준으로 계산)
           ...(initialValue !== null && initialValue > 0 ? { initialVrValue: initialValue } : {}),
-          // "자동" 4필드 — 미입력 시 UI가 표시한 placeholder(서버 기본값과 동일한 부호파생값)를 그대로 전송
-          initialGradient: initialGradient ?? rampDefaults.initialGradient,
-          gMax: gMax ?? rampDefaults.gMax,
-          initialPoolLimitRate: initialPoolLimitRate ?? rampDefaults.initialPoolLimitRate,
-          poolLimitFloor: poolLimitFloor ?? rampDefaults.poolLimitFloor,
+          // "자동" 4필드 — 미입력 시 UI가 표시한 placeholder(메타 vrRampDefaults)를 그대로 전송, 표가 없으면 생략
+          ...(autoGradient != null ? { initialGradient: autoGradient } : {}),
+          ...(autoGMax != null ? { gMax: autoGMax } : {}),
+          ...(autoPoolRate != null ? { initialPoolLimitRate: autoPoolRate } : {}),
+          ...(autoFloor != null ? { poolLimitFloor: autoFloor } : {}),
           // 유예·단계주기 — 값이 있을 때만 포함(생략 시 서버 기본값 적용)
           ...(gGraceWeeks !== null ? { gGraceWeeks } : {}),
           ...(gStepWeeks !== null ? { gStepWeeks } : {}),

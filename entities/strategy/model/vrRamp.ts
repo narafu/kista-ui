@@ -25,8 +25,3 @@ export const EMPTY_VR_RAMP: VrRampValues = {
 
 // 램프 4필드 미입력("자동") 시 사용할 값 — 적립/거치/인출 선택 자체로만 결정(금액과 무관)
 export type VrRampDefaults = Record<'initialGradient' | 'gMax' | 'initialPoolLimitRate' | 'poolLimitFloor', number>
-export const RAMP_DEFAULTS_BY_MODE: Record<VrRecurringMode, VrRampDefaults> = {
-  DEPOSIT: { initialGradient: 10, gMax: 20, initialPoolLimitRate: 1.0, poolLimitFloor: 0.5 },
-  HOLD: { initialGradient: 10, gMax: 20, initialPoolLimitRate: 0.75, poolLimitFloor: 0.5 },
-  WITHDRAW: { initialGradient: 40, gMax: 50, initialPoolLimitRate: 0.1, poolLimitFloor: 0.1 },
-}

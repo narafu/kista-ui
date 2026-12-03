@@ -70,13 +70,13 @@ export function isInvalidVr(input: {
   vrFields: VrFields
   recurringMode: VrRecurringMode
   vrAssets: VrAssets
-  rampDefaults: VrRampDefaults
+  rampDefaults: VrRampDefaults | null
 }): boolean {
   const { isVr, vrFields, recurringMode, vrAssets, rampDefaults } = input
   const { intervalWeeks, bandWidth, recurringAmount, gStepWeeks, gMax, poolLimitFloor, pStepWeeks } = vrFields
   const { recurringMagnitude, normalizedRecurringAmount, initialAssets, evaluatedAssets, requiredWithdrawalAssets } = vrAssets
-  const effectiveInitialGradient = vrFields.initialGradient ?? rampDefaults.initialGradient
-  const effectiveInitialPoolLimitRate = vrFields.initialPoolLimitRate ?? rampDefaults.initialPoolLimitRate
+  const effectiveInitialGradient = vrFields.initialGradient ?? rampDefaults?.initialGradient
+  const effectiveInitialPoolLimitRate = vrFields.initialPoolLimitRate ?? rampDefaults?.initialPoolLimitRate
   return isVr && (
     intervalWeeks === null ||
     intervalWeeks < 1 ||
@@ -87,8 +87,8 @@ export function isInvalidVr(input: {
     (recurringMode !== 'HOLD' && recurringMagnitude <= 0) ||
     (normalizedRecurringAmount <= 0 && initialAssets <= 0) ||
     (normalizedRecurringAmount < 0 && evaluatedAssets < requiredWithdrawalAssets) ||
-    (gStepWeeks !== 0 && gMax !== null && gMax < effectiveInitialGradient) ||
-    (poolLimitFloor !== null && poolLimitFloor > effectiveInitialPoolLimitRate) ||
+    (gStepWeeks !== 0 && gMax !== null && effectiveInitialGradient != null && gMax < effectiveInitialGradient) ||
+    (poolLimitFloor !== null && effectiveInitialPoolLimitRate != null && poolLimitFloor > effectiveInitialPoolLimitRate) ||
     // poolLimitRate 단계주기가 0(램프 비활성화)이 아니면 하한은 0보다 커야 함 — 단계주기=0일 때만 하한 0이 허용(자동 강제)
     (poolLimitFloor === 0 && pStepWeeks !== 0)
   )
@@ -180,7 +180,7 @@ export function computeSubmitDisabled(input: {
   vrFields: VrFields
   recurringMode: VrRecurringMode
   vrAssets: VrAssets
-  rampDefaults: VrRampDefaults
+  rampDefaults: VrRampDefaults | null
   isRuntimeValueInvalid: boolean
   seedUnavailableReason: string | null
   isBelowMinSeed: boolean
@@ -197,8 +197,8 @@ export function computeSubmitDisabled(input: {
   } = input
   const { avgPrice, quantity, intervalWeeks, bandWidth, recurringAmount, gStepWeeks, gMax, poolLimitFloor, pStepWeeks } = vrFields
   const { recurringMagnitude, normalizedRecurringAmount, initialAssets, evaluatedAssets, requiredWithdrawalAssets } = vrAssets
-  const effectiveInitialGradient = vrFields.initialGradient ?? rampDefaults.initialGradient
-  const effectiveInitialPoolLimitRate = vrFields.initialPoolLimitRate ?? rampDefaults.initialPoolLimitRate
+  const effectiveInitialGradient = vrFields.initialGradient ?? rampDefaults?.initialGradient
+  const effectiveInitialPoolLimitRate = vrFields.initialPoolLimitRate ?? rampDefaults?.initialPoolLimitRate
   return initial && !canEditSeed
     ? null
     : runtimeConfigUnavailable

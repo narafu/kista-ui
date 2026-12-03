@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { strategy } from '@entities/strategy/model/fixtures'
-import { RAMP_DEFAULTS_BY_MODE, type VrRecurringMode } from '@entities/strategy'
+import type { VrRecurringMode } from '@entities/strategy'
+import { VR_RAMP_DEFAULTS_FIXTURE } from '@entities/strategy/model/fixtures'
 import type { StrategyTypeMeta } from '@entities/meta'
 import { buildStrategyPayload, type BuildStrategyPayloadInput } from './buildStrategyPayload'
 import type { VrFields } from './useStrategyForm'
@@ -33,7 +34,7 @@ function build(input: Partial<BuildStrategyPayloadInput> & { vrFields: VrFields;
     type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAX', canEditSeed: false, isVr: false,
     usesDivisionCount: false, divisionCount: 20, divisionCountSettings: undefined,
     runtimeStrategy: undefined, scheduledStartDate: null,
-    ...rest, recurringMode, rampDefaults: RAMP_DEFAULTS_BY_MODE[recurringMode],
+    rampDefaults: VR_RAMP_DEFAULTS_FIXTURE[recurringMode], ...rest, recurringMode,
   })
 }
 
@@ -141,5 +142,17 @@ describe('buildStrategyPayload — create mode', () => {
       scheduledStartDate: '2999-01-01', initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20,
       initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5,
     })
+  })
+
+  it('omits the four auto ramp fields when no meta ramp table exists and they are blank', () => {
+    const payload = build({
+      type: 'VR', ticker: 'TQQQ', cycleSeedType: 'NONE', isVr: true, seedUsd: 2000,
+      runtimeStrategy: vrRuntime, recurringMode: 'HOLD', rampDefaults: null,
+      vrFields: vrFields({ intervalWeeks: 4, bandWidth: 15, gMax: 30 }),
+    })
+    expect(payload).not.toHaveProperty('initialGradient')
+    expect(payload).not.toHaveProperty('initialPoolLimitRate')
+    expect(payload).not.toHaveProperty('poolLimitFloor')
+    expect(payload).toMatchObject({ gMax: 30 })
   })
 })

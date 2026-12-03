@@ -48,7 +48,7 @@ const meta = {
       bandWidth: { customizable: false, allowedValues: [15], defaultValue: 15 },
       intervalWeeks: { customizable: false, allowedValues: [2], defaultValue: 2 },
     }, {
-      // 일부러 고정표(RAMP_DEFAULTS_BY_MODE)와 다른 값 — 바디가 메타 값을 쓰는지 가른다
+      // 일부러 서버 기본 표(VR_RAMP_DEFAULTS_FIXTURE)와 다른 값 — 바디가 메타 값을 쓰는지 가른다
       vrRampDefaults: {
         DEPOSIT: { initialGradient: 7, gMax: 33, initialPoolLimitRate: 0.9, poolLimitFloor: 0.4, ...RAMP_STEPS },
         HOLD: { initialGradient: 8, gMax: 34, initialPoolLimitRate: 0.8, poolLimitFloor: 0.3, ...RAMP_STEPS },

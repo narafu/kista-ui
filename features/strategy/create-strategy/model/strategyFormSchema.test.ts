@@ -1,5 +1,8 @@
 import { describe, it, expect } from 'vitest'
-import { strategyFormSchema } from './strategyFormSchema'
+import { VR_RAMP_DEFAULTS_FIXTURE } from '@entities/strategy/model/fixtures'
+import { createStrategyFormSchema } from './strategyFormSchema'
+
+const strategyFormSchema = createStrategyFormSchema(VR_RAMP_DEFAULTS_FIXTURE)
 
 describe('strategyFormSchema', () => {
   const valid = {
@@ -214,5 +217,16 @@ describe('strategyFormSchema', () => {
   it('gStepWeeks·pStepWeeks가 소수이면 실패 (정수 제약)', () => {
     expect(strategyFormSchema.safeParse({ ...valid, type: 'VR', ticker: 'TQQQ', gStepWeeks: 26.5 }).success).toBe(false)
     expect(strategyFormSchema.safeParse({ ...valid, type: 'VR', ticker: 'TQQQ', pStepWeeks: 26.5 }).success).toBe(false)
+  })
+
+  it('메타 램프표가 없으면(undefined) initialGradient 빈 칸 + gMax=5도 통과한다', () => {
+    const r = createStrategyFormSchema(undefined).safeParse({ ...valid, type: 'VR', ticker: 'TQQQ', recurringMode: 'DEPOSIT', gMax: 5 })
+    expect(r.success).toBe(true)
+  })
+
+  it('램프표가 있으면 initialGradient 빈 칸은 표 값(DEPOSIT 10)과 비교해 gMax=5를 거절한다', () => {
+    const r = createStrategyFormSchema(VR_RAMP_DEFAULTS_FIXTURE).safeParse({ ...valid, type: 'VR', ticker: 'TQQQ', recurringMode: 'DEPOSIT', gMax: 5 })
+    expect(r.success).toBe(false)
+    expect(!r.success && r.error.issues.some((i) => i.path[0] === 'gMax')).toBe(true)
   })
 })

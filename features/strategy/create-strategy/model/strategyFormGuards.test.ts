@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { todayKst } from '@shared/lib/format'
-import { RAMP_DEFAULTS_BY_MODE, type VrRecurringMode } from '@entities/strategy'
+import type { VrRecurringMode } from '@entities/strategy'
+import { VR_RAMP_DEFAULTS_FIXTURE } from '@entities/strategy/model/fixtures'
 import type { StrategyTypeMeta } from '@entities/meta'
 import {
   computeCannotSubmit,
@@ -29,7 +30,7 @@ function vrFields(overrides: Partial<VrFields> = {}): VrFields {
 function derive(fields: VrFields, recurringMode: VrRecurringMode, seedUsd: number | null) {
   return {
     vrAssets: computeVrAssets({ vrFields: fields, seedUsd, recurringMode }),
-    rampDefaults: RAMP_DEFAULTS_BY_MODE[recurringMode],
+    rampDefaults: VR_RAMP_DEFAULTS_FIXTURE[recurringMode],
   }
 }
 
