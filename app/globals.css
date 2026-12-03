@@ -477,12 +477,6 @@
   border-color: rgba(199, 123, 102, 0.14);
 }
 
-/* ── Rejected page ──────────────────────────────────────────── */
-.rejected-reason-card {
-  background: var(--status-error-bg);
-  border: 1px solid var(--status-error-border);
-}
-
 /* ── Brand radial background (에러·인증 화면군 공용) ─────────── */
 .brand-radial-bg,
 .error-page-bg {

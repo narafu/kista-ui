@@ -27,20 +27,9 @@ export default async function RejectedPage() {
           </p>
         </div>
 
-        {/* 반려 사유 카드 */}
-        <div className="rejected-reason-card rounded-[10px] p-4 mb-6">
-          <div className="flex items-start gap-2">
-            <span className="mt-0.5 text-base text-status-error">⚠</span>
-            <div>
-              <div className="text-sm font-bold mb-1 text-status-error">
-                반려 사유
-              </div>
-              <div className="text-sm leading-relaxed text-foreground">
-                관리자가 가입 신청을 반려했습니다. 재신청하거나 관리자에게 문의해주세요.
-              </div>
-            </div>
-          </div>
-        </div>
+        <p className="text-sm text-muted-foreground text-center mb-6">
+          재신청하거나 관리자에게 문의해주세요.
+        </p>
 
         <RejectedReapplyButton reapplyAvailableAt={me?.reapplyAvailableAt} />
     </GlassCard>
