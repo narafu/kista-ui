@@ -230,6 +230,22 @@ describe('ReconfigureVrForm', () => {
     expect(await screen.findByText('적립금을 0보다 크게 입력하세요.')).toBeInTheDocument()
   })
 
+  it('재설정 바디: 밴드·주기 변경 + 확인 → mutate 바디 고정', async () => {
+    // 거치(recurringAmount 0)에서 시작 — UI는 거치 선택 시 금액을 0으로 채우므로 값이 null이 되는 경로는 없다(?? 0은 방어 폴백)
+    renderForm({ ...strategy, vr: { ...strategy.vr, recurringAmount: 0 } })
+    fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
+    fireEvent.change(screen.getByLabelText('리밸런싱 주기'), { target: { value: '8' } })
+    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+
+    // 빈 칸(편입·인출)은 키가 없고, 거치는 recurringAmount: 0
+    expect(await submittedAfterSend()).toEqual({
+      bandWidth: 20, intervalWeeks: 8, recurringAmount: 0,
+      initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20,
+      initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5,
+    })
+  })
+
   it('거치 모드로 바꾸면 0으로 보낸다', async () => {
     renderForm(strategy)
     fireEvent.click(screen.getByRole('button', { name: '거치' }))
