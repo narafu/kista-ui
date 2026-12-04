@@ -891,3 +891,18 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 검증: typecheck·lint·knip 0, vitest 247파일 2007건 통과, e2e 18건 통과(worktree, 로컬 api), `/code-review medium`(important 2 — DCA 모바일 상태 배지·규칙 칸 nowrap, nit 4 중 3 반영 — `next.config.ts` CRLF→LF 섞임은 커밋 이력이라 유지). visual-diff(기준 `6db5c51a`): 차이는 의도한 것 — 반려 화면, 건수 선택기 삭제(전략 상세 PC −40px), 모바일 DataList 카드. a11y-check 위반 0(전체 1회 실행은 user mo/dark 누적 구간에서 브라우저 종료로 중단 — 구간 분할 재실행은 전부 0건).
 - 사용자 결정(2026-12-03): 남은 표 4개는 `DataList`를 넓히지 않고 그대로 둔다(06의 2는 이것으로 닫음). 11의 9는 api에 `range` 확장을 요청했다(api `cross-repo.md` U6 행).
 - 배포 순서: 10의 14는 ui 먼저(api U7이 그 뒤 필드 삭제). 나머지는 서버가 이미 배포한 계약 소비라 제약 없음.
+
+## S9 세션 D 실행 기록 — 04의 6 전략 폼 통합 + 05의 2 잔여 (2026-12-04, 브랜치 `s9d-strategy-form`)
+
+설계 `docs/superpowers/specs/2026-12-03-strategy-form-unification-design.md`, 계획 `docs/superpowers/plans/2026-12-03-strategy-form-unification.md`. SDD(태스크별 리뷰) 후 `/code-review high`.
+
+- 선행 테스트 `5b20ccc8`: `StrategyForm.payload.test.tsx`(INFINITE·PRIVACY·VR 등록, INFINITE 수정, DCA 등록·수정 바디 `toEqual`)와 VR 재설정 바디 고정. 이후 커밋에서 기대 객체 변경 0. 재설정의 `recurringAmount ?? 0`은 UI로 도달 불가(거치가 0을 채우고 스키마가 빈 값을 막음)라 고정하지 않았다.
+- 램프 `207f6c9d`: `vrRampShape`·`addGMaxBelowInitialIssue`를 `entities/strategy`로 모아 등록·재설정이 같이 쓴다. `RAMP_DEFAULTS_BY_MODE` 삭제 — 기본값은 메타 `vrRampDefaults`만. 표가 없으면 빈 램프 칸은 서버 기본값, gMax 교차검증은 건너뛰고 placeholder는 "자동".
+- 유니언 `af30b503` + 폼 통합 `f68a52d0`: 폼 값 이름을 요청 바디 이름으로(`initialDeposit`·`initialHoldings`·`initialAvgPrice`·`initialVrValue`), `type` 판별 유니언 하나, `toStrategySubmission`(값 → `{kind: create|update|dca-config, body}`, 기존 빌더 재사용). `DcaStrategyForm`을 `DcaSection`으로 흡수, `useStrategyFormData`·`useSeedModel`·`useStrategyFormEffects`·폼 setter 헬퍼 삭제. `useStrategyForm`은 `useAppForm` + 서버 상태를 묶는 얇은 hook으로 남겼다. `strategyFormGuards` 규칙은 2026-11-25 결정대로 유지. `useAppForm`에 `onInvalid` 옵션 추가.
+- `FormField`는 시작예정일만(필수 `*`). 보유 쌍(`AmountInput`이 `errorId`를 받음)과 선택형 섹션 5개는 props 그대로 — 예외 이유는 `docs/agents/strategy.md`.
+- 동작 차이: 서버 400 필드 문장이 바디 이름이 같은 칸(보유·시작예정일)에 붙는다(전엔 하단 한 줄). 보유 값이 DCA ↔ 일반 전환에도 남는다(공통 필드). 같은 유형을 다시 눌러도 리셋하지 않는다. 시작예정일·자동시작·투자금 모드는 유형 전환에 보존(전과 같음). 수정 화면 시드 기본값 = 저장된 예수금(전과 같음).
+- VR 재설정 `ca215cfd`: `useAppForm` + 확인 단계(`handleSubmit(확인 열기)` → `form.submit()`), 섹션 제목 "(선택)" 2건 삭제. 서버 오류를 칸에 붙이려고 필드를 렌더마다 `register`한다(`AdminSettingsForm`과 같은 관용구). 입력이 `setValue` 방식이라 서버 400 칸 포커스는 하지 않는다(문구·`aria-invalid`는 보임).
+- runtime-config `a10cde28`: 타입을 `features/admin/settings/model/runtimeSettings.ts`로 옮기고 `entities/runtime-config` 삭제. 응답 필수가 된 `benchmarks` 대체값 삭제(대체값만 검사하던 테스트 1건 삭제). `FormActions`의 옛 `isPending` prop 삭제.
+- 리뷰 수정 `54221640`(`/code-review high` 5건): 새 검증 결과가 오면 칸의 제출 400(type `server`)도 지움, 보유 칸 자체 오류가 있으면 쌍 사유 숨김, 재설정 실패 시 확인창 닫기(기존 버그), 시작예정일 사유 색 `text-status-error`, `shared.md`의 `onInvalid`.
+- 검증: typecheck·lint·knip 0, vitest 247파일 2040건 통과(+1 expected fail), e2e 18건 통과(worktree, 로컬 api), a11y-check 위반 0(전략·관리자 설정 경로). visual-diff(기준 `2c4ed0ad`) 차이 12쌍은 의도한 것 — 시작예정일 `*`·라벨 굵기, 재설정 "(선택)" 삭제. 관리자 설정 diff 0. DCA 등록 화면은 visual-diff 시나리오가 없다.
+- 지침 판정: `git grep RAMP_DEFAULTS_BY_MODE` 0(코드), `ls entities/runtime-config` 없음, `(선택|필수)` 주석 외 0.
