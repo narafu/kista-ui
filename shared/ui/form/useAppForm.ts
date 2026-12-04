@@ -13,6 +13,11 @@ export function serverFieldErrors(err: unknown): { field: string | null; message
 }
 
 // 기존 entities mutation hook(useMutation 결과)을 그대로 받는다 — 02의 $api.useMutation도 같은 모양이다
+/** 제출 400이 칸에 붙인 오류(type 'server')가 있는 칸 이름 — zod 오류·root는 제외 */
+export function serverErrorFieldNames(errors: object): string[] {
+  return Object.entries(errors).filter(([name, e]) => name !== 'root' && (e as { type?: string } | undefined)?.type === 'server').map(([name]) => name)
+}
+
 export interface MutationLike<TPayload> {
   mutate(payload: TPayload, options: { onSuccess: () => void; onError: (err: unknown) => void }): void
   isPending: boolean

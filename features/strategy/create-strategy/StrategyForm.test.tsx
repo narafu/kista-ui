@@ -227,6 +227,20 @@ describe('StrategyForm 통합 동작', () => {
     await waitFor(() => expect(screen.queryByText('이 증권사에서 등록할 수 없습니다.')).not.toBeInTheDocument())
   })
 
+  it('지금 입력의 검증 결과가 오면 이전 제출의 칸 server 오류도 지운다', async () => {
+    state.current = false
+    const { rerenderForm } = renderForm()
+    fireEvent.change(seed(), { target: { value: '600' } })
+    fireEvent.click(submit())
+    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    act(() => lastOptions().onError(badRequest([{ field: 'initialHoldings', detail: '보유 수량이 너무 큽니다.' }])))
+    expect(await screen.findByText('보유 수량이 너무 큽니다.')).toBeInTheDocument()
+
+    state.current = true
+    rerenderForm()
+    await waitFor(() => expect(screen.queryByText('보유 수량이 너무 큽니다.')).not.toBeInTheDocument())
+  })
+
   it('메타에 VR 램프표가 없으면 램프 칸은 숫자 없이 "자동"이고 바디에 자동값을 싣지 않는다', async () => {
     renderForm()
     selectType('VR')

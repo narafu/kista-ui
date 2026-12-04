@@ -38,7 +38,7 @@ export function ScheduledStartSection({ loading, error: reason }: Props) {
             aria-describedby={[describedBy, shownReason ? REASON_ID : undefined].filter(Boolean).join(' ') || undefined}
             className="h-11 w-auto rounded-sm px-3"
           />
-          {shownReason && <p id={REASON_ID} role="alert" className="text-sm text-destructive">{shownReason}</p>}
+          {shownReason && <p id={REASON_ID} role="alert" className="text-sm text-status-error">{shownReason}</p>}
         </>
       )}
     </FormField>

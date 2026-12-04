@@ -99,7 +99,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
   - `useAppForm`은 `field`(`[0]`→`.0`)가 등록된 필드면 그 칸에 붙여 첫 칸으로 포커스하고, 아니면(field null·요청 바디에만 있는 이름) `root.server`로 모아 `FormActions`(쓰지 않는 폼은 `form/FormServerError`)가 버튼 위 한 줄로 그린다. 폼마다 이름 대응표를 두지 않는다. `useAppForm` 밖에서 폼 안에 실패를 보일 때는 `apiInlineMsg`(필드 문장 우선, 없으면 `detail`)·`apiFieldMsg`를 쓰고 토스트에는 쓰지 않는다.
   - `FormField`가 Label·필수 `*`(label 밖, `aria-required`)·힌트·오류 문구와 `aria-describedby`/`aria-invalid`를 조립하고, `FormActions form={form}`의 제출 중 문구는 `{label} 중…`이다.
   - 제출 버튼은 진행 중과 `locked`(월 마감·기간 밖 날짜처럼 무엇을 입력해도 제출할 수 없는 서버 상태)일 때만 비활성이다. 잠금이면 `<form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))}>`로 Enter 제출도 막고 이유 문장을 폼에 보인다. 빈 값·형식 오류는 비활성이 아니라 제출 시 zod 필드 오류다.
-  - `schema`·`mutation`·`toPayload`·`successMessage`·`onDone` 밖의 옵션(`values`, `resetOptions` 등)은 `useForm`에 그대로 넘긴다. 제출 전 확인 단계가 있으면 `<form onSubmit={form.handleSubmit(열기)}>` 후 확인 버튼에서 `form.submit()`
+  - `onInvalid`(zod가 제출을 거절했을 때 호출)와 `schema`·`mutation`·`toPayload`·`successMessage`·`onDone` 밖의 옵션(`values`, `resetOptions` 등)은 `useForm`에 그대로 넘긴다. 제출 전 확인 단계가 있으면 `<form onSubmit={form.handleSubmit(열기)}>` 후 확인 버튼에서 `form.submit()`
 - `ConfirmDialog` — 모든 확인 다이얼로그의 틀(`AlertDialog` 직접 조립 금지). 안에 입력·선택이 있는 화면(`CloseStrategyDialog`)은 틀에 안 담겨 `AlertDialog`를 직접 쓴다.
   - 방식 둘: `onConfirm`+`pending`(폼 안 확인 단계 등 호출부가 제출·닫기를 다룰 때)과 `mutation`+`variables`(버튼 하나로 끝나는 확인 — 진행 표시, 성공 후 닫기). 실패 토스트는 전역 `MutationCache`(`$api`) 또는 hook의 `onError`가 띄우므로 안에서 또 띄우지 않고, 성공 토스트는 `onSuccess`.
   - `destructive` 기본 true(삭제·탈퇴·연결 해제), 승인·변경처럼 아닌 경우만 false. 진행 문구 기본은 `confirmLabel + " 중…"`이고 다른 문구는 `pendingLabel`.

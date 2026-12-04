@@ -3,7 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { isMockBroker } from '@shared/lib/api-schema'
-import { useAppForm, type AppForm, type MutationLike } from '@shared/ui/form/useAppForm'
+import { serverErrorFieldNames, useAppForm, type AppForm, type MutationLike } from '@shared/ui/form/useAppForm'
 import {
   actionState, useCreateStrategyMutation, useReconfigureDcaMutation, useStrategyValidationQuery, useUpdateStrategyMutation,
 } from '@entities/strategy'
@@ -326,6 +326,15 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   useEffect(() => {
     if (hasCurrentValidation && hasServerSentence) clearErrors('root.server')
   }, [hasCurrentValidation, hasServerSentence, clearErrors])
+  // 칸에 붙은 제출 400(type 'server')은 새 검증 결과가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다. zod 오류는 건드리지 않는다
+  const currentValidation = validation.current
+  const { errors: formErrors } = form.formState
+  useEffect(() => {
+    if (!currentValidation) return
+    const names = serverErrorFieldNames(formErrors)
+    if (names.length) clearErrors(names as never)
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 도착 시점의 오류만 본다(formErrors를 deps에 넣으면 400 직후 바로 지운다)
+  }, [currentValidation, clearErrors])
 
   // 서버가 검증하지 않는 PRIVACY 최소 시드·NO_PRIVACY_BASE는 서버 파생값이 있어야 판정한다. 수정은 시드를 실제로 바꿀 때만 판정한다 —
   // 자동 시작 등 다른 설정만 바꾸는 저장을 검증 실패·기준표 없음으로 막지 않게(서버는 시드 수정(보유 0)일 때만 값을 준다)

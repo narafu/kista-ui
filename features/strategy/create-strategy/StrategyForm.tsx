@@ -197,7 +197,7 @@ export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }
               customizable={model.tickerCustomizable}
             />
 
-            {!initial && <InitialHoldingsSection loading={form.isPending} error={fieldError('holdings')} />}
+            {!initial && <InitialHoldingsSection loading={form.isPending} error={form.formState.errors.initialAvgPrice || form.formState.errors.initialHoldings ? undefined : fieldError('holdings')} />}
             {!initial && <ScheduledStartSection loading={form.isPending} error={fieldError('scheduledStart')} />}
 
             <VrSection model={model} recurringError={fieldError('recurring')} />

@@ -160,6 +160,14 @@ describe('ReconfigureVrForm', () => {
     expect(screen.getByLabelText('밴드 폭')).toHaveAttribute('aria-invalid', 'true')
   })
 
+  it('재설정이 실패하면 확인 다이얼로그를 닫아 칸 오류가 보이게 한다', async () => {
+    renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field: 'bandWidth', detail: '밴드 폭은 허용 범위를 벗어났습니다.' }] }))
+    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+    await waitFor(() => expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument())
+    expect(screen.getByText('밴드 폭은 허용 범위를 벗어났습니다.')).toBeVisible()
+  })
+
   it('검증 호출이 실패해도(503) 제출을 막지 않는다 — 제출에서 서버가 다시 거른다', async () => {
     renderForm(strategy, apiError(503, { detail: '증권사 응답 지연' }))
     // 막지 않고 안내만 한다(1회 재시도 뒤)

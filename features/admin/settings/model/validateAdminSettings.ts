@@ -39,7 +39,7 @@ export function validateAdminSettings(settings: RuntimeConfig, etfSymbols: strin
       && (recurring.defaultValue !== 'HOLD' || recurring.allowedValues.length !== 1 || recurring.allowedValues[0] !== 'HOLD')) {
     errors['VR.recurringMode'] = `고정 정기 입출금 방식은 ${VR_RECURRING_MODE_LABEL.HOLD}만 허용할 수 있습니다.`
   }
-  if (settings.benchmarks?.etf) {
+  if (settings.benchmarks.etf) {
     validateValueSet('benchmarks.etf', settings.benchmarks.etf.allowedValues, settings.benchmarks.etf.defaultValue, errors)
     const supportedSymbols = new Set(etfSymbols)
     const unsupported = settings.benchmarks.etf.allowedValues.filter((symbol) => !supportedSymbols.has(symbol))
