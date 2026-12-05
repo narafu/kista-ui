@@ -335,13 +335,20 @@ describe('AssetRecordList', () => {
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('삭제를 되돌렸습니다'))
   })
 
-  it('내보내기 링크의 쿼리는 월·카테고리 필터를 담고 메모는 싣지 않는다', async () => {
+  it('내보내기 링크의 쿼리는 월·카테고리·메모 필터를 담는다', async () => {
+    const user = userEvent.setup()
     setup({ categories: [{ id: 'root-a', name: 'A', children: [] }], snapshots: [snapshot({ categoryId: 'root-a' })] })
     renderList({ categoryPath: ['root-a'] })
     await screen.findByRole('table', { name: '자산 기록' })
-    const url = new URL(screen.getByRole('link', { name: /CSV 내보내기/ }).getAttribute('href')!, 'http://x')
-    expect(url.pathname).toBe('/api/finance/asset-snapshots/export')
-    expect(Object.fromEntries(new URLSearchParams(url.search))).toEqual({ month: '2026-08', categoryId: 'root-a' })
+    const exportQuery = () => {
+      const url = new URL(screen.getByRole('link', { name: /CSV 내보내기/ }).getAttribute('href')!, 'http://x')
+      expect(url.pathname).toBe('/api/finance/asset-snapshots/export')
+      return Object.fromEntries(new URLSearchParams(url.search))
+    }
+    expect(exportQuery()).toEqual({ month: '2026-08', categoryId: 'root-a' })
+
+    await user.type(screen.getByPlaceholderText('메모 검색'), ' 비상 ')
+    expect(exportQuery()).toEqual({ month: '2026-08', categoryId: 'root-a', memo: '비상' })
   })
 
   it('부분 실패 시 성공·실패 건수를 안내하고, 실행 취소는 지운 건만 되돌린다', async () => {

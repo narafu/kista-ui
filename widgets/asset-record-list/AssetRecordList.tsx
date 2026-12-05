@@ -219,7 +219,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
           onMemoQueryChange={setMemoQuery}
         />
         <CsvExportLink
-          href={csvExportHref('/api/finance/asset-snapshots/export', { month, categoryId: categoryPath.at(-1), assetClass: assetClass === ALL_FILTER_VALUE ? undefined : assetClass, market: market === ALL_FILTER_VALUE ? undefined : market })}
+          href={csvExportHref('/api/finance/asset-snapshots/export', { month, categoryId: categoryPath.at(-1), assetClass: assetClass === ALL_FILTER_VALUE ? undefined : assetClass, market: market === ALL_FILTER_VALUE ? undefined : market, memo: memoQuery.trim() })}
         />
       </div>
 
