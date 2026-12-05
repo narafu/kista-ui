@@ -4907,6 +4907,8 @@ export interface components {
             etfBenchmarkSymbols: components["schemas"]["EnumMeta"][];
             /** @description 가계부 그룹 초대 상태 목록 */
             financeInvitationStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 가계부 그룹 멤버 역할 목록 */
+            financeGroupRoles: components["schemas"]["EnumMeta"][];
             /** @description 다음 주문 미리보기 skip 사유 목록 */
             nextOrdersSkipReasons: components["schemas"]["EnumMeta"][];
             /** @description 전략 행위 목록 (전략 응답 allowedActions·blockedActions 코드값) */
@@ -5203,8 +5205,9 @@ export interface components {
             /**
              * @description 그룹 내 역할
              * @example OWNER
+             * @enum {string}
              */
-            role: string;
+            role: "OWNER" | "MEMBER";
         };
         ItemsFinanceGroupMemberResponse: {
             items: components["schemas"]["FinanceGroupMemberResponse"][];
