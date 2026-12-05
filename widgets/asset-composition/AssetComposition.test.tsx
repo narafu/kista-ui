@@ -1,5 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { assetCategoryLabel } from '@testing/financeFixtures'
 import AssetCompositionInner from './AssetCompositionInner'
 import type { AssetCompositionColumn } from '@entities/finance'
 
@@ -12,6 +13,7 @@ vi.mock('@entities/finance', async () => {
   return {
     ...actual,
     useAssetCompositionQuery: useAssetCompositionQueryMock,
+    useAssetCategoryLabel: () => assetCategoryLabel,
   }
 })
 

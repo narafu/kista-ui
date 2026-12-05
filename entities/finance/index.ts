@@ -27,6 +27,7 @@ export type {
 } from './model/types'
 export { assetSummaryQuery } from './model/aggregateQueries'
 export {
+  useAssetCategoryLabel,
   useAssetCheckQuery,
   useAssetCompositionQuery,
   useAssetSummaryQuery,
@@ -49,7 +50,6 @@ export {
   SYSTEM_LOAN_CATEGORY_ID,
   SYSTEM_REAL_ESTATE_CATEGORY_ID,
   SYSTEM_SAVINGS_CATEGORY_ID,
-  formatAssetL1CategoryLabel,
   isInvestmentCategoryId,
   isMonthClosed,
 } from './lib/aggregate'

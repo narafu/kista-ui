@@ -6,7 +6,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import {
-  formatAssetL1CategoryLabel,
+  useAssetCategoryLabel,
   isMonthClosed,
   useAssetCheckQuery,
 } from '@entities/finance'
@@ -26,6 +26,7 @@ function formatMonthDay(dateStr: string): string {
 
 export function AssetRecordCheck({ month }: Props) {
   const { labelOf } = useMeta()
+  const categoryLabel = useAssetCategoryLabel()
   const assetCheckQuery = useAssetCheckQuery(month)
   const checksQuery = $api.useQuery('get', '/api/finance/monthly-closings')
   const monthlyClosings = checksQuery.data?.items ?? []
@@ -70,7 +71,7 @@ export function AssetRecordCheck({ month }: Props) {
               ) : (
                 <div className="flex items-start gap-1.5 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-warn">
                   <AlertTriangle className="size-4 mt-0.5 shrink-0" />
-                  <span>{missingCategories.map(formatAssetL1CategoryLabel).join(', ')}</span>
+                  <span>{missingCategories.map(categoryLabel).join(', ')}</span>
                 </div>
               )}
             </section>

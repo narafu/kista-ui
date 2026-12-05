@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { assetCategoryLabel } from '@testing/financeFixtures'
 import AssetTrendInner from './AssetTrendInner'
 
 const { useAssetTrendQueryMock } = vi.hoisted(() => ({
@@ -12,6 +13,7 @@ vi.mock('@entities/finance', async () => {
   return {
     ...actual,
     useAssetTrendQuery: useAssetTrendQueryMock,
+    useAssetCategoryLabel: () => assetCategoryLabel,
   }
 })
 

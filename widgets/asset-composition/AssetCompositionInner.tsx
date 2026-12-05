@@ -7,7 +7,7 @@ import {
   ASSET_L1_CATEGORY_IDS,
   assetCategoryColor,
   assetClassColor,
-  formatAssetL1CategoryLabel,
+  useAssetCategoryLabel,
   useAssetCompositionQuery,
   type AssetClass,
   type AssetCompositionColumn,
@@ -144,6 +144,7 @@ export default function AssetCompositionInner({ month, range = 12 }: Props) {
   const categoryQuery = useAssetCompositionQuery('CATEGORY', range, month)
   const assetClassQuery = useAssetCompositionQuery('ASSET_CLASS', range, month)
   const { labelOf } = useMeta()
+  const categoryLabel = useAssetCategoryLabel()
   const stale = categoryQuery.isPlaceholderData || assetClassQuery.isPlaceholderData
 
   if (categoryQuery.isLoading || assetClassQuery.isLoading) {
@@ -164,7 +165,7 @@ export default function AssetCompositionInner({ month, range = 12 }: Props) {
         title="카테고리별 구성비"
         columns={categoryColumns}
         segments={ASSET_L1_CATEGORY_IDS}
-        labelFor={formatAssetL1CategoryLabel}
+        labelFor={categoryLabel}
         colorFor={assetCategoryColor}
       />
       <CompositionChart

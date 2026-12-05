@@ -7,7 +7,7 @@ import {
   SYSTEM_LOAN_CATEGORY_ID,
   assetCategoryColor,
   assetClassColor,
-  formatAssetL1CategoryLabel,
+  useAssetCategoryLabel,
 } from '@entities/finance'
 import type { AssetMonthlySummary } from '@entities/finance'
 import { KpiCard } from '@widgets/kpi-card'
@@ -106,6 +106,7 @@ export function CategorySection({ breakdown, delta, selectedCategoryId, onCatego
   // 카테고리 행 클릭 — 아래 자산 기록 목록을 그 카테고리로 필터한다. 상태는 페이지(app)가 소유.
   onCategorySelect: (categoryId: string) => void
 }) {
+  const labelOf = useAssetCategoryLabel()
   const total = breakdown.reduce((sum, entry) => sum + entry.amount, 0)
   return (
     <div className="space-y-3">
@@ -120,7 +121,7 @@ export function CategorySection({ breakdown, delta, selectedCategoryId, onCatego
             className={cn(ROW_BUTTON_CLASS, entry.categoryId === selectedCategoryId && 'bg-muted')}
           >
             <BreakdownBar
-              label={formatAssetL1CategoryLabel(entry.categoryId)}
+              label={labelOf(entry.categoryId)}
               amount={entry.amount}
               percent={percentOf(entry.amount, total)}
               delta={delta(entry.categoryId, entry.amount)}

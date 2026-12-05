@@ -1,5 +1,6 @@
 'use client'
 
+import { useCallback, useMemo } from 'react'
 import { useQuery } from '@tanstack/react-query'
 import { $api } from '@shared/api/client'
 import {
@@ -35,6 +36,14 @@ export function useLatestTransactionDateQuery({ from, to, enabled = true }: { fr
 export function useCanShareToGroup({ enabled = true }: { enabled?: boolean } = {}): boolean {
   const { data } = $api.useQuery('get', '/api/finance/groups', undefined, { enabled })
   return (data?.items.length ?? 0) > 0
+}
+
+// 집계 응답은 L1을 categoryId만 싣는다 — 카테고리 목록에서 이름을 찾는다(AssetForm·AssetRecordList와 같은 init이라 요청이 합쳐진다).
+// 최상위 items(L1)만 찾는다 — 집계가 주는 id는 L1뿐이다. 못 찾으면(로딩 중 포함) id를 그대로 돌려준다.
+export function useAssetCategoryLabel(): (categoryId: string) => string {
+  const { data } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } })
+  const names = useMemo(() => new Map((data?.items ?? []).map((category) => [category.id, category.name])), [data])
+  return useCallback((categoryId: string) => names.get(categoryId) ?? categoryId, [names])
 }
 
 // ── 서버 집계. 수입/소비/저축 집계의 enabled: 자동 월 보정이 끝나기 전(기간 미확정)에는 조회하지 않게 한다.

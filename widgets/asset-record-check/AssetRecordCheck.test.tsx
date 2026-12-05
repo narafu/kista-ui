@@ -36,6 +36,7 @@ function setup({ checkReply = check(), closings = [] as Closing[], handlers = {}
   return mockApi({
     'GET /api/finance/asset-snapshots/check': checkReply,
     'GET /api/finance/monthly-closings': { items: closings } as never,
+    'GET /api/finance/categories': { items: ALL_L1.map((id, i) => ({ id, name: ['투자', '예적금', '대출', '부동산'][i], parentId: null })) } as never,
     ...handlers,
   })
 }
@@ -148,7 +149,7 @@ describe('AssetRecordCheck', () => {
   })
 
   it('마감 행에 groupId가 있어도 월로 완료를 판정한다', async () => {
-    // 운영 회귀: 서버는 소속 그룹 행에 마감을 저장하는데 UI가 쿠키(없음) 기준으로 개인 행을 찾아 항상 미완료로 보였다.
+    // 서버가 쓰기 가드와 같은 범위만 주므로 UI는 groupId와 무관하게 월로만 판정한다.
     setup({ closings: [{ month: '2026-08', completed: true, groupId: 'g1' }] })
     renderApp(<AssetRecordCheck month="2026-08" />)
 

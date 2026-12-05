@@ -28,7 +28,7 @@
   - 수입/소비/저축 추이는 서버 `transactions/trend` 쿼리를 위젯이 직접 쓴다(`'all'`은 `range` 생략). 로딩이 분리돼 기간 변경 시 추이 카드만 스켈레톤이 된다
 - **구조·순서**: `asset-trend`(recharts LineChart)·`asset-composition`(recharts 스택 BarChart ×2)은 각각 Shell + `next/dynamic({ ssr: false })` Inner 분리 구조다. 모바일/PC 모두 추이-구성비 순서다
 - **서버 집계 응답을 그대로 그린다**: 순자산·카테고리별/자산군별 현황·구성비·기록 점검은 위젯 계층에서 원본 목록으로 다시 계산하지 않는다
-  - `assetClass`/`market` 라벨은 `useMeta()`의 `labelOf('assetClasses'|'markets', code)`, L1 카테고리 라벨은 `formatAssetL1CategoryLabel(id)`로 얻는다(위젯에서 직접 라벨 맵을 두지 않는다)
+  - `assetClass`/`market` 라벨은 `useMeta()`의 `labelOf('assetClasses'|'markets', code)`, L1 카테고리 라벨은 `useAssetCategoryLabel()`로 얻는다(위젯에서 직접 라벨 맵을 두지 않는다)
 
 ### 가계부 금액 감추기
 

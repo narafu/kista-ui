@@ -15,20 +15,6 @@ export const ASSET_L1_CATEGORY_IDS = [
   SYSTEM_REAL_ESTATE_CATEGORY_ID,
 ]
 
-// L1은 시스템 카테고리라 이름 변경이 불가하다(kista-api FinanceCategory.isSystem() → 수정 403) —
-// 서버 집계(breakdown/composition/check)처럼 categoryId만 실려오는 결과를 위해 이름을 직접 들고 있는다.
-// 구 formatAssetCategoryLabel(ASSET_CATEGORY_LABEL)의 후계.
-const ASSET_L1_CATEGORY_LABEL: Record<string, string> = {
-  [SYSTEM_INVESTMENT_CATEGORY_ID]: '투자',
-  [SYSTEM_SAVINGS_CATEGORY_ID]: '예적금',
-  [SYSTEM_LOAN_CATEGORY_ID]: '대출',
-  [SYSTEM_REAL_ESTATE_CATEGORY_ID]: '부동산',
-}
-
-export function formatAssetL1CategoryLabel(categoryId: string): string {
-  return ASSET_L1_CATEGORY_LABEL[categoryId] ?? categoryId
-}
-
 // AssetClass는 서버 enum(닫힌 6값)이라 구 KNOWN_ASSET_CLASSES의 "미등록 값은 뒤에 이어붙이기" 방어가 불필요하다.
 export const ASSET_CLASS_ORDER: AssetClass[] = ['CASH', 'EQUITY', 'FIXED_INCOME', 'COMMODITY', 'CRYPTO', 'REAL_ESTATE']
 

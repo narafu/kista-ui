@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { assetCategoryLabel } from '@testing/financeFixtures'
 import { AssetOverview } from './AssetOverview'
 import type { AssetMonthlySummary } from '@entities/finance'
 
@@ -13,6 +14,7 @@ vi.mock('@entities/finance', async () => {
   return {
     ...actual,
     useAssetSummaryQuery: useAssetSummaryQueryMock,
+    useAssetCategoryLabel: () => assetCategoryLabel,
   }
 })
 

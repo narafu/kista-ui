@@ -16,7 +16,7 @@
   - 자산(ASSET) L1 카테고리 4개는 고정 UUID 시스템 시드(`f1000000-...-0401`~`0404`, 예적금/부동산/투자/대출)다. `SYSTEM_INVESTMENT_CATEGORY_ID` 등 4개 상수로 export한다
 - **자산 집계는 서버**: 요약·전월 요약·추이·구성비·기록 점검은 kista-api 집계 엔드포인트(`/asset-snapshots/{summary,trend,composition,check}`)가 하고 UI는 응답을 그린다
   - 위젯에서 스냅샷 목록으로 다시 계산하지 않는다. 부채(대출) 제외·구성비 분모 같은 규칙도 서버 소유다
-  - 집계 결과는 L1을 `categoryId`로만 주므로 라벨은 `formatAssetL1CategoryLabel(id)`로 얻는다. 기록 점검의 누락 계좌 라벨("계좌 미지정"·자산군 라벨)은 UI가 메타로 조립한다
+  - 집계 결과는 L1을 `categoryId`로만 주므로 라벨은 `useAssetCategoryLabel()`(ASSET 카테고리 목록에서 이름 조회)로 얻는다. 기록 점검의 누락 계좌 라벨("계좌 미지정"·자산군 라벨)은 UI가 메타로 조립한다
 - **자산 탭 기본 월**: 월 없이 조회한 `summary`의 `month`(최근 기록 월)다
   - 자산 탭 `(dashboard)/page.tsx`가 프리페치하고 이어서 그 달 `/api/finance/asset-snapshots` 목록도 프리페치한다
   - 사용자가 월을 고르기 전엔 `AssetOverview`도 같은 월 없는 키를 써 첫 진입에 한 번만 받는다

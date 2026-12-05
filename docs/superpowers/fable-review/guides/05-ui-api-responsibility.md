@@ -120,7 +120,6 @@ KIS·업비트는 삭제가 결정됐다(사용자 결정, fable-api 전달). UI
 | DCA 규칙 0개일 때의 `strategy-seed-preview` 호출 `getDcaAvailableCash` (2026-11-28 등록) | 검증 POST가 규칙 없으면 400이라 `derived`를 못 받는다(`DcaConfigRequest`). 값은 서버 계산이라 UI 재계산이 아니다 | 유지 |
 | skip 사유 안내 문장 `SKIP_REASON_LABELS` (2026-12-06 등록) | 라벨이 아니라 다음 행동까지 알려 주는 화면 안내 문장이다. 메타 `nextOrdersSkipReasons`의 짧은 라벨과 용도가 다르고, 휴장 중 변형 문구(`CLOSED_*`)는 ui 상태로 갈려 어차피 ui에 남는다 | 유지 |
 | DCA 요일 한글명 `WEEKDAY_LABEL` (2026-12-06 등록) | 서버 도메인 문구가 아니라 로케일 표기라 서버가 바꿀 일이 없다. 5절의 메타 `weekdays` 계획은 이 판정으로 대체한다 | 유지 |
-| 자산 L1 카테고리 이름 `ASSET_L1_CATEGORY_LABEL` (2026-12-06 등록) | enum이 아니라 시스템 카테고리 UUID(데이터 행)의 이름이라 메타 대상이 아니다. 근본 해결은 집계 응답에 카테고리 이름을 싣는 것(응답 필드) | 유지 |
 | DCA 부족 시 정책 축약 `SHORTFALL_SHORT` (2026-12-06 등록) | 한 줄 규칙 카드용 축약 표시 형식이다. 모르는 코드는 메타 `dcaShortfallPolicies` 라벨로 폴백한다 | 유지 |
 | 만료일 입력 `min={kstTomorrow()}` (2026-11-28 등록) | 입력 제약(네이티브 date `min`). 서버가 오늘 이하 만료일을 400으로 최종 거절 | 유지 |
 

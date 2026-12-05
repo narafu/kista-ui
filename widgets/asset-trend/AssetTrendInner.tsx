@@ -15,7 +15,7 @@ import {
   ASSET_L1_CATEGORY_IDS,
   assetCategoryColor,
   assetClassColor,
-  formatAssetL1CategoryLabel,
+  useAssetCategoryLabel,
   useAssetTrendQuery,
 } from '@entities/finance'
 import type { AssetClass, TrendRange } from '@entities/finance'
@@ -61,6 +61,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
   // 서버가 점마다 순자산·총자산·L1 카테고리별·자산군별(0 포함) 금액을 모두 준다 — 모드 전환은 재조회 없이 고른다.
   const { data, isLoading, isError, isPlaceholderData } = useAssetTrendQuery(range, month)
   const { labelOf } = useMeta()
+  const categoryLabel = useAssetCategoryLabel()
   const [mode, setMode] = useState<TrendMode>('netWorth')
   const [pickedSelector, setPickedSelector] = useState<string | null>(null)
 
@@ -73,7 +74,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
     mode === 'netWorth' ? null : pickedSelector && selectorOptions.includes(pickedSelector) ? pickedSelector : (selectorOptions[0] ?? null)
 
   const itemLabel = (option: string) =>
-    mode === 'category' ? formatAssetL1CategoryLabel(option) : labelOf('assetClasses', option)
+    mode === 'category' ? categoryLabel(option) : labelOf('assetClasses', option)
   const itemColor = (option: string) =>
     mode === 'category' ? assetCategoryColor(option) : assetClassColor(option as AssetClass)
 
