@@ -1,6 +1,6 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -219,7 +219,7 @@ describe('AssetRecordList', () => {
     expect(labels).toEqual(['복제', '수정', '삭제'])
   })
 
-  it('행을 선택하면 선택 삭제 바가 나타나고, 확인 시 선택 id로 DELETE를 보낸다', async () => {
+  it('행을 선택하면 선택 삭제 바가 나타나고, 누르면 확인창 없이 선택 id로 DELETE를 보낸다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({
       snapshots: [snapshot({ id: 'a1' }), snapshot({ id: 'a2', categoryName: '정기예금' })],
@@ -237,18 +237,17 @@ describe('AssetRecordList', () => {
     expect(rowCheckboxes[0]).toHaveAttribute('aria-checked', 'mixed')
 
     await user.click(screen.getByRole('button', { name: '선택 삭제' }))
-    await user.click(screen.getByRole('button', { name: '삭제' }))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
 
     await waitFor(() => expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1']))
   })
 
-  it('행 단위 삭제 버튼은 해당 id 하나만 DELETE한다', async () => {
+  it('행 단위 삭제 버튼은 확인창 없이 해당 id 하나만 DELETE한다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': undefined as never } })
     renderList()
 
     await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
-    await user.click(screen.getByRole('button', { name: '삭제' }))
 
     await waitFor(() => expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1']))
   })
@@ -304,17 +303,16 @@ describe('AssetRecordList', () => {
     renderList()
 
     await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
-    await user.click(screen.getByRole('button', { name: '삭제' }))
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('자산 기록을 삭제했습니다'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('자산 기록을 삭제했습니다', expect.anything()))
     expect(screen.queryByText(/선택됨/)).not.toBeInTheDocument()
   })
 
-  it('부분 실패 시 성공·실패 건수를 함께 안내한다', async () => {
+  it('실행 취소는 삭제에 성공한 id마다 restore를 보내고, 전부 되돌리면 안내한다', async () => {
     const user = userEvent.setup()
-    setup({
+    const { requests } = setup({
       snapshots: [snapshot({ id: 'a1' }), snapshot({ id: 'a2', categoryName: '정기예금' })],
-      handlers: { 'DELETE /api/finance/asset-snapshots/{id}': (req) => (req.params.id === 'a1' ? (undefined as never) : apiError(500)) },
+      handlers: { 'DELETE /api/finance/asset-snapshots/{id}': undefined as never, 'POST /api/finance/asset-snapshots/{id}/restore': undefined as never },
     })
     renderList()
 
@@ -323,8 +321,51 @@ describe('AssetRecordList', () => {
     await user.click(rowCheckboxes[1])
     await user.click(rowCheckboxes[2])
     await user.click(screen.getByRole('button', { name: '선택 삭제' }))
-    await user.click(screen.getByRole('button', { name: '삭제' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('자산 기록 2건을 삭제했습니다', expect.anything()))
 
-    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('1건 삭제, 1건 실패'))
+    const options = vi.mocked(toast.success).mock.calls[0][1] as { action: { label: string; onClick: () => void } }
+    expect(options.action.label).toBe('실행 취소')
+    options.action.onClick()
+    await waitFor(() =>
+      expect(requests.filter((r) => r.method === 'POST').map((r) => r.path).sort()).toEqual([
+        '/api/finance/asset-snapshots/a1/restore',
+        '/api/finance/asset-snapshots/a2/restore',
+      ]),
+    )
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('삭제를 되돌렸습니다'))
+  })
+
+  it('내보내기 링크의 쿼리는 월·카테고리 필터를 담고 메모는 싣지 않는다', async () => {
+    setup({ categories: [{ id: 'root-a', name: 'A', children: [] }], snapshots: [snapshot({ categoryId: 'root-a' })] })
+    renderList({ categoryPath: ['root-a'] })
+    await screen.findByRole('table', { name: '자산 기록' })
+    const url = new URL(screen.getByRole('link', { name: /CSV 내보내기/ }).getAttribute('href')!, 'http://x')
+    expect(url.pathname).toBe('/api/finance/asset-snapshots/export')
+    expect(Object.fromEntries(new URLSearchParams(url.search))).toEqual({ month: '2026-08', categoryId: 'root-a' })
+  })
+
+  it('부분 실패 시 성공·실패 건수를 안내하고, 실행 취소는 지운 건만 되돌린다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({
+      snapshots: [snapshot({ id: 'a1' }), snapshot({ id: 'a2', categoryName: '정기예금' })],
+      handlers: {
+        'DELETE /api/finance/asset-snapshots/{id}': (req) => (req.params.id === 'a1' ? (undefined as never) : apiError(500)),
+        'POST /api/finance/asset-snapshots/{id}/restore': undefined as never,
+      },
+    })
+    renderList()
+
+    const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
+    const rowCheckboxes = within(desktopTable).getAllByRole('checkbox').filter((el) => el.getAttribute('aria-label')?.includes('선택'))
+    await user.click(rowCheckboxes[1])
+    await user.click(rowCheckboxes[2])
+    await user.click(screen.getByRole('button', { name: '선택 삭제' }))
+
+    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith('1건 삭제, 1건 실패', expect.anything()))
+
+    const options = vi.mocked(toast.warning).mock.calls[0][1] as { action: { label: string; onClick: () => void } }
+    expect(options.action.label).toBe('실행 취소')
+    options.action.onClick()
+    await waitFor(() => expect(requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1/restore']))
   })
 })

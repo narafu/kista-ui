@@ -25,6 +25,8 @@ type Props = {
   sharePending: boolean
   unsharePending: boolean
   onDelete: () => void
+  // 확인 없이 바로 지우는 목록(실행 취소 토스트)에서 요청 중 연타로 두 번째 DELETE가 나가지 않게 막는다
+  deletePending?: boolean
   // true면 수정·삭제를 비활성화한다(시스템 카테고리처럼 서버가 403을 내는 대상, 마감된 달처럼
   // 레코드 변경을 전면 차단하는 대상 등). 복제는 사용자가 폼에서 새 날짜를 고르는 신규 생성이라
   // 이 잠금과 무관해 영향받지 않는다.
@@ -107,7 +109,7 @@ function EditButton({ editHref, onEdit, editDisabled, lockTitle }: EditProps) {
  */
 export function ShareableRowActions({
   canShare, hasGroupId, onShare, onUnshare, sharePending, unsharePending,
-  onDuplicate, duplicateHref, onEdit, editHref, onDelete,
+  onDuplicate, duplicateHref, onEdit, editHref, onDelete, deletePending = false,
   locked = false, lockShare = false, lockTitle,
 }: Props) {
   const editDisabled = locked
@@ -122,7 +124,7 @@ export function ShareableRowActions({
       <IconButton
         aria-label="삭제"
         onClick={onDelete}
-        disabled={editDisabled}
+        disabled={editDisabled || deletePending}
         title={editDisabled ? lockTitle : undefined}
         className={cn('text-destructive hover:text-destructive', editDisabled && DIMMED)}
       >

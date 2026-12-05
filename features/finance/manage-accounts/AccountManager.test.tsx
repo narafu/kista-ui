@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AccountManager } from './AccountManager'
@@ -69,17 +69,22 @@ describe('AccountManager', () => {
     expect(details).toHaveTextContent('미래에셋 · ••••7890 · 홍길동 · 주 계좌')
   })
 
-  it('삭제 버튼을 누르면 확인 다이얼로그가 뜬다', async () => {
+  it('삭제 버튼을 누르면 확인 없이 바로 DELETE를 보내고, 토스트의 실행 취소가 restore를 부른다', async () => {
     const user = userEvent.setup()
-    setup()
+    const { requests } = setup(true, { 'DELETE /api/finance/accounts/{id}': undefined, 'POST /api/finance/accounts/{id}/restore': undefined })
     await renderManager()
 
     await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '삭제' }))
 
-    expect(screen.getByText('미래에셋증권 계좌를 삭제하시겠습니까?')).toBeInTheDocument()
-    expect(
-      screen.getByText('이 계좌를 사용한 자산 기록이 있으면 삭제할 수 없습니다. 먼저 해당 기록의 계좌 매핑을 해제해주세요.')
-    ).toBeInTheDocument()
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다', expect.objectContaining({ action: expect.objectContaining({ label: '실행 취소' }) })))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1'])
+    expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
+
+    const action = vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as { onClick: () => void }
+    action.onClick()
+
+    await waitFor(() => expect(requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/restore']))
   })
 
   it('그룹 소속이면 개인 소유 계좌엔 공유→수정→삭제, 그룹 소유 계좌엔 귀속→수정→삭제 순서로 버튼을 배치한다', async () => {

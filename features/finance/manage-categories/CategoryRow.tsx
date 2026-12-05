@@ -9,6 +9,7 @@ interface Props {
   depth: number
   onEdit: (category: FinanceCategory) => void
   onDelete: (category: FinanceCategory) => void
+  deletePending?: boolean
   /** true면 system 카테고리의 수정·삭제를 잠근다(그룹 스코프 기본값). 관리자 화면은 false로 넘겨 시스템 카테고리를 편집한다. */
   lockSystemCategories?: boolean
   /** 공유/귀속 버튼 게이팅(그룹 소속 여부) — 미전달 시 버튼 자체를 렌더하지 않는다(관리자 시스템 카테고리 화면). */
@@ -27,6 +28,7 @@ export function CategoryRow({
   depth,
   onEdit,
   onDelete,
+  deletePending = false,
   lockSystemCategories = true,
   canShare = false,
   onShare,
@@ -55,6 +57,7 @@ export function CategoryRow({
           unsharePending={unshareMutationPending}
           onEdit={() => onEdit(category)}
           onDelete={() => onDelete(category)}
+          deletePending={deletePending}
           locked={locked}
         />
       </li>
@@ -65,6 +68,7 @@ export function CategoryRow({
           depth={depth + 1}
           onEdit={onEdit}
           onDelete={onDelete}
+          deletePending={deletePending}
           lockSystemCategories={lockSystemCategories}
           canShare={canShare}
           onShare={onShare}

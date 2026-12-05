@@ -7,8 +7,8 @@ import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { MobileSortControl } from '@shared/ui/MobileSortControl'
-import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
+import { CsvExportLink, csvExportHref } from '@shared/ui/CsvExportLink'
+import { toastUndoableDelete } from '@shared/ui/undoableDelete'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
@@ -49,6 +49,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   const closedMonthTitle = '기록 점검이 완료된 달입니다 · 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
   const { meta, labelOf } = useMeta()
   const deleteManyMutation = useDeleteManyAssetSnapshotsMutation()
+  const restoreMutation = $api.useMutation('post', '/api/finance/asset-snapshots/{id}/restore')
   const shareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/share')
   const unshareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/unshare')
   const canShare = useCanShareToGroup()
@@ -66,7 +67,6 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   const [memoQuery, setMemoQuery] = useState('')
   const { sortKey, sortDirection, handleSort } = useTableSort<SortKey>('category', 'asc')
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set())
-  const deleteDialog = useConfirmDialog<string[]>()
 
   // 계단식 필터가 중간 depth에서 멈추면 그 하위 카테고리 전부를 포함해 매칭한다.
   const categorySubtreeIds = useMemo(() => {
@@ -151,11 +151,12 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
     })
   }
 
-  function confirmDelete() {
-    if (!deleteDialog.target) return
-    deleteManyMutation.mutate(deleteDialog.target, {
+  // 하나라도 되돌리지 못하면 reject — "삭제를 되돌렸습니다"는 전부 복구됐을 때만 뜬다(실패마다 전역 토스트가 뜬다)
+  const restoreAll = (ids: string[]) => Promise.all(ids.map((id) => restoreMutation.mutateAsync({ params: { path: { id } } })))
+
+  function deleteSnapshots(ids: string[]) {
+    deleteManyMutation.mutate(ids, {
       onSuccess: ({ succeededIds, failedCount }) => {
-        deleteDialog.close()
         // 전체 실패 시 succeededIds가 비어있고, 이 경우 에러 toast는 useDeleteManyAssetSnapshotsMutation이 이미 띄운다
         if (succeededIds.length === 0) return
 
@@ -165,10 +166,12 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
           return next
         })
 
+        // 부분 실패도 지운 건은 되돌릴 수 있어야 한다(확인 없이 지웠고 휴지통 화면이 없다) — 실행 취소는 지운 건만 복구한다
+        const restore = () => restoreAll(succeededIds)
         if (failedCount === 0) {
-          toast.success(succeededIds.length > 1 ? `자산 기록 ${succeededIds.length}건을 삭제했습니다` : '자산 기록을 삭제했습니다')
+          toastUndoableDelete(succeededIds.length > 1 ? `자산 기록 ${succeededIds.length}건을 삭제했습니다` : '자산 기록을 삭제했습니다', restore)
         } else {
-          toast.warning(`${succeededIds.length}건 삭제, ${failedCount}건 실패`)
+          toastUndoableDelete(`${succeededIds.length}건 삭제, ${failedCount}건 실패`, restore, 'warning')
         }
       },
     })
@@ -181,11 +184,12 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
     canShare,
     sharePending: shareMutation.isPending,
     unsharePending: unshareMutation.isPending,
+    deletePending: deleteManyMutation.isPending,
     labelOf,
     onToggleRow: toggleRow,
     onShare: handleShare,
     onUnshare: handleUnshare,
-    onDelete: (id) => deleteDialog.request([id]),
+    onDelete: (id) => deleteSnapshots([id]),
   }
 
   if (isLoading) {
@@ -214,12 +218,15 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
           onMarketChange={setMarket}
           onMemoQueryChange={setMemoQuery}
         />
+        <CsvExportLink
+          href={csvExportHref('/api/finance/asset-snapshots/export', { month, categoryId: categoryPath.at(-1), assetClass: assetClass === ALL_FILTER_VALUE ? undefined : assetClass, market: market === ALL_FILTER_VALUE ? undefined : market })}
+        />
       </div>
 
       {selectedIds.size > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-4 py-2.5">
           <span className="text-sm font-medium">{selectedIds.size}건 선택됨</span>
-          <Button type="button" variant="destructive" size="sm" onClick={() => deleteDialog.request(Array.from(selectedIds))}>
+          <Button type="button" variant="destructive" size="sm" disabled={deleteManyMutation.isPending} onClick={() => deleteSnapshots(Array.from(selectedIds))}>
             선택 삭제
           </Button>
         </div>
@@ -243,19 +250,6 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
           <AssetRecordMobileList rows={sorted} row={rowCtx} />
         </>
       )}
-
-      <ConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={deleteDialog.onOpenChange}
-        title={
-          (deleteDialog.target?.length ?? 0) > 1
-            ? `자산 기록 ${deleteDialog.target?.length}건을 삭제하시겠습니까?`
-            : '자산 기록을 삭제하시겠습니까?'
-        }
-        description="삭제한 기록은 복구할 수 없습니다."
-        onConfirm={confirmDelete}
-        pending={deleteManyMutation.isPending}
-      />
     </div>
   )
 }

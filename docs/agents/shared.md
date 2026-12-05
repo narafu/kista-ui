@@ -80,6 +80,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 - 업스트림 연결 실패는 `fetchUpstream`이 502로 바꾼다(직접 fetch 하는 Route Handler도 이것을 쓴다). 모든 upstream fetch는 `cache: 'no-store'`이고, 경로는 브라우저가 보낸 인코딩 그대로 넘긴다. 그래서 백엔드와 해석이 갈릴 수 있는 경로(`;`·`%2F`·`%2E`·`%5C`·`%3B`·`%25`·제어 문자·빈 세그먼트)는 표 매칭 전에 404다 — `/`·`.`가 든 값을 경로에 싣지 않는다.
 - 2xx 본문은 JSON만 넘기고(빈 본문은 빈 응답), 그 밖의 타입은 502 `{ error: 'Failed' }`로 숨긴다. SSE는 전용 Route Handler(`trades/stream`)라 여기 오지 않는다.
+  - 예외: 표의 `download` 행(가계부 CSV 내보내기 2개)은 업스트림이 `text/csv` + `Content-Disposition: attachment`일 때만 본문을 스트림 그대로 넘기고 `nosniff`를 붙인다. `text()`로 읽으면 서버가 Excel용으로 넣은 UTF-8 BOM이 떨어진다.
 - 업스트림 에러는 `relayUpstreamError`가 매핑한다 — 4xx는 JSON body를 그대로 relay, 5xx는 `{ error: 'Failed' }`로 숨긴다.
 - **예외: 사용자용 고정 문구 503** — 증권사 장애(`BROKER_UNAVAILABLE`, 모든 메서드)와 엔진 재시작(`ENGINE_RESTARTING`, Caddy `handle_errors`가 싣는다, GET만 — 쓰기에 재시도 문구를 띄우지 않는다)만 `title`/`detail`/`status`/`code`를 골라 relay한다.
 - 이유: 다른 503(`Trading Core Unavailable` 등)은 `detail`에 내부 호스트가 담긴 예외 메시지가 올 수 있어 숨긴다. kista-api가 이 code를 바꾸면 UI도 함께 바꾼다(422 자격증명 오류·429 호출 한도는 4xx라 원래 relay됨).
@@ -101,6 +102,8 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
   - `FormField`가 Label·필수 `*`(label 밖, `aria-required`)·힌트·오류 문구와 `aria-describedby`/`aria-invalid`를 조립하고, `FormActions form={form}`의 제출 중 문구는 `{label} 중…`이다.
   - 제출 버튼은 진행 중과 `locked`(월 마감·기간 밖 날짜처럼 무엇을 입력해도 제출할 수 없는 서버 상태)일 때만 비활성이다. 잠금이면 `<form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))}>`로 Enter 제출도 막고 이유 문장을 폼에 보인다. 빈 값·형식 오류는 비활성이 아니라 제출 시 zod 필드 오류다.
   - `onInvalid`(zod가 제출을 거절했을 때 호출)와 `schema`·`mutation`·`toPayload`·`successMessage`·`onDone` 밖의 옵션(`values`, `resetOptions` 등)은 `useForm`에 그대로 넘긴다. 제출 전 확인 단계가 있으면 `<form onSubmit={form.handleSubmit(열기)}>` 후 확인 버튼에서 `form.submit()`
+- `undoableDelete` — 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 바로 지우고 성공 토스트에 "실행 취소"를 단다(`deleteWithUndo(remove, restore, variables, 메시지)`, 다건은 `toastUndoableDelete(메시지, 복구 함수, 'success'|'warning')` — 부분 실패도 지운 건은 되돌린다). 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 복구 거절 토스트는 전역 `MutationCache`가 띄운다. 연타는 `ShareableRowActions`의 `deletePending`으로 막는다
+- `CsvExportLink` + `csvExportHref` — 서버 CSV 다운로드. 링크 모양(`<a href download>`)이지만 클릭은 `fetchWithSession`으로 받아 성공만 blob으로 저장하고 실패는 서버 detail 토스트다(링크를 그대로 따라가면 만료 AT의 401·거절이 JSON 파일로 저장된다). 목록 조회에 넘긴 쿼리 객체를 그대로 `csvExportHref`에 넣어 목록과 파일의 조건이 갈리지 않게 한다. 금액 감추기를 켠 사용자에게 파일 금액이 원값이라는 한 줄을 보인다
 - `ConfirmDialog` — 모든 확인 다이얼로그의 틀(`AlertDialog` 직접 조립 금지). 안에 입력·선택이 있는 화면(`CloseStrategyDialog`)은 틀에 안 담겨 `AlertDialog`를 직접 쓴다.
   - 방식 둘: `onConfirm`+`pending`(폼 안 확인 단계 등 호출부가 제출·닫기를 다룰 때)과 `mutation`+`variables`(버튼 하나로 끝나는 확인 — 진행 표시, 성공 후 닫기). 실패 토스트는 전역 `MutationCache`(`$api`) 또는 hook의 `onError`가 띄우므로 안에서 또 띄우지 않고, 성공 토스트는 `onSuccess`.
   - `destructive` 기본 true(삭제·탈퇴·연결 해제), 승인·변경처럼 아닌 경우만 false. 진행 문구 기본은 `confirmLabel + " 중…"`이고 다른 문구는 `pendingLabel`.

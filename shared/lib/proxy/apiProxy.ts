@@ -61,6 +61,7 @@ async function forward(
 
   if (!res.ok) return relayUpstreamError(res, label, method)
   if (res.status === 204) return noContent()
+  if (route.download) return relayDownload(res, label)
   // 빈 200은 빈 응답으로(파싱 예외로 500이 나지 않게). 본문은 JSON만 넘긴다 — 다른 타입을 그대로 내보내면
   // 같은 출처 응답으로 렌더될 수 있다
   const text = await res.text()
@@ -70,4 +71,19 @@ async function forward(
     return NextResponse.json({ error: 'Failed' }, { status: 502 })
   }
   return new NextResponse(text, { status: res.status, headers: { 'Content-Type': 'application/json' } })
+}
+
+// 다운로드 경로는 첨부(attachment) CSV만 넘긴다 — 브라우저가 렌더하지 않고 파일로 받으므로 같은 출처 렌더 위험이 없다.
+// 본문은 스트림 그대로 넘긴다(text()로 읽으면 UTF-8 decode가 서버가 Excel용으로 넣은 BOM을 떼어낸다)
+function relayDownload(res: Response, label: string): NextResponse {
+  const contentType = res.headers.get('content-type') ?? ''
+  const disposition = res.headers.get('content-disposition') ?? ''
+  if (!contentType.startsWith('text/csv') || !disposition.startsWith('attachment')) {
+    console.error(`[${label}] non-attachment ${res.status} response`)
+    return NextResponse.json({ error: 'Failed' }, { status: 502 })
+  }
+  return new NextResponse(res.body, {
+    status: res.status,
+    headers: { 'Content-Type': contentType, 'Content-Disposition': disposition, 'X-Content-Type-Options': 'nosniff' },
+  })
 }

@@ -13,12 +13,11 @@ import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
+import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { useMeta } from '@entities/meta'
 import { useCanShareToGroup } from '@entities/finance'
 import type { FinanceAccount, FinanceAccountType } from '@entities/finance'
 import { AccountFormDialog } from './AccountFormDialog'
-import { DeleteAccountDialog } from './DeleteAccountDialog'
 
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다
 const EMPTY_ACCOUNTS: FinanceAccount[] = []
@@ -63,13 +62,14 @@ export function AccountManager() {
   const accounts = data?.items ?? EMPTY_ACCOUNTS
   const { meta } = useMeta()
   const [formTarget, setFormTarget] = useState<FinanceAccount | 'new' | null>(null)
-  const deleteDialog = useConfirmDialog<FinanceAccount>()
   const [typeFilter, setTypeFilter] = useState<FinanceAccountType | 'ALL'>('ALL')
   const [sortKey, setSortKey] = useState<SortKey>('createdAt')
 
   const canShare = useCanShareToGroup()
   const shareMutation = $api.useMutation('patch', '/api/finance/accounts/{id}/share')
   const unshareMutation = $api.useMutation('patch', '/api/finance/accounts/{id}/unshare')
+  const deleteMutation = $api.useMutation('delete', '/api/finance/accounts/{id}')
+  const restoreMutation = $api.useMutation('post', '/api/finance/accounts/{id}/restore')
 
   // 필터 후 유형별로 묶는다 — 자산 등록 폼(AssetForm)의 계좌 Select와 동일하게 accountType별로
   // 그룹핑하고(순서는 meta.financeAccountTypes 기준) 그룹 내에서는 sortKey로 정렬한다. 계좌 수가
@@ -159,7 +159,8 @@ export function AccountManager() {
                       sharePending={shareMutation.isPending}
                       unsharePending={unshareMutation.isPending}
                       onEdit={() => setFormTarget(account)}
-                      onDelete={() => deleteDialog.request(account)}
+                      onDelete={() => deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id: account.id } } }, '계좌를 삭제했습니다')}
+                      deletePending={deleteMutation.isPending}
                     />
                   </li>
                 ))}
@@ -174,14 +175,6 @@ export function AccountManager() {
           open
           onClose={() => setFormTarget(null)}
           account={formTarget === 'new' ? undefined : formTarget}
-        />
-      )}
-
-      {deleteDialog.target && (
-        <DeleteAccountDialog
-          open
-          onOpenChange={deleteDialog.onOpenChange}
-          account={deleteDialog.target}
         />
       )}
     </Surface>

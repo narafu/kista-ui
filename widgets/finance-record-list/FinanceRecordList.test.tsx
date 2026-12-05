@@ -158,7 +158,26 @@ describe('FinanceRecordList 행 작업', () => {
     expect(api.requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/finance/transactions/2026-08-10/share' })
   })
 
-  it('삭제는 DELETE 요청을 보내고, 서버가 거절하면 전역 토스트가 detail을 띄운다', async () => {
+  it('삭제는 확인창 없이 DELETE를 한 번 보내고, 토스트의 실행 취소가 restore를 한 번 보낸다', async () => {
+    const user = userEvent.setup()
+    const api = setup({
+      pages: [{ items: [tx('2026-08-10', 20000)] }],
+      handlers: { 'DELETE /api/finance/transactions/{id}': undefined as never, 'POST /api/finance/transactions/{id}/restore': undefined as never },
+    })
+    renderList()
+    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('거래내역을 삭제했습니다', expect.anything()))
+    expect(api.requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/transactions/2026-08-10'])
+
+    const options = vi.mocked(toast.success).mock.calls[0][1] as { action: { label: string; onClick: () => void } }
+    expect(options.action.label).toBe('실행 취소')
+    options.action.onClick()
+    await waitFor(() => expect(api.requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual(['/api/finance/transactions/2026-08-10/restore']))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('삭제를 되돌렸습니다'))
+  })
+
+  it('삭제를 서버가 거절하면 전역 토스트가 detail을 띄운다', async () => {
     const user = userEvent.setup()
     const api = setup({
       pages: [{ items: [tx('2026-08-10', 20000)] }],
@@ -166,9 +185,20 @@ describe('FinanceRecordList 행 작업', () => {
     })
     renderList()
     await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
-    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '삭제' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('마감된 달입니다.'))
     expect(api.requests.find((r) => r.method === 'DELETE')).toMatchObject({ path: '/api/finance/transactions/2026-08-10' })
     expect(toast.success).not.toHaveBeenCalled()
+  })
+})
+
+describe('FinanceRecordList CSV 내보내기', () => {
+  it('내보내기 링크의 쿼리는 목록 요청의 쿼리와 같다', async () => {
+    const api = setup({ pages: [{ items: [tx('2026-08-10', 20000)] }] })
+    renderList({ categoryPath: ['cat-1'] })
+    await screen.findByRole('table', { name: '거래내역' })
+    const href = screen.getByRole('link', { name: /CSV 내보내기/ }).getAttribute('href')!
+    const url = new URL(href, 'http://x')
+    expect(url.pathname).toBe('/api/finance/transactions/export')
+    expect(Object.fromEntries(new URLSearchParams(url.search))).toEqual(lastQuery(api))
   })
 })

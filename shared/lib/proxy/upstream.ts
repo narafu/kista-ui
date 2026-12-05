@@ -13,6 +13,8 @@ export interface ProxyRoute {
   public?: true
   // 운영 판단용 가변 데이터 — 브라우저 HTTP 캐시에 남기지 않는다
   noStore?: true
+  // 파일 다운로드(CSV) — 2xx에서 업스트림이 text/csv + Content-Disposition: attachment를 줄 때만 본문을 바이트 그대로 넘긴다
+  download?: true
 }
 
 const ALL: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
@@ -28,6 +30,9 @@ const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/fcm/tokens', methods: ['POST'], exact: true },
   // 위 행이 정확한 경로를 먼저 받으므로 이 행은 /api/fcm/tokens/{token}만 받는다
   { prefix: '/api/fcm/tokens', methods: ['DELETE'] },
+  // 가계부 CSV 내보내기 — 아래 /api/finance 행보다 먼저 받아야 download가 붙는다
+  { prefix: '/api/finance/transactions/export', methods: ['GET'], exact: true, download: true },
+  { prefix: '/api/finance/asset-snapshots/export', methods: ['GET'], exact: true, download: true },
   { prefix: '/api/finance', methods: ALL },
   // 사용자별 응답 엔드포인트는 여기 두지 않는다(Bearer를 넘기지 않는다)
   { prefix: '/api/market', methods: ['GET'], public: true },

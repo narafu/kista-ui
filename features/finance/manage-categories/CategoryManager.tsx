@@ -8,7 +8,7 @@ import { $api } from '@shared/api/client'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
-import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
+import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { useMeta } from '@entities/meta'
 import {
   collectSubtreeIds,
@@ -18,7 +18,6 @@ import {
 import type { FinanceCategory, FinanceCategoryType } from '@entities/finance'
 import { CategoryFormDialog } from './CategoryFormDialog'
 import { CategoryRow } from './CategoryRow'
-import { DeleteCategoryDialog } from './DeleteCategoryDialog'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 
 // 4타입(ASSET/INCOME/EXPENSE/SAVING) 카테고리 트리를 사용자가 직접 생성·수정·삭제하는 화면.
@@ -34,21 +33,17 @@ export function CategoryManager() {
   // AccountManager와 동일한 조건부 마운트 패턴 — 열 때마다 다이얼로그가 새로 마운트되므로
   // key 트릭 없이도 내부 useState(name 등)가 매번 초기화된다.
   const [formTarget, setFormTarget] = useState<FinanceCategory | 'new' | null>(null)
-  const deleteDialog = useConfirmDialog<FinanceCategory>()
 
   const deleteMutation = $api.useMutation('delete', '/api/finance/categories/{id}')
+  const restoreMutation = $api.useMutation('post', '/api/finance/categories/{id}/restore')
   const canShare = useCanShareToGroup()
   const shareMutation = $api.useMutation('patch', '/api/finance/categories/{id}/share')
   const unshareMutation = $api.useMutation('patch', '/api/finance/categories/{id}/unshare')
 
-  function handleDelete() {
-    if (!deleteDialog.target) return
-    deleteMutation.mutate({ params: { path: { id: deleteDialog.target.id } } }, {
-      onSuccess: () => {
-        toast.success('카테고리를 삭제했습니다')
-        deleteDialog.close()
-      },
-    })
+  function handleDelete(category: FinanceCategory) {
+    const childCount = collectSubtreeIds(l1Categories, category.id).length - 1
+    const message = childCount > 0 ? `카테고리와 하위 ${childCount}개를 삭제했습니다` : '카테고리를 삭제했습니다'
+    deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id: category.id } } }, message)
   }
 
   function handleShare(category: FinanceCategory) {
@@ -91,7 +86,8 @@ export function CategoryManager() {
               category={category}
               depth={0}
               onEdit={setFormTarget}
-              onDelete={deleteDialog.request}
+              onDelete={handleDelete}
+              deletePending={deleteMutation.isPending}
               canShare={canShare}
               onShare={handleShare}
               onUnshare={handleUnshare}
@@ -109,17 +105,6 @@ export function CategoryManager() {
           type={type}
           l1Categories={l1Categories}
           category={formTarget === 'new' ? null : formTarget}
-        />
-      )}
-
-      {deleteDialog.target && (
-        <DeleteCategoryDialog
-          open
-          onOpenChange={deleteDialog.onOpenChange}
-          categoryName={deleteDialog.target.name}
-          subtreeCount={collectSubtreeIds(l1Categories, deleteDialog.target.id).length}
-          onConfirm={handleDelete}
-          isPending={deleteMutation.isPending}
         />
       )}
     </div>

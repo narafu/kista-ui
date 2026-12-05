@@ -14,7 +14,8 @@ import { TableDataCell } from '@shared/ui/TableDataCell'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
-import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { CsvExportLink, csvExportHref } from '@shared/ui/CsvExportLink'
+import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
 import { fmtDate } from '@shared/lib/format'
@@ -65,6 +66,7 @@ interface Props {
 
 export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, registerWindowFrom, registerWindowTo, today, categoryPath, onCategoryPathChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
+  const restoreMutation = $api.useMutation('post', '/api/finance/transactions/{id}/restore')
   const shareMutation = $api.useMutation('patch', '/api/finance/transactions/{id}/share')
   const unshareMutation = $api.useMutation('patch', '/api/finance/transactions/{id}/unshare')
   const canShare = useCanShareToGroup()
@@ -87,7 +89,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
   const { sortKey, sortDirection, handleSort } = useTableSort<SortKey>('transactionDate')
 
   const editDialog = useConfirmDialog<FinanceTransaction>()
-  const deleteDialog = useConfirmDialog<string>()
   const duplicateDialog = useConfirmDialog<FinanceTransaction>()
 
   const orderedRootIds = useMemo(() => sortCategoryTree(categoryTree).map((c) => c.id), [categoryTree])
@@ -97,6 +98,8 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
   // 필터·정렬은 전부 서버 파라미터다(카테고리는 서버가 하위 트리까지 포함). 메모는 타이핑마다 재조회하지 않게 디바운스한다.
   const memo = useDebouncedValue(trimmedMemo, 300)
   const categoryId = categoryPath.at(-1)
+  // 목록 조회와 CSV 내보내기가 같은 조건을 쓰도록 한 객체로 둔다
+  const listQuery = { from, to, type, categoryId, memo: memo || undefined, sort: `${sortKey},${sortDirection}` }
   const {
     transactions,
     isLoading: isTransactionsLoading,
@@ -106,24 +109,15 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
     isFetchingNextPage,
     isFetchNextPageError,
     fetchNextPage,
-  } = useFinanceTransactionsInfiniteQuery(
-    { from, to, type, categoryId, memo: memo || undefined, sort: `${sortKey},${sortDirection}` },
-    { enabled: !isLoading && !isError },
-  )
+  } = useFinanceTransactionsInfiniteQuery(listQuery, { enabled: !isLoading && !isError })
 
   const cascadeLevels = useMemo(() => getCascadeLevels(categoryTree, categoryPath), [categoryTree, categoryPath])
 
   // 필터 입력창이 타이핑 중 사라지면 포커스를 잃으므로, 필터가 하나라도 걸려 있거나 걸리는 중이면 빈 결과에도 필터 UI를 유지한다.
   const hasFilter = categoryPath.length > 0 || memo !== '' || trimmedMemo !== '' || isPlaceholderData
 
-  function handleDelete() {
-    if (!deleteDialog.target) return
-    deleteMutation.mutate({ params: { path: { id: deleteDialog.target } } }, {
-      onSuccess: () => {
-        toast.success('거래내역을 삭제했습니다')
-        deleteDialog.close()
-      },
-    })
+  function handleDelete(id: string) {
+    deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id } } }, '거래내역을 삭제했습니다')
   }
 
   if (isLoading || isTransactionsLoading) {
@@ -151,6 +145,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                 className="w-full lg:w-48"
               />
             </div>
+            <CsvExportLink href={csvExportHref('/api/finance/transactions/export', listQuery)} />
           </div>
 
           {transactions.length === 0 ? (
@@ -194,7 +189,8 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                                 onDuplicate={() => duplicateDialog.request(t)}
                                 onShare={() => handleShare(t.id)}
                                 onUnshare={() => handleUnshare(t.id)}
-                                onDelete={() => deleteDialog.request(t.id)}
+                                onDelete={() => handleDelete(t.id)}
+                                deletePending={deleteMutation.isPending}
                                 canShare={canShare}
                                 hasGroupId={!!t.groupId}
                                 sharePending={shareMutation.isPending}
@@ -240,7 +236,8 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                           onDuplicate={() => duplicateDialog.request(t)}
                           onShare={() => handleShare(t.id)}
                           onUnshare={() => handleUnshare(t.id)}
-                          onDelete={() => deleteDialog.request(t.id)}
+                          onDelete={() => handleDelete(t.id)}
+                          deletePending={deleteMutation.isPending}
                           canShare={canShare}
                           hasGroupId={!!t.groupId}
                           sharePending={shareMutation.isPending}
@@ -280,14 +277,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
           windowTo={registerWindowTo}
         />
       )}
-      <ConfirmDialog
-        open={deleteDialog.open}
-        onOpenChange={deleteDialog.onOpenChange}
-        title="거래내역을 삭제하시겠습니까?"
-        description="삭제한 거래내역은 복구할 수 없습니다."
-        pending={deleteMutation.isPending}
-        onConfirm={handleDelete}
-      />
     </div>
   )
 }

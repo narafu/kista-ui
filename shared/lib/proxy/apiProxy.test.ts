@@ -177,6 +177,45 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     expect(await response.json()).toEqual({ error: 'Failed' })
   })
 
+  describe('CSV 내보내기', () => {
+    const BOM_CSV = new Uint8Array([0xef, 0xbb, 0xbf, ...new TextEncoder().encode('거래일,금액\r\n')])
+    const csv = (headers: Record<string, string>) => new Response(BOM_CSV, { status: 200, headers })
+
+    it.each(['/api/finance/transactions/export?from=2026-11-01&to=2026-11-30', '/api/finance/asset-snapshots/export?month=2026-11'])(
+      '%s — 첨부 CSV는 BOM 바이트와 파일 이름 헤더를 그대로 넘긴다', async (path) => {
+        fetchMock.mockResolvedValueOnce(csv({ 'Content-Type': 'text/csv;charset=UTF-8', 'Content-Disposition': 'attachment; filename="f.csv"' }))
+        const response = await dispatch('GET', path)
+        expect(fetchMock.mock.calls[0][0]).toBe(`${API}${path}`)
+        expect(response.status).toBe(200)
+        expect(response.headers.get('content-disposition')).toBe('attachment; filename="f.csv"')
+        expect(response.headers.get('content-type')).toBe('text/csv;charset=UTF-8')
+        expect(response.headers.get('x-content-type-options')).toBe('nosniff')
+        expect(new Uint8Array(await response.arrayBuffer())).toEqual(BOM_CSV)
+      })
+
+    it.each([
+      ['첨부가 아닌 CSV', { 'Content-Type': 'text/csv' }],
+      ['첨부 HTML', { 'Content-Type': 'text/html', 'Content-Disposition': 'attachment; filename="f.csv"' }],
+    ])('%s는 502로 숨긴다', async (_, headers) => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      fetchMock.mockResolvedValueOnce(csv(headers))
+      const response = await dispatch('GET', '/api/finance/transactions/export')
+      expect(response.status).toBe(502)
+    })
+
+    it('다른 가계부 경로의 CSV는 여전히 502다', async () => {
+      vi.spyOn(console, 'error').mockImplementation(() => {})
+      fetchMock.mockResolvedValueOnce(csv({ 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment' }))
+      const response = await dispatch('GET', '/api/finance/transactions')
+      expect(response.status).toBe(502)
+    })
+
+    it('내보내기 경로는 GET만 받는다', async () => {
+      const response = await dispatch('POST', '/api/finance/transactions/export', '{}')
+      expect(response.status).toBe(405)
+    })
+  })
+
   it('본문 없는 200은 파싱 예외 없이 빈 응답으로 넘긴다', async () => {
     fetchMock.mockResolvedValueOnce(new Response(null, { status: 200 }))
     const response = await dispatch('POST', '/api/settings/telegram', '{}')

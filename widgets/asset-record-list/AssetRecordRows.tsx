@@ -44,6 +44,7 @@ export interface AssetRowContext {
   canShare: boolean
   sharePending: boolean
   unsharePending: boolean
+  deletePending: boolean
   labelOf: ReturnType<typeof useMeta>['labelOf']
   onToggleRow: (id: string) => void
   onShare: (id: string) => void
@@ -65,6 +66,7 @@ function RowActions({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
       hasGroupId={!!snapshot.groupId}
       sharePending={row.sharePending}
       unsharePending={row.unsharePending}
+      deletePending={row.deletePending}
       locked={row.monthClosed}
       lockShare={row.monthClosed}
       lockTitle={row.closedMonthTitle}
