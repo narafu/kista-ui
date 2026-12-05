@@ -932,5 +932,6 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 등록 `f64fece0`: 400이 칸에 붙고 포커스, 접힌 고급 설정 칸 오류면 펼침. 적립금 칸은 칸 오류를 가드 사유보다 먼저 보이고 `VR_INLINE_ERROR_KEYS`에 포함.
 - 리뷰 수정 `60f79c41`: 두 벌이던 hook을 `shared/ui/form/useFieldRef`로(등록 쪽 `as never` 제거).
 - 기존 실패 수정: `51bd2b1d` 대시보드 page 테스트가 `7e9adbe8`의 `/api/trading-cycles` prefetch를 등록하지 않아 실패, `2a26dc8c` 숨은 매수단가 400 테스트가 곧 지워지는 `root.server` 문장을 잡느라 전체 실행에서 흔들림.
-- 보류(nit): 비활성 칸(단계주기 0의 유예·상한·하한, 거치 적립금)에 400이 오면 문구는 칸에 붙지만 포커스는 못 간다. 고급 설정 키 목록이 세 곳(`VR_INLINE_ERROR_KEYS`·`ADVANCED_ERROR_KEYS`·`VrBranch`). 재설정·등록 모두 현재 검증 결과가 있으면 `root.server` 문장을 바로 지워(옛 렌더 조건 유지) 칸 없는 400은 토스트 요약만 보인다.
+- 보류(nit): 비활성 칸(단계주기 0의 유예·상한·하한, 거치 적립금)에 400이 오면 문구는 칸에 붙지만 포커스는 못 간다. 고급 설정 키 목록이 세 곳(`VR_INLINE_ERROR_KEYS`·`ADVANCED_ERROR_KEYS`·`VrBranch`).
+- 후속 수정: 재설정·등록 모두 현재 검증 결과가 "있는 동안" `root.server` 문장을 지워 칸 없는 400이 한 번도 보이지 않았다(T7 `d592b8dc`부터, 브라우저로 `field: null` 400 재현 — 2초간 0회 표시, 토스트만). 칸 오류와 같이 새 검증 결과가 도착할 때만 지운다.
 - 검증: typecheck·lint·knip 0, vitest 250파일 2082건 통과(+1 expected fail), 브라우저(`route`로 400 가로채기) 재설정 gMax — 확인창 닫힌 뒤 포커스 칸, 등록 initialGradient — 고급 설정 펼침·포커스, visual-diff(기준 `ba2c2907`, 전략 등록·재설정 12쌍) 차이 0, e2e 18건 통과(worktree). 브라우저 확인 중 경로를 잘못 가로채 실제 등록 POST 1건이 로컬 api에 닿았다 — 409(같은 종목)로 거절, 전략 수 변화 없음 확인.

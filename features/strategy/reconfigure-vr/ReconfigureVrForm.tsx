@@ -123,19 +123,15 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   const serverErrorRef = useRef<HTMLParagraphElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
-  // 지금 입력의 검증 결과가 오면 제출 400 문장(root.server)을 숨긴다 — 문장이 있을 때만 지운다(없는데 지우면 루프)
-  const hasCurrentValidation = !!validation.current
-  const hasServerSentence = !!form.formState.errors.root?.server
-  useEffect(() => {
-    if (hasCurrentValidation && hasServerSentence) form.clearErrors('root.server')
-  }, [hasCurrentValidation, hasServerSentence, form])
-  // 칸에 붙은 제출 400(type 'server')은 새 검증 결과가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다. zod 오류는 건드리지 않는다
+  // 제출 400(칸에 붙은 type 'server'와 버튼 위 root.server)은 새 검증 결과가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다.
+  // 결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다. zod 오류는 건드리지 않는다
   const currentValidation = validation.current
   const { errors: formErrors } = form.formState
   const { clearErrors } = form
   useEffect(() => {
     if (!currentValidation) return
     const names = serverErrorFieldNames(formErrors)
+    if (formErrors.root?.server) names.push('root.server')
     if (names.length) clearErrors(names as never)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 도착 시점의 오류만 본다(formErrors를 deps에 넣으면 400 직후 바로 지운다)
   }, [currentValidation, clearErrors])

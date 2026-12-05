@@ -319,19 +319,14 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const initializing = useInitializing(loadingBase)
   useLoadFailToast(isMock, pricesError)
 
-  // 지금 입력의 검증 결과가 있으면 그것이 기준이다 — 제출 400 문장(root.server)을 지운다(같은 거절이 두 번 보이거나, 고친 뒤에도 남지 않게).
-  // 옛 렌더 조건(validation.current ? null : submitError)과 같다. 문장이 있을 때만 지운다(없는데 지우면 다시 그려 루프가 된다)
-  const hasCurrentValidation = !!validation.current
-  const hasServerSentence = !!form.formState.errors.root?.server
-  useEffect(() => {
-    if (hasCurrentValidation && hasServerSentence) clearErrors('root.server')
-  }, [hasCurrentValidation, hasServerSentence, clearErrors])
-  // 칸에 붙은 제출 400(type 'server')은 새 검증 결과가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다. zod 오류는 건드리지 않는다
+  // 제출 400(칸에 붙은 type 'server'와 버튼 위 root.server)은 새 검증 결과가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다.
+  // 결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다. zod 오류는 건드리지 않는다
   const currentValidation = validation.current
   const { errors: formErrors } = form.formState
   useEffect(() => {
     if (!currentValidation) return
     const names = serverErrorFieldNames(formErrors)
+    if (formErrors.root?.server) names.push('root.server')
     if (names.length) clearErrors(names as never)
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 도착 시점의 오류만 본다(formErrors를 deps에 넣으면 400 직후 바로 지운다)
   }, [currentValidation, clearErrors])

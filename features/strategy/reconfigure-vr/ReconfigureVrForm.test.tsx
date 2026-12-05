@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useRouter } from 'next/navigation'
 import { describe, expect, it } from 'vitest'
@@ -180,10 +180,25 @@ describe('ReconfigureVrForm', () => {
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
     await waitFor(() => expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument())
-    // 칸을 띄워도 숨은 동안 받은 거절이 붙어 있지 않다(문장은 root.server로 갔다)
+    // 문장은 버튼 위 한 줄(root.server)로 갔다
+    expect(await screen.findByText(sentence)).toBeVisible()
+    // 칸을 띄워도 숨은 동안 받은 거절이 칸에 붙어 있지 않다
     fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '1' } })
     expect(screen.getByLabelText('매수단가')).not.toHaveAttribute('aria-invalid')
-    expect(screen.queryByText(sentence)).not.toBeInTheDocument()
+  })
+
+  it('칸 없는 제출 400 문장은 버튼 위에 남고, 입력을 바꿔 새 검증 결과가 오면 지운다', async () => {
+    const sentence = '필드 없는 거절 문장입니다.'
+    renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field: null, detail: sentence }] }))
+    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+    await waitFor(() => expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument())
+    expect(await screen.findByText(sentence)).toBeVisible()
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.getByText(sentence)).toBeInTheDocument()
+
+    fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '12' } })
+    await waitFor(() => expect(screen.queryByText(sentence)).not.toBeInTheDocument())
   })
 
   it('재설정이 실패하면 확인 다이얼로그를 닫아 칸 오류가 보이게 한다', async () => {

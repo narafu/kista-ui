@@ -227,6 +227,18 @@ describe('StrategyForm 통합 동작', () => {
     await waitFor(() => expect(screen.queryByText('이 증권사에서 등록할 수 없습니다.')).not.toBeInTheDocument())
   })
 
+  it('검증 결과가 이미 있는 채 받은 제출 400의 root.server 문장은 남는다(새 결과가 도착할 때만 지운다)', async () => {
+    state.current = true
+    renderForm()
+    fireEvent.change(seed(), { target: { value: '600' } })
+    fireEvent.click(submit())
+    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    act(() => lastOptions().onError(badRequest([{ field: null, detail: '이 증권사에서 등록할 수 없습니다.' }])))
+    expect(await screen.findByText('이 증권사에서 등록할 수 없습니다.')).toBeInTheDocument()
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.getByText('이 증권사에서 등록할 수 없습니다.')).toBeInTheDocument()
+  })
+
   it('지금 입력의 검증 결과가 오면 이전 제출의 칸 server 오류도 지운다', async () => {
     state.current = false
     const { rerenderForm } = renderForm()
