@@ -65,7 +65,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 ## api-schema
 
-- 요청·응답·enum 타입은 직접 정의하지 말고 `api-schema.ts`의 `Schema<'…'>`(생성 스키마)에서 파생한다. 수기 enum 유니언·`OrderType`·`ExactUnion` 같은 별도 정의를 두지 않는다. 예외: 스펙에 같은 값 집합의 enum 앵커가 없는 것(`Currency` — 스펙 통화 enum은 모두 JPY 포함, `DcaOrderType`은 `Extract`로 부분집합)
+- 요청·응답·enum 타입은 직접 정의하지 말고 `api-schema.ts`의 `Schema<'…'>`(생성 스키마)에서 파생한다. 수기 enum 유니언·`OrderType`·`ExactUnion` 같은 별도 정의를 두지 않는다. 예외: 스펙 enum의 부분집합만 다루는 것(`DcaOrderType`은 `Extract`로 부분집합)
 
 ## env
 

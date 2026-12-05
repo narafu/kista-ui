@@ -54,8 +54,7 @@ export function isMockBroker(broker: string | null | undefined): boolean {
   return broker === 'MOCK'
 }
 
-// 스펙의 통화 enum(ItemDto.currency 등)은 JPY까지 3값이라 UI가 다루는 두 통화로 수기 정의한다
-export type Currency = 'USD' | 'KRW'
+export type Currency = Schema<'CurrencyDto'>['currency']
 
 // 앱키 하나에 계좌 하나가 묶여 계좌번호를 받지 않는 broker(메리츠). 계좌 등록 흐름에서 계좌번호 입력을 건너뛰는 기준
 export function isKeyOnlyBroker(broker: string | null | undefined): boolean {

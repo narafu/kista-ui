@@ -4625,7 +4625,7 @@ export interface components {
             byType: components["schemas"]["TypeStats"][];
             /** Format: int32 */
             totalActiveCycleCount: number;
-            availableCurrencies: ("KRW" | "USD" | "JPY")[];
+            availableCurrencies: ("KRW" | "USD")[];
         };
         TypeStats: {
             type: string;
@@ -5344,7 +5344,7 @@ export interface components {
         };
         CurrencyDto: {
             /** @enum {string} */
-            currency: "KRW" | "USD" | "JPY";
+            currency: "KRW" | "USD";
             /** @description 매수 금액 합계 (통화 자릿수) */
             buyAmount: number;
             /** @description 매도 금액 합계 (통화 자릿수) */
@@ -5397,7 +5397,7 @@ export interface components {
              * @example USD
              * @enum {string}
              */
-            currency: "KRW" | "USD" | "JPY";
+            currency: "KRW" | "USD";
         };
         BacktestPoint: {
             /** Format: date */
@@ -5837,7 +5837,7 @@ export interface components {
              * @example USD
              * @enum {string}
              */
-            currency: "KRW" | "USD" | "JPY";
+            currency: "KRW" | "USD";
             /** @description 예수금 (전략 합산) — ARCHIVED 제외 전략들의 최신 원장 예수금 합 */
             deposit: number;
             /** @description 평가금 (전략 합산) — 원장 보유 × 현재가 합 (시세 조회 실패·누락이면 null) */
@@ -9166,7 +9166,7 @@ export interface operations {
     getSummary: {
         parameters: {
             query?: {
-                currency?: "KRW" | "USD" | "JPY";
+                currency?: "KRW" | "USD";
             };
             header?: never;
             path?: never;
@@ -9190,7 +9190,7 @@ export interface operations {
             query?: {
                 scope?: "PORTFOLIO" | "STRATEGY";
                 strategyId?: string;
-                currency?: "KRW" | "USD" | "JPY";
+                currency?: "KRW" | "USD";
                 benchmarkType?: "HOUSING" | "ETF";
                 regionCode?: string;
                 symbol?: "SPY" | "QQQ" | "QLD" | "IBIT" | "ETHA";
@@ -9325,7 +9325,7 @@ export interface operations {
     getEquityCurve: {
         parameters: {
             query?: {
-                currency?: "KRW" | "USD" | "JPY";
+                currency?: "KRW" | "USD";
                 type?: "INFINITE" | "PRIVACY" | "VR" | "DCA";
                 /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
                 range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;

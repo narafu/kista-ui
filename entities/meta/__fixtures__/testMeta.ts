@@ -134,7 +134,6 @@ export const testMeta = {
   currencies: [
     { code: 'KRW', label: '원화' },
     { code: 'USD', label: '미국 달러' },
-    { code: 'JPY', label: '일본 엔' },
   ],
   apiKeyExpirySources: [
     { code: 'NONE', label: '만료 없음' },

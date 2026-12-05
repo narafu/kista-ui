@@ -17,13 +17,9 @@ export type CycleHistoryItem = Schema<'CycleHistoryResponse'>
 
 
 
-// 스펙의 currency enum에 JPY가 있어 UI Currency(USD|KRW)로 좁힌다
-export type DailyTransaction = Omit<Schema<'ItemDto'>, 'currency'> & { currency: Currency }
+export type DailyTransaction = Schema<'ItemDto'>
 
-/** 하루·한 통화의 체결 합계 — 통화가 다른 금액은 합치지 않는다(서버 계산) */
-export type CurrencyTradeSummary = Omit<Schema<'CurrencyDto'>, 'currency'> & { currency: Currency }
-
-export type DayTradeSummary = Omit<Schema<'DayDto'>, 'byCurrency'> & { byCurrency: CurrencyTradeSummary[] }
+export type DayTradeSummary = Schema<'DayDto'>
 
 export type DailyTransactionResult = Omit<Schema<'DailyTransactionResponse'>, 'items' | 'byDate'> & {
   items: DailyTransaction[]
