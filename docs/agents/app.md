@@ -4,8 +4,8 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 
 ## proxy.ts (Edge runtime)
 
-- **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백·승인 대기 화면 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요
-- **상태·역할은 AT 클레임(`status`·`role`)에서 읽는다**(서명 미검증 디코드, `shared/lib/auth/jwt.ts`). 상태가 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE` 401로 거절 → 브라우저가 refresh·재시도한 뒤 현재 화면을 다시 불러(`fetchWithSession`) proxy가 새 클레임으로 가른다. 이 401을 받는 요청이 없는 화면(`/rejected`)은 AT가 만료될 때까지 옛 상태로 남는다. `status` 클레임이 없는 AT(api 배포 전 발급)는 proxy가 한 번 갱신한다. 재신청 뒤에는 `reapply()`가 AT를 갱신한다
+- **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백·승인 대기·반려 화면의 `PendingStatusWatcher` 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요
+- **상태·역할은 AT 클레임(`status`·`role`)에서 읽는다**(서명 미검증 디코드, `shared/lib/auth/jwt.ts`). 상태가 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE` 401로 거절 → 브라우저가 refresh·재시도한 뒤 현재 화면을 다시 불러(`fetchWithSession`) proxy가 새 클레임으로 가른다. 대기·반려 화면은 `PendingStatusWatcher`가 `/me`를 30초마다·포커스마다 조회해 이 401을 만든다. `status` 클레임이 없는 AT(api 배포 전 발급)는 proxy가 한 번 갱신한다. 재신청 뒤에는 `reapply()`가 AT를 갱신한다
 - **리다이렉트 루프**: slow path 실패 시 무조건 `redirect('/')`하면 셀프 루프 → `ERR_TOO_MANY_REDIRECTS`. 비보호 경로(`/`, `/auth/*`)에선 실패해도 `response` 반환 필요
 - **리다이렉트 origin 구성**: `request.url`/`request.nextUrl.origin` 사용 금지 (컨테이너 hostname 반환). `request.nextUrl.clone()` + `url.pathname = '/...'` 패턴 사용
 
