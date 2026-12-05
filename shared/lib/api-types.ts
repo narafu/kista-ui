@@ -2218,26 +2218,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/api/auth/status-stream": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * 승인 상태 SSE 스트림
-         * @description PENDING 상태 사용자가 연결. 관리자 승인/거절 시 이벤트 수신 후 브라우저 자동 이동.
-         */
-        get: operations["statusStream"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/auth/me": {
         parameters: {
             query?: never;
@@ -3153,38 +3133,6 @@ export interface components {
              * @example 0.5
              */
             poolLimitFloor?: number | null;
-            /**
-             * Format: int32
-             * @deprecated
-             * @description 투자금 추가: 매수단가 편입할 주식 수 (null=추가 없음) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
-             * @example 10
-             */
-            injectShares?: number | null;
-            /**
-             * @deprecated
-             * @description 투자금 추가: 위 주식의 매수단가 (injectShares>0이면 필수) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
-             * @example 45.5
-             */
-            injectSharePrice?: number | null;
-            /**
-             * @deprecated
-             * @description 투자금 추가: 추가 예수금 (USD, null/0=추가 없음) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
-             * @example 500
-             */
-            injectDeposit?: number | null;
-            /**
-             * Format: int32
-             * @deprecated
-             * @description 투자금 인출: 보유 수량에서 차감할 주식 수 (null=인출 없음, 보유 수량 초과 불가) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
-             * @example 5
-             */
-            withdrawShares?: number | null;
-            /**
-             * @deprecated
-             * @description 투자금 인출: 예수금 차감액 (USD, null/0=인출 없음, 보유 예수금 초과 불가) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
-             * @example 200
-             */
-            withdrawDeposit?: number | null;
         };
         TelegramUpdateRequest: {
             /** @description 사용자 텔레그램 봇 토큰 */
@@ -4087,8 +4035,6 @@ export interface components {
             notificationPrefs: {
                 [key: string]: boolean;
             };
-            /** @description 반려 사유 (REJECTED 상태에서만 의미, null 가능) */
-            rejectReason?: string | null;
             /** @description 자산 등록 폼 운용전략 추천 목록 */
             strategySuggestions: string[];
             /**
@@ -4369,8 +4315,6 @@ export interface components {
              * @enum {string|null}
              */
             status?: "PENDING" | "ACTIVE" | "REJECTED" | null;
-            /** @description 반려 사유 (status=REJECTED일 때만 사용, ACTIVE면 무시) */
-            reason?: string | null;
         };
         AdminRoleRequest: {
             /**
@@ -10034,26 +9978,6 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BacktestResponse"];
-                };
-            };
-        };
-    };
-    statusStream: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description SSE 스트림 연결 성공 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "text/event-stream": components["schemas"]["SseEmitter"];
                 };
             };
         };
