@@ -1,6 +1,10 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
+import { MetaProvider } from '@entities/meta'
+import { testMeta } from '@entities/meta/__fixtures__/testMeta'
 import { WeeklyMarketCalendar } from './WeeklyMarketCalendar'
+
+const wrapper = ({ children }: { children: React.ReactNode }) => <MetaProvider meta={testMeta}>{children}</MetaProvider>
 
 const { useMonthlyHolidaysQueryMock, useAccountsQueryMock } = vi.hoisted(() => ({
   useMonthlyHolidaysQueryMock: vi.fn(),
@@ -40,7 +44,7 @@ describe('WeeklyMarketCalendar', () => {
   })
 
   it('keeps only the holiday badge under the date without highlighting the whole cell', () => {
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     const holidayText = screen.getAllByText('휴장').find((node) => node.className.includes('text-xs'))
     const holidayCell = holidayText?.parentElement
@@ -52,7 +56,7 @@ describe('WeeklyMarketCalendar', () => {
   })
 
   it('uses a more visible today container style for dark theme contrast', () => {
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     const todayNumber = screen.getAllByText('2').find((node) => node.className.includes('bg-rose-500'))
     const todayContainer = todayNumber?.parentElement
@@ -66,7 +70,7 @@ describe('WeeklyMarketCalendar', () => {
   it('shows a holiday-data error instead of treating every weekday as open', () => {
     useMonthlyHolidaysQueryMock.mockReturnValue({ holidays: [], isError: true })
 
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     expect(screen.getByText('휴장일 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     expect(screen.queryByText('다음 휴장일')).not.toBeInTheDocument()
@@ -75,7 +79,7 @@ describe('WeeklyMarketCalendar', () => {
   it('derives account ids from the accounts query cache instead of a prop', () => {
     useAccountsQueryMock.mockReturnValue({ data: [{ id: 'account-1' }] })
 
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     // accountIds.length > 0일 때만 매도/매수/대기 범례가 표시된다
     // (오늘 셀도 대기 배지를 표시할 수 있어 '대기'는 getAllByText로 확인)
@@ -85,14 +89,14 @@ describe('WeeklyMarketCalendar', () => {
   })
 
   it('disables the accounts query when unauthenticated (게스트 401 루프 방지)', () => {
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated={false} />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated={false} />, { wrapper })
 
     expect(useAccountsQueryMock).toHaveBeenCalledWith({ enabled: false })
   })
 
   it('shows a trade-data error instead of rendering failed days as no trades', () => {
     useDailyTradesRangeQueryMock.mockReturnValue({ data: undefined, isFetching: false, isError: true })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     expect(screen.getByText('거래 내역을 불러오지 못했습니다.')).toBeInTheDocument()
   })
@@ -104,7 +108,7 @@ describe('WeeklyMarketCalendar', () => {
       isFetching: false,
       isError: false,
     })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     const badge = screen.getByTitle('매수 $12,345.00')
     expect(badge).toHaveTextContent('매수 $12K')
@@ -119,7 +123,7 @@ describe('WeeklyMarketCalendar', () => {
       isFetching: false,
       isError: false,
     })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     const badge = screen.getByTitle('매도 $2,700.00')
     expect(badge).toHaveTextContent('매도 $2.7K')
@@ -142,7 +146,7 @@ describe('WeeklyMarketCalendar', () => {
       isFetching: false,
       isError: false,
     })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />)
+    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
 
     expect(screen.getByTitle('매수 123,456원')).toHaveTextContent('매수 12만원')
     expect(screen.getByTitle('매수 50,000원')).toHaveTextContent('매수 5만원')

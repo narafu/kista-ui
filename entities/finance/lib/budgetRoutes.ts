@@ -4,9 +4,6 @@ export type FlowType = 'INCOME' | 'EXPENSE' | 'SAVING'
 
 const SLUG_BY_TYPE: Record<FlowType, string> = { INCOME: 'income', EXPENSE: 'expense', SAVING: 'saving' }
 
-// 서버 page의 PageHeader 제목용 — useMeta(labelOf)는 클라이언트 훅이라 서버에서 쓸 수 없다.
-export const FLOW_TYPE_LABEL: Record<FlowType, string> = { INCOME: '수입', EXPENSE: '소비', SAVING: '저축' }
-
 export function flowTypeSlug(type: FlowType): string {
   return SLUG_BY_TYPE[type]
 }

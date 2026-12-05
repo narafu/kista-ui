@@ -57,7 +57,7 @@ export {
 export { collectSubtreeIds, getCascadeLevels, getCategoryPath, sortCategoryTree } from './lib/categoryTree'
 export { buildCategoryIndex } from './lib/categoryIndex'
 export type { FlowType } from './lib/budgetRoutes'
-export { FLOW_TYPE_LABEL, budgetListHref, flowTypeFromSlug } from './lib/budgetRoutes'
+export { budgetListHref, flowTypeFromSlug } from './lib/budgetRoutes'
 export type { CategoryIndex, CategoryIndexEntry } from './lib/categoryIndex'
 export { compareAssetDetail, compareCategoryPath } from './lib/assetSort'
 export { autoAdjustedMonth, monthEndDate, monthStartDate, periodRange, registerWindowUpperBound, shiftMonth, MONTHLY_TREND_RANGE_OPTIONS, YEARLY_TREND_RANGE_OPTIONS } from './lib/period'
