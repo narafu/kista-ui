@@ -1,7 +1,8 @@
 'use client'
 
-import { useController, type UseFormReturn } from 'react-hook-form'
+import { type UseFormReturn } from 'react-hook-form'
 import { Label } from '@/components/ui/label'
+import { useFieldRef } from '@shared/ui/form/useFieldRef'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Amount } from '@shared/ui/Amount'
@@ -13,11 +14,6 @@ interface SectionProps {
   form: UseFormReturn<ReconfigureVrFormValues>
   vr: ReconfigureVrStrategy['vr']
   disabled: boolean
-}
-
-// useController가 이름을 마운트로 등록하고, 돌려주는 ref가 서버 오류 포커스(setFocus)를 받는다
-function useFieldRef(form: SectionProps['form'], name: keyof ReconfigureVrFormValues) {
-  return useController({ control: form.control, name }).field.ref
 }
 
 const toUndef = (v: number | null) => v ?? undefined
@@ -42,9 +38,9 @@ export function ParamsSection({ form, vr, disabled }: SectionProps) {
   const bandWidthError = fieldError(form, 'bandWidth')
   const intervalWeeksError = fieldError(form, 'intervalWeeks')
   const recurringError = fieldError(form, 'recurringAmount')
-  const bandWidthRef = useFieldRef(form, 'bandWidth')
-  const intervalWeeksRef = useFieldRef(form, 'intervalWeeks')
-  const recurringRef = useFieldRef(form, 'recurringAmount')
+  const bandWidthRef = useFieldRef(form.control, 'bandWidth')
+  const intervalWeeksRef = useFieldRef(form.control, 'intervalWeeks')
+  const recurringRef = useFieldRef(form.control, 'recurringAmount')
 
   // 폼 값은 부호 있는 금액, 입력칸은 크기만 다룬다 — 부호는 mode가 결정. 비운 칸(null)은 제출 시 0
   function signed(mode: VrRecurringMode, magnitude: number | null) {
@@ -101,10 +97,10 @@ export function RampSection({ form, vr, disabled }: SectionProps) {
   const { errors } = form.formState
   // 훅은 반복문 안에서 못 부르니 8칸을 명시적으로 부른다
   const inputRefs = {
-    initialGradient: useFieldRef(form, 'initialGradient'), gGraceWeeks: useFieldRef(form, 'gGraceWeeks'),
-    gStepWeeks: useFieldRef(form, 'gStepWeeks'), gMax: useFieldRef(form, 'gMax'),
-    initialPoolLimitRate: useFieldRef(form, 'initialPoolLimitRate'), pGraceWeeks: useFieldRef(form, 'pGraceWeeks'),
-    pStepWeeks: useFieldRef(form, 'pStepWeeks'), poolLimitFloor: useFieldRef(form, 'poolLimitFloor'),
+    initialGradient: useFieldRef(form.control, 'initialGradient'), gGraceWeeks: useFieldRef(form.control, 'gGraceWeeks'),
+    gStepWeeks: useFieldRef(form.control, 'gStepWeeks'), gMax: useFieldRef(form.control, 'gMax'),
+    initialPoolLimitRate: useFieldRef(form.control, 'initialPoolLimitRate'), pGraceWeeks: useFieldRef(form.control, 'pGraceWeeks'),
+    pStepWeeks: useFieldRef(form.control, 'pStepWeeks'), poolLimitFloor: useFieldRef(form.control, 'poolLimitFloor'),
   }
 
   return (
@@ -123,9 +119,9 @@ export function RampSection({ form, vr, disabled }: SectionProps) {
   )
 }
 
-// 조건부로 뜨는 칸 — 보일 때만 이름이 마운트로 등록돼, 숨은 칸의 서버 오류는 버튼 위 한 줄로 간다
+// 조건부로 뜨는 칸 — 한 번도 보이지 않았으면 이름이 마운트되지 않아 서버 오류가 버튼 위 한 줄로 간다(RHF는 언마운트해도 마운트 이름을 지우지 않는다. 지금은 priceTouched 때문에 한 번 뜬 칸이 다시 숨지 않는다)
 function InjectSharePriceField({ form, disabled, error }: Omit<SectionProps, 'vr'> & { error: ReturnType<typeof fieldError> }) {
-  const ref = useFieldRef(form, 'injectSharePrice')
+  const ref = useFieldRef(form.control, 'injectSharePrice')
   return (
     <div className="space-y-2">
       <Label htmlFor="injectSharePrice">매수단가</Label>
@@ -142,8 +138,8 @@ export function InjectSection({ form, disabled }: Omit<SectionProps, 'vr'>) {
   const sharesError = fieldError(form, 'injectShares')
   const priceError = fieldError(form, 'injectSharePrice')
   const depositError = fieldError(form, 'injectDeposit')
-  const sharesRef = useFieldRef(form, 'injectShares')
-  const depositRef = useFieldRef(form, 'injectDeposit')
+  const sharesRef = useFieldRef(form.control, 'injectShares')
+  const depositRef = useFieldRef(form.control, 'injectDeposit')
   // null은 손대지 않은 칸 — 한 번 입력한 매수단가 칸은 주식 수를 지워도 남겨, 고치는 중에 사라지거나 오류가 숨지 않게 한다
   const priceTouched = form.watch('injectSharePrice') !== null
 
@@ -179,8 +175,8 @@ export function InjectSection({ form, disabled }: Omit<SectionProps, 'vr'>) {
 export function WithdrawSection({ form, disabled, ledgerDeposit }: Omit<SectionProps, 'vr'> & { ledgerDeposit?: number | null }) {
   const sharesError = fieldError(form, 'withdrawShares')
   const depositError = fieldError(form, 'withdrawDeposit')
-  const sharesRef = useFieldRef(form, 'withdrawShares')
-  const depositRef = useFieldRef(form, 'withdrawDeposit')
+  const sharesRef = useFieldRef(form.control, 'withdrawShares')
+  const depositRef = useFieldRef(form.control, 'withdrawDeposit')
 
   return (
       <section className="space-y-4 rounded-sm border border-border p-4">

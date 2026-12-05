@@ -1,8 +1,9 @@
 'use client'
 
-import type { ReactNode, Ref } from 'react'
-import { FormProvider, useController, useFormContext } from 'react-hook-form'
+import type { ReactNode } from 'react'
+import { FormProvider, useFormContext } from 'react-hook-form'
 import { FormActions } from '@shared/ui/FormActions'
+import { useFieldRef } from '@shared/ui/form/useFieldRef'
 import { Button } from '@/components/ui/button'
 import { useMeta } from '@entities/meta'
 import { StrategyValidationWarnings, type Strategy } from '@entities/strategy'
@@ -75,21 +76,15 @@ function VrSection({ model, recurringError }: { model: Model; recurringError?: s
   return <VrBranch model={model} values={values} recurringError={recurringError} />
 }
 
-// useController가 이름을 마운트로 등록하고, 돌려주는 ref가 서버 오류 포커스(setFocus)를 받는다
-function useFieldRef(name: string) {
-  const { control } = useFormContext<StrategyFormValues>()
-  return useController({ control, name: name as never }).field.ref as Ref<HTMLInputElement>
-}
-
 // VR 가지 — 숫자 칸(초기 V·적립금·램프 8칸)을 칸별 useController로 마운트한다(훅은 반복문 안에서 못 부르니 명시 호출)
 function VrBranch({ model, values, recurringError }: { model: Model; values: Extract<StrategyFormValues, { type: 'VR' }>; recurringError?: string }) {
-  const { setValue, getFieldState, trigger, formState: { errors } } = useFormContext<StrategyFormValues>()
+  const { control, setValue, getFieldState, trigger, formState: { errors } } = useFormContext<StrategyFormValues>()
   const inputRefs = {
-    initialValue: useFieldRef('initialVrValue'), recurringAmount: useFieldRef('recurringAmount'),
-    initialGradient: useFieldRef('initialGradient'), gGraceWeeks: useFieldRef('gGraceWeeks'),
-    gStepWeeks: useFieldRef('gStepWeeks'), gMax: useFieldRef('gMax'),
-    initialPoolLimitRate: useFieldRef('initialPoolLimitRate'), pGraceWeeks: useFieldRef('pGraceWeeks'),
-    pStepWeeks: useFieldRef('pStepWeeks'), poolLimitFloor: useFieldRef('poolLimitFloor'),
+    initialValue: useFieldRef(control, 'initialVrValue'), recurringAmount: useFieldRef(control, 'recurringAmount'),
+    initialGradient: useFieldRef(control, 'initialGradient'), gGraceWeeks: useFieldRef(control, 'gGraceWeeks'),
+    gStepWeeks: useFieldRef(control, 'gStepWeeks'), gMax: useFieldRef(control, 'gMax'),
+    initialPoolLimitRate: useFieldRef(control, 'initialPoolLimitRate'), pGraceWeeks: useFieldRef(control, 'pGraceWeeks'),
+    pStepWeeks: useFieldRef(control, 'pStepWeeks'), poolLimitFloor: useFieldRef(control, 'poolLimitFloor'),
   }
   const fields: VrFields = {
     avgPrice: values.initialAvgPrice ?? null, quantity: values.initialHoldings ?? null,

@@ -97,6 +97,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
   - `useAppForm`: zod 검증(형식만 — 서버 한도·교차 규칙은 넣지 않는다), 제출 → 기존 mutation hook의 `mutate`, 진행 상태(`mutation.isPending`), 성공 토스트(`successMessage`, hook이 이미 띄우면 생략)와 `onDone`을 맡는다. 생성·수정은 호출부가 mode로 hook 하나를 골라 `mutation`에 넘긴다.
   - 실패 토스트는 `$api.useMutation`이면 전역 `MutationCache`가, 아직 옮기지 않은 도메인은 hook의 `onError`가 띄운다(여기서 또 띄우지 않는다). 서버 필드 거절 400은 `detail`이 요약 문장이고 필드 문장은 `fieldErrors[{field, detail}]`에만 있다 — 토스트는 요약 `detail`만 띄운다.
   - `useAppForm`은 `field`(`[0]`→`.0`)가 등록된 필드면 그 칸에 붙여 첫 칸으로 포커스하고, 아니면(field null·요청 바디에만 있는 이름) `root.server`로 모아 `FormActions`(쓰지 않는 폼은 `form/FormServerError`)가 버튼 위 한 줄로 그린다. 폼마다 이름 대응표를 두지 않는다. `useAppForm` 밖에서 폼 안에 실패를 보일 때는 `apiInlineMsg`(필드 문장 우선, 없으면 `detail`)·`apiFieldMsg`를 쓰고 토스트에는 쓰지 않는다.
+  - 칸을 `FormField` 밖에서 그리는 폼(props 입력 컴포넌트·연동 setter)은 `form/useFieldRef(control, name)`로 이름을 마운트하고 ref를 입력에 넘긴다 — 서버 400이 그 칸에 붙고 포커스가 간다(전략 등록·VR 재설정).
   - `FormField`가 Label·필수 `*`(label 밖, `aria-required`)·힌트·오류 문구와 `aria-describedby`/`aria-invalid`를 조립하고, `FormActions form={form}`의 제출 중 문구는 `{label} 중…`이다.
   - 제출 버튼은 진행 중과 `locked`(월 마감·기간 밖 날짜처럼 무엇을 입력해도 제출할 수 없는 서버 상태)일 때만 비활성이다. 잠금이면 `<form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))}>`로 Enter 제출도 막고 이유 문장을 폼에 보인다. 빈 값·형식 오류는 비활성이 아니라 제출 시 zod 필드 오류다.
   - `onInvalid`(zod가 제출을 거절했을 때 호출)와 `schema`·`mutation`·`toPayload`·`successMessage`·`onDone` 밖의 옵션(`values`, `resetOptions` 등)은 `useForm`에 그대로 넘긴다. 제출 전 확인 단계가 있으면 `<form onSubmit={form.handleSubmit(열기)}>` 후 확인 버튼에서 `form.submit()`
