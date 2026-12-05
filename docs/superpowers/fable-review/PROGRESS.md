@@ -989,3 +989,14 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - U1 운영 확인(읽기 전용): ui 배포 뒤 kista-web 로그에 `TOKEN_STALE_ROLE`·WARN/ERROR 없음(기동 시 SpringDoc 경고 2줄뿐), `app_error_logs` 마지막 행이 배포 전(12-05 04:01). 상태·역할을 바꿔 옛 AT 거절을 운영에서 재현하는 것은 쓰기가 필요해 하지 않았다 — 같은 흐름은 11의 3 기록의 로컬 브라우저 확인(반려 → 6초 안에 `/rejected`, 승인 → 35초 안에 `/dashboard`)으로 덮는다. 캐시 쿠키 판정 grep은 테스트의 부재 단언만, proxy·auth 테스트 9파일 178건 통과.
 - 남은 ui 일: api 배포 뒤 `fetch:spec` → `gen:types`로 `rejectReason`·`AdminStatusRequest.reason`·`status-stream`을 생성 타입에서 뺀다. 손으로 쓴 코드의 참조는 이미 0건이다. 로컬 api가 옛 빌드라 재기동 뒤에 한다.
 - U1·U2·U7은 ui 쪽에서 종료한다. 남은 서버 공백(REJECTED AT로 `GET /api/accounts` 200)은 api `cross-repo.md` 534행 기준 E절·H절 몫이다.
+
+## B5 라벨·문구 맵 잔여 정리 (2026-12-06, `14f4e64a`·`29a06c9e`·`fb7d4095`, api 세션 kista-api-07)
+
+- 위 S7 후속 A 기록의 "`recurringModes`·`nextOrdersSkipReasons`는 문구·용도가 달라 뒀다"를 이번에 마무리했다.
+  - `recurringModes`: api `ae6ba91e1`(운영 배포)이 메타 라벨을 ui 용어(적립/거치/인출)로 바꿨다. `VR_RECURRING_MODE_LABEL`을 지웠다.
+  - `nextOrdersSkipReasons`: `SKIP_REASON_LABELS`는 라벨이 아니라 화면 안내 문장이라 남겼다(05 예외 대장 등재).
+- 메타 라벨로 바꾼 것: `FLOW_TYPE_LABEL`(`financeCategoryTypes`, 서버 page는 `getMetaBundle`), `WeeklyMarketCalendar`의 `BADGE_LABEL`(`orderDirections`), `VR_RECURRING_MODE_LABEL`, `GROUP_ROLE_LABEL`(api `ae6ba91e1`이 `financeGroupRoles` 추가). `RecurringModeField`는 entities라 `@entities/meta`를 못 읽어 `modeLabel` prop으로 받는다.
+- 05 예외 대장에 남긴 것: `SKIP_REASON_LABELS`, `WEEKDAY_LABEL`(요일 한글명은 로케일 표기 — 05 5절의 메타 `weekdays` 계획을 대체), `ASSET_L1_CATEGORY_LABEL`(시스템 카테고리 UUID의 이름), `SHORTFALL_SHORT`(한 줄 카드용 축약).
+- 판정 grep `_LABEL([^A-Za-z_]|$)`은 `_LABELS`를 놓친다. `_LABELS?`로 함께 훑었다.
+- `findings/b-type-duplication.md`·`s-guide-premises-01-06.md`가 지운 상수를 언급하지만 측정 시점(2026-11-11 등) 스냅숏이라 고치지 않는다. 현재 상태는 이 기록과 05 예외 대장이 정본이다.
+- 검증: typecheck·lint·knip 통과, 관련 vitest 통과, 커밋별 리뷰어 검토 결함 0. e2e는 화면 흐름 변화가 없어 돌리지 않았다.
