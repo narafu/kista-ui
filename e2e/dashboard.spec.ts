@@ -7,6 +7,7 @@ test.describe('대시보드 (USER)', () => {
     await page.goto('/dashboard')
     await expect(page).toHaveURL('/dashboard')
     await expect(page.getByRole('heading', { name: '개요' })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '오늘의 주문' })).toBeVisible()
   })
 })
 
@@ -17,6 +18,7 @@ test.describe('대시보드 (비회원)', () => {
     await page.goto('/dashboard')
     await expect(page).toHaveURL('/dashboard')
     await expect(page.getByText('첫 계좌 등록', { exact: true })).toBeVisible()
+    await expect(page.getByRole('heading', { name: '오늘의 주문' })).toHaveCount(0)
     // 비회원 메뉴는 대시보드와 로그인뿐 — 뷰포트에 보이는 쪽(PC 사이드바 / 모바일 하단바)만 본다
     const nav = page.getByRole('navigation', { name: '주요 메뉴' }).filter({ visible: true })
     await expect(nav.getByRole('link', { name: '대시보드' })).toBeVisible()

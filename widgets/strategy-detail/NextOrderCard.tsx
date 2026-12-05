@@ -12,9 +12,9 @@ import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { asyncFallback } from '@shared/ui/AsyncSection'
 import { EmptyState } from '@shared/ui/EmptyState'
 import type { Strategy } from '@entities/strategy'
-import { hasWarning } from '@entities/order'
+import { hasWarning, executedHeaderLabel, SKIP_REASON_LABELS, CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE } from '@entities/order'
 import type { NextOrderPreview, OrderWarning } from '@entities/order'
-import { CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE, directionUnplacedMessage, estimateSubtitle, pausedSkipReasonLabel, previewErrorMsg, SKIP_REASON_LABELS } from './orderBannerCopy'
+import { directionUnplacedMessage, estimateSubtitle, pausedSkipReasonLabel, previewErrorMsg } from './orderBannerCopy'
 import { OrderRows } from './OrderRows'
 import { Button } from '@/components/ui/button'
 import { isMockBroker, type OrderDirection } from '@shared/lib/api-schema'
@@ -51,15 +51,6 @@ interface ExecutedBodyProps {
   onCancelOne: (id: string) => void
   cancellingId: string | null | undefined
   cancelPending: boolean
-}
-
-// SUBMITTING은 접수 결과 미확정이라 "접수됨"에 섞지 않고 따로 센다
-export function executedHeaderLabel(placedOrders: NextOrderPreview['todayOrders']): string {
-  if (placedOrders.length === 0) return '접수됨'
-  const submitting = placedOrders.filter((o) => o.status === 'SUBMITTING').length
-  const placed = placedOrders.length - submitting
-  if (submitting === 0) return `${placed}건 접수됨`
-  return placed > 0 ? `${placed}건 접수됨 · ${submitting}건 접수 중` : `${submitting}건 접수 중`
 }
 
 function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCancelAll, cancelAllPending, onCancelOne, cancellingId, cancelPending }: ExecutedBodyProps) {

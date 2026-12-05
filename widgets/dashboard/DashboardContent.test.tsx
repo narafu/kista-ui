@@ -20,12 +20,18 @@ vi.mock('@widgets/dashboard/MarketChartCard', () => ({
   MarketChartCard: () => <div>market chart</div>,
 }))
 
+vi.mock('@entities/meta', async () => {
+  const { testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
+  return { useMeta: () => ({ labelOf: testLabelOf }) }
+})
+
 vi.mock('@features/account/create-account', () => ({
   NewAccountButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
 }))
 
 // 목록은 봉투({ items }) 그대로 캐시에 있다 — useAccountsQuery가 select로 푼다
 const accountsKey = $api.queryOptions('get', '/api/accounts').queryKey
+const strategiesKey = $api.queryOptions('get', '/api/trading-cycles').queryKey
 
 const account: Account = {
   id: 'account-1',
@@ -52,6 +58,7 @@ describe('DashboardContent', () => {
   it('switches from the first-account CTA to the overview when the query cache gains an account', async () => {
     const client = createQueryClient()
     client.setQueryData(accountsKey, { items: [] })
+    client.setQueryData(strategiesKey, { items: [] })
 
     renderWithClient(client)
     expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
@@ -62,6 +69,7 @@ describe('DashboardContent', () => {
     await waitFor(() => {
       expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
     })
+    expect(screen.getByRole('heading', { name: '오늘의 주문' })).toBeInTheDocument()
     expect(screen.getAllByTestId('market-panels-sentinel').length).toBeGreaterThan(0)
   })
 
@@ -80,6 +88,11 @@ describe('DashboardContent', () => {
     const queryState = client.getQueryState(accountsKey)
     expect(queryState?.fetchStatus ?? 'idle').toBe('idle')
     expect(queryState?.dataUpdateCount ?? 0).toBe(0)
+    // 비회원에게는 오늘의 주문 구역도, 전략 목록 요청도 없다
+    expect(screen.queryByText('오늘의 주문')).not.toBeInTheDocument()
+    const strategiesState = client.getQueryState(strategiesKey)
+    expect(strategiesState?.fetchStatus ?? 'idle').toBe('idle')
+    expect(strategiesState?.dataUpdateCount ?? 0).toBe(0)
   })
 
   it('keeps market panels with an inline notice instead of throwing when the account query fails', async () => {
@@ -91,6 +104,7 @@ describe('DashboardContent', () => {
     expect(await screen.findByText('계좌 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     expect(screen.getByTestId('market-panels-sentinel')).toBeInTheDocument()
     expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
+    client.clear()
     vi.unstubAllGlobals()
   })
 })

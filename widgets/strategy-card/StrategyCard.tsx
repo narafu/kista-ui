@@ -6,7 +6,8 @@ import { ChevronRight } from 'lucide-react'
 import { fmtDecimal, fmtDate } from '@shared/lib/format'
 import { useMeta } from '@entities/meta'
 import { $api } from '@shared/api/client'
-import type { OrderWarning, OrderWarningCode } from '@entities/order'
+import { topOrderWarning } from '@entities/order'
+import type { OrderSignalTone, OrderWarning } from '@entities/order'
 import { seedBadgeClass, strategyStatusAccent, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import type { Strategy } from '@entities/strategy'
 import { Badge } from '@shared/ui/Badge'
@@ -23,26 +24,17 @@ interface Props {
 interface OrderSignal {
   color: string
   // 색만으로 전달하지 않도록 같은 판정의 텍스트를 함께 둔다 — 정상(접수됨)은 배지 없이 스크린리더 텍스트만
-  tone: 'error' | 'warn' | null
+  tone: OrderSignalTone | null
   label: string
 }
 
-// 서버 경고 코드별 색 — 위에서부터 우선순위: 전략 원장 부족 최우선, 다음은 계좌 예수금·보유 수량 부족(계좌 단위 — 증권사 거절 가능).
-// 보정 주문을 빼면 충분한 부분 부족과 미접수는 경고(주황)로 낮춘다
-const ORDER_SIGNAL_RULES: ReadonlyArray<{ code: OrderWarningCode; color: string; tone: 'error' | 'warn' }> = [
-  { code: 'LEDGER_SHORTFALL', color: 'var(--status-error)', tone: 'error' },
-  { code: 'ACCOUNT_CASH_PARTIAL', color: 'var(--warn)', tone: 'warn' },
-  { code: 'ACCOUNT_CASH_SHORTFALL', color: 'var(--status-error)', tone: 'error' },
-  { code: 'HOLDINGS_SHORTFALL', color: 'var(--status-error)', tone: 'error' },
-  { code: 'BUY_UNPLACED', color: 'var(--warn)', tone: 'warn' },
-  { code: 'SELL_UNPLACED', color: 'var(--warn)', tone: 'warn' },
-]
+const TONE_COLOR = { error: 'var(--status-error)', warn: 'var(--warn)' } as const
 
 // 미접수는 부족이 확인되지 않아도 최소 경고 처리해 "타 방향은 접수됨" 하나만 보고 초록으로 오인시키지 않는다.
 // 배지는 한 줄 고정이라 메타 라벨(짧은 상태)만 보여주고 금액이 담긴 서버 문장(detail)은 상세 배너에 둔다
 function getOrderSignal(warnings: OrderWarning[], hasTodayOrders: boolean, labelOf: (category: 'orderPreviewWarningCodes', code: string) => string): OrderSignal | null {
-  const rule = ORDER_SIGNAL_RULES.find((r) => warnings.some((w) => w.code === r.code))
-  if (rule) return { color: rule.color, tone: rule.tone, label: labelOf('orderPreviewWarningCodes', rule.code) }
+  const top = topOrderWarning(warnings)
+  if (top) return { color: TONE_COLOR[top.tone], tone: top.tone, label: labelOf('orderPreviewWarningCodes', top.code) }
   if (hasTodayOrders) return { color: 'var(--status-ok)', tone: null, label: '오늘 주문 접수됨' }
   return null
 }

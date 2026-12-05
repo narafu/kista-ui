@@ -2,6 +2,7 @@ import type { ReactNode } from 'react'
 import { PageHeader } from '@widgets/page-header'
 import { NewAccountButton } from '@features/account/create-account'
 import { DashboardMarkets } from '@widgets/dashboard/DashboardMarkets'
+import { TodayOrdersSection } from './TodayOrdersSection'
 
 interface Props {
   marketPanels: ReactNode
@@ -22,6 +23,7 @@ export function DashboardOverview({ marketPanels, notice }: Props) {
       </div>
       <h1 className="sr-only lg:hidden">개요</h1>
       {notice}
+      <TodayOrdersSection />
       <DashboardMarkets marketPanels={marketPanels} />
     </div>
   )

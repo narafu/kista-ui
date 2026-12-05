@@ -11,6 +11,10 @@ import { WeeklyMarketCalendar } from '@widgets/market-holiday-calendar'
 import { FearGreedSection } from '@widgets/fear-greed-card'
 import { DashboardLogoutErrorToast } from '@features/auth/logout'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { seedOrderPreviews } from '@entities/order'
+
+// ponytail: 고정 1.5s 상한, 느린 증권사면 스트리밍(Suspense)으로
+const PREVIEW_SEED_TIMEOUT_MS = 1500
 
 export const metadata: Metadata = {
   title: '대시보드',
@@ -33,7 +37,27 @@ export default async function DashboardPage() {
     .prefetchQuery(serverApi.queryOptions('get', '/api/market/holidays', { params: { query: { year: calendarYear, month: calendarMonth } } }))
     .catch(() => undefined)
   if (isAuthenticated) {
-    await queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/accounts'))
+    // 실패한 조회는 dehydrate되지 않아 클라이언트가 다시 부른다 — 계좌를 모르면 미리보기 단계는 건너뛴다
+    const accounts = await queryClient.fetchQuery(serverApi.queryOptions('get', '/api/accounts')).catch(() => undefined)
+    // 오늘의 주문 구역: 전략 목록 + 계좌별 미리보기 배치 조회를 전략별 preview 키에 심어 첫 페인트부터 상태가 보이게 한다
+    const previewOptions = (accountId: string) =>
+      serverApi.queryOptions('get', '/api/accounts/{accountId}/trading-cycles/previews', { params: { path: { accountId } } })
+    const accountIds = accounts?.items.map((a) => a.id) ?? []
+    const [, ...previewMaps] = await Promise.all([
+      queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/trading-cycles')).catch(() => undefined),
+      // 미리보기 배치는 증권사 조회를 포함해 느릴 수 있다 — 상한을 넘으면 심지 않고 클라이언트가 전략별로 조회한다
+      ...accountIds.map((id) =>
+        Promise.race([
+          queryClient.fetchQuery(previewOptions(id)),
+          new Promise<Record<string, never>>((resolve) => setTimeout(() => resolve({}), PREVIEW_SEED_TIMEOUT_MS)),
+        ]).catch(() => ({})),
+      ),
+    ])
+    accountIds.forEach((id, i) => {
+      seedOrderPreviews(queryClient, serverApi, previewMaps[i])
+      // 배치 응답은 전략별 키에 심었다 — 배치 키까지 dehydrate하면 같은 미리보기를 두 번 보낸다
+      queryClient.removeQueries({ queryKey: previewOptions(id).queryKey })
+    })
   }
 
   return (
