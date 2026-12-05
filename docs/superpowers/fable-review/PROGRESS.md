@@ -935,3 +935,12 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 보류(nit): 비활성 칸(단계주기 0의 유예·상한·하한, 거치 적립금)에 400이 오면 문구는 칸에 붙지만 포커스는 못 간다. 고급 설정 키 목록이 세 곳(`VR_INLINE_ERROR_KEYS`·`ADVANCED_ERROR_KEYS`·`VrBranch`).
 - 후속 수정: 재설정·등록 모두 현재 검증 결과가 "있는 동안" `root.server` 문장을 지워 칸 없는 400이 한 번도 보이지 않았다(T7 `d592b8dc`부터, 브라우저로 `field: null` 400 재현 — 2초간 0회 표시, 토스트만). 칸 오류와 같이 새 검증 결과가 도착할 때만 지운다.
 - 검증: typecheck·lint·knip 0, vitest 250파일 2082건 통과(+1 expected fail), 브라우저(`route`로 400 가로채기) 재설정 gMax — 확인창 닫힌 뒤 포커스 칸, 등록 initialGradient — 고급 설정 펼침·포커스, visual-diff(기준 `ba2c2907`, 전략 등록·재설정 12쌍) 차이 0, e2e 18건 통과(worktree). 브라우저 확인 중 경로를 잘못 가로채 실제 등록 POST 1건이 로컬 api에 닿았다 — 409(같은 종목)로 거절, 전략 수 변화 없음 확인.
+
+## S9 — 10의 4(보관 → 종료)·10의 5(VR 투자금 경로 통일) (2026-12-06, 브랜치 `s9-archive-vr-capital` — `s9d2-vr-controller` 위)
+
+서버 계약: api `38276032d`(cross-repo D8·D9). 생성 타입 `575cb249`.
+
+- 10의 4 `07700cea`: 메타 라벨에 맞춰 보이는 문구만 바꿈(토스트 "전략을 종료했습니다", `/stats` "종료된 전략", 삭제 권유 "삭제 대신 종료하세요"). 종료 다이얼로그 선택지는 "기록 남기고 종료"(사용자 결정 — 트리거 "전략 종료"와 겹치지 않게), 캡션 "기록 남김 또는 삭제". 코드 주석·내부 이름은 서버처럼 유지.
+- 10의 5 `d61f26a5`: VR도 상세의 투자금 버튼(`allowedActions`)·`CapitalForm`. VR 칸: 추가 = 편입 주식 수·매수단가·추가 예수금, 인출 = 인출 주식 수·인출 예수금. 칸 이름 = 요청 바디 이름(서버 `fieldErrors`가 칸에 붙음), 빈 칸은 바디에서 뺌, 0 금액은 칸에서 막음(서버 `@Positive`). VR은 재설정과 같은 경고(사이클 교체·미체결 취소)와 destructive 확인, 확인 문장에 보낼 값 전부. 실패하면 확인창을 닫는다(비VR 포함). 재설정 폼의 `inject*`·`withdraw*` 5필드·구역 삭제, 바디에 없다는 단언. 지침서의 `capitalAdjustment.ts`는 이미 없었다.
+- 검증: typecheck·lint·knip 0, vitest 250파일 2063건(+1 expected fail). 변이 6건 각각 실패 확인(VR sharePrice 누락, VR 인출 shares 누락, 비VR에 shares 송신, 최소 하나 검증 제거, 실패 시 확인창 유지, 0 금액 허용). e2e 18건(worktree, 로컬 api) — e2e 시드 `capital`이 VR을 집던 문제를 고치고 VR 다이얼로그 케이스로 뒤집음. `/code-review high` important 3(0 금액 400, 실패 시 확인창, 재설정 화면 설명) + nit 2(VR 다이얼로그 부제, 경고 문장 통일) 반영. 보류 nit: 인출 한도(보유 수량·장부 예수금) 클라이언트 검증은 기존 비VR 인출과 같은 패턴이라 유지, "종료" 이중 의미는 사용자 결정대로.
+- **배포 순서**: api(D9 expand) 먼저 — 이미 main. ui 배포 뒤 kista-api 세션에 "S9 ui 배포 완료, vr-config 5필드 제거 가능"을 알린다. 이 브랜치는 `s9d2-vr-controller` 위라 그 브랜치와 함께 낸다. `s9-at-status-claim`(11의 3, api 배포 게이트)과 합칠 때 `api-types.ts`는 손으로 풀지 말고 재생성한다.
