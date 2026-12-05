@@ -174,14 +174,16 @@ describe('ReconfigureVrForm', () => {
     expect(screen.getAllByText(sentence)).toHaveLength(1)
   })
 
-  it('서버 400 fieldErrors injectSharePrice — 칸이 숨은 상태면 버튼 위 한 줄로 보인다', async () => {
+  it('서버 400 fieldErrors injectSharePrice — 칸이 숨은 동안엔 마운트되지 않아 칸 오류로 남지 않는다', async () => {
     const sentence = '서버 거절 문장입니다.'
     renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field: 'injectSharePrice', detail: sentence }] }))
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-    // 새 검증 결과가 오면 root.server 문장은 곧 지워진다(설계) — 보이는 순간을 한 콜백 안에서 잡는다
-    await waitFor(() => expect(screen.getByText(sentence)).toBeInTheDocument())
-    expect(screen.queryByLabelText('매수단가')).not.toBeInTheDocument()
+    await waitFor(() => expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument())
+    // 칸을 띄워도 숨은 동안 받은 거절이 붙어 있지 않다(문장은 root.server로 갔다)
+    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '1' } })
+    expect(screen.getByLabelText('매수단가')).not.toHaveAttribute('aria-invalid')
+    expect(screen.queryByText(sentence)).not.toBeInTheDocument()
   })
 
   it('재설정이 실패하면 확인 다이얼로그를 닫아 칸 오류가 보이게 한다', async () => {
