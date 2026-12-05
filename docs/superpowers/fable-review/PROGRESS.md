@@ -911,3 +911,14 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 리뷰 수정 `54221640`(`/code-review high` 5건): 새 검증 결과가 오면 칸의 제출 400(type `server`)도 지움, 보유 칸 자체 오류가 있으면 쌍 사유 숨김, 재설정 실패 시 확인창 닫기(기존 버그), 시작예정일 사유 색 `text-status-error`, `shared.md`의 `onInvalid`.
 - 검증: typecheck·lint·knip 0, vitest 247파일 2040건 통과(+1 expected fail), e2e 18건 통과(worktree, 로컬 api), a11y-check 위반 0(전략·관리자 설정 경로). visual-diff(기준 `2c4ed0ad`) 차이 12쌍은 의도한 것 — 시작예정일 `*`·라벨 굵기, 재설정 "(선택)" 삭제. 관리자 설정 diff 0. DCA 등록 화면은 visual-diff 시나리오가 없다.
 - 지침 판정: `git grep RAMP_DEFAULTS_BY_MODE` 0(코드), `ls entities/runtime-config` 없음, `(선택|필수)` 주석 외 0.
+
+## S9 세션 E 실행 기록 — 10의 12 대시보드 "오늘의 주문" (2026-12-05, `7e9adbe8`)
+
+설계 `docs/superpowers/specs/2026-12-05-dashboard-today-orders-design.md`, 계획 `docs/superpowers/plans/2026-12-05-dashboard-today-orders.md`. SDD(태스크별 리뷰) 후 `/code-review medium`.
+
+- 데이터: 지침서의 `getStrategyOrderPreviewsById`는 S8(`10387f31`)에서 삭제됨 — `dashboard/page.tsx`가 인증 시 `/api/trading-cycles` prefetch와 계좌별 `/api/accounts/{accountId}/trading-cycles/previews`를 `seedOrderPreviews`로 전략별 `/preview` 키에 심는다(계좌 상세 패턴). 미리보기 배치는 증권사 조회를 포함하므로 계좌별 1.5초 상한, 넘으면 클라이언트가 전략별로 조회.
+- 구역 `widgets/dashboard/TodayOrdersSection`: ACTIVE 전략만, 정렬 막힘 → 접수됨 → 예정 → 없음(미리보기 조회 실패 행은 막힘과 같이 위). 막힘은 `warnings.length > 0`만, 배지는 메타 라벨, 문장은 서버 `detail` 그대로(줄마다 자기 코드 톤). DCA는 다음 판정일만(D10). 금액·수량 없음. `allowedActions`는 전략 조작 권한이라 쓰지 않음.
+- `entities/order`로 올림: 경고 톤 표(`topOrderWarning`·`warningTone`), `executedHeaderLabel`, `SKIP_REASON_LABELS`·휴장 문구 2개 — `StrategyCard`·`NextOrderCard`와 공유(widgets 간 import 금지).
+- 구역은 계좌 조회를 켜지 않는다(`useAccountsQuery({ enabled: false })`로 별칭만) — 켜면 계좌 조회 실패 시 `DashboardContent` 스켈레톤 ↔ 안내 루프.
+- 보류(nit): 행 상태가 명사구("1건 접수됨")와 문장("첫 매매 전입니다.")을 섞는다 — skip 문구를 상세 카드와 같게 재사용한 결과.
+- 검증: typecheck·lint·knip 0, vitest(entities/order·widgets/dashboard·strategy-detail·strategy-card) 225건 통과, 변이 확인(`todayOrderTier`의 warnings 검사 제거 → 막힘 테스트 2건 실패, 원복), e2e 18건 통과(worktree, 로컬 api).
