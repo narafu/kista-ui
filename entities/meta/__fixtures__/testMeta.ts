@@ -1,4 +1,5 @@
 import type { MetaBundle, StrategyTypeMeta } from '../model/types'
+import { displayLabel } from '../providers/MetaProvider'
 
 // 로컬 kista-api `GET /api/meta` 응답(2026-10-24)의 enum 카테고리를 그대로 옮긴 테스트 공용 메타 — 서버 이름이 바뀌면 여기만 고친다.
 // strategyTypes·tickers는 테스트마다 필요한 capability가 달라 각 테스트가 채운다
@@ -36,6 +37,10 @@ export const testMeta = {
     { code: 'LAST_30_DAYS', label: '최근 30일' },
     { code: 'LAST_90_DAYS', label: '최근 90일' },
     { code: 'LAST_180_DAYS', label: '최근 180일' },
+    { code: 'LAST_3_MONTHS', label: '최근 3개월' },
+    { code: 'LAST_6_MONTHS', label: '최근 6개월' },
+    { code: 'LAST_1_YEAR', label: '최근 1년' },
+    { code: 'LAST_5_YEARS', label: '최근 5년' },
     { code: 'YEAR_TO_DATE', label: '올해' },
     { code: 'ALL', label: '전체' },
   ],
@@ -204,10 +209,10 @@ export const testMeta = {
   benchmarkEtf: { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'SPY' },
 } satisfies MetaBundle
 
-// MetaProvider.labelOf와 같은 순서(label → description → code)로 찾는다
+// MetaProvider.labelOf와 같은 순서(label → description → code)로 찾고 같은 표시 규칙(displayLabel)을 적용한다
 export function testLabelOf(category: keyof MetaBundle, code: string): string {
   const item = ((testMeta[category] ?? []) as { code: string; label?: string; description?: string }[]).find((i) => i.code === code)
-  return item?.label ?? item?.description ?? code
+  return displayLabel(category, item?.label ?? item?.description ?? code)
 }
 
 // label·description은 스펙상 필수다 — labelOf 폴백(label → description → code)과 같은 결과가 되도록 code로 채운다

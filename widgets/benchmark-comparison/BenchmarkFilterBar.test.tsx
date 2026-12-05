@@ -2,7 +2,6 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
-import { BENCHMARK_PERIODS } from './model/benchmarkPeriods'
 
 // 전략 타입 라벨은 메타(description)가 SSOT — 테스트에선 코드를 그대로 돌려준다
 vi.mock('@entities/meta', () => ({
@@ -27,7 +26,13 @@ function makeProps(overrides: Partial<Parameters<typeof BenchmarkFilterBar>[0]> 
     regionsQuery: { isLoading: false, isError: false },
     period: 'CUSTOM' as const,
     setPeriod: vi.fn(),
-    periods: BENCHMARK_PERIODS,
+    periods: [
+      { value: 'LAST_3_MONTHS' as const, label: '3개월' },
+      { value: 'LAST_1_YEAR' as const, label: '1년' },
+      { value: 'LAST_5_YEARS' as const, label: '5년' },
+      { value: 'ALL' as const, label: '전체' },
+      { value: 'CUSTOM' as const, label: '직접' },
+    ],
     isCustomPeriod: true,
     defaultTo: '2026-08-23',
     customFromMonth: '2025-06',

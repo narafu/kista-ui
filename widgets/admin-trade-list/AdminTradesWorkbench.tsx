@@ -5,7 +5,7 @@ import { $api } from '@shared/api/client'
 import { useAdminTradesQuery, userLabel } from '@entities/admin'
 import { SectionError } from '@shared/ui/SectionError'
 import { EmptyState } from '@shared/ui/EmptyState'
-import { PAGE_SIZE } from '@shared/lib/date-range'
+import { PAGE_SIZE, type PeriodQuery } from '@shared/lib/date-range'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -15,8 +15,7 @@ import { AdminTradesTable } from './AdminTradesTable'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
 interface Props {
-  from?: string
-  to?: string
+  period: PeriodQuery
 }
 
 function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
@@ -29,7 +28,7 @@ function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
   })
 }
 
-export function AdminTradesWorkbench({ from, to }: Props) {
+export function AdminTradesWorkbench({ period }: Props) {
   const [selectedUserId, setSelectedUserId] = useState('')
   const [selectedBroker, setSelectedBroker] = useState('')
   const [selectedAccountId, setSelectedAccountId] = useState('')
@@ -54,8 +53,7 @@ export function AdminTradesWorkbench({ from, to }: Props) {
   const {
     items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
   } = useAdminTradesQuery({
-    from,
-    to,
+    ...period,
     userId: selectedUserId || undefined,
     accountId: selectedAccountId || undefined,
     strategyId: selectedStrategyId || undefined,

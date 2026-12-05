@@ -6,6 +6,7 @@ import { $api } from '@shared/api/client'
 import { useHousingBenchmarkQuery, useStatsCurrency } from '@entities/stats'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { toCurrency } from '@shared/lib/api-schema'
+import type { PeriodQuery } from '@shared/lib/date-range'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
 import { BenchmarkResult } from './BenchmarkResult'
 import { EtfPriceChart } from './EtfPriceChart'
@@ -20,14 +21,14 @@ import { DEFAULT_HOUSING_REGION_NAME } from '@entities/stats'
 interface Props {
   enabled: boolean
   defaultTo: string
-  renderHousingExtras?: (range: { from?: string; to: string }) => ReactNode
+  renderHousingExtras?: (period: PeriodQuery) => ReactNode
 }
 
 export function HousingBenchmarkComparison({ enabled, defaultTo, renderHousingExtras }: Props) {
   const { labelOf } = useMeta()
   const { etfSymbols, defaultEtfSymbol, etfBenchmarks } = useEtfBenchmarkOptions()
   const filters = useBenchmarkFilters(defaultTo, { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol })
-  const { activeAsset, selection, from, to } = filters
+  const { activeAsset, selection, periodQuery } = filters
   const selectedEtfBenchmark = etfBenchmarks.find((item) => item.symbol === filters.etfSymbol)
 
   const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions', undefined, { enabled })
@@ -115,16 +116,14 @@ export function HousingBenchmarkComparison({ enabled, defaultTo, renderHousingEx
       ) : activeAsset === 'HOUSING' ? (
         <HousingPriceIndexChart
           enabled={enabled}
-          from={from}
-          to={to}
+          period={periodQuery}
           regionCode={filters.regionCode}
           regionLabel={selectedRegionName}
         />
       ) : (
         <EtfPriceChart
           enabled={enabled}
-          from={from}
-          to={to}
+          period={periodQuery}
           symbol={filters.etfSymbol}
           label={selectedEtfBenchmark?.label ?? filters.etfSymbol}
         />
@@ -142,7 +141,7 @@ export function HousingBenchmarkComparison({ enabled, defaultTo, renderHousingEx
 
       {/* 아파트 탭에서만 표시 — 5분위 원본 시계열은 widgets/housing-quintile-trend가 담당,
           이 위젯은 그 존재를 모르고 콜백만 호출한다(app 레이어 BenchmarkPageContent가 연결) */}
-      {activeAsset === 'HOUSING' ? renderHousingExtras?.({ from, to }) : null}
+      {activeAsset === 'HOUSING' ? renderHousingExtras?.(periodQuery) : null}
     </div>
   )
 }

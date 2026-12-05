@@ -8,11 +8,6 @@ import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { StatsOverview } from './StatsOverview'
 import type { EquityCurve, StatsSummary } from '@entities/stats'
 
-// 전략 타입 라벨은 메타(description)가 SSOT — 테스트에선 코드를 그대로 돌려준다
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({ labelOf: (_category: string, code: string) => code }),
-}))
-
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),
   useRouter: () => ({ push: vi.fn() }),
@@ -59,7 +54,7 @@ const CURVE: EquityCurve = {
 
 // $api 경로 키 — 서버 prefetch가 채우는 캐시와 같은 모양([method, 템플릿 경로, init])
 const SUMMARY_KEY = ['get', '/api/stats/summary', { params: { query: { currency: 'USD' } } }]
-const CURVE_KEY = ['get', '/api/stats/equity-curve', { params: { query: { from: '2026-04-17', to: '2026-07-17', currency: 'USD' } } }]
+const CURVE_KEY = ['get', '/api/stats/equity-curve', { params: { query: { range: 'LAST_3_MONTHS', currency: 'USD' } } }]
 
 // 화면이 부르는 요청 전부 — 계좌·전략 목록은 사이클 목록 필터용이다
 function statsApi(handlers: ApiHandlers = {}) {
@@ -103,7 +98,7 @@ describe('StatsOverview', () => {
     })
 
     renderWithClient(
-      <StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />,
+      <StatsOverview />,
       (client) => {
         client.setQueryData(SUMMARY_KEY, SUMMARY)
         client.setQueryData(CURVE_KEY, CURVE)
@@ -158,7 +153,7 @@ describe('StatsOverview', () => {
     expect(screen.queryByText('무한매수법')).not.toBeInTheDocument()
 
     const threeMonths = screen.getByRole('button', { name: '3개월' })
-    const oneMonth = screen.getByRole('button', { name: '1개월' })
+    const oneMonth = screen.getByRole('button', { name: '30일' })
     expect(threeMonths).toHaveAttribute('aria-pressed', 'true')
     expect(oneMonth).toHaveAttribute('aria-pressed', 'false')
     await user.click(oneMonth)
@@ -177,7 +172,7 @@ describe('StatsOverview', () => {
     expect(infiniteStrategy).toHaveAttribute('aria-pressed', 'true')
     await waitFor(() => {
       expect(requests.some((r) => r.path === '/api/stats/equity-curve'
-        && r.query.get('from') === '2026-06-17' && r.query.get('to') === '2026-07-17'
+        && r.query.get('range') === 'LAST_30_DAYS' && !r.query.has('from') && !r.query.has('to')
         && r.query.get('type') === 'INFINITE' && r.query.get('currency') === 'USD')).toBe(true)
       expect(requests.some((r) => r.path === '/api/stats/cycles'
         && r.query.get('type') === 'INFINITE' && r.query.get('status') === 'ACTIVE' && r.query.get('size') === '10')).toBe(true)
@@ -189,7 +184,7 @@ describe('StatsOverview', () => {
   it('데이터가 없으면 empty state를 보여준다', () => {
     statsApi()
     renderWithClient(
-      <StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />,
+      <StatsOverview />,
       (client) => {
         client.setQueryData(SUMMARY_KEY, {
           totalRealizedPnl: 0, totalUnrealizedPnl: 0, activePrincipal: 0, totalActiveCycleCount: 0, byType: [],
@@ -207,7 +202,7 @@ describe('StatsOverview', () => {
     })
 
     renderWithClient(
-      <StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />
+      <StatsOverview />
     )
 
     await screen.findByText('통계를 불러오지 못했습니다.')
@@ -219,7 +214,7 @@ describe('StatsOverview', () => {
     const user = userEvent.setup()
     const { requests } = statsApi({ 'GET /api/stats/summary': { ...SUMMARY, availableCurrencies: ['KRW', 'USD'] } })
 
-    renderWithClient(<StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />)
+    renderWithClient(<StatsOverview />)
 
     const group = await screen.findByRole('group', { name: '통화' })
     await waitFor(() => expect(within(group).getByRole('button', { name: 'USD' })).toHaveAttribute('aria-pressed', 'true'))
@@ -239,7 +234,7 @@ describe('StatsOverview', () => {
       },
     })
 
-    renderWithClient(<StatsOverview defaultFrom="2026-04-17" defaultTo="2026-07-17" />)
+    renderWithClient(<StatsOverview />)
 
     const zeros = await screen.findAllByText('+0원')
     expect(zeros.length).toBeGreaterThanOrEqual(3) // KPI + 비교 표 + 비교 모바일 행

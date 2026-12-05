@@ -4,14 +4,13 @@ import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
-import { useMeta } from '@entities/meta'
+import { RangeFilterControls, useMeta } from '@entities/meta'
 import { dcaIndicatorLabel, formatDcaCondition, formatDcaSchedule, useDcaExecutionsQuery } from '@entities/strategy'
 import type { DcaExecution, DcaRule } from '@entities/strategy'
 import { directionBadgeClass } from '@entities/trade'
 import { Badge } from '@shared/ui/Badge'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { fmtDate, fmtMoney } from '@shared/lib/format'
-import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 import { useUrlRange } from '@shared/lib/hooks/use-url-state'
 import { DcaExecutionFilters } from './DcaExecutionFilters'
@@ -28,7 +27,7 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
   const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
   const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDcaExecutionsQuery(
     strategyId,
-    { from: range?.from, to: range?.to, direction: direction === ALL_FILTER_VALUE ? undefined : direction, ruleKey: ruleKey === ALL_FILTER_VALUE ? undefined : ruleKey, size: PAGE_SIZE },
+    { ...range, direction: direction === ALL_FILTER_VALUE ? undefined : direction, ruleKey: ruleKey === ALL_FILTER_VALUE ? undefined : ruleKey, size: PAGE_SIZE },
     { enabled: range !== null },
   )
   // 커스텀 기간이 미완성이면 쿼리가 꺼져 키가 '전체' 기간과 같아지므로 캐시된 전체 목록을 보이지 않는다

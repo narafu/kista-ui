@@ -47,7 +47,7 @@ describe('OrderRows', () => {
   it('모바일 카드에 유형 라벨과 "주" 수량을 표시한다', () => {
     render(<OrderRows orders={[{ ticker: 'SOXL', direction: 'BUY', orderType: 'LIMIT', quantity: 12, price: 30 }]} />)
     const card = screen.getByRole('listitem')
-    expect(within(card).getByText('LIMIT(지정가)')).toBeInTheDocument()
+    expect(within(card).getByText('LIMIT')).toBeInTheDocument()
     expect(within(card).getByText('12주')).toBeInTheDocument()
     expect(within(card).getByText('SOXL')).toBeInTheDocument()
   })

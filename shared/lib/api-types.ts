@@ -875,7 +875,7 @@ export interface paths {
         };
         /**
          * PRIVACY 기준 매매표 목록 조회
-         * @description [페이지형] 기준 매매표(master)와 주문 명세(detail). 정렬: 발행일 내림차순, id 내림차순. 기간 필터는 range(프리셋)·from/to(발행일, 둘 다 포함)·sinceYearlyReset(종목별 최근 연초 재설정일 이후) 중 하나만 지정할 수 있고(둘 이상이면 400), 생략하면 전체입니다. cycleBoundary·yearlyReset은 필터와 무관하게 종목 전체 이력 기준입니다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘깁니다.
+         * @description [페이지형] 기준 매매표(master)와 주문 명세(detail). 정렬: 발행일 내림차순, id 내림차순. 기간: range(메타 dateRangePresets) 또는 from·to(발행일, 둘 다 포함), 함께 쓰면 400. sinceYearlyReset(종목별 최근 연초 재설정일 이후)도 기간과 함께 쓰면 400이고, 모두 생략하면 전체입니다. cycleBoundary·yearlyReset은 필터와 무관하게 종목 전체 이력 기준입니다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘깁니다.
          */
         get: operations["listBases"];
         put?: never;
@@ -1505,7 +1505,7 @@ export interface paths {
         };
         /**
          * 전략 주문 내역 조회
-         * @description [페이지형] 전략 기준 주문 내역. 정렬: 매매일 내림차순, id 내림차순(id는 UUID v7이라 같은 날 주문은 대체로 생성 역순이며 2026-10-13 이전 v4 행은 id 순). 필터 from·to(매매일, 둘 다 포함)·direction·orderType·status는 전부 선택이고 서버 기본값이 없다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 전략 기준 주문 내역. 정렬: 매매일 내림차순, id 내림차순(id는 UUID v7이라 같은 날 주문은 대체로 생성 역순이며 2026-10-13 이전 v4 행은 id 순). 필터 from·to(매매일, 둘 다 포함)·direction·orderType·status는 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["getStrategyOrders"];
         put?: never;
@@ -1525,7 +1525,7 @@ export interface paths {
         };
         /**
          * 전략 거래 이력 조회
-         * @description [페이지형] 전략(사이클) 기준 거래 이력. 정렬: 기록 시각 내림차순, id 내림차순. from·to는 기록일(KST, 둘 다 포함) 필터이며 to는 모든 페이지에 적용된다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 전략(사이클) 기준 거래 이력. 정렬: 기록 시각 내림차순, id 내림차순. from·to는 기록일(KST, 둘 다 포함) 필터이며 to는 모든 페이지에 적용된다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["getStrategyHistory"];
         put?: never;
@@ -1545,7 +1545,7 @@ export interface paths {
         };
         /**
          * DCA 회차 이력 조회
-         * @description [페이지형] DCA 회차 이력(미주문 사유 포함). 정렬: 거래일 내림차순, 같은 날은 현재 전략 버전의 규칙 순서(삭제된 규칙은 맨 뒤), id 내림차순. 필터 from·to(거래일, 둘 다 포함)·direction·ruleKey는 전부 선택. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] DCA 회차 이력(미주문 사유 포함). 정렬: 거래일 내림차순, 같은 날은 현재 전략 버전의 규칙 순서(삭제된 규칙은 맨 뒤), id 내림차순. 필터 from·to(거래일, 둘 다 포함)·direction·ruleKey는 전부 선택. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listDcaExecutions"];
         put?: never;
@@ -1605,7 +1605,7 @@ export interface paths {
         };
         /**
          * 벤치마크 비교 (아파트 매매가격지수 · ETF)
-         * @description 투자 계좌 통화 기준 성과와 벤치마크(아파트 지역 매매가격지수 또는 SPY/QQQ/QLD/IBIT/ETHA ETF)를 비교합니다. benchmarkType=ETF면 symbol이 필수이며 regionCode는 무시됩니다. currency는 PORTFOLIO scope의 합산 통화(생략 시 USD)이며 STRATEGY scope에서는 무시됩니다.
+         * @description 투자 계좌 통화 기준 성과와 벤치마크(아파트 지역 매매가격지수 또는 SPY/QQQ/QLD/IBIT/ETHA ETF)를 비교합니다. benchmarkType=ETF면 symbol이 필수이며 regionCode는 무시됩니다. currency는 PORTFOLIO scope의 합산 통화(생략 시 USD)이며 STRATEGY scope에서는 무시됩니다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400.
          */
         get: operations["getHousingBenchmarkComparison"];
         put?: never;
@@ -1625,7 +1625,7 @@ export interface paths {
         };
         /**
          * KB 지역 5분위 가격 시계열
-         * @description KB 5분위 매매평균가격 원본 시계열 (regionCode 미지정 시 서울 기본값, 투자 성과와 무관).
+         * @description KB 5분위 매매평균가격 원본 시계열 (regionCode 미지정 시 서울 기본값, 투자 성과와 무관). 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400.
          */
         get: operations["getHousingBenchmarkSeries"];
         put?: never;
@@ -1665,7 +1665,7 @@ export interface paths {
         };
         /**
          * 아파트 주간 매매가격지수 시계열
-         * @description KB Land 주간 아파트 매매가격지수 원본 시계열 (regionCode 미지정 시 서울 기본값, 투자 성과와 무관·비교 없음).
+         * @description KB Land 주간 아파트 매매가격지수 원본 시계열 (regionCode 미지정 시 서울 기본값, 투자 성과와 무관·비교 없음). 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400.
          */
         get: operations["getHousingPriceIndexSeries"];
         put?: never;
@@ -1685,7 +1685,7 @@ export interface paths {
         };
         /**
          * ETF 원본 종가 시계열
-         * @description ETF(SPY/QQQ/QLD/IBIT/ETHA) 일별 종가 원본 시계열 (symbol 필수, 투자 성과와 무관·비교 없음).
+         * @description ETF(SPY/QQQ/QLD/IBIT/ETHA) 일별 종가 원본 시계열 (symbol 필수, 투자 성과와 무관·비교 없음). 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400.
          */
         get: operations["getEtfPriceSeries"];
         put?: never;
@@ -1705,7 +1705,7 @@ export interface paths {
         };
         /**
          * 누적 자산 곡선
-         * @description 일별 전략 운용 자산·원금.
+         * @description 일별 전략 운용 자산·원금. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400.
          */
         get: operations["getEquityCurve"];
         put?: never;
@@ -2145,7 +2145,7 @@ export interface paths {
         };
         /**
          * 사용자 목록 조회
-         * @description [페이지형] 사용자 목록. 정렬: 가입 시각 내림차순, id 내림차순. 필터 status·from·to(가입일 KST, 둘 다 포함)는 전부 선택이고 서버 기본값이 없다(승인 대기 목록은 status=PENDING). cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 사용자 목록. 정렬: 가입 시각 내림차순, id 내림차순. 필터 status·from·to(가입일 KST, 둘 다 포함)는 전부 선택이고 서버 기본값이 없다(승인 대기 목록은 status=PENDING). 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listUsers"];
         put?: never;
@@ -2185,7 +2185,7 @@ export interface paths {
         };
         /**
          * 전체 거래 내역 조회
-         * @description [페이지형] 전체 거래 내역. 정렬: 거래일 내림차순, id 내림차순. 필터 from·to(거래일, 둘 다 포함, 둘 다 생략하면 전체)·userId·accountId·strategyId는 전부 선택이고 서버 기본값이 없다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 전체 거래 내역. 정렬: 거래일 내림차순, id 내림차순. 필터 from·to(거래일, 둘 다 포함, 둘 다 생략하면 전체)·userId·accountId·strategyId는 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listTrades"];
         put?: never;
@@ -2225,7 +2225,7 @@ export interface paths {
         };
         /**
          * 오류 로그 조회
-         * @description [페이지형] 미처리 서버 예외 기록. 정렬: 기록 시각 내림차순, id 내림차순. 필터 from·to(기록일 KST, 둘 다 포함)는 선택이고 생략하면 전체. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 미처리 서버 예외 기록. 정렬: 기록 시각 내림차순, id 내림차순. 필터 from·to(기록일 KST, 둘 다 포함)는 선택이고 생략하면 전체. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listErrorLogs"];
         put?: never;
@@ -2245,7 +2245,7 @@ export interface paths {
         };
         /**
          * 감사 로그 조회
-         * @description [페이지형] 관리자 액션 기록. 정렬: 기록 시각 내림차순, id 내림차순. 필터 from·to(기록일 KST, 둘 다 포함)는 선택이고 생략하면 전체. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 관리자 액션 기록. 정렬: 기록 시각 내림차순, id 내림차순. 필터 from·to(기록일 KST, 둘 다 포함)는 선택이고 생략하면 전체. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listAuditLogs"];
         put?: never;
@@ -2265,7 +2265,7 @@ export interface paths {
         };
         /**
          * 이상 징후 조회
-         * @description 일시중지·비활성 계좌 목록을 반환합니다.
+         * @description 일시중지·비활성 계좌 목록을 반환합니다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400.
          */
         get: operations["getAnomalies"];
         put?: never;
@@ -2302,7 +2302,7 @@ export interface paths {
         };
         /**
          * 계좌 목록 조회
-         * @description [페이지형] 소유자 닉네임과 전략 목록을 포함한 계좌 목록. 정렬: 생성 시각 내림차순, id 내림차순. 필터 from·to(생성일 KST, 둘 다 포함)·userId·broker·strategyType(해당 종류의 전략 보유 — 상태 무관, 삭제 제외)은 전부 선택이고 서버 기본값이 없다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 소유자 닉네임과 전략 목록을 포함한 계좌 목록. 정렬: 생성 시각 내림차순, id 내림차순. 필터 from·to(생성일 KST, 둘 다 포함)·userId·broker·strategyType(해당 종류의 전략 보유 — 상태 무관, 삭제 제외)은 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listAccounts"];
         put?: never;
@@ -2436,7 +2436,7 @@ export interface paths {
         };
         /**
          * 사이클 이력 조회
-         * @description [페이지형] DB의 strategy_cycle 기반 계좌 거래 이력 조회. 정렬: 기록 시각 내림차순, id 내림차순. from·to는 기록일(KST, 둘 다 포함) 필터이며 to는 모든 페이지에 적용된다. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] DB의 strategy_cycle 기반 계좌 거래 이력 조회. 정렬: 기록 시각 내림차순, id 내림차순. from·to는 기록일(KST, 둘 다 포함) 필터이며 to는 모든 페이지에 적용된다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["getCycleHistory"];
         put?: never;
@@ -7632,9 +7632,12 @@ export interface operations {
     listBases: {
         parameters: {
             query?: {
-                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "YEAR_TO_DATE" | "ALL";
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 sinceYearlyReset?: boolean;
                 cursor?: string;
                 size?: number;
@@ -8785,8 +8788,12 @@ export interface operations {
     getStrategyOrders: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 direction?: "BUY" | "SELL";
                 orderType?: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
                 status?: "PLANNED" | "SUBMITTING" | "PLACED" | "FILLED" | "PARTIALLY_FILLED" | "FAILED" | "CANCELLED";
@@ -8815,8 +8822,12 @@ export interface operations {
     getStrategyHistory: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 cursor?: string;
                 size?: number;
             };
@@ -8842,8 +8853,12 @@ export interface operations {
     listDcaExecutions: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 direction?: "BUY" | "SELL";
                 ruleKey?: string;
                 cursor?: string;
@@ -8919,8 +8934,12 @@ export interface operations {
                 benchmarkType?: "HOUSING" | "ETF";
                 regionCode?: string;
                 symbol?: "SPY" | "QQQ" | "QLD" | "IBIT" | "ETHA";
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
             };
             header?: never;
             path?: never;
@@ -8942,8 +8961,12 @@ export interface operations {
     getHousingBenchmarkSeries: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 regionCode?: string;
             };
             header?: never;
@@ -8986,8 +9009,12 @@ export interface operations {
     getHousingPriceIndexSeries: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 regionCode?: string;
             };
             header?: never;
@@ -9010,8 +9037,12 @@ export interface operations {
     getEtfPriceSeries: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 symbol?: "SPY" | "QQQ" | "QLD" | "IBIT" | "ETHA";
             };
             header?: never;
@@ -9036,8 +9067,12 @@ export interface operations {
             query?: {
                 currency?: "KRW" | "USD" | "JPY";
                 type?: "INFINITE" | "PRIVACY" | "VR" | "DCA";
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
             };
             header?: never;
             path?: never;
@@ -9672,8 +9707,12 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "PENDING" | "ACTIVE" | "REJECTED";
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 cursor?: string;
                 size?: number;
             };
@@ -9719,8 +9758,12 @@ export interface operations {
     listTrades: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 userId?: string;
                 accountId?: string;
                 strategyId?: string;
@@ -9767,8 +9810,12 @@ export interface operations {
     listErrorLogs: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 cursor?: string;
                 size?: number;
             };
@@ -9792,8 +9839,12 @@ export interface operations {
     listAuditLogs: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 cursor?: string;
                 size?: number;
             };
@@ -9818,8 +9869,12 @@ export interface operations {
         parameters: {
             query?: {
                 inactiveDays?: number;
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
             };
             header?: never;
             path?: never;
@@ -9861,8 +9916,12 @@ export interface operations {
     listAccounts: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 userId?: string;
                 broker?: "TOSS" | "MOCK" | "MERITZ";
                 strategyType?: "INFINITE" | "PRIVACY" | "VR" | "DCA";
@@ -10122,8 +10181,12 @@ export interface operations {
     getCycleHistory: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 cursor?: string;
                 size?: number;
             };

@@ -2,14 +2,14 @@
 
 import { useAccountCycleHistoryQuery } from '@entities/trade'
 import { CycleHistoryTable } from '@widgets/cycle-history'
-import type { DateParams } from '@entities/trade/hooks/useCycleHistory'
+import type { PeriodParams } from '@entities/trade/hooks/useCycleHistory'
 
 interface Props {
   accountId: string
 }
 
 // accountId가 항상 정의된 이 위젯 전용 래퍼 — useHistoryQuery 타입(id: string | undefined)과 맞추기 위함
-function useAccountCycleHistory(id: string | undefined, params: DateParams) {
+function useAccountCycleHistory(id: string | undefined, params: PeriodParams) {
   return useAccountCycleHistoryQuery(id!, params)
 }
 

@@ -22,9 +22,18 @@ const MOCK_REGIONS = [
   { code: '11680', name: '강남구' },
 ]
 
-// 전략 타입 라벨은 메타(description)가 SSOT — 테스트에선 코드를 그대로 돌려준다
+// 전략 타입 라벨은 메타(description)가 SSOT — 테스트에선 코드를 그대로 돌려주고, 기간 프리셋만 메타 라벨을 흉내 낸다
+const PRESET_LABELS: Record<string, string> = {
+  LAST_3_MONTHS: '3개월',
+  LAST_1_YEAR: '1년',
+  LAST_5_YEARS: '5년',
+  ALL: '전체',
+}
 vi.mock('@entities/meta', () => ({
-  useMeta: () => ({ meta: { benchmarkEtf: metaState.benchmarkEtf }, labelOf: (_category: string, code: string) => code }),
+  useMeta: () => ({
+    meta: { benchmarkEtf: metaState.benchmarkEtf },
+    labelOf: (category: string, code: string) => (category === 'dateRangePresets' ? PRESET_LABELS[code] ?? code : code),
+  }),
 }))
 
 vi.mock('recharts', async (importOriginal) => ({
@@ -190,9 +199,9 @@ const expectBenchmarkContaining = (expected: Record<string, string>) => waitFor(
 // 지역 목록·'없음' 선택 시의 시계열은 $api 경로 키 캐시로 채운다(동기 렌더 유지). 시계열 키는 화면이 보내야 하는 요청 파라미터와 같아야 적중한다 —
 // 어긋나면 요청이 나가 mockApi가 등록되지 않은 요청으로 실패시킨다
 const REGIONS_KEY = $api.queryOptions('get', '/api/stats/housing-benchmark/regions').queryKey
-const indexSeriesKey = (query: { from: string; to: string; regionCode: string }) =>
+const indexSeriesKey = (query: { range: 'LAST_1_YEAR'; regionCode: string }) =>
   $api.queryOptions('get', '/api/stats/housing-benchmark/index-series', { params: { query } }).queryKey
-const etfSeriesKey = (query: { from: string; to: string; symbol: 'SPY' }) =>
+const etfSeriesKey = (query: { range: 'LAST_3_MONTHS'; symbol: 'SPY' }) =>
   $api.queryOptions('get', '/api/stats/housing-benchmark/etf-series', { params: { query } }).queryKey
 
 function render(ui: ReactElement, seed?: (queryClient: QueryClient) => void, { regions = true } = {}) {
@@ -236,8 +245,7 @@ describe('HousingBenchmarkComparison', () => {
       currency: 'USD',
       benchmarkType: 'ETF',
       symbol: 'SPY',
-      from: '2026-04-17',
-      to: '2026-07-17',
+      range: 'LAST_3_MONTHS',
     })
     expect(screen.getByRole('button', { name: 'ETF' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: '3개월' })).toHaveAttribute('aria-pressed', 'true')
@@ -254,8 +262,7 @@ describe('HousingBenchmarkComparison', () => {
       currency: 'USD',
       benchmarkType: 'HOUSING',
       regionCode: '1100000000',
-      from: '2025-07-17',
-      to: '2026-07-17',
+      range: 'LAST_1_YEAR',
     })
     expect(screen.getByRole('combobox', { name: '전략' })).toHaveTextContent('전체')
     expect(screen.getByRole('button', { name: '1년' })).toHaveAttribute('aria-pressed', 'true')
@@ -296,8 +303,7 @@ describe('HousingBenchmarkComparison', () => {
       strategyId: 'strategy-2',
       benchmarkType: 'HOUSING',
       regionCode: '11680',
-      from: '2025-07-17',
-      to: '2026-07-17',
+      range: 'LAST_1_YEAR',
     })
 
     await user.click(screen.getByRole('button', { name: '전체' }))
@@ -306,7 +312,7 @@ describe('HousingBenchmarkComparison', () => {
       strategyId: 'strategy-2',
       benchmarkType: 'HOUSING',
       regionCode: '11680',
-      to: '2026-07-17',
+      range: 'ALL',
     })
   })
 
@@ -321,8 +327,7 @@ describe('HousingBenchmarkComparison', () => {
       currency: 'USD',
       benchmarkType: 'ETF',
       symbol: 'QLD',
-      from: '2026-04-17',
-      to: '2026-07-17',
+      range: 'LAST_3_MONTHS',
     })
   })
 
@@ -337,8 +342,7 @@ describe('HousingBenchmarkComparison', () => {
       currency: 'USD',
       benchmarkType: 'ETF',
       symbol: 'IBIT',
-      from: '2026-04-17',
-      to: '2026-07-17',
+      range: 'LAST_3_MONTHS',
     })
     expect(screen.getByRole('combobox', { name: '벤치마크 자산' })).toHaveTextContent('IBIT')
     await user.click(screen.getByRole('combobox', { name: '벤치마크 자산' }))
@@ -396,7 +400,7 @@ describe('HousingBenchmarkComparison', () => {
     const user = userEvent.setup()
     const renderHousingExtras = vi.fn(() => <div data-testid="housing-extras-stub" />)
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" renderHousingExtras={renderHousingExtras} />, (queryClient) => {
-      queryClient.setQueryData(indexSeriesKey({ from: '2025-07-17', to: '2026-07-17', regionCode: '1100000000' }), {
+      queryClient.setQueryData(indexSeriesKey({ range: 'LAST_1_YEAR', regionCode: '1100000000' }), {
         points: [
           { baseDate: '2026-01-05', indexValue: 100.5 },
           { baseDate: '2026-07-06', indexValue: 108.2 },
@@ -522,7 +526,7 @@ describe('HousingBenchmarkComparison', () => {
   it("ETF 탭에서 '없음'을 선택하면 비교 대신 선택 심볼의 가격 추이만 표시한다", async () => {
     const user = userEvent.setup()
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, (queryClient) => {
-      queryClient.setQueryData(etfSeriesKey({ from: '2026-04-17', to: '2026-07-17', symbol: 'SPY' }), {
+      queryClient.setQueryData(etfSeriesKey({ range: 'LAST_3_MONTHS', symbol: 'SPY' }), {
         points: [
           { tradeDate: '2026-01-05', close: 400.5 },
           { tradeDate: '2026-07-06', close: 440.2 },
@@ -653,23 +657,6 @@ describe('HousingBenchmarkComparison', () => {
     expect(await screen.findByText('전체 포트폴리오 (USD): investmentIndex')).toBeInTheDocument()
     expect(screen.queryByText('INFINITE · SOXL (USD): investmentIndex')).not.toBeInTheDocument()
     expect(screen.getByRole('combobox', { name: '전략' })).toHaveTextContent('전체')
-  })
-
-  it('윤년 2월 29일에서 연도를 빼도 2월을 유지하고 유효한 말일로 보정한다', async () => {
-    const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2024-02-29" />)
-    await user.click(screen.getByRole('button', { name: '아파트' }))
-
-    await user.click(screen.getByRole('button', { name: '1년' }))
-
-    await expectBenchmark({
-      scope: 'PORTFOLIO',
-      currency: 'USD',
-      benchmarkType: 'HOUSING',
-      regionCode: '1100000000',
-      from: '2023-02-28',
-      to: '2024-02-29',
-    })
   })
 
   it('현재 환율이 null이어도 차트·요약·비교표를 유지한다', async () => {

@@ -1,5 +1,6 @@
 import type { Currency, Schema } from '@shared/lib/api-schema'
 import type { paths } from '@shared/lib/api-types'
+import type { PeriodQuery } from '@shared/lib/date-range'
 
 // 허용 ETF는 관리자 운영 설정(meta.benchmarkEtf)이라 런타임 문자열이다 — 요청 경계에서만 스펙 enum으로 좁힌다(EtfRequestSymbol)
 export type EtfBenchmarkSymbol = string
@@ -23,14 +24,13 @@ export type StatsCyclesFilters = {
   size?: number
 }
 
-export type HousingBenchmarkParams =
+// 기간은 PeriodQuery — 프리셋이면 range만, custom이면 from/to만(서버는 함께 받으면 400)
+export type HousingBenchmarkParams = PeriodQuery & (
   | {
       scope: 'PORTFOLIO' | 'STRATEGY'
       strategyId?: string
       benchmarkType: 'HOUSING'
       regionCode: string
-      from?: string
-      to?: string
       currency?: Currency // PORTFOLIO scope 합산 통화(생략 시 USD), STRATEGY는 서버가 무시
     }
   | {
@@ -38,10 +38,9 @@ export type HousingBenchmarkParams =
       strategyId?: string
       benchmarkType: 'ETF'
       symbol: EtfBenchmarkSymbol
-      from?: string
-      to?: string
       currency?: Currency
     }
+)
 
 export type HousingBenchmark = Schema<'HousingBenchmarkDefinition'>
 export type HousingBenchmarkPeriod = Schema<'HousingBenchmarkPeriod'>

@@ -1,4 +1,5 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, screen } from '@testing-library/react'
+import { renderApp as render } from '@testing/renderApp'
 import { describe, expect, it, vi } from 'vitest'
 import type { AdminAnomalies, AdminAnomalyAccount } from '@entities/admin'
 import { AnomaliesSection } from './AnomaliesSection'

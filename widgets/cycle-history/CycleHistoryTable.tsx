@@ -5,10 +5,10 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Amount } from '@shared/ui/Amount'
 import { fmtUsd, fmtDate, fmtShares } from '@shared/lib/format'
 import type { CycleHistoryItem } from '@entities/trade'
-import type { DateParams } from '@entities/trade/hooks/useCycleHistory'
+import type { PeriodParams } from '@entities/trade/hooks/useCycleHistory'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
-import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
+import { RangeFilterControls } from '@entities/meta'
 import { useUrlRange } from '@shared/lib/hooks/use-url-state'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 
@@ -25,7 +25,7 @@ interface HistoryQueryResult {
 interface Props {
   title: string
   id: string | undefined
-  useHistoryQuery: (id: string | undefined, params: DateParams) => HistoryQueryResult
+  useHistoryQuery: (id: string | undefined, params: PeriodParams) => HistoryQueryResult
   emptyIdMessage?: string
 }
 

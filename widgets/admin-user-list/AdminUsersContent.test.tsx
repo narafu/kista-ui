@@ -28,6 +28,25 @@ describe('AdminUsersContent', () => {
     expect(screen.getByRole('button', { name: '승인 대기', pressed: true })).toBeInTheDocument()
   })
 
+  it('기간 프리셋은 range 코드로, custom은 from/to로 목록 조회에 싣는다', async () => {
+    const { requests } = mockApi({ ...USERS, 'GET /api/admin/dashboard/stats': STATS })
+    const { unmount } = renderApp(<AdminUsersContent currentUserId={null} range="30d" queryParams={{ range: 'LAST_30_DAYS' }} />)
+    await screen.findByText('홍길동')
+    const preset = requests.find((r) => r.path === '/api/admin/users')!.query
+    expect(preset.get('range')).toBe('LAST_30_DAYS')
+    expect(preset.has('from')).toBe(false)
+    expect(preset.has('to')).toBe(false)
+    unmount()
+
+    requests.length = 0
+    renderApp(<AdminUsersContent currentUserId={null} range="custom" from="2026-01-01" to="2026-01-31" queryParams={{ from: '2026-01-01', to: '2026-01-31' }} />)
+    await screen.findByText('홍길동')
+    const custom = requests.find((r) => r.path === '/api/admin/users')!.query
+    expect(custom.get('from')).toBe('2026-01-01')
+    expect(custom.get('to')).toBe('2026-01-31')
+    expect(custom.has('range')).toBe(false)
+  })
+
   it('필터를 고르면 ?status=로 이동하고 전체는 파라미터를 지운다', async () => {
     const user = userEvent.setup()
     mockApi({ ...USERS, 'GET /api/admin/dashboard/stats': STATS })

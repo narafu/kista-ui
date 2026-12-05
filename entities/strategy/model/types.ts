@@ -2,6 +2,7 @@
 // CycleSeedType은 요청 DTO에서 enum으로 선언 → api-schema에서 파생
 export type { CycleSeedType } from '@shared/lib/api-schema'
 import type { Schema, StrategyAction } from '@shared/lib/api-schema'
+import type { PeriodQuery } from '@shared/lib/date-range'
 
 export type { StrategyAction }
 
@@ -19,8 +20,8 @@ export type DcaOperator = DcaCondition['operator']
 // 스펙 orderType은 공용 OrderType 5값 — DCA 폼이 고르는 값은 장 시작·마감 시장가 둘뿐이라 부분집합으로 둔다
 export type DcaOrderType = Extract<DcaRuleRequest['orderType'], 'MOO' | 'MOC'>
 export type DcaExecution = Schema<'DcaExecutionResponse'>
-/** 실행 이력 서버 필터 — 모두 선택, 비어 있으면 쿼리에 싣지 않는다(from·to는 yyyy-MM-dd 거래일) */
-export interface DcaExecutionFilters { from?: string; to?: string; direction?: string; ruleKey?: string }
+/** 실행 이력 서버 필터 — 모두 선택, 비어 있으면 쿼리에 싣지 않는다(기간은 range 또는 from·to — from·to는 yyyy-MM-dd 거래일) */
+export interface DcaExecutionFilters extends PeriodQuery { direction?: string; ruleKey?: string }
 
 export type Strategy = Schema<'TradingCycleResponse'>
 

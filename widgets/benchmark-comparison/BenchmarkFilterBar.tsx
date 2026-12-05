@@ -36,7 +36,7 @@ interface BenchmarkFilterBarProps {
   regionsQuery: { isLoading: boolean; isError: boolean }
   period: Period
   setPeriod: (period: Period) => void
-  periods: { value: Period; label: string; months?: number }[]
+  periods: { value: Period; label: string }[]
   isCustomPeriod: boolean
   defaultTo: string
   customFromMonth: string

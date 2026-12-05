@@ -6,6 +6,7 @@ import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { $api } from '@shared/api/client'
+import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import {
@@ -17,18 +18,17 @@ import {
 
 interface Props {
   enabled: boolean
-  from?: string
-  to?: string
+  period: PeriodQuery
   regionCode: string
   regionLabel: string
 }
 
 // 전략(투자 기록) 비교 없이 선택 지역의 KB Land 주간 매매가격지수 원본만 보여준다 — "없음" 선택 전용
-export function HousingPriceIndexChart({ enabled, from, to, regionCode, regionLabel }: Props) {
+export function HousingPriceIndexChart({ enabled, period, regionCode, regionLabel }: Props) {
   const query = $api.useQuery(
     'get',
     '/api/stats/housing-benchmark/index-series',
-    { params: { query: { from, to, regionCode } } },
+    { params: { query: { ...period, regionCode } } },
     { enabled, placeholderData: (prev) => prev },
   )
   const data = query.data

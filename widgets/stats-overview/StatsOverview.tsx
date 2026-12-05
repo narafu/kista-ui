@@ -13,42 +13,21 @@ import { SummarySection, CurveSection } from './StatsSections'
 import { StrategyTypeComparison } from './StrategyTypeComparison'
 import { CyclePerformanceList } from './CyclePerformanceList'
 
-export type RangeKey = '1M' | '3M' | '6M' | '1Y' | 'ALL'
+// 서버 range 프리셋 코드 그대로 토글 값으로 쓴다(날짜 계산은 서버가 한다).
+export type RangeKey = 'LAST_30_DAYS' | 'LAST_3_MONTHS' | 'LAST_6_MONTHS' | 'LAST_1_YEAR' | 'ALL'
 
-const RANGE_DAYS: Record<Exclude<RangeKey, 'ALL'>, number> = {
-  '1M': 30,
-  '3M': 90,
-  '6M': 180,
-  '1Y': 365,
-}
-
-/** range 프리셋 → equity-curve API의 from 파라미터. 'ALL'은 제한 없음(undefined). */
-// to(서버가 정한 KST 오늘)를 기준으로 UTC 연산 — 로컬 Date 연산은 서머타임 시간대에서 하루 어긋날 수 있다
-function rangeToFrom(range: RangeKey, to: string): string | undefined {
-  if (range === 'ALL') return undefined
-  const date = new Date(`${to}T00:00:00Z`)
-  date.setUTCDate(date.getUTCDate() - RANGE_DAYS[range])
-  return date.toISOString().slice(0, 10)
-}
-
-interface Props {
-  defaultFrom: string
-  defaultTo: string
-}
-
-export function StatsOverview({ defaultFrom, defaultTo }: Props) {
-  const [range, setRange] = useState<RangeKey>('3M')
+export function StatsOverview() {
+  const [range, setRange] = useState<RangeKey>('LAST_3_MONTHS')
   const [strategyTypeFilter, setStrategyTypeFilter] = useState<string | undefined>(undefined)
 
   const { currency, options: currencyOptions, setCurrency } = useStatsCurrency()
   const summaryQuery = $api.useQuery('get', '/api/stats/summary', { params: { query: { currency } } })
 
-  // range=3M 초기 상태는 서버 prefetch key(defaultFrom/defaultTo)와 일치해야 hydration이 적중한다.
-  const from = range === '3M' ? defaultFrom : rangeToFrom(range, defaultTo)
+  // 초기 상태(LAST_3_MONTHS)는 서버 prefetch key와 일치해야 hydration이 적중한다.
   const curveQuery = $api.useQuery(
     'get',
     '/api/stats/equity-curve',
-    { params: { query: { from, to: defaultTo, type: strategyTypeFilter as StrategyType | undefined, currency } } },
+    { params: { query: { range, type: strategyTypeFilter as StrategyType | undefined, currency } } },
     { placeholderData: (prev) => prev },
   )
 

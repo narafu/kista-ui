@@ -5,11 +5,10 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useStrategyOrdersQuery, orderStatusBadgeClass, type StrategyOrder } from '@entities/order'
 import { directionBadgeClass } from '@entities/trade'
-import { useMeta } from '@entities/meta'
+import { RangeFilterControls, useMeta } from '@entities/meta'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { Badge } from '@shared/ui/Badge'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
-import { RangeFilterControls } from '@shared/ui/range-filter/RangeFilterControls'
 import { fmtDate, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 import { useUrlRange } from '@shared/lib/hooks/use-url-state'
@@ -44,7 +43,7 @@ export function StrategyOrderHistory({ strategyId }: Props) {
   const serverFilter = (v: OrderHistoryFilterValue) => (v === ALL_FILTER_VALUE ? undefined : v)
   const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStrategyOrdersQuery(
     strategyId,
-    { from: range?.from, to: range?.to, direction: serverFilter(directionFilter), orderType: serverFilter(orderTypeFilter), status: serverFilter(statusFilter), size: PAGE_SIZE },
+    { ...range, direction: serverFilter(directionFilter), orderType: serverFilter(orderTypeFilter), status: serverFilter(statusFilter), size: PAGE_SIZE },
     { enabled: range !== null },
   )
   // 커스텀 기간이 미완성이면 쿼리가 꺼져 키가 '전체' 기간과 같아지므로 캐시된 전체 목록을 보이지 않는다

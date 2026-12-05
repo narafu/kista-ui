@@ -115,7 +115,7 @@ function setup(overrides: Handlers = {}) {
 }
 
 function renderWorkbench(props: Partial<React.ComponentProps<typeof AdminTradesWorkbench>> = {}) {
-  return renderApp(<AdminTradesWorkbench {...props} />)
+  return renderApp(<AdminTradesWorkbench period={{}} {...props} />)
 }
 
 const pathsOf = (requests: ApiRequest[], method: string, path: string) =>
@@ -240,9 +240,9 @@ describe('AdminTradesWorkbench', () => {
     const { requests } = setup()
     const lastTradeQuery = () => Object.fromEntries(pathsOf(requests, 'GET', '/api/admin/trades').at(-1)!.query)
 
-    renderWorkbench({ from: '2026-06-01', to: '2026-07-01' })
+    renderWorkbench({ period: { range: 'LAST_30_DAYS' } })
 
-    await waitFor(() => expect(lastTradeQuery()).toEqual({ from: '2026-06-01', to: '2026-07-01', size: '10' }))
+    await waitFor(() => expect(lastTradeQuery()).toEqual({ range: 'LAST_30_DAYS', size: '10' }))
     expect(await screen.findByText('TSLA')).toBeInTheDocument()
 
     await pick(user, '사용자 선택', '홍길동')

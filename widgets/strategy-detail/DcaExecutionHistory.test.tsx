@@ -1,4 +1,5 @@
-import { fireEvent, render, screen, waitFor, within } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
+import { renderApp as render } from '@testing/renderApp'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { DcaRule } from '@entities/strategy'
@@ -9,7 +10,7 @@ const { queryMock } = vi.hoisted(() => ({ queryMock: vi.fn() }))
 
 vi.mock('@entities/meta', async () => {
   const { testLabelOf, testMeta } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({ meta: testMeta, labelOf: testLabelOf }) }
+  return { ...(await vi.importActual<typeof import('@entities/meta')>('@entities/meta')), useMeta: () => ({ meta: testMeta, labelOf: testLabelOf }) }
 })
 vi.mock('@entities/strategy', async () => ({
   ...(await vi.importActual<typeof import('@entities/strategy')>('@entities/strategy')),
@@ -32,6 +33,15 @@ describe('DcaExecutionHistory', () => {
     expect(queryMock).toHaveBeenLastCalledWith('d1', expect.objectContaining({ size: 10 }), { enabled: true })
     fireEvent.click(screen.getByRole('button', { name: '더 보기' }))
     expect(fetchNextPage).toHaveBeenCalledTimes(1)
+  })
+
+  it('기본 기간 프리셋(7일)은 range 코드만 싣고 from/to는 싣지 않는다', () => {
+    queryMock.mockReturnValue({ ...base, items: [row] })
+    render(<DcaExecutionHistory strategyId="d1" rules={[rule]} />)
+    const filters = queryMock.mock.calls.at(-1)![1]
+    expect(filters).toEqual(expect.objectContaining({ range: 'LAST_7_DAYS' }))
+    expect(filters).not.toHaveProperty('from')
+    expect(filters).not.toHaveProperty('to')
   })
 
   it('다음 페이지가 없으면 더 보기를 그리지 않는다', () => {

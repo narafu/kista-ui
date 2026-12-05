@@ -16,6 +16,7 @@ export function useHousingBenchmarkQuery(params: HousingBenchmarkParams, enabled
     strategyId: params.strategyId,
     regionCode: params.benchmarkType === 'HOUSING' ? params.regionCode : undefined,
     symbol: params.benchmarkType === 'HOUSING' ? undefined : params.symbol,
+    range: params.range,
     from: params.from,
     to: params.to,
     currency: params.currency,

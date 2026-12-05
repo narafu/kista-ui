@@ -5,9 +5,8 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { DEFAULT_RANGE_PRESETS, RANGE_LABELS, type RangePreset } from '@shared/lib/date-range'
-
-export type { RangePreset }
+import { DEFAULT_RANGE_PRESETS, PRESET_RANGE_CODE, type RangePreset } from '@shared/lib/date-range'
+import { useMeta } from '../providers/MetaProvider'
 
 interface Props {
   current: RangePreset
@@ -17,7 +16,13 @@ interface Props {
   presets?: readonly RangePreset[]
 }
 
+// 프리셋 라벨은 서버 메타(dateRangePresets), 메타에 없는 custom만 ui 문구
+function presetLabel(r: RangePreset, labelOf: ReturnType<typeof useMeta>['labelOf']) {
+  return r === 'custom' ? '입력' : labelOf('dateRangePresets', PRESET_RANGE_CODE[r])
+}
+
 function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAULT_RANGE_PRESETS }: Props) {
+  const { labelOf } = useMeta()
   const router = useRouter()
   const pathname = usePathname()
   const searchParams = useSearchParams()
@@ -47,7 +52,7 @@ function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAU
     <div className="space-y-2">
       <SegmentedToggle
         aria-label="기간"
-        options={presets.map((r) => ({ value: r, label: RANGE_LABELS[r] }))}
+        options={presets.map((r) => ({ value: r, label: presetLabel(r, labelOf) }))}
         value={current}
         onChange={(r) => navigate(r, customFrom, customTo)}
       />

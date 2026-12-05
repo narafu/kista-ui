@@ -2,11 +2,10 @@
 
 import { api } from '@shared/api/client'
 import type { paths } from '@shared/lib/api-types'
+import type { PeriodQuery } from '@shared/lib/date-range'
 import { useCursorInfiniteQuery } from '@shared/lib/query'
 
-export interface StrategyOrdersParams {
-  from?: string
-  to?: string
+export interface StrategyOrdersParams extends PeriodQuery {
   direction?: string
   orderType?: string
   status?: string

@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { UrlRangeFilterBar } from '@shared/ui/UrlRangeFilterBar'
+import { UrlRangeFilterBar } from '@entities/meta'
 import { PageHeader } from '@widgets/page-header'
 import { AdminTradesWorkbench } from '@widgets/admin-trade-list'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
@@ -15,7 +15,7 @@ export default async function AdminTradesPage({
 }) {
   const { range: rawRange, from, to } = await searchParams
   const range = parseRangePreset(rawRange, '7d')
-  const { from: resolvedFrom, to: resolvedTo } = resolveRange(range, from, to)
+  const period = resolveRange(range, from, to)
 
   return (
     <div className="reveal-stagger">
@@ -25,7 +25,7 @@ export default async function AdminTradesPage({
         <UrlRangeFilterBar current={range} from={from} to={to} />
       </div>
 
-      <AdminTradesWorkbench from={resolvedFrom} to={resolvedTo} />
+      <AdminTradesWorkbench period={period} />
     </div>
   )
 }

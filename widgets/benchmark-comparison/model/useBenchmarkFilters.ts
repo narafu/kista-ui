@@ -2,9 +2,11 @@
 
 import { useCallback, useState } from 'react'
 import type { EtfBenchmarkSymbol, HousingBenchmarkParams } from '@entities/stats'
+import { useMeta } from '@entities/meta'
 import { DEFAULT_HOUSING_REGION_CODE } from '@entities/stats'
+import type { PeriodQuery } from '@shared/lib/date-range'
 import {
-  BENCHMARK_PERIODS,
+  BENCHMARK_PERIOD_CODES,
   fromMonthInput,
   subtractMonths,
   toMonthEnd,
@@ -45,29 +47,28 @@ function resolveCustomRange(r: RangeInput) {
   }
 }
 
-function resolveRange(r: RangeInput) {
-  if (r.period === 'CUSTOM') return resolveCustomRange(r)
-  const months = BENCHMARK_PERIODS.find((item) => item.value === r.period)?.months
-  return { from: months ? subtractMonths(r.defaultTo, months) : undefined, to: r.defaultTo }
+// 프리셋이면 range만, CUSTOM이면 from/to만 — 서버는 둘을 함께 받으면 400
+function resolveRange(r: RangeInput): PeriodQuery {
+  return r.period === 'CUSTOM' ? resolveCustomRange(r) : { range: r.period }
 }
 
 function buildBenchmarkParams(
   selection: BenchmarkSelection,
   scope: Scope,
   selectedStrategyId: string | undefined,
-  from: string | undefined,
-  to: string,
+  period: PeriodQuery,
 ): HousingBenchmarkParams {
   const strategyIdParam = scope === 'STRATEGY' && selectedStrategyId ? { strategyId: selectedStrategyId } : {}
-  const range = { ...(from ? { from } : {}), to }
+  const range = { ...(period.range ? { range: period.range } : {}), ...(period.from ? { from: period.from } : {}), ...(period.to ? { to: period.to } : {}) }
   return selection.type === 'HOUSING'
     ? { scope, ...strategyIdParam, benchmarkType: 'HOUSING', regionCode: selection.regionCode, ...range }
     : { scope, ...strategyIdParam, benchmarkType: 'ETF', symbol: selection.symbol, ...range }
 }
 
-// 필터 상태 전체와 from/to/selection/query params 파생을 한 훅에 모은다 —
+// 필터 상태 전체와 period(range 또는 from/to)/selection/query params 파생을 한 훅에 모은다 —
 // 개별 useState 15개 이상을 컨테이너에서 분리해 가독성을 확보한다.
 export function useBenchmarkFilters(defaultTo: string, runtimeEtf: RuntimeEtfConfig) {
+  const { labelOf } = useMeta()
   const { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol } = runtimeEtf
   // 전략 선택은 ETF·아파트 탭에서 서로 독립 — 탭 전환 시 지역/심볼 선택처럼 각자 마지막 선택을 유지한다
   const [housingStrategySelection, setHousingStrategySelection] = useState<BenchmarkStrategySelection>('ALL')
@@ -86,17 +87,20 @@ export function useBenchmarkFilters(defaultTo: string, runtimeEtf: RuntimeEtfCon
   const etfSymbol = userEtfSymbol !== null && etfSymbols.includes(userEtfSymbol) ? userEtfSymbol : defaultEtfSymbol
   const handleEtfSymbolChange = useCallback((symbol: EtfBenchmarkSymbol) => setUserEtfSymbol(symbol), [])
   const selection: BenchmarkSelection = activeAsset === 'ETF' ? { type: 'ETF', symbol: etfSymbol } : { type: 'HOUSING', regionCode }
-  const [housingPeriod, setHousingPeriod] = useState<Period>('1Y')
-  const [etfPeriod, setEtfPeriod] = useState<Period>('3M')
+  const [housingPeriod, setHousingPeriod] = useState<Period>('LAST_1_YEAR')
+  const [etfPeriod, setEtfPeriod] = useState<Period>('LAST_3_MONTHS')
   const period = activeAsset === 'ETF' ? etfPeriod : housingPeriod
   const setPeriod = activeAsset === 'ETF' ? setEtfPeriod : setHousingPeriod
-  const periods = BENCHMARK_PERIODS
+  const periods = [
+    ...BENCHMARK_PERIOD_CODES.map((code) => ({ value: code, label: labelOf('dateRangePresets', code) })),
+    { value: 'CUSTOM' as const, label: '직접' },
+  ]
   const [customFromMonth, setCustomFromMonth] = useState(() => toMonthInput(subtractMonths(defaultTo, 12)))
   const [customToMonth, setCustomToMonth] = useState(() => toMonthInput(defaultTo))
   const [customFromDate, setCustomFromDate] = useState(() => subtractMonths(defaultTo, 3))
   const [customToDate, setCustomToDate] = useState(() => defaultTo)
 
-  const { from, to } = resolveRange({
+  const periodQuery = resolveRange({
     period,
     isEtf: activeAsset === 'ETF',
     defaultTo,
@@ -106,7 +110,7 @@ export function useBenchmarkFilters(defaultTo: string, runtimeEtf: RuntimeEtfCon
     customToDate,
   })
   const isCustomPeriod = period === 'CUSTOM'
-  const buildParams = () => buildBenchmarkParams(selection, scope, selectedStrategyId, from, to)
+  const buildParams = () => buildBenchmarkParams(selection, scope, selectedStrategyId, periodQuery)
 
   return {
     activeAsset,
@@ -132,8 +136,7 @@ export function useBenchmarkFilters(defaultTo: string, runtimeEtf: RuntimeEtfCon
     setStrategySelection,
     selectedStrategyId,
     selection,
-    from,
-    to,
+    periodQuery,
     buildParams,
   }
 }

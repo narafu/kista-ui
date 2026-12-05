@@ -5,6 +5,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { EquityLineChart } from '@shared/ui/chart'
+import { useMeta } from '@entities/meta'
 import type { StrategyTypeStats } from '@entities/stats'
 import type { NormalizedRow } from './lib/normalizeEquityCurve'
 import type { RangeKey } from './StatsOverview'
@@ -21,13 +22,7 @@ interface Props {
   onStrategyTypeFilterChange: (type: string | undefined) => void
 }
 
-const RANGE_OPTIONS: { value: RangeKey; label: string }[] = [
-  { value: '1M', label: '1개월' },
-  { value: '3M', label: '3개월' },
-  { value: '6M', label: '6개월' },
-  { value: '1Y', label: '1년' },
-  { value: 'ALL', label: '전체' },
-]
+const RANGE_CODES: RangeKey[] = ['LAST_30_DAYS', 'LAST_3_MONTHS', 'LAST_6_MONTHS', 'LAST_1_YEAR', 'ALL']
 
 export function EquityCurveChart({
   rows,
@@ -38,6 +33,8 @@ export function EquityCurveChart({
   strategyTypeFilter,
   onStrategyTypeFilterChange,
 }: Props) {
+  const { labelOf } = useMeta()
+  const rangeOptions = RANGE_CODES.map((value) => ({ value, label: labelOf('dateRangePresets', value) }))
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
       <div className="px-4 pb-3">
@@ -51,7 +48,7 @@ export function EquityCurveChart({
         </div>
         <SegmentedToggle
           aria-label="기간"
-          options={RANGE_OPTIONS}
+          options={rangeOptions}
           value={range}
           onChange={onRangeChange}
           className="grid w-full grid-cols-5 sm:w-auto sm:max-w-sm"

@@ -1,8 +1,7 @@
 'use client'
 
 import { Suspense } from 'react'
-import { PAGE_SIZE, resolveRange } from '@shared/lib/date-range'
-import { UrlRangeFilterBar, type RangePreset } from '@shared/ui/UrlRangeFilterBar'
+import { PAGE_SIZE, resolveRange, type RangePreset } from '@shared/lib/date-range'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -13,6 +12,7 @@ import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
 import { fmtDateTime } from '@shared/lib/format'
 import { useAdminAuditLogsQuery } from '@entities/admin'
+import { UrlRangeFilterBar } from '@entities/meta'
 
 export function AuditLogsSection({
   range, from, to,

@@ -5,9 +5,8 @@
 
 import { Input } from '@/components/ui/input'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { DEFAULT_RANGE_PRESETS, RANGE_LABELS, type RangePreset } from '@shared/lib/date-range'
-
-const PRESET_OPTIONS = DEFAULT_RANGE_PRESETS.map((r) => ({ value: r, label: RANGE_LABELS[r] }))
+import { DEFAULT_RANGE_PRESETS, PRESET_RANGE_CODE, type RangePreset } from '@shared/lib/date-range'
+import { useMeta } from '../providers/MetaProvider'
 
 interface Props {
   rangeType: RangePreset
@@ -29,11 +28,17 @@ export function RangeFilterControls({
   onCustomToChange,
   extraFilters,
 }: Props) {
+  const { labelOf } = useMeta()
+  // 프리셋 라벨은 서버 메타(dateRangePresets), 메타에 없는 custom만 ui 문구
+  const presetOptions = DEFAULT_RANGE_PRESETS.map((r) => ({
+    value: r,
+    label: r === 'custom' ? '입력' : labelOf('dateRangePresets', PRESET_RANGE_CODE[r]),
+  }))
   return (
     <>
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex flex-wrap items-center gap-2">
-          <SegmentedToggle aria-label="기간" options={PRESET_OPTIONS} value={rangeType} onChange={onRangeChange} />
+          <SegmentedToggle aria-label="기간" options={presetOptions} value={rangeType} onChange={onRangeChange} />
           {extraFilters && <div className="hidden lg:block">{extraFilters}</div>}
         </div>
       </div>

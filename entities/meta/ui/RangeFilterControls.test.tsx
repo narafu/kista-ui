@@ -1,6 +1,14 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { RangeFilterControls } from './RangeFilterControls'
+import { MetaProvider } from '../providers/MetaProvider'
+import { testMeta } from '../__fixtures__/testMeta'
+
+// 프리셋 라벨은 메타 dateRangePresets에서 온다
+function Wrapper({ children }: { children: React.ReactNode }) {
+  return <MetaProvider meta={testMeta}>{children}</MetaProvider>
+}
+const render = (ui: React.ReactElement) => rtlRender(ui, { wrapper: Wrapper })
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: vi.fn() }),

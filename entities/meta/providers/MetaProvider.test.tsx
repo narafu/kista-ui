@@ -23,4 +23,16 @@ describe('MetaProvider labelOf', () => {
     // @ts-expect-error tickers 항목에는 label이 없어 labelOf로 받지 않는다(종목 이름은 findTicker)
     result.current.labelOf('tickers', 'TQQQ')
   })
+
+  it('기간 프리셋은 앞의 "최근 "을 떼고, 올해·전체는 그대로 둔다', () => {
+    const { result } = renderHook(() => useMeta(), {
+      wrapper: ({ children }) => <MetaProvider meta={testMeta}>{children}</MetaProvider>,
+    })
+
+    expect(result.current.labelOf('dateRangePresets', 'LAST_7_DAYS')).toBe('7일')
+    expect(result.current.labelOf('dateRangePresets', 'LAST_3_MONTHS')).toBe('3개월')
+    expect(result.current.labelOf('dateRangePresets', 'LAST_5_YEARS')).toBe('5년')
+    expect(result.current.labelOf('dateRangePresets', 'YEAR_TO_DATE')).toBe('올해')
+    expect(result.current.labelOf('dateRangePresets', 'ALL')).toBe('전체')
+  })
 })

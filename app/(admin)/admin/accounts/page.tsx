@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { AdminAccountsContent } from '@widgets/admin-account-list'
-import { UrlRangeFilterBar } from '@shared/ui/UrlRangeFilterBar'
+import { UrlRangeFilterBar } from '@entities/meta'
 import { PageHeader } from '@widgets/page-header'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
 
@@ -18,7 +18,7 @@ export default async function AdminAccountsPage({
 }) {
   const { range: rawRange, from, to, owner, broker, strategyType } = await searchParams
   const range = parseRangePreset(rawRange, 'all')
-  const { from: resolvedFrom, to: resolvedTo } = resolveRange(range, from, to)
+  const period = resolveRange(range, from, to)
 
   return (
     <div>
@@ -28,7 +28,7 @@ export default async function AdminAccountsPage({
         <UrlRangeFilterBar current={range} from={from} to={to} />
       </div>
 
-      <AdminAccountsContent from={resolvedFrom} to={resolvedTo} owner={owner} broker={broker} strategyType={strategyType} />
+      <AdminAccountsContent period={period} owner={owner} broker={broker} strategyType={strategyType} />
     </div>
   )
 }

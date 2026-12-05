@@ -1,3 +1,4 @@
+import type { PeriodQuery } from '@shared/lib/date-range'
 import type { BrokerCode, Schema, StrategyType, UserStatus } from '@shared/lib/api-schema'
 
 export type AdminUser = Schema<'AdminUserResponse'>
@@ -18,10 +19,8 @@ export type AdminAnomalies = Schema<'AnomaliesResponse'>
 
 export type AppErrorLog = Schema<'ErrorLogResponse'>
 
-// 페이지형 목록 공통 — 날짜는 KST 양끝 포함, size는 서버 1~200(생략 시 50)
-interface ListRange {
-  from?: string
-  to?: string
+// 페이지형 목록 공통 — 기간은 range 또는 from·to(KST 양끝 포함), size는 서버 1~200(생략 시 50)
+interface ListRange extends PeriodQuery {
   size?: number
 }
 

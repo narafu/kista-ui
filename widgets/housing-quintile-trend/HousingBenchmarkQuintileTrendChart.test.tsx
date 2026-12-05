@@ -94,14 +94,14 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
 
   it('정상 데이터일 때 5개 분위 라인과 범례를 렌더링하고, 상위에서 받은 기간으로 조회한다', async () => {
     const { requests } = setup()
-    renderApp(<HousingBenchmarkQuintileTrendChart enabled from="2021-07-19" to="2026-07-19" />)
+    renderApp(<HousingBenchmarkQuintileTrendChart enabled period={{ range: 'LAST_5_YEARS' }} />)
 
     expect(await screen.findByTestId('housing-benchmark-quintile-trend-chart')).toHaveAttribute(
       'data-points',
       JSON.stringify(SERIES.points),
     )
     const series = requests.find((r) => r.path === '/api/stats/housing-benchmark/series')
-    expect(Object.fromEntries(series?.query ?? [])).toEqual({ from: '2021-07-19', to: '2026-07-19', regionCode: '1100000000' })
+    expect(Object.fromEntries(series?.query ?? [])).toEqual({ range: 'LAST_5_YEARS', regionCode: '1100000000' })
     for (const label of ['1분위', '2분위', '3분위', '4분위', '5분위']) {
       expect(screen.getAllByText(new RegExp(`^${label}`)).length).toBeGreaterThan(0)
     }
@@ -123,12 +123,12 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
   it('지역 드롭다운에서 다른 지역을 선택하면 해당 regionCode로 시계열을 재조회한다', async () => {
     const user = userEvent.setup()
     const { requests } = setup()
-    renderApp(<HousingBenchmarkQuintileTrendChart enabled from="2021-07-19" to="2026-07-19" />)
+    renderApp(<HousingBenchmarkQuintileTrendChart enabled period={{ range: 'LAST_5_YEARS' }} />)
 
     await pick(user, '비교 지역', '전국')
 
     await waitFor(() => expect(requests.some((r) => r.path === '/api/stats/housing-benchmark/series'
-      && r.query.get('from') === '2021-07-19' && r.query.get('to') === '2026-07-19' && r.query.get('regionCode') === '0000000000')).toBe(true))
+      && r.query.get('range') === 'LAST_5_YEARS' && r.query.get('regionCode') === '0000000000')).toBe(true))
     expect(screen.getByRole('combobox', { name: '비교 지역' })).toHaveTextContent('전국')
     expect(await screen.findByLabelText(/전국 아파트 5분위 월별 매매평균가격 선 차트/)).toBeInTheDocument()
   })

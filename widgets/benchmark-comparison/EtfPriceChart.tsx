@@ -6,6 +6,7 @@ import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { $api } from '@shared/api/client'
+import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtUsd, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import {
@@ -17,18 +18,17 @@ import {
 
 interface Props {
   enabled: boolean
-  from?: string
-  to?: string
+  period: PeriodQuery
   symbol: string
   label: string
 }
 
 // 전략(투자 기록) 비교 없이 선택 ETF의 일별 종가 원본만 보여준다 — "없음" 선택 전용
-export function EtfPriceChart({ enabled, from, to, symbol, label }: Props) {
+export function EtfPriceChart({ enabled, period, symbol, label }: Props) {
   const query = $api.useQuery(
     'get',
     '/api/stats/housing-benchmark/etf-series',
-    { params: { query: { from, to, symbol: symbol as EtfRequestSymbol } } },
+    { params: { query: { ...period, symbol: symbol as EtfRequestSymbol } } },
     { enabled, placeholderData: (prev) => prev },
   )
   const data = query.data

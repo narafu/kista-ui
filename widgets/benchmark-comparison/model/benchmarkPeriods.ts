@@ -1,13 +1,10 @@
-export type Period = '3M' | '1Y' | '5Y' | 'ALL' | 'CUSTOM'
+import type { DateRangeCode } from '@shared/lib/date-range'
 
-// ETF·아파트 탭 공용 기간 목록
-export const BENCHMARK_PERIODS: { value: Period; label: string; months?: number }[] = [
-  { value: '3M', label: '3개월', months: 3 },
-  { value: '1Y', label: '1년', months: 12 },
-  { value: '5Y', label: '5년', months: 60 },
-  { value: 'ALL', label: '전체' },
-  { value: 'CUSTOM', label: '직접' },
-]
+// 프리셋은 서버 range 코드 그대로(시작일 계산은 서버), CUSTOM만 사용자 입력 from/to
+export type Period = Extract<DateRangeCode, 'LAST_3_MONTHS' | 'LAST_1_YEAR' | 'LAST_5_YEARS' | 'ALL'> | 'CUSTOM'
+
+// ETF·아파트 탭 공용 기간 토글 순서 — 라벨은 메타 dateRangePresets, CUSTOM만 ui 문구
+export const BENCHMARK_PERIOD_CODES = ['LAST_3_MONTHS', 'LAST_1_YEAR', 'LAST_5_YEARS', 'ALL'] as const satisfies readonly Period[]
 
 export function toMonthInput(date: string) {
   return date.slice(0, 7)

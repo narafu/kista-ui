@@ -3,7 +3,7 @@
 import { $api } from '@shared/api/client'
 import type { AdminUsersQueryParams } from '@entities/admin'
 import { PageHeader } from '@widgets/page-header'
-import { UrlRangeFilterBar } from '@shared/ui/UrlRangeFilterBar'
+import { UrlRangeFilterBar } from '@entities/meta'
 import { AdminUserStatusFilter } from './AdminUserStatusFilter'
 import { AdminUsersTable } from './AdminUsersTable'
 

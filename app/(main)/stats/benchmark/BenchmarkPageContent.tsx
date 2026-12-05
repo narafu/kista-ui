@@ -15,8 +15,8 @@ export function BenchmarkPageContent({ enabled, defaultTo }: Props) {
     <HousingBenchmarkComparison
       enabled={enabled}
       defaultTo={defaultTo}
-      renderHousingExtras={({ from, to }) => (
-        <HousingQuintileTrend enabled={enabled} from={from} to={to} />
+      renderHousingExtras={(period) => (
+        <HousingQuintileTrend enabled={enabled} period={period} />
       )}
     />
   )

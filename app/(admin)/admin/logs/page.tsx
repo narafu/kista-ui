@@ -41,11 +41,11 @@ export default async function AdminLogsPage({
   const showError   = logType === 'all' || logType === 'error'
   const showAnomaly = logType === 'all' || logType === 'anomaly'
 
-  const { from: anoFrom, to: anoTo } = resolveRange(anoRange, params.anoFrom, params.anoTo)
+  const anoPeriod = resolveRange(anoRange, params.anoFrom, params.anoTo)
 
   const anomalies = showAnomaly && token
     ? await createQueryClient()
-        .fetchQuery(createServerApi(token).queryOptions('get', '/api/admin/logs/anomalies', { params: { query: { inactiveDays: 7, from: anoFrom, to: anoTo } } }))
+        .fetchQuery(createServerApi(token).queryOptions('get', '/api/admin/logs/anomalies', { params: { query: { inactiveDays: 7, ...anoPeriod } } }))
         .catch(() => null)
     : null
 

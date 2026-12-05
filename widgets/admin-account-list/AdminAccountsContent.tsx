@@ -2,7 +2,7 @@
 
 import { $api } from '@shared/api/client'
 import type { BrokerCode, StrategyType } from '@shared/lib/api-schema'
-import { PAGE_SIZE } from '@shared/lib/date-range'
+import { PAGE_SIZE, type PeriodQuery } from '@shared/lib/date-range'
 import { useAdminAccountsQuery, userLabel } from '@entities/admin'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -14,8 +14,7 @@ import { AdminAccountsFilterBar } from './AdminAccountsFilterBar'
 import { AdminAccountsTable } from './AdminAccountsTable'
 
 interface Props {
-  from?: string
-  to?: string
+  period: PeriodQuery
   owner?: string
   broker?: string
   strategyType?: string
@@ -24,7 +23,7 @@ interface Props {
 // URL의 owner는 서버가 UUID로 파싱하고 broker·strategyType은 enum이라, 형식이 틀린 값은 400이 나므로 버린다
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
 
-export function AdminAccountsContent({ from, to, owner, broker: brokerParam, strategyType: strategyTypeParam }: Props) {
+export function AdminAccountsContent({ period, owner, broker: brokerParam, strategyType: strategyTypeParam }: Props) {
   const { meta } = useMeta()
   // 필터 드롭다운 후보 — 가입일 내림차순 첫 200명(서버 size 상한).
   // ponytail: 첫 페이지만 — 사용자가 200명을 넘으면 검색형 선택으로 바꾼다
@@ -38,7 +37,7 @@ export function AdminAccountsContent({ from, to, owner, broker: brokerParam, str
   const strategyType = meta.strategyTypes.some((t) => t.code === strategyTypeParam) ? (strategyTypeParam as StrategyType) : undefined
 
   const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminAccountsQuery({ from, to, userId: validOwner, broker, strategyType, size: PAGE_SIZE })
+    useAdminAccountsQuery({ ...period, userId: validOwner, broker, strategyType, size: PAGE_SIZE })
 
   return (
     <>

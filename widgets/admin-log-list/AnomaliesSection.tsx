@@ -1,11 +1,12 @@
 import { Suspense } from 'react'
-import { UrlRangeFilterBar, type RangePreset } from '@shared/ui/UrlRangeFilterBar'
+import type { RangePreset } from '@shared/lib/date-range'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
 import type { AdminAnomalies } from '@entities/admin'
+import { UrlRangeFilterBar } from '@entities/meta'
 import { AccountTable } from './AccountTable'
 
 export function AnomaliesSection({

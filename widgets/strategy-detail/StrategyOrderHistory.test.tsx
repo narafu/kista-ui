@@ -1,4 +1,5 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
+import { renderApp as render } from '@testing/renderApp'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -10,7 +11,7 @@ const inTable = () => within(screen.getByRole('region', { name: '주문 내역 �
 
 vi.mock('@entities/meta', async () => {
   const { testMeta, testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({ meta: testMeta, labelOf: testLabelOf }) }
+  return { ...(await vi.importActual<typeof import('@entities/meta')>('@entities/meta')), useMeta: () => ({ meta: testMeta, labelOf: testLabelOf }) }
 })
 
 const ORDERS: StrategyOrder[] = [
@@ -70,6 +71,14 @@ describe('StrategyOrderHistory filters', () => {
     expect(lastParams()).toEqual(expect.objectContaining({ status: 'FILLED', direction: undefined, orderType: undefined, size: 10 }))
   })
 
+  it('기본 기간 프리셋(7일)은 range 코드만 싣고 from/to는 싣지 않는다', () => {
+    render(<StrategyOrderHistory strategyId="strategy-1" />)
+
+    expect(lastParams()).toEqual(expect.objectContaining({ range: 'LAST_7_DAYS' }))
+    expect(lastParams()).not.toHaveProperty('from')
+    expect(lastParams()).not.toHaveProperty('to')
+  })
+
   it('모바일 카드는 주문가 다음에 수량을 표시하고 표는 주문가 열이 수량 열보다 앞선다', () => {
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 
@@ -90,7 +99,7 @@ describe('StrategyOrderHistory filters', () => {
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 
     await selectOption('방향', '매도')
-    await selectOption('유형', 'LOC(종가지정가)')
+    await selectOption('유형', 'LOC')
     await selectOption('상태', '접수')
     expect(lastParams()).toEqual(expect.objectContaining({ direction: 'SELL', orderType: 'LOC', status: 'PLACED' }))
 

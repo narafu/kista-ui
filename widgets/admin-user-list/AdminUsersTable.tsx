@@ -26,7 +26,7 @@ interface Props {
 
 export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props) {
   const { items: users, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminUsersQuery({ from: queryParams?.from, to: queryParams?.to, status: queryParams?.status })
+    useAdminUsersQuery({ range: queryParams?.range, from: queryParams?.from, to: queryParams?.to, status: queryParams?.status })
   const { labelOf } = useMeta()
 
   if (isError) return <SectionError message="사용자 목록을 불러오지 못했습니다." />
@@ -34,7 +34,7 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
 
   // 기간·상태 필터로 0건이 되어도 필터바는 남겨 사용자가 범위를 바꿔 복구할 수 있게 한다
   if (users.length === 0) {
-    const filtered = !!queryParams?.from || !!queryParams?.to || !!queryParams?.status
+    const filtered = (!!queryParams?.range && queryParams.range !== 'ALL') || !!queryParams?.from || !!queryParams?.to || !!queryParams?.status
     return (
       <div className="space-y-4">
         {filterBar}

@@ -49,21 +49,13 @@ describe('kstWeekStartDate', () => {
 })
 
 describe('resolveRange', () => {
-  it('7d는 KST 오늘 기준 7일 전부터 상한 없음', () => {
-    freezeAtKstMorning()
-    expect(resolveRange('7d')).toEqual({ from: '2026-07-02' })
-  })
-  it('30d는 KST 오늘 기준 30일 전부터 상한 없음', () => {
-    freezeAtKstMorning()
-    expect(resolveRange('30d')).toEqual({ from: '2026-06-09' })
-  })
-  it('90d·180d도 KST 오늘 기준 N일 전부터', () => {
-    freezeAtKstMorning()
-    expect(resolveRange('90d')).toEqual({ from: kstDateMinusDays(90) })
-    expect(resolveRange('180d')).toEqual({ from: kstDateMinusDays(180) })
-  })
-  it('all은 빈 객체(전체 기간)', () => {
-    expect(resolveRange('all')).toEqual({})
+  it('프리셋은 range 코드만 — 옛 from/to를 넘겨도 섞이지 않는다', () => {
+    expect(resolveRange('7d')).toEqual({ range: 'LAST_7_DAYS' })
+    expect(resolveRange('30d', '2026-01-01', '2026-01-31')).toEqual({ range: 'LAST_30_DAYS' })
+    expect(resolveRange('90d')).toEqual({ range: 'LAST_90_DAYS' })
+    expect(resolveRange('180d')).toEqual({ range: 'LAST_180_DAYS' })
+    expect(resolveRange('ytd')).toEqual({ range: 'YEAR_TO_DATE' })
+    expect(resolveRange('all')).toEqual({ range: 'ALL' })
   })
   it('custom은 입력을 그대로 통과시킨다 (미완성이어도)', () => {
     expect(resolveRange('custom', '2026-01-01', '2026-01-31')).toEqual({ from: '2026-01-01', to: '2026-01-31' })
@@ -78,7 +70,7 @@ describe('resolveRangeStrict', () => {
   })
   it('완성된 custom과 프리셋은 resolveRange와 동일', () => {
     expect(resolveRangeStrict('custom', '2026-01-01', '2026-01-31')).toEqual({ from: '2026-01-01', to: '2026-01-31' })
-    expect(resolveRangeStrict('all', '', '')).toEqual({})
+    expect(resolveRangeStrict('all', '', '')).toEqual({ range: 'ALL' })
   })
 })
 

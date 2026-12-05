@@ -9,6 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { $api } from '@shared/api/client'
 import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@entities/stats'
 import type { HousingBenchmarkRegion } from '@entities/stats'
+import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
 import {
@@ -19,8 +20,7 @@ import {
 
 interface Props {
   enabled: boolean
-  from?: string
-  to?: string
+  period?: PeriodQuery
   onRegionChange?: (region: HousingBenchmarkRegion) => void
 }
 
@@ -41,7 +41,7 @@ const QUINTILE_SERIES = [
   { dataKey: 'fifthQuintilePrice', cagrKey: 'fifthQuintile', color: 'var(--quintile-5)', label: '5분위' },
 ] as const
 
-export function HousingBenchmarkQuintileTrendChart({ enabled, from, to, onRegionChange }: Props) {
+export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionChange }: Props) {
   const [regionCode, setRegionCode] = useState(DEFAULT_HOUSING_REGION_CODE)
   const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions', undefined, { enabled })
   const regions = useMemo(() => {
@@ -56,11 +56,11 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, from, to, onRegion
   const selectedRegion = regions.find((region) => region.code === regionCode) ?? regions[0]
   const regionLabel = selectedRegion.name
 
-  // 상단 "비교 기간" 토글과 동일한 from/to로 조회 — 추이 차트만 별도 기간을 쓰지 않는다
+  // 상단 "비교 기간" 토글과 동일한 기간(range 또는 from/to)으로 조회 — 추이 차트만 별도 기간을 쓰지 않는다
   const query = $api.useQuery(
     'get',
     '/api/stats/housing-benchmark/series',
-    { params: { query: { from, to, regionCode } } },
+    { params: { query: { ...period, regionCode } } },
     { enabled, placeholderData: (prev) => prev },
   )
   const data = query.data
