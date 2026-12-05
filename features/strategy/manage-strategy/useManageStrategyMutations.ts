@@ -43,7 +43,7 @@ export function useManageStrategyMutations({ onDeleted, onArchived }: Options = 
   }
 
   function archive(strategy: Strategy) {
-    withActionFeedback(archiveMutation, strategy, '전략을 보관했습니다', onArchived)
+    withActionFeedback(archiveMutation, strategy, '전략을 종료했습니다', onArchived)
   }
 
   return {

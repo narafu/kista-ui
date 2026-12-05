@@ -66,7 +66,7 @@ describe('useManageStrategyMutations', () => {
     act(() => result.current.archive(strategy))
 
     await waitFor(() => expect(onArchived).toHaveBeenCalledOnce())
-    expect(toast.success).toHaveBeenCalledWith('전략을 보관했습니다')
+    expect(toast.success).toHaveBeenCalledWith('전략을 종료했습니다')
     expect(queryClient.getQueryState(STATS_KEY)?.isInvalidated).toBe(true)
   })
 
@@ -90,7 +90,7 @@ describe('useManageStrategyMutations', () => {
 
   it.each([
     ['resume', 'PATCH /api/trading-cycles/{id}/resume', '남은 원장($3.00)이 1주 가격($10.00)보다 작아 재개할 수 없습니다.'],
-    ['archive', 'PATCH /api/trading-cycles/{id}/archive', '오늘 접수된 주문이 마감 반영된 뒤 보관할 수 있습니다.'],
+    ['archive', 'PATCH /api/trading-cycles/{id}/archive', '오늘 접수된 주문이 마감 반영된 뒤 종료할 수 있습니다.'],
   ] as const)('%s가 400으로 거절되면 서버 detail을 전역 토스트 한 번으로 보이고 성공 처리하지 않는다', async (action, key, detail) => {
     const onArchived = vi.fn()
     const { result } = setup({ [key]: apiError(400, { detail }) }, { onArchived })

@@ -143,24 +143,30 @@ describe('StrategyDetailContent', () => {
     expect(screen.queryByRole('button', { name: '수정' })).not.toBeInTheDocument()
   })
 
-  it('보관된 VR은 재설정이 비활성 버튼이고 사유가 설명으로 연결된다', () => {
+  it('VR도 INJECT_CAPITAL·WITHDRAW_CAPITAL이 allowed면 투자금 추가·인출 버튼을 보인다', () => {
+    setup({ type: 'VR', allowedActions: ['RESET_VR', 'INJECT_CAPITAL', 'WITHDRAW_CAPITAL'] })
+    expect(screen.getByRole('button', { name: '투자금 추가' })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '투자금 인출' })).toBeEnabled()
+  })
+
+  it('종료된 VR은 재설정이 비활성 버튼이고 사유가 설명으로 연결된다', () => {
     setup({ type: 'VR', allowedActions: [], blockedActions: [{ action: 'RESET_VR', reasonCode: 'ARCHIVED' }] })
     expect(screen.queryByRole('link', { name: 'VR 재설정' })).not.toBeInTheDocument()
     const button = screen.getByRole('button', { name: 'VR 재설정' })
     expect(button).toHaveAttribute('aria-disabled', 'true')
-    expect(button).toHaveAccessibleDescription('보관된 전략')
+    expect(button).toHaveAccessibleDescription('종료된 전략')
   })
 
-  it('보관된 무한매수는 수정까지 막고 같은 사유는 한 번만 보인다', () => {
+  it('종료된 무한매수는 수정까지 막고 같은 사유는 한 번만 보인다', () => {
     setup({
       allowedActions: [],
       blockedActions: (['INJECT_CAPITAL', 'WITHDRAW_CAPITAL', 'EDIT_SEED'] as const).map((action) => ({ action, reasonCode: 'ARCHIVED' })),
     })
     expect(screen.queryByRole('link', { name: '수정' })).not.toBeInTheDocument()
     for (const name of ['투자금 추가', '투자금 인출', '수정']) {
-      expect(screen.getByRole('button', { name })).toHaveAccessibleDescription('보관된 전략')
+      expect(screen.getByRole('button', { name })).toHaveAccessibleDescription('종료된 전략')
     }
-    expect(screen.getAllByText('보관된 전략')).toHaveLength(1)
+    expect(screen.getAllByText('종료된 전략')).toHaveLength(1)
   })
 
   it('보유가 있어 시드 수정이 막혀도 무한매수의 수정 링크는 남는다', () => {
@@ -171,7 +177,7 @@ describe('StrategyDetailContent', () => {
   it('DCA의 수정은 EDIT_DCA_CONFIG 판정을 따른다', () => {
     setup({ type: 'DCA', allowedActions: [], blockedActions: [{ action: 'EDIT_DCA_CONFIG', reasonCode: 'ARCHIVED' }] })
     expect(screen.queryByRole('link', { name: '수정' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '수정' })).toHaveAccessibleDescription('보관된 전략')
+    expect(screen.getByRole('button', { name: '수정' })).toHaveAccessibleDescription('종료된 전략')
   })
 
   it.each([

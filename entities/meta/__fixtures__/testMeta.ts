@@ -183,7 +183,7 @@ export const testMeta = {
   // 라벨을 소비하는 테스트가 아직 없어 비워 둔다
   strategyActions: [],
   strategyActionBlockReasons: [
-    { code: 'ARCHIVED', label: '보관된 전략' },
+    { code: 'ARCHIVED', label: '종료된 전략' },
     { code: 'ALREADY_PAUSED', label: '이미 일시중지됨' },
     { code: 'ALREADY_ACTIVE', label: '이미 운영 중' },
     { code: 'NO_ACTIVE_CYCLE', label: '진행 중인 사이클 없음' },

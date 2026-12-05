@@ -41,7 +41,7 @@ function ArchivedRow({ strategy, account, open, onOpenChange, onRemove, isDeleti
           onConfirm={() => onRemove(strategy)}
           disabled={isDeleting}
           isArchived
-          triggerAriaLabel={`${strategy.ticker} 보관 전략 삭제`}
+          triggerAriaLabel={`${strategy.ticker} 종료된 전략 삭제`}
         />
       </div>
     </li>
@@ -56,7 +56,7 @@ export function ArchivedStrategies({ strategies, accountsById }: Props) {
   if (strategies.length === 0) return null
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
-      <SectionTitle className="px-4 pb-3">보관된 전략</SectionTitle>
+      <SectionTitle className="px-4 pb-3">종료된 전략</SectionTitle>
       <div>
         <ul className="divide-y border-t">
           {strategies.map((strategy) => (

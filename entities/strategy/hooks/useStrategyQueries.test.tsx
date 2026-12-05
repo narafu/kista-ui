@@ -96,7 +96,7 @@ describe('strategy mutations', () => {
     expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyA])
   })
 
-  it('보관하면 두 목록에서 빼고 보관 포함 목록은 그대로 두되 다시 받도록 표시한다', async () => {
+  it('종료하면 두 목록에서 빼고 종료 포함 목록은 그대로 두되 다시 받도록 표시한다', async () => {
     mockApi({ 'PATCH /api/trading-cycles/{id}/archive': undefined as never })
     const { queryClient, wrapper } = setup()
     seedLists(queryClient, [strategyA, strategyB])

@@ -13,10 +13,10 @@ function setup(props: Partial<React.ComponentProps<typeof CloseStrategyDialog>> 
 }
 
 describe('CloseStrategyDialog', () => {
-  it('기본은 보관이고 확인하면 onArchive만 호출한다', () => {
+  it('기본은 기록 남기고 종료이고 확인하면 onArchive만 호출한다', () => {
     const { onArchive, onDelete } = setup()
-    expect(screen.getByRole('radio', { name: /^보관/ })).toBeChecked()
-    fireEvent.click(screen.getByRole('button', { name: '보관' }))
+    expect(screen.getByRole('radio', { name: /^기록 남기고 종료/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: '종료' }))
     expect(onArchive).toHaveBeenCalled()
     expect(onDelete).not.toHaveBeenCalled()
   })
@@ -29,11 +29,11 @@ describe('CloseStrategyDialog', () => {
     expect(onArchive).not.toHaveBeenCalled()
   })
 
-  it('보유 수량이 있으면 보관을 막고 삭제를 선택한 채 사유를 보여 준다', () => {
+  it('보유 수량이 있으면 종료를 막고 삭제를 선택한 채 사유를 보여 준다', () => {
     setup({ hasHoldings: true })
-    expect(screen.getByRole('radio', { name: /^보관/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('radio', { name: /^기록 남기고 종료/ })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('radio', { name: /^삭제/ })).toBeChecked()
-    expect(screen.getByText('보유 수량이 남아 있으면 보관할 수 없습니다.')).toBeInTheDocument()
+    expect(screen.getByText('보유 수량이 남아 있으면 기록을 남기고 종료할 수 없습니다.')).toBeInTheDocument()
   })
 
   it('처리 중이면 트리거가 aria-disabled이고 열기를 막는다', () => {

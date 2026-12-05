@@ -267,11 +267,11 @@ describe('StrategyDetail header card', () => {
     expect(mockPush).toHaveBeenCalledWith('/accounts/account-1')
   })
 
-  it('보유 수량이 없으면 기본 선택이 보관이고 확인 시 archive를 호출한다', () => {
+  it('보유 수량이 없으면 기본 선택이 기록 남기고 종료이고 확인 시 archive를 호출한다', () => {
     renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />)
 
-    expect(screen.getByRole('radio', { name: /^보관/ })).toBeChecked()
-    fireEvent.click(screen.getByRole('button', { name: '보관' })) // 모킹된 다이얼로그는 항상 열려 있다
+    expect(screen.getByRole('radio', { name: /^기록 남기고 종료/ })).toBeChecked()
+    fireEvent.click(screen.getByRole('button', { name: '종료' })) // 모킹된 다이얼로그는 항상 열려 있다
     expect(archiveMutate).toHaveBeenCalled()
   })
 
@@ -283,11 +283,11 @@ describe('StrategyDetail header card', () => {
     expect(deleteMutate).toHaveBeenCalled()
   })
 
-  it('보유 수량이 있으면 보관 선택지를 막고 삭제가 선택된다', () => {
+  it('보유 수량이 있으면 종료 선택지를 막고 삭제가 선택된다', () => {
     renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 5 }} />)
 
-    expect(screen.getByText('보유 수량이 남아 있으면 보관할 수 없습니다.')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: /^보관/ })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText('보유 수량이 남아 있으면 기록을 남기고 종료할 수 없습니다.')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: /^기록 남기고 종료/ })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('radio', { name: /^삭제/ })).toBeChecked()
   })
 

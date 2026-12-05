@@ -177,7 +177,7 @@ describe('CyclePerformanceList', () => {
     for (const el of zeros) expect(el.closest('.text-neg')).toBeNull()
   })
 
-  it('보관된 전략만 "보관된 전략" 섹션에 종목·유형·계좌와 삭제 버튼으로 보여 준다', async () => {
+  it('종료된 전략만 "종료된 전략" 섹션에 종목·유형·계좌와 삭제 버튼으로 보여 준다', async () => {
     useStatsCyclesQueryMock.mockReturnValue({ items: [], isLoading: false, isError: false })
     mockLists([{ id: 'account-1', nickname: '메인', broker: 'TOSS' }], [
       { id: 's1', accountId: 'account-1', type: 'INFINITE', status: 'ARCHIVED', ticker: 'SOXL' },
@@ -186,18 +186,18 @@ describe('CyclePerformanceList', () => {
 
     renderApp(<CyclePerformanceList />)
 
-    expect(await screen.findByRole('heading', { name: '보관된 전략' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: '종료된 전략' })).toBeInTheDocument()
     expect(screen.getByText('삭제-SOXL-true')).toBeInTheDocument()
     expect(screen.queryByText('삭제-TQQQ-true')).not.toBeInTheDocument()
   })
 
-  it('보관된 전략이 없으면 섹션을 그리지 않는다', async () => {
+  it('종료된 전략이 없으면 섹션을 그리지 않는다', async () => {
     useStatsCyclesQueryMock.mockReturnValue({ items: [], isLoading: false, isError: false })
     mockLists()
 
     const { queryClient } = renderApp(<CyclePerformanceList />)
     await settled(queryClient)
 
-    expect(screen.queryByRole('heading', { name: '보관된 전략' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: '종료된 전략' })).not.toBeInTheDocument()
   })
 })

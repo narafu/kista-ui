@@ -57,7 +57,7 @@ export function CloseStrategyDialog({ open, onOpenChange, ticker, broker, hasHol
           <AlertDialogHeader>
             <AlertDialogTitle>전략을 종료하시겠습니까?</AlertDialogTitle>
             <AlertDialogDescription>
-              {ticker} 전략을 보관할지 삭제할지 선택하세요.
+              {ticker} 전략의 기록을 남기고 종료할지 삭제할지 선택하세요.
               <br />
               둘 다 되돌릴 수 없습니다.
             </AlertDialogDescription>
@@ -66,9 +66,9 @@ export function CloseStrategyDialog({ open, onOpenChange, ticker, broker, hasHol
             <label className="flex items-start gap-3 rounded-lg border border-border p-3 has-data-checked:border-primary has-data-disabled:opacity-60">
               <RadioGroupItem value="ARCHIVE" disabled={disabled || hasHoldings} className="mt-0.5" />
               <span className="min-w-0 space-y-0.5 text-sm">
-                <span className="block font-medium">보관</span>
+                <span className="block font-medium">기록 남기고 종료</span>
                 <span className="block text-xs text-muted-foreground">
-                  {hasHoldings ? '보유 수량이 남아 있으면 보관할 수 없습니다.' : '매매가 멈추고 목록에서 사라지지만 성과는 통계에 남습니다.'}
+                  {hasHoldings ? '보유 수량이 남아 있으면 기록을 남기고 종료할 수 없습니다.' : '매매가 멈추고 목록에서 사라지지만 성과는 통계에 남습니다.'}
                 </span>
               </span>
             </label>
@@ -85,12 +85,12 @@ export function CloseStrategyDialog({ open, onOpenChange, ticker, broker, hasHol
           <AlertDialogFooter>
             <AlertDialogCancel disabled={disabled}>취소</AlertDialogCancel>
             <AlertDialogAction variant={isDelete ? 'destructive' : 'default'} onClick={isDelete ? onDelete : onArchive} disabled={disabled}>
-              {isDelete ? (isDeleting ? '삭제 중…' : '삭제') : isArchiving ? '보관 중…' : '보관'}
+              {isDelete ? (isDeleting ? '삭제 중…' : '삭제') : isArchiving ? '종료 중…' : '종료'}
             </AlertDialogAction>
           </AlertDialogFooter>
         </AlertDialogContent>
       </AlertDialog>
-      <p id={captionId} className="text-center text-xs text-muted-foreground">보관 또는 삭제</p>
+      <p id={captionId} className="text-center text-xs text-muted-foreground">기록 남김 또는 삭제</p>
     </div>
   )
 }
