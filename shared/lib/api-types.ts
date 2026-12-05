@@ -362,7 +362,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 진행 중 사이클 투자금 인출 */
+        /**
+         * 진행 중 사이클 투자금 인출
+         * @description VR 전략은 재설정(vr-config)과 같은 강제 롤오버로 처리한다
+         */
         post: operations["withdrawCapital"];
         delete?: never;
         options?: never;
@@ -379,7 +382,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 진행 중 사이클 투자금 추가 */
+        /**
+         * 진행 중 사이클 투자금 추가
+         * @description VR 전략은 재설정(vr-config)과 같은 강제 롤오버로 처리한다
+         */
         post: operations["injectCapital"];
         delete?: never;
         options?: never;
@@ -396,12 +402,32 @@ export interface paths {
         };
         /**
          * 거래내역 목록 조회
-         * @description [페이지형] sort=<field>,<asc|desc>(field는 transactionDate|category|memo|amount, 방향 필수, 생략 시 transactionDate,desc, 동순위는 id 같은 방향). category 정렬은 카테고리 이름, memo·category 정렬에서 값 없는 행은 방향과 무관하게 맨 뒤. categoryId는 하위 카테고리 포함, type은 카테고리 유형(INCOME·EXPENSE·SAVING). 커서는 불투명 문자열이며 같은 sort로만 이어 받을 수 있습니다. 운영 거래가 수백 건 규모라 별도 인덱스 없이 조회합니다.
+         * @description [페이지형] sort=<field>,<asc|desc>(field는 transactionDate|category|memo|amount, 방향 필수, 생략 시 transactionDate,desc, 동순위는 id 같은 방향). category 정렬은 카테고리 이름, memo·category 정렬에서 값 없는 행은 방향과 무관하게 맨 뒤. categoryId는 하위 카테고리 포함, type은 카테고리 유형(INCOME·EXPENSE·SAVING). 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. 커서는 불투명 문자열이며 같은 sort로만 이어 받을 수 있습니다. 운영 거래가 수백 건 규모라 별도 인덱스 없이 조회합니다.
          */
         get: operations["list"];
         put?: never;
         /** 거래내역 등록 */
         post: operations["create"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/transactions/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 거래내역 삭제 실행 취소
+         * @description 삭제한 거래내역을 되살립니다. 삭제와 같은 접근·마감월 검사를 거칩니다. 이미 활성이면 그대로 204입니다.
+         */
+        post: operations["restore"];
         delete?: never;
         options?: never;
         head?: never;
@@ -443,6 +469,26 @@ export interface paths {
         put?: never;
         /** 카테고리 등록 */
         post: operations["create_1"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/categories/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 카테고리 삭제 실행 취소
+         * @description 삭제한 카테고리와, 그때 함께 삭제된 하위 카테고리를 되살립니다. 삭제와 같은 검사를 거칩니다. 이미 활성이면 그대로 204입니다.
+         */
+        post: operations["restore_1"];
         delete?: never;
         options?: never;
         head?: never;
@@ -511,6 +557,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/asset-snapshots/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 자산 기록 삭제 실행 취소
+         * @description 삭제한 자산 기록을 되살립니다. 삭제와 같은 접근·마감월 검사를 거칩니다. 이미 활성이면 그대로 204입니다.
+         */
+        post: operations["restore_2"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/accounts": {
         parameters: {
             query?: never;
@@ -529,6 +595,26 @@ export interface paths {
          * @description 같은 그룹 안에서도 계좌명 중복이 허용됩니다.
          */
         post: operations["create_4"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/accounts/{id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * 계좌 삭제 실행 취소
+         * @description 삭제한 계좌를 되살립니다. 삭제와 같은 접근 검사를 거칩니다. 이미 활성이면 그대로 204입니다.
+         */
+        post: operations["restore_3"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1064,8 +1150,8 @@ export interface paths {
         options?: never;
         head?: never;
         /**
-         * 전략 보관
-         * @description 보유 수량이 없고 당일 접수 주문이 마감 반영된 전략만 보관한다. 미체결 주문을 정리한 뒤 ARCHIVED로 바꾸며 되돌릴 수 없다.
+         * 전략 종료
+         * @description 보유 수량이 없고 당일 접수 주문이 마감 반영된 전략만 종료한다. 미체결 주문을 정리한 뒤 ARCHIVED로 바꾸며 되돌릴 수 없다.
          */
         patch: operations["archive"];
         trace?: never;
@@ -1872,6 +1958,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/finance/transactions/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 거래내역 CSV 내보내기
+         * @description 목록과 같은 필터·정렬(range·from·to·type·categoryId·memo·userId·sort)의 전 건을 text/csv(UTF-8 BOM)로 내려줍니다. 열: 거래일, 유형, 카테고리, 금액(원 정수 절대값, 금액 숨김과 무관한 원값), 메모, 공유(개인·그룹).
+         */
+        get: operations["export"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/finance/transactions/budget-progress": {
         parameters: {
             query?: never;
@@ -2004,6 +2110,26 @@ export interface paths {
          * @description month 생략 시 가장 최근 기록 월. 직전 기록 월 요약(previous)을 함께 반환합니다.
          */
         get: operations["summary_1"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/finance/asset-snapshots/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 자산 기록 CSV 내보내기
+         * @description 목록과 같은 필터(month 필수·categoryId·assetClass·market·userId)·순서의 한 달치를 text/csv(UTF-8 BOM)로 내려줍니다. 열: 기준일, 카테고리, 계좌, 금융기관, 소유자, 자산군, 시장, 전략, 메모, 금액(원 정수, 금액 숨김과 무관한 원값), 공유(개인·그룹).
+         */
+        get: operations["export_1"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2870,7 +2996,7 @@ export interface components {
             ledgerDeposit?: number | null;
             /** @description 등록 응답 전용 — 오늘 시작인데 오늘 개장 배치(22:00 KST, 월~금) 이후 등록돼 오늘 밤 장 시작 주문(INFINITE 지정가 매도·VR 사다리)이 자동 생성되지 않으면 true(PRIVACY는 항상 false, 미국 휴장일엔 거짓 양성 가능). 등록 외 응답에선 생략 */
             todayOpenBatchMissed?: boolean | null;
-            /** @description 지금 가능한 전략 행위 (enum 선언순). allowedActions ∪ blockedActions[].action = 이 전략 종류가 지원하는 행위 전체 — 둘 다에 없으면 미지원. 마감 리포트 창·보관 전 당일 주문 마감 반영·재개 시 원장 부족은 판정하지 않아 요청 시 거절될 수 있다 */
+            /** @description 지금 가능한 전략 행위 (enum 선언순). allowedActions ∪ blockedActions[].action = 이 전략 종류가 지원하는 행위 전체 — 둘 다에 없으면 미지원. 마감 리포트 창·종료 전 당일 주문 마감 반영·재개 시 원장 부족은 판정하지 않아 요청 시 거절될 수 있다 */
             allowedActions: ("PAUSE" | "RESUME" | "ARCHIVE" | "DELETE" | "EDIT_SEED" | "INJECT_CAPITAL" | "WITHDRAW_CAPITAL" | "RESET_VR" | "EDIT_DCA_CONFIG")[];
             /** @description 지원하지만 지금 막힌 전략 행위와 사유 (사유 문구는 메타 strategyActionBlockReasons) */
             blockedActions: components["schemas"]["BlockedAction"][];
@@ -2958,7 +3084,7 @@ export interface components {
             poolLimitFloor: number;
             /**
              * Format: date
-             * @description 다음 리밸런싱(롤오버) 예정일 = 사이클 시작일 + 주기. 이 날 이후 첫 마감 리포트에서 교체된다(평가 종가는 이 날, 미국 휴장일이면 직전 거래일). 종가가 없으면 다음 매매일에 재시도하므로 교체 전까지 지난 날짜일 수 있다. 보관 전략·종료 사이클이면 null
+             * @description 다음 리밸런싱(롤오버) 예정일 = 사이클 시작일 + 주기. 이 날 이후 첫 마감 리포트에서 교체된다(평가 종가는 이 날, 미국 휴장일이면 직전 거래일). 종가가 없으면 다음 매매일에 재시도하므로 교체 전까지 지난 날짜일 수 있다. 종료된 전략·종료 사이클이면 null
              * @example 2026-12-24
              */
             nextRolloverDate?: string | null;
@@ -3029,28 +3155,33 @@ export interface components {
             poolLimitFloor?: number | null;
             /**
              * Format: int32
-             * @description 투자금 추가: 매수단가 편입할 주식 수 (null=추가 없음)
+             * @deprecated
+             * @description 투자금 추가: 매수단가 편입할 주식 수 (null=추가 없음) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
              * @example 10
              */
             injectShares?: number | null;
             /**
-             * @description 투자금 추가: 위 주식의 매수단가 (injectShares>0이면 필수)
+             * @deprecated
+             * @description 투자금 추가: 위 주식의 매수단가 (injectShares>0이면 필수) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
              * @example 45.5
              */
             injectSharePrice?: number | null;
             /**
-             * @description 투자금 추가: 추가 예수금 (USD, null/0=추가 없음)
+             * @deprecated
+             * @description 투자금 추가: 추가 예수금 (USD, null/0=추가 없음) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
              * @example 500
              */
             injectDeposit?: number | null;
             /**
              * Format: int32
-             * @description 투자금 인출: 보유 수량에서 차감할 주식 수 (null=인출 없음, 보유 수량 초과 불가)
+             * @deprecated
+             * @description 투자금 인출: 보유 수량에서 차감할 주식 수 (null=인출 없음, 보유 수량 초과 불가) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
              * @example 5
              */
             withdrawShares?: number | null;
             /**
-             * @description 투자금 인출: 예수금 차감액 (USD, null/0=인출 없음, 보유 예수금 초과 불가)
+             * @deprecated
+             * @description 투자금 인출: 예수금 차감액 (USD, null/0=인출 없음, 보유 예수금 초과 불가) — capital-injection/capital-withdrawal 사용. ui S9 배포 뒤 제거
              * @example 200
              */
             withdrawDeposit?: number | null;
@@ -3762,10 +3893,16 @@ export interface components {
         };
         CapitalWithdrawalRequest: {
             /**
-             * @description 인출할 예수금 (USD, 0보다 커야 함)
+             * @description 인출할 예수금 (USD, 0보다 커야 함) — 비VR 필수, VR은 amount·shares 중 최소 하나
              * @example 500
              */
-            amount: number;
+            amount?: number | null;
+            /**
+             * Format: int32
+             * @description 인출할 주식 수 — VR 전용(보유 수량 이내)
+             * @example 5
+             */
+            shares?: number | null;
         };
         CapitalInjectionRequest: {
             /**
@@ -6864,8 +7001,12 @@ export interface operations {
     list: {
         parameters: {
             query?: {
-                from?: string;
-                to?: string;
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
                 type?: "INCOME" | "EXPENSE" | "SAVING" | "ASSET";
                 categoryId?: string;
                 memo?: string;
@@ -6932,6 +7073,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["FinanceTransactionResponse"];
                 };
+            };
+        };
+    };
+    restore: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 거래내역 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 복구 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 접근 권한 없음 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 거래내역을 찾을 수 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7043,6 +7226,55 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["FinanceCategoryResponse"];
                 };
+            };
+        };
+    };
+    restore_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 카테고리 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 복구 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 상위 카테고리가 삭제돼 있음 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 시스템 카테고리이거나 접근 권한 없음 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 카테고리를 찾을 수 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 삭제 뒤 같은 이름의 카테고리가 새로 생김 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -7211,6 +7443,48 @@ export interface operations {
             };
         };
     };
+    restore_2: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 자산 기록 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 복구 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 접근 권한 없음 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 자산 기록을 찾을 수 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     list_4: {
         parameters: {
             query?: never;
@@ -7263,6 +7537,48 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["FinanceAccountResponse"];
                 };
+            };
+        };
+    };
+    restore_3: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 계좌 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 복구 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 접근 권한 없음 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 계좌를 찾을 수 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 삭제 뒤 같은 계좌번호가 새로 등록됨 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };
@@ -9323,6 +9639,47 @@ export interface operations {
             };
         };
     };
+    export: {
+        parameters: {
+            query?: {
+                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
+                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
+                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
+                from?: string | null;
+                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
+                to?: string | null;
+                type?: "INCOME" | "EXPENSE" | "SAVING" | "ASSET";
+                categoryId?: string;
+                memo?: string;
+                userId?: string;
+                sort?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 내보내기 성공 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description 잘못된 파라미터(sort 형식, type=ASSET, range와 from·to 혼용) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+        };
+    };
     budgetProgress: {
         parameters: {
             query: {
@@ -9504,6 +9861,41 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AssetSummaryResponse"];
+                };
+            };
+        };
+    };
+    export_1: {
+        parameters: {
+            query: {
+                month: string;
+                categoryId?: string;
+                assetClass?: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE";
+                market?: "DOMESTIC" | "GLOBAL";
+                userId?: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 내보내기 성공 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
+                };
+            };
+            /** @description month 누락 또는 형식 오류 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": string;
                 };
             };
         };
