@@ -1,4 +1,4 @@
-// 브라우저 쪽 세션 동작 — 401 갱신과 로그아웃의 단일 구현. 클라이언트 fetch($api·reapply)와 LogoutButton이 이 함수를 쓴다(체결 SSE는 auth-error 이벤트로 따로 멈춘다).
+// 브라우저 쪽 세션 동작 — 401 갱신과 로그아웃의 단일 구현. $api 브라우저 전송·reapply(AT 갱신)·LogoutButton이 이 함수를 쓴다(체결 SSE는 auth-error 이벤트로 따로 멈춘다).
 // 진행 중 요청을 모듈 상태로 공유해 동시 다발 401이 RT를 한 번만 쓰고, 로그아웃도 한 번만 보낸다.
 
 // unavailable: 갱신 결과를 알 수 없다(네트워크 실패, 401 외 상태 — Route Handler의 503, 그 사이 프록시의 502·504·408·429 등).
@@ -37,10 +37,12 @@ async function readErrorCode(res: Response): Promise<string | null> {
   }
 }
 
-// 401 처리 한 곳 — $api 브라우저 전송과 reapply가 같이 쓴다. send는 같은 요청을 다시 만들 수 있어야 한다(재시도).
+// 401 처리 한 곳 — $api 브라우저 전송이 쓴다. send는 같은 요청을 다시 만들 수 있어야 한다(재시도).
 // 401이면 갱신 한 번 뒤 재시도, 갱신 거절·재시도도 401이면 로그아웃, 갱신 결과를 알 수 없으면 빈 503 응답(로그아웃하지 않는다).
 // 403은 갱신하지 않는다(권한·상태 거절이라 갱신해도 같다)
-export async function fetchWithSession(send: () => Promise<Response>): Promise<Response> {
+// reloadOnStale: 상태·역할 변경 거절(TOKEN_STALE_ROLE)을 갱신·재시도한 뒤 화면을 다시 부를지. 조회(GET)만 켠다 —
+// 쓰기 재시도 뒤 다시 부르면 성공 토스트·이동이 끊겨 사용자가 같은 저장을 또 보낸다
+export async function fetchWithSession(send: () => Promise<Response>, { reloadOnStale = false } = {}): Promise<Response> {
   const res = await send()
   if (res.status !== 401) return res
   // body 먼저 읽어서 이유 캡처 — 갱신 이후엔 이 응답에 접근하지 않는다
@@ -51,5 +53,8 @@ export async function fetchWithSession(send: () => Promise<Response>): Promise<R
   // 갱신 성공 → 브라우저 쿠키가 이미 교체됐으므로 원래 요청 재시도
   const retry = await send()
   if (retry.status === 401) return logout()
+  // 상태·역할이 바뀌어 옛 AT가 거절됐다(승인·반려·재신청·역할 변경). 화면 분기는 proxy가 AT 클레임으로 하므로
+  // 지금 화면을 다시 불러 새 클레임으로 가르게 한다 — 안 하면 반려된 사용자가 다음 이동까지 보호 화면에 머문다
+  if (reloadOnStale && errorCode === 'TOKEN_STALE_ROLE') window.location.reload()
   return retry
 }

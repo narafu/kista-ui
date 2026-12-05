@@ -22,15 +22,26 @@ export async function devToken(role, { timeout } = {}) {
 export const READ_ONLY_POST = /\/api\/(accounts\/[^/]+\/trading-cycle-validations|trading-cycles\/[^/]+\/(update|vr-config)-validations)$/
 
 /**
- * kista-token(+추가 쿠키)을 심은 컨텍스트. 비회원은 token을 생략한다.
+ * JWT payload의 status 클레임만 바꾼 토큰. proxy.ts는 서명을 검증하지 않고 클레임으로 화면을 가르므로 dev 사용자(ACTIVE)로 대기·반려 화면을 연다.
+ * api는 서명이 틀려 401을 주니, 그 화면이 브라우저에서 부르는 /api/auth/me는 setup이 덮는다.
+ */
+export function withStatus(token, status) {
+  if (!status) return token
+  const [h, p, s] = token.split('.')
+  const claims = { ...JSON.parse(Buffer.from(p, 'base64url').toString()), status }
+  return [h, Buffer.from(JSON.stringify(claims)).toString('base64url'), s].join('.')
+}
+
+/**
+ * kista-token(+추가 쿠키)을 심은 컨텍스트. 비회원은 token을 생략한다. status를 주면 withStatus로 토큰의 상태 클레임을 바꾼다.
  * 컨텍스트 옵션은 그대로 넘어간다 — 호출자가 현재 값을 유지해야 픽셀이 안 바뀐다(visual-diff).
  * readOnly에 서버 주소를 주면 브라우저에서 나가는 GET/HEAD 외 요청을 전부 abort한다(a11y-check — 로컬 DB 실데이터 보호). 예외는 READ_ONLY_POST.
  * @param {import('@playwright/test').Browser} browser
- * @param {{ token?: string, cookies?: Record<string, string>, host?: string, readOnly?: string } & import('@playwright/test').BrowserContextOptions} options
+ * @param {{ token?: string, status?: string, cookies?: Record<string, string>, host?: string, readOnly?: string } & import('@playwright/test').BrowserContextOptions} options
  */
-export async function authedContext(browser, { token, cookies = {}, host = 'localhost', readOnly, ...options }) {
+export async function authedContext(browser, { token, status, cookies = {}, host = 'localhost', readOnly, ...options }) {
   const ctx = await browser.newContext({ locale: 'ko-KR', timezoneId: 'Asia/Seoul', reducedMotion: 'reduce', ...options })
-  const all = { ...(token && { 'kista-token': token }), ...cookies }
+  const all = { ...(token && { 'kista-token': withStatus(token, status) }), ...cookies }
   const list = Object.entries(all).map(([name, value]) => ({ name, value, domain: host, path: '/', httpOnly: true, sameSite: 'Lax' }))
   if (list.length) await ctx.addCookies(list)
   if (readOnly) {

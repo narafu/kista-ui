@@ -2,7 +2,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { RT_COOKIE } from '@shared/lib/auth/cookies'
 import { REFRESH_UNAVAILABLE, refreshAccessToken } from '@shared/lib/auth/refresh'
-import { clearStatusCache, writeSession } from '@shared/lib/auth/session'
+import { writeSession } from '@shared/lib/auth/session'
 
 // 클라이언트 컴포넌트의 401 재시도용 — RT 쿠키로 AT 갱신 후 새 kista-token 쿠키 세팅
 export async function POST(request: NextRequest) {
@@ -20,7 +20,5 @@ export async function POST(request: NextRequest) {
 
   const response = NextResponse.json({ ok: true })
   writeSession(response, request, { accessToken: refreshed.accessToken, upstreamSetCookies: refreshed.setCookieHeaders })
-  // 상태 캐시 무효화 — 상태·역할 변경으로 옛 AT가 거절돼 갱신한 경우 다음 페이지 이동이 /me로 새 상태를 읽도록
-  clearStatusCache(response)
   return response
 }

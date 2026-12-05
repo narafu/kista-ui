@@ -73,6 +73,42 @@ describe('브라우저 전송의 401 처리', () => {
     expect(callsTo(fetchMock, '/api/auth/logout')).toHaveLength(1)
   })
 
+  it('상태·역할 변경으로 거절된 AT는 갱신·재시도 뒤 화면을 다시 불러 proxy가 새 클레임으로 가르게 한다', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { href: '', origin: 'http://localhost', reload })
+    let refreshed = false
+    route({
+      'GET /api/auth/me': () => (refreshed ? json(200, { status: 'REJECTED' }) : json(401, { error: 'TOKEN_STALE_ROLE' })),
+      'POST /api/auth/refresh': () => { refreshed = true; return json(200, {}) },
+    })
+    await expect(api.GET('/api/auth/me')).resolves.toMatchObject({ data: { status: 'REJECTED' } })
+    expect(reload).toHaveBeenCalledTimes(1)
+  })
+
+  it('쓰기 재시도는 상태·역할 변경 거절이어도 화면을 다시 부르지 않는다(성공 처리가 끊기지 않게)', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { href: '', origin: 'http://localhost', reload })
+    let refreshed = false
+    route({
+      'PATCH /api/settings/nickname': () => (refreshed ? json(200, {}) : json(401, { error: 'TOKEN_STALE_ROLE' })),
+      'POST /api/auth/refresh': () => { refreshed = true; return json(200, {}) },
+    })
+    await api.PATCH('/api/settings/nickname', { body: { nickname: 'x' } as never })
+    expect(reload).not.toHaveBeenCalled()
+  })
+
+  it('만료로 거절된 AT는 갱신·재시도만 하고 화면을 다시 부르지 않는다', async () => {
+    const reload = vi.fn()
+    vi.stubGlobal('location', { href: '', origin: 'http://localhost', reload })
+    let refreshed = false
+    route({
+      'GET /api/auth/me': () => (refreshed ? json(200, {}) : json(401, { error: 'TOKEN_EXPIRED' })),
+      'POST /api/auth/refresh': () => { refreshed = true; return json(200, {}) },
+    })
+    await api.GET('/api/auth/me')
+    expect(reload).not.toHaveBeenCalled()
+  })
+
   it('갱신 결과를 알 수 없으면 로그아웃하지 않고 503 ApiError', async () => {
     const fetchMock = route({
       'GET /api/auth/me': () => json(401, {}),

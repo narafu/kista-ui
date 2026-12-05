@@ -25,7 +25,7 @@ MSYS_NO_PATHCONV=1 npm run a11y-check -- --url http://localhost:3000 --only '^/a
 
 ## 경로 표
 
-점검할 화면은 `scripts/shared/routes.mjs` 표가 정한다(행: 경로 틀·역할·시드 키·쿠키·`setup`·`dialogs`·`formDialog`). `app/**/page.tsx`와 표가 어긋나면 `npm run lint`(`scripts/shared/check-routes.mjs`)가 실패하므로 새 화면은 표에 행을 추가해야 한다. 시드·데이터가 없어 경로를 못 채운 행(예: 가계부 자산 스냅샷이 없는 `/finance/[id]/edit`)은 실패가 아니라 끝에 "건너뜀"으로 출력한다. `/pending`·`/rejected`는 상태 쿠키(`kista-user-status`)가 있어야 열려, 쿠키 종류별로 컨텍스트를 나눠 돈다. 앱 화면이 아니라 상태 변형이 필요한 것(전략 등록 TOSS 계좌, 위저드 2~4단계)은 같은 행·코드에서 처리한다.
+점검할 화면은 `scripts/shared/routes.mjs` 표가 정한다(행: 경로 틀·역할·시드 키·`status`·`setup`·`dialogs`·`formDialog`). `app/**/page.tsx`와 표가 어긋나면 `npm run lint`(`scripts/shared/check-routes.mjs`)가 실패하므로 새 화면은 표에 행을 추가해야 한다. 시드·데이터가 없어 경로를 못 채운 행(예: 가계부 자산 스냅샷이 없는 `/finance/[id]/edit`)은 실패가 아니라 끝에 "건너뜀"으로 출력한다. `/pending`·`/rejected`는 토큰의 `status` 클레임을 바꿔야 열려(`withStatus`), 상태별로 컨텍스트를 나눠 돈다. 앱 화면이 아니라 상태 변형이 필요한 것(전략 등록 TOSS 계좌, 위저드 2~4단계)은 같은 행·코드에서 처리한다.
 
 ## 전제와 안전장치
 

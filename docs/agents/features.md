@@ -10,7 +10,7 @@
 - **`create-account`**: TOSS/MERITZ는 4-step 플로우 `BrokerStep` → `ApiStep` → `AccountInfoStep` → `ConfirmStep`. MOCK(모의계좌) 선택 시 `CreateAccountStepper`가 3-step으로 축약(`BrokerStep` → `AccountInfoStep`(별칭 전용) → `ConfirmStep`) — API 키·계좌번호 스텝을 건너뜀
 - **`create-account/steps/ConfirmStep`**: `useCreateAccountMutation` 사용. 생성 성공 후 entity 캐시 동기화가 끝난 뒤 `mutate(..., { onSuccess })`에서 `/accounts/{id}`로 이동한다. MOCK은 요청 바디에서 accountNo/appKey/secretKey를 생략(`{ nickname, broker }`)하고 요약 화면에서도 해당 행을 숨김
 - **`edit-account`**: `EditAccountForm`이 수정/삭제 성공 toast와 라우팅을 담당한다. 삭제 성공 후 hook이 전략·통계·주문·거래를 다시 받은 다음(기다린다) `/accounts`로 이동한다. MOCK 외 broker는 API 키 재등록 섹션(`PUT /api/accounts/{id}/credentials`, `useUpdateCredentialsMutation`)을 갖고, 계좌번호가 없는 MERITZ는 계좌번호 행을 숨긴다
-- **`auth/reapply`**: `/api/auth/reapply-done` Route Handler 경유
+- **`auth/reapply`**: 단일 프록시로 `/api/auth/approval-requests`를 POST한 뒤 `refreshSession()`으로 AT를 갱신한다(`entities/user/api`)
 - **`settings/telegram-connect`**: pending/settings 페이지에서 컴포넌트 공유
 - **`admin/settings`**: 전체 런타임 설정을 `useAppForm`(`values: 서버값` + `keepDirtyValues`)으로 편집한다 — 서버값이 바뀌면 편집한 필드만 보존하고 나머지는 새 서버값을 따른다.
   - 저장 전 검증: 전략 필드와 ETF 벤치마크의 빈 허용값, 기본값 포함 여부, 고정 필드 단일값과 VR 고정 `HOLD` 정책. 변경 취소는 마지막 서버 상태로 복원한다. 증권사 토글은 모의계좌를 맨 뒤에 둔다.

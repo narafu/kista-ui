@@ -1,20 +1,14 @@
 // 화면 경로 표 — a11y-check가 전부 돌고, visual-diff 시나리오가 경로를 여기서 가져간다. 앱 화면과의 일치는 check-routes.mjs가 lint에서 검사한다.
 // 이 파일은 import가 없다(seed.mjs를 읽지 않는다 — 정적 검사가 네트워크를 타면 안 된다). 시드 값 해석은 fill()을 부르는 쪽이 한다.
 // 행: { path(앱 라우트 모양), role('guest'|'user'|'admin'), seed?(시드 키 — [id]=accountId, [sid]=strategyId),
-//       params?({ 세그먼트: 값 또는 ctx => 값 }), query?(ctx => 'k=v' 쿼리스트링, 없으면 행 제외), cookies?(추가 쿠키), setup?(page => 준비), redirect?(항상 다른 화면으로 가 점검 대상 아님),
+//       params?({ 세그먼트: 값 또는 ctx => 값 }), query?(ctx => 'k=v' 쿼리스트링, 없으면 행 제외), status?('PENDING'|'REJECTED' — dev 토큰의 status 클레임을 바꿔 연다. proxy.ts가 클레임으로 화면을 가른다), cookies?(추가 쿠키), setup?(page => 준비), redirect?(항상 다른 화면으로 가 점검 대상 아님),
 //       dialogs?(트리거 다이얼로그 점검), formDialog?([이름, 트리거 셀렉터] — 열림 상태를 부모가 쥐는 FormDialog) }
 
-// 사용자 상태는 proxy.ts가 상태 캐시 쿠키가 있으면 /me 대신 그 값을 쓴다 — dev 사용자(ACTIVE)로 대기·반려 화면을 연다
-const statusCookies = (status) => ({ 'kista-user-status': status })
 // 대기 화면은 /api/auth/me를 주기 조회해 ACTIVE면 /dashboard로 간다 — dev 사용자(ACTIVE)라 응답의 status만 PENDING으로 바꾼다
-const stubPendingMe = (p) => p.route('**/api/auth/me', async (r) => {
-  try {
-    const res = await r.fetch()
-    await r.fulfill({ response: res, json: { ...(await res.json()), status: 'PENDING' } })
-  } catch {
-    await r.continue().catch(() => {}) // 페이지가 닫혔거나 본문이 JSON이 아니면 그대로 보낸다
-  }
-})
+// 대기·반려 화면은 status 클레임만 바꾼 토큰으로 연다(서명이 틀려 api가 401). 브라우저의 /me 주기 조회는 고정 응답으로 덮는다 —
+// 그대로 보내면 401 → refresh(RT 없음) → 로그아웃으로 /dashboard에 간다
+const stubMe = (status) => (p) => p.route('**/api/auth/me', (r) =>
+  r.fulfill({ json: { status, reapplyAvailableAt: null, hasTelegram: false } }).catch(() => {}))
 
 const ACCT = '/accounts/[id]'
 const STRATEGY = `${ACCT}/strategies/[sid]`
@@ -24,8 +18,8 @@ export const ROUTES = [
   { path: '/', role: 'guest', redirect: true },
   { path: '/login', role: 'guest' },
   { path: '/dashboard', role: 'guest' },
-  { path: '/pending', role: 'user', cookies: statusCookies('PENDING'), setup: stubPendingMe },
-  { path: '/rejected', role: 'user', cookies: statusCookies('REJECTED') },
+  { path: '/pending', role: 'user', status: 'PENDING', setup: stubMe('PENDING') },
+  { path: '/rejected', role: 'user', status: 'REJECTED', setup: stubMe('REJECTED') },
   { path: '/dashboard', role: 'user' },
   { path: '/accounts', role: 'user' },
   { path: '/accounts/new', role: 'user' },

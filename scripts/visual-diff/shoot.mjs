@@ -10,7 +10,7 @@ const SETTLE_MS = 4000
 const PIXEL_THRESHOLD = 30
 
 async function capture(browser, { url, token, viewport, scenario, file }) {
-  const ctx = await authedContext(browser, { token: scenario.guest ? undefined : token, cookies: scenario.cookies, viewport })
+  const ctx = await authedContext(browser, { token: scenario.guest ? undefined : token, status: scenario.status, viewport })
   const page = await ctx.newPage()
   if (scenario.setup) await scenario.setup(page)
   const errs = []

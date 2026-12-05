@@ -58,12 +58,12 @@ node scripts/visual-diff/sheet.mjs <out-dir> --only '^m-inf-.*-pc$' --crop 300,5
 
 ## 시나리오 추가
 
-`scenarios.mjs`에 `{ name, path, admin?, steps?, mode?, clock?, guest?, cookies?, setup? }`를 추가한다. 화면 경로·쿠키·`setup`은 `../shared/routes.mjs` 표(a11y-check와 공용)에서 `screen()`·`at()`으로 가져온다 — 새 화면이면 표에 행을 먼저 추가한다(없으면 `findRow`가 던진다). 시나리오는 표에 상태 변형(`mode`·`steps`·`clock`)을 더하는 층이다.
+`scenarios.mjs`에 `{ name, path, admin?, steps?, mode?, clock?, guest?, status?, setup? }`를 추가한다. 화면 경로·`status`·`setup`은 `../shared/routes.mjs` 표(a11y-check와 공용)에서 `screen()`·`at()`으로 가져온다 — 새 화면이면 표에 행을 먼저 추가한다(없으면 `findRow`가 던진다). 시나리오는 표에 상태 변형(`mode`·`steps`·`clock`)을 더하는 층이다.
 
 - `steps`에는 열기·탭 전환·선택만 넣는다. 제출/저장 버튼은 누르지 않는다.
 - `clock: true`는 브라우저 시계를 평일로 고정한다. 주말에 돌리면 휴장일 배너가 부족 배너를 가린다.
 - `guest: true`는 `kista-token` 없이 비회원으로 연다(`dashboard-guest`).
-- `cookies`는 추가 쿠키다. warm-up도 같은 쿠키로 연다. `proxy.ts`는 `kista-user-status` 쿠키가 있으면 `/me` 대신 그 값을 쓰므로, dev 사용자(ACTIVE)로 대기·반려 화면을 연다(`pending`·`rejected`).
+- `status`는 dev 토큰의 `status` 클레임을 바꿔 심는다(`withStatus`). `proxy.ts`가 AT 클레임(서명 미검증)으로 화면을 가르므로, dev 사용자(ACTIVE)로 대기·반려 화면을 연다(`pending`·`rejected`). warm-up도 같은 토큰으로 연다.
 - `setup(page)`는 `goto` 전에 실행한다. 브라우저 요청을 `page.route`로 덮을 때 쓴다. 예: `pending`은 `/api/auth/me`를 주기 조회해 ACTIVE면 `/dashboard`로 이동하므로 응답의 `status`를 PENDING으로 바꾼다.
 - 가용 예수금 힌트·채우기 버튼은 TOSS 계좌에 `stubSeedCash`를 걸어 연다(`create-strategy-seed-*`).
 - PC 표와 모바일 카드를 함께 렌더하고 한쪽을 CSS로 숨기는 화면은 `:visible` locator로 누른다. `.first()`만 쓰면 숨은 쪽이 잡힌다.
