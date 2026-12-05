@@ -1008,9 +1008,13 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
   - `order-readiness.ts`·`capitalAdjustment.ts`·`vr-rollover.ts`는 이미 없다(S7 후속 B, `739b755ff` 소비).
   - `entities/account/model/apiKeyExpiry.ts`에는 만료일 입력 헬퍼(`kstToday`·`kstTomorrow`·`isEstimatedExpiry`)만 남아 판정 코드가 아니다.
   - api 회신: 빠진 필드 없음. 자본 조정은 `INJECT_CAPITAL`·`WITHDRAW_CAPITAL` 행위가 대신한다.
-- 05의 6(가계부 집계, api T8 `a38055858` 2026-11-28 배포): **거의 끝.**
+- 05의 6(가계부 집계, api T8 `a38055858` 2026-11-28 배포): **끝(2026-12-06, 아래 잔재 2건 정리).**
   - `flowAggregate.ts`·`bulkRegisterPreview.ts`는 없고, 집계 엔드포인트는 `entities/finance/model/aggregateQueries.ts`가 소비한다.
   - 남은 것 1: `aggregate.ts`의 `ASSET_L1_CATEGORY_LABEL`. 서버 집계 응답은 `categoryId`만 싣는다(`AssetSnapshotService.java:215`). 키가 시스템 카테고리 UUID라 카테고리 목록 응답에서 id로 이름을 찾으면 지울 수 있다. 서버 할 일 없음. 지우면 05 예외 대장의 해당 행도 뺀다.
   - 남은 것 2: `aggregate.ts`의 `isMonthClosed`. 05 4절은 "월 마감 여부를 응답에서 읽고 스코프 판정을 지운다"고 했다. 서버 대응 필드 유무는 아직 확인하지 않았다.
 - 05의 7(그 외 집계, api `a38055858` 배포): **끝으로 본다.** 판정 대상 4곳(`useDailyTradesRangeQuery`, `widgets/stats-overview`, `widgets/benchmark-comparison`, `widgets/admin-privacy-trade-list`)의 비테스트 `reduce(`가 0건이다. api가 하지 않기로 한 것(A19: 누적 실현손익 `carry`, 연초 재설정 추정 손익, 현금 비율)은 종가가 필요해 ui에 남는다.
-- 다음 ui 일: 위 05의 6 남은 것 2건(가계부, 파일 몇 개). 그 뒤 큰 묶음은 S12 또는 S10(api 04 단계 A와 같은 날).
+- 05의 6 잔재 2건 정리 결과(2026-12-06):
+  - `isMonthClosed`(`72d7f82d`): api `3648cd35a` 배포로 마감 목록이 쓰기 가드와 같은 범위만 온다. 월로만 찾게 줄이고 `useMonthlyClosingScopeGroupId`·소비처 6곳의 범위 인자·`AssetRecordCheck`의 범위용 그룹 조회를 지웠다. `(dashboard)/layout.tsx`의 그룹 목록 프리페치는 `useCanShareToGroup`(공유 버튼 게이팅)이 같은 키를 써서 남겼다.
+  - `ASSET_L1_CATEGORY_LABEL`(`ef9baa48`): `useAssetCategoryLabel()`이 카테고리 목록(type=ASSET, 기존 AssetForm·AssetRecordList와 같은 키)에서 이름을 찾는다. 자산 탭 페이지가 이 키를 요약과 병렬로 프리페치한다. 못 찾으면 id를 보인다(기존 폴백과 같음). 05 예외 대장 행 삭제. `SYSTEM_*_CATEGORY_ID`·`ASSET_L1_CATEGORY_IDS`는 판정·색·정렬이 써서 남는다.
+  - 검증: typecheck·lint·knip·관련 vitest 통과. 라벨 조회는 변이 확인(항상 id 반환)으로 테스트가 실패함을 확인했다. 화면 흐름·문구가 바뀌지 않아 e2e는 생략했다.
+- 다음 ui 일: 큰 묶음 S12 또는 S10(api 04 단계 A와 같은 날).
