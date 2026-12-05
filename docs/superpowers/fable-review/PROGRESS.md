@@ -982,3 +982,10 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - api 세션 확인(2026-12-06): 운영 api는 `489b0a988`까지(U6·R절 U1·D8·D9·S절 포함), `da5d4ac5f`(자산 export memo)는 배포 중 — 가산이라 먼저 나가도 무해. R3(`r3` 브랜치)는 패키지 이동 리팩터로 wire 계약 변화 없음, 생성 타입은 r3 빌드가 아님. 위 11의 3 "배포 게이트"의 "api 미배포"는 낡았다 — R절은 이미 운영에 있다.
 - 묶음: main 로컬 +27(range·오늘의 주문 등) → `s9d2-vr-controller` → `s9-archive-vr-capital`(10의 4·5·8·9) fast-forward, `s9-at-status-claim`(11의 3) 병합. `openapi.json`·`api-types.ts` 충돌은 로컬 api(`da5d4ac5f` 빌드)에서 다시 생성.
 - 배포 뒤 api에 알릴 것: D9 contract(vr-config inject·withdraw 5필드 제거) 진행 가능. U2(status-stream 제거)의 ui 쪽 `18b9a1b1`은 이미 운영.
+
+## U1·U2·U7 종료 (2026-12-06, api 세션 kista-api-a1 요청)
+
+- 배포 확인: 운영 ui `38f68ab2`(U1 `97e12616`, U2 `18b9a1b1`, U7 `9919965c` 포함), 운영 api `3b8ab2519`(R절 `722070f03` 포함, `merge-base --is-ancestor` 확인). api 쪽 U2 `c9aab372b`, U7 `04c2cb966` 배포, 컬럼 드롭 `4e076011f`(root V11) 배포 중. 위 "미배포"·"api U7 대기" 표기는 모두 낡았다.
+- U1 운영 확인(읽기 전용): ui 배포 뒤 kista-web 로그에 `TOKEN_STALE_ROLE`·WARN/ERROR 없음(기동 시 SpringDoc 경고 2줄뿐), `app_error_logs` 마지막 행이 배포 전(12-05 04:01). 상태·역할을 바꿔 옛 AT 거절을 운영에서 재현하는 것은 쓰기가 필요해 하지 않았다 — 같은 흐름은 11의 3 기록의 로컬 브라우저 확인(반려 → 6초 안에 `/rejected`, 승인 → 35초 안에 `/dashboard`)으로 덮는다. 캐시 쿠키 판정 grep은 테스트의 부재 단언만, proxy·auth 테스트 9파일 178건 통과.
+- 남은 ui 일: api 배포 뒤 `fetch:spec` → `gen:types`로 `rejectReason`·`AdminStatusRequest.reason`·`status-stream`을 생성 타입에서 뺀다. 손으로 쓴 코드의 참조는 이미 0건이다. 로컬 api가 옛 빌드라 재기동 뒤에 한다.
+- U1·U2·U7은 ui 쪽에서 종료한다. 남은 서버 공백(REJECTED AT로 `GET /api/accounts` 200)은 api `cross-repo.md` 534행 기준 E절·H절 몫이다.
