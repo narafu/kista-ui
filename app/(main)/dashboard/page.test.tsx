@@ -67,11 +67,11 @@ describe('DashboardPage holiday prefetch', () => {
   it('인증된 사용자는 계좌 목록을 토큰을 붙여 prefetch해 hydrate한다', async () => {
     const exp = Math.floor(Date.now() / 1000) + 3600
     getAuthTokenMock.mockResolvedValue(`h.${btoa(JSON.stringify({ exp }))}.s`)
-    const { requests } = mockApi({ 'GET /api/market/holidays': { items: [] }, 'GET /api/accounts': { items: [] } })
+    const { requests } = mockApi({ 'GET /api/market/holidays': { items: [] }, 'GET /api/accounts': { items: [] }, 'GET /api/trading-cycles': { items: [] } })
 
     render(await DashboardPage())
 
-    expect(requests.map((r) => r.path).sort()).toEqual(['/api/accounts', '/api/market/holidays'])
+    expect(requests.map((r) => r.path).sort()).toEqual(['/api/accounts', '/api/market/holidays', '/api/trading-cycles'])
     const accountsRequest = vi.mocked(fetch).mock.calls.map(([input]) => input as Request).find((r) => new URL(r.url).pathname === '/api/accounts')
     expect(accountsRequest?.headers.get('authorization')).toMatch(/^Bearer /)
     expect(hydrated.state?.queries.some((q) => q.queryKey[1] === '/api/accounts')).toBe(true)
