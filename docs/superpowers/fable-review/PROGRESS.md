@@ -922,3 +922,15 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 구역은 계좌 조회를 켜지 않는다(`useAccountsQuery({ enabled: false })`로 별칭만) — 켜면 계좌 조회 실패 시 `DashboardContent` 스켈레톤 ↔ 안내 루프.
 - 보류(nit): 행 상태가 명사구("1건 접수됨")와 문장("첫 매매 전입니다.")을 섞는다 — skip 문구를 상세 카드와 같게 재사용한 결과.
 - 검증: typecheck·lint·knip 0, vitest(entities/order·widgets/dashboard·strategy-detail·strategy-card) 225건 통과, 변이 확인(`todayOrderTier`의 warnings 검사 제거 → 막힘 테스트 2건 실패, 원복), e2e 18건 통과(worktree, 로컬 api).
+
+## S9 세션 D 후속 — 전략 폼 VR 숫자 칸 useController (2026-12-05, 브랜치 `s9d2-vr-controller`)
+
+설계 `docs/superpowers/specs/2026-12-05-strategy-form-controller-design.md`, 계획 `docs/superpowers/plans/2026-12-05-strategy-form-controller.md`. SDD(태스크별 리뷰) 후 `/code-review medium`.
+
+- 판단(a): 보유 쌍은 이미 `useController`+ref라 FormField 전환은 라벨·오류 색만 바꾼다 — 전환 안 함. 분할·종목·사이클·예수금·VR 밴드 폭·리밸런싱 주기(버튼 그룹·전용 입력)도 props 유지, 이들의 400은 `root.server`. 등록 폼 VR 숫자 칸(초기 V·적립금·램프 8)만 전환.
+- 재설정 `564507dd`: 16칸 `useController`, 렌더 중 `register` 루프 삭제. entities `VrRampFields inputRefs`·`RecurringModeField inputRef`. 조건부 매수단가는 하위 컴포넌트에서 마운트.
+- 등록 `f64fece0`: 400이 칸에 붙고 포커스, 접힌 고급 설정 칸 오류면 펼침. 적립금 칸은 칸 오류를 가드 사유보다 먼저 보이고 `VR_INLINE_ERROR_KEYS`에 포함.
+- 리뷰 수정 `60f79c41`: 두 벌이던 hook을 `shared/ui/form/useFieldRef`로(등록 쪽 `as never` 제거).
+- 기존 실패 수정: `51bd2b1d` 대시보드 page 테스트가 `7e9adbe8`의 `/api/trading-cycles` prefetch를 등록하지 않아 실패, `2a26dc8c` 숨은 매수단가 400 테스트가 곧 지워지는 `root.server` 문장을 잡느라 전체 실행에서 흔들림.
+- 보류(nit): 비활성 칸(단계주기 0의 유예·상한·하한, 거치 적립금)에 400이 오면 문구는 칸에 붙지만 포커스는 못 간다. 고급 설정 키 목록이 세 곳(`VR_INLINE_ERROR_KEYS`·`ADVANCED_ERROR_KEYS`·`VrBranch`). 재설정·등록 모두 현재 검증 결과가 있으면 `root.server` 문장을 바로 지워(옛 렌더 조건 유지) 칸 없는 400은 토스트 요약만 보인다.
+- 검증: typecheck·lint·knip 0, vitest 250파일 2082건 통과(+1 expected fail), 브라우저(`route`로 400 가로채기) 재설정 gMax — 확인창 닫힌 뒤 포커스 칸, 등록 initialGradient — 고급 설정 펼침·포커스, visual-diff(기준 `ba2c2907`, 전략 등록·재설정 12쌍) 차이 0, e2e 18건 통과(worktree). 브라우저 확인 중 경로를 잘못 가로채 실제 등록 POST 1건이 로컬 api에 닿았다 — 409(같은 종목)로 거절, 전략 수 변화 없음 확인.
