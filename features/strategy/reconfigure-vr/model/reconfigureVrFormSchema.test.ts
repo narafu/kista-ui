@@ -21,9 +21,6 @@ describe('reconfigureVrFormSchema', () => {
       pGraceWeeks: 52,
       pStepWeeks: 26,
       poolLimitFloor: 0.5,
-      injectShares: 10,
-      injectSharePrice: 62.5,
-      injectDeposit: 500,
     })
     expect(result.success).toBe(true)
   })
@@ -46,42 +43,15 @@ describe('reconfigureVrFormSchema', () => {
     expect(result.success).toBe(false)
   })
 
-  it('injectShares가 0보다 큰데 injectSharePrice가 없으면 실패', () => {
-    const result = schema.safeParse({ injectShares: 10 })
-    expect(result.success).toBe(false)
-  })
-
-  it('injectShares가 0보다 크고 injectSharePrice도 있으면 성공', () => {
-    const result = schema.safeParse({ injectShares: 10, injectSharePrice: 62.5 })
-    expect(result.success).toBe(true)
-  })
-
-  it('injectShares가 0이면 injectSharePrice 없이도 성공', () => {
-    const result = schema.safeParse({ injectShares: 0 })
-    expect(result.success).toBe(true)
-  })
-
-  it('injectDeposit이 음수면 실패', () => {
-    expect(schema.safeParse({ injectDeposit: -1 }).success).toBe(false)
-  })
-
   it.each([
     ['bandWidth', 0], ['intervalWeeks', 0], ['intervalWeeks', 1.5], ['recurringAmount', 1e20], ['initialGradient', 0],
     ['gGraceWeeks', -1], ['gStepWeeks', -1], ['gMax', -1], ['initialPoolLimitRate', 0], ['initialPoolLimitRate', 1.5],
-    ['pGraceWeeks', -1], ['pStepWeeks', 1e20], ['poolLimitFloor', -0.1], ['poolLimitFloor', 1.5], ['injectShares', -1],
-    ['injectSharePrice', 0], ['injectDeposit', -1], ['withdrawShares', -1], ['withdrawDeposit', -1],
+    ['pGraceWeeks', -1], ['pStepWeeks', 1e20], ['poolLimitFloor', -0.1], ['poolLimitFloor', 1.5],
   ])('%s=%s의 오류 문구는 한글이다', (field, value) => {
     const r = schema.safeParse({ [field]: value })
     const messages = r.success ? [] : r.error.issues.filter((i) => i.path[0] === field).map((i) => i.message)
     expect(messages.length).toBeGreaterThan(0)
     for (const m of messages) expect(m).toMatch(/^[^a-z]*[가-힣].*(하세요|합니다)\./)
-  })
-
-  it('인출 예수금은 장부 예수금까지만 통과하고, 장부 예수금을 모르면 검사하지 않는다', () => {
-    const limited = createReconfigureVrFormSchema(undefined, 100)
-    expect(limited.safeParse({ withdrawDeposit: 100 }).success).toBe(true)
-    expect(limited.safeParse({ withdrawDeposit: 100.001 }).error?.issues[0].path).toEqual(['withdrawDeposit'])
-    expect(schema.safeParse({ withdrawDeposit: 1e9 }).success).toBe(true)
   })
 
   it('gStepWeeks 0 + gMax 0은 통과', () => {

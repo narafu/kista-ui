@@ -12,7 +12,7 @@ interface Props {
 
 export const metadata: Metadata = {
   title: 'VR 재설정',
-  description: 'VR 전략의 밴드 폭·주기·램프 파라미터를 재설정하고 투자금을 추가합니다',
+  description: 'VR 전략의 밴드 폭·주기·램프 파라미터를 재설정합니다',
 }
 
 export default async function ReconfigureVrPage({ params }: Props) {
@@ -29,7 +29,7 @@ export default async function ReconfigureVrPage({ params }: Props) {
 
   return (
     <div className="max-w-lg mx-auto">
-      <PageHeader eyebrow={strategy.ticker} eyebrowHref={`/accounts/${id}/strategies/${sid}`} title="VR 재설정" description="VR 파라미터와 투자금 추가·인출 재설정" />
+      <PageHeader eyebrow={strategy.ticker} eyebrowHref={`/accounts/${id}/strategies/${sid}`} title="VR 재설정" description="밴드 폭·주기·램프 재설정. 투자금 추가·인출은 전략 상세에서 합니다." />
       <ReconfigureVrForm accountId={id} strategy={strategy} />
     </div>
   )

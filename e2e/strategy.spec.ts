@@ -70,13 +70,21 @@ test.describe('전략 (USER)', () => {
     await expect(page.getByText('투자금을 인출하시겠습니까?')).toHaveCount(0)
   })
 
-  test('VR 전략 상세에는 투자금 추가 버튼이 없다', async ({ page }) => {
+  test('VR 투자금 추가 다이얼로그는 주식 칸과 사이클 교체 경고를 보이고 확인 단계에서 취소할 수 있다', async ({ page }) => {
+    // 실제 데이터가 있는 로컬 DB라 최종 "추가 확정"은 절대 누르지 않는다
     const { seed, hasSeed } = await import('../scripts/shared/seed.mjs')
-    test.skip(!hasSeed('vr'), 'MOCK 계좌에 VR 시드 전략 없음 — kista-api scripts/dev-seed/seed.sh 확인')
-    await page.goto(`/accounts/${seed.vr.accountId}/strategies/${seed.vr.strategyId}`)
-    await expect(page.getByRole('link', { name: 'VR 재설정' })).toBeVisible()
-    await expect(page.getByRole('link', { name: '수정', exact: true })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '투자금 추가' })).toHaveCount(0)
-    await expect(page.getByRole('button', { name: '투자금 인출' })).toHaveCount(0)
+    test.skip(!hasSeed('vrCapital'), 'MOCK 계좌에 INJECT_CAPITAL을 쓸 수 있는 VR 전략 없음 — kista-api scripts/dev-seed/seed.sh 확인')
+    await page.goto(`/accounts/${seed.vrCapital.accountId}/strategies/${seed.vrCapital.strategyId}`)
+    await page.getByRole('button', { name: '투자금 추가' }).click()
+    const dialog = page.getByRole('dialog', { name: '투자금 추가' })
+    await expect(dialog).toBeVisible()
+    await expect(dialog.getByLabel('편입 주식 수')).toBeVisible()
+    await expect(dialog.getByText(/새 사이클이 시작되며/)).toBeVisible()
+
+    await dialog.getByLabel('추가 예수금').fill('1')
+    await dialog.getByRole('button', { name: '추가', exact: true }).click()
+    await expect(page.getByText('투자금을 추가하시겠습니까?')).toBeVisible()
+    await page.getByRole('button', { name: '취소' }).click()
+    await expect(page.getByText('투자금을 추가하시겠습니까?')).toHaveCount(0)
   })
 })

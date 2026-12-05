@@ -18,6 +18,8 @@ const CAPITAL_DIALOG = {
   inject: { title: '투자금 추가', description: '진행 중인 사이클에 예수금을 추가합니다.' },
   withdraw: { title: '투자금 인출', description: '진행 중인 사이클에서 예수금을 인출합니다.' },
 } as const
+// VR은 주식도 옮기고 사이클을 새로 시작한다(폼 안 경고가 자세히 말한다)
+const VR_CAPITAL_DESCRIPTION = { inject: '전략에 주식·예수금을 추가합니다.', withdraw: '전략에서 주식·예수금을 인출합니다.' } as const
 
 interface Props {
   accountId: string
@@ -38,7 +40,7 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
   const resetVr = actionState(strategy, 'RESET_VR')
   const inject = actionState(strategy, 'INJECT_CAPITAL')
   const withdraw = actionState(strategy, 'WITHDRAW_CAPITAL')
-  // VR은 재설정 화면이 수정을 대신한다. DCA는 전용 행위 코드를 따르고, INFINITE·PRIVACY는 코드가 없어 보관 사유만 본다
+  // VR은 재설정 화면이 수정을 대신하고(밴드·주기·램프만), 투자금 추가·인출은 다른 유형과 같은 버튼·CapitalForm을 쓴다. DCA는 전용 행위 코드를 따르고, INFINITE·PRIVACY는 코드가 없어 보관 사유만 본다
   // (EDIT_SEED는 보유가 있으면 막히지만 수정 화면의 연속 사이클 설정은 바꿀 수 있다)
   const edit: ActionState = strategy.type === 'VR' ? { kind: 'hidden' }
     : strategy.type === 'DCA' ? actionState(strategy, 'EDIT_DCA_CONFIG')
@@ -93,7 +95,7 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
         open={capital.open}
         onClose={() => setCapital((c) => ({ ...c, open: false }))}
         title={CAPITAL_DIALOG[capital.kind].title}
-        description={CAPITAL_DIALOG[capital.kind].description}
+        description={strategy.type === 'VR' ? VR_CAPITAL_DESCRIPTION[capital.kind] : CAPITAL_DIALOG[capital.kind].description}
       >
         {(close) => <CapitalForm key={capital.kind} kind={capital.kind} strategy={strategy} currency={currency} onDone={close} />}
       </FormDialog>

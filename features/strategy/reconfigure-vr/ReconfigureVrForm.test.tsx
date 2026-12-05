@@ -1,5 +1,4 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
-import userEvent from '@testing-library/user-event'
 import { useRouter } from 'next/navigation'
 import { describe, expect, it } from 'vitest'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
@@ -131,11 +130,11 @@ describe('ReconfigureVrForm', () => {
   })
 
   it('서버 검증은 제출과 같은 바디를 받고, 지금 입력에 대한 거절이면 확인 다이얼로그를 열지 않는다', async () => {
-    renderForm(strategy, { fieldErrors: [{ field: 'withdrawShares', detail: '보유 수량보다 많이 인출할 수 없습니다.' }], warnings: [], derived: {} })
-    expect(await screen.findByText('보유 수량보다 많이 인출할 수 없습니다.')).toBeInTheDocument()
+    renderForm(strategy, { fieldErrors: [{ field: 'bandWidth', detail: '밴드 폭은 허용 범위를 벗어났습니다.' }], warnings: [], derived: {} })
+    expect(await screen.findByText('밴드 폭은 허용 범위를 벗어났습니다.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     // onSubmit은 비동기 검증(form.trigger) 뒤에 판정한다 — 거절이면 사유로 포커스를 옮기므로 그때까지 기다린 뒤 확인한다
-    await waitFor(() => expect(screen.getByText('보유 수량보다 많이 인출할 수 없습니다.')).toHaveFocus())
+    await waitFor(() => expect(screen.getByText('밴드 폭은 허용 범위를 벗어났습니다.')).toHaveFocus())
     expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument()
     expect(requests.find((r) => r.method === 'POST')?.body).toEqual({
       bandWidth: 15, intervalWeeks: 4, recurringAmount: -100,
@@ -146,8 +145,6 @@ describe('ReconfigureVrForm', () => {
 
   it('섹션 제목에 (선택)을 붙이지 않는다', () => {
     renderForm(strategy)
-    expect(screen.getByText('투자금 추가')).toBeInTheDocument()
-    expect(screen.getByText('투자금 인출')).toBeInTheDocument()
     expect(screen.queryByText(/\(선택\)/)).not.toBeInTheDocument()
   })
 
@@ -155,16 +152,9 @@ describe('ReconfigureVrForm', () => {
     ['bandWidth', '밴드 폭'], ['intervalWeeks', '리밸런싱 주기'], ['recurringAmount', '적립금(+)/인출금(-)'],
     ['initialGradient', '초기 gradient(G)'], ['gGraceWeeks', 'gradient 유예'], ['gMax', 'gradient 상한'], ['gStepWeeks', 'gradient 단계주기'],
     ['initialPoolLimitRate', '초기 poolLimitRate'], ['pGraceWeeks', 'poolLimitRate 유예'], ['poolLimitFloor', 'poolLimitRate 하한'], ['pStepWeeks', 'poolLimitRate 단계주기'],
-    ['injectShares', '편입 주식 수'], ['injectSharePrice', '매수단가'], ['injectDeposit', '추가 예수금'],
-    ['withdrawShares', '인출 주식 수'], ['withdrawDeposit', '인출 예수금'],
   ])('서버 400 fieldErrors %s는 그 칸(%s)에 붙고 포커스가 간다', async (field, label) => {
     const sentence = '서버 거절 문장입니다.'
     renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field, detail: sentence }] }))
-    // 매수단가 칸은 편입 주식 수를 입력해야 뜬다
-    if (field === 'injectSharePrice') {
-      fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '1' } })
-      fireEvent.change(await screen.findByLabelText('매수단가'), { target: { value: '5' } })
-    }
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
     expect(await screen.findByText(sentence)).toBeInTheDocument()
@@ -172,19 +162,6 @@ describe('ReconfigureVrForm', () => {
     await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus(), { timeout: 4000 })
     // 버튼 위 root.server 문장으로 새지 않는다
     expect(screen.getAllByText(sentence)).toHaveLength(1)
-  })
-
-  it('서버 400 fieldErrors injectSharePrice — 칸이 숨은 동안엔 마운트되지 않아 칸 오류로 남지 않는다', async () => {
-    const sentence = '서버 거절 문장입니다.'
-    renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field: 'injectSharePrice', detail: sentence }] }))
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-    await waitFor(() => expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument())
-    // 문장은 버튼 위 한 줄(root.server)로 갔다
-    expect(await screen.findByText(sentence)).toBeVisible()
-    // 칸을 띄워도 숨은 동안 받은 거절이 칸에 붙어 있지 않다
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '1' } })
-    expect(screen.getByLabelText('매수단가')).not.toHaveAttribute('aria-invalid')
   })
 
   it('칸 없는 제출 400 문장은 버튼 위에 남고, 입력을 바꿔 새 검증 결과가 오면 지운다', async () => {
@@ -303,12 +280,17 @@ describe('ReconfigureVrForm', () => {
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
 
-    // 빈 칸(편입·인출)은 키가 없고, 거치는 recurringAmount: 0
-    expect(await submittedAfterSend()).toEqual({
+    // 거치는 recurringAmount: 0
+    const body = await submittedAfterSend()
+    expect(body).toEqual({
       bandWidth: 20, intervalWeeks: 8, recurringAmount: 0,
       initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20,
       initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5,
     })
+    // 투자금 추가·인출은 전략 상세(CapitalForm)로 옮겼다 — 폐기된 키를 보내지 않는다
+    for (const key of ['injectShares', 'injectSharePrice', 'injectDeposit', 'withdrawShares', 'withdrawDeposit']) {
+      expect(Object.keys(body)).not.toContain(key)
+    }
   })
 
   it('거치 모드로 바꾸면 0으로 보낸다', async () => {
@@ -333,109 +315,6 @@ describe('ReconfigureVrForm', () => {
     expect(submitted()).toBeUndefined()
   })
 
-  it('injectShares>0인데 매수단가를 비우면 확인 다이얼로그를 열지 않는다', async () => {
-    renderForm(strategy)
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '10' } })
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-
-    // form.trigger()가 실제로 끝났다는 확실한 신호 — 인라인 에러 메시지가 뜰 때까지 기다린다
-    await screen.findByText('주식을 편입하려면 매수단가를 입력하세요.')
-
-    expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument()
-    expect(submitted()).toBeUndefined()
-  })
-
-  it('injectShares가 0보다 클 때만 매수단가 필드를 노출한다', () => {
-    renderForm(strategy)
-    expect(screen.queryByLabelText('매수단가')).not.toBeInTheDocument()
-
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '10' } })
-
-    expect(screen.getByLabelText('매수단가')).toBeInTheDocument()
-  })
-
-  it('매수단가는 소수점 둘째 자리까지만 입력되고 제출값에도 그대로 반영된다', async () => {
-    const user = userEvent.setup()
-    renderForm(strategy)
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '10' } })
-    const input = screen.getByLabelText('매수단가') as HTMLInputElement
-
-    await user.type(input, '87.123')
-    expect(input.value).toBe('87.12')
-
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-
-    expect((await submittedAfterSend()).injectSharePrice).toBe(87.12)
-  })
-
-  it('추가 예수금은 소수점 둘째 자리까지만 입력되고 제출값에도 그대로 반영된다', async () => {
-    const user = userEvent.setup()
-    renderForm(strategy)
-    const input = screen.getByLabelText('추가 예수금') as HTMLInputElement
-
-    await user.type(input, '123.456')
-    expect(input.value).toBe('123.45')
-
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-
-    expect((await submittedAfterSend()).injectDeposit).toBe(123.45)
-  })
-
-  it('추가 예수금에 음수를 입력하면(부호가 조용히 사라지지 않고) 검증 에러가 표시되고 제출이 막힌다', async () => {
-    const user = userEvent.setup()
-    renderForm(strategy)
-    const input = screen.getByLabelText('추가 예수금') as HTMLInputElement
-
-    await user.type(input, '-50')
-    expect(input.value).toBe('-50')
-
-    // user.click은 포커스를 버튼으로 옮긴다 — 입력 칸의 포커스는 막힌 제출이 되돌린 것이다
-    await user.click(screen.getByRole('button', { name: '재설정' }))
-    await blockedAt('추가 예수금')
-    expect(screen.getByText('0 이상으로 입력하세요.')).toBeInTheDocument()
-
-    expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument()
-    expect(submitted()).toBeUndefined()
-  })
-
-  it('인출 주식 수·인출 예수금을 입력하면 제출값에 그대로 반영된다', async () => {
-    renderForm(strategy)
-    fireEvent.change(screen.getByLabelText('인출 주식 수'), { target: { value: '4' } })
-    fireEvent.change(screen.getByLabelText('인출 예수금'), { target: { value: '150' } })
-
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-
-    expect((await submittedAfterSend()).withdrawShares).toBe(4)
-    expect(submitted()?.withdrawDeposit).toBe(150)
-  })
-
-  it('인출 예수금은 소수점 둘째 자리까지만 입력되고 제출값에도 그대로 반영된다', async () => {
-    const user = userEvent.setup()
-    renderForm(strategy)
-    const input = screen.getByLabelText('인출 예수금') as HTMLInputElement
-
-    await user.type(input, '99.999')
-    expect(input.value).toBe('99.99')
-
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-
-    expect((await submittedAfterSend()).withdrawDeposit).toBe(99.99)
-  })
-
-  it('인출 필드를 비워두면 제출값에 포함되지 않는다', async () => {
-    renderForm(strategy)
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-
-    const body = await submittedAfterSend()
-    expect(body.withdrawShares).toBeUndefined()
-    expect(body.withdrawDeposit).toBeUndefined()
-  })
-
   it.each([
     ['밴드 폭', '0'],
     ['리밸런싱 주기', '0'],
@@ -445,10 +324,6 @@ describe('ReconfigureVrForm', () => {
     ['초기 poolLimitRate', '150'],
     ['poolLimitRate 유예', '-1'],
     ['poolLimitRate 단계주기', '-1'],
-    ['편입 주식 수', '-1'],
-    ['인출 주식 수', '-1'],
-    ['추가 예수금', '-1'],
-    ['인출 예수금', '-1'],
   ])('%s 칸의 오류를 표시하고 막힌 제출은 그 칸으로 포커스를 옮긴다', async (label, value) => {
     renderForm(strategy)
     const input = screen.getByLabelText(label)
@@ -463,130 +338,11 @@ describe('ReconfigureVrForm', () => {
 
   it('오류가 여럿이면 화면에서 첫 오류 칸으로 포커스를 옮긴다', async () => {
     renderForm(strategy)
-    fireEvent.change(screen.getByLabelText('인출 예수금'), { target: { value: '-1' } })
+    fireEvent.change(screen.getByLabelText('리밸런싱 주기'), { target: { value: '0' } })
     fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '0' } })
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
 
     await waitFor(() => expect(screen.getByLabelText('밴드 폭')).toHaveFocus())
-  })
-
-  it('매수단가 오류가 남은 채 편입 주식 수를 지워도 칸을 숨기지 않는다', async () => {
-    renderForm(strategy)
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '10' } })
-    fireEvent.change(screen.getByLabelText('매수단가'), { target: { value: '0' } })
-    await waitFor(() => expect(screen.getByLabelText('매수단가')).toHaveAttribute('aria-invalid', 'true'))
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '' } })
-
-    expect(screen.getByLabelText('매수단가')).toBeInTheDocument()
-  })
-
-  it('매수단가 누락 오류는 편입 주식 수를 지우면 바로 사라진다', async () => {
-    renderForm(strategy)
-    const shares = screen.getByLabelText('편입 주식 수')
-    fireEvent.change(shares, { target: { value: '10' } })
-    // 한 번 입력했다가 지운 칸은 주식 수를 지워도 남으므로, 남은 오류가 화면에 보인다
-    fireEvent.change(screen.getByLabelText('매수단가'), { target: { value: '5' } })
-    fireEvent.change(screen.getByLabelText('매수단가'), { target: { value: '' } })
-    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-    await screen.findByText('주식을 편입하려면 매수단가를 입력하세요.')
-
-    fireEvent.change(shares, { target: { value: '' } })
-
-    await waitFor(() => expect(screen.queryByText('주식을 편입하려면 매수단가를 입력하세요.')).not.toBeInTheDocument())
-    expect(screen.getByLabelText('매수단가')).not.toHaveAttribute('aria-invalid')
-  })
-
-  it('제출 전에는 편입 주식 수를 바꿔도 매수단가 오류를 띄우지 않는다', async () => {
-    renderForm(strategy)
-    const shares = screen.getByLabelText('편입 주식 수')
-    fireEvent.change(shares, { target: { value: '1' } })
-    fireEvent.change(shares, { target: { value: '10' } })
-    // 뒤에 시작한 검증의 오류가 보이면 앞선 주식 수 검증도 끝났다
-    fireEvent.change(screen.getByLabelText('추가 예수금'), { target: { value: '-1' } })
-    await screen.findByText('0 이상으로 입력하세요.')
-
-    expect(screen.getByLabelText('매수단가')).not.toHaveAttribute('aria-invalid')
-  })
-
-  it('편입 주식 수를 지운 채 매수단가를 고쳐도 입력 중인 칸이 사라지지 않는다', async () => {
-    renderForm(strategy)
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '10' } })
-    fireEvent.change(screen.getByLabelText('매수단가'), { target: { value: '0' } })
-    await waitFor(() => expect(screen.getByLabelText('매수단가')).toHaveAttribute('aria-invalid', 'true'))
-    fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '' } })
-
-    fireEvent.change(screen.getByLabelText('매수단가'), { target: { value: '5' } })
-    await waitFor(() => expect(screen.getByLabelText('매수단가')).not.toHaveAttribute('aria-invalid'))
-    fireEvent.change(screen.getByLabelText('매수단가'), { target: { value: '' } })
-    // 뒤에 시작한 검증의 오류가 보이면 앞선 매수단가 검증도 끝났다
-    fireEvent.change(screen.getByLabelText('추가 예수금'), { target: { value: '-1' } })
-    await screen.findByText('0 이상으로 입력하세요.')
-    expect(screen.getByLabelText('매수단가')).toBeInTheDocument()
-  })
-
-  it('주식 수 칸은 소수를 받지 않는다', () => {
-    renderForm(strategy)
-    for (const label of ['편입 주식 수', '인출 주식 수']) {
-      const input = screen.getByLabelText(label)
-      fireEvent.change(input, { target: { value: '1.5' } })
-      expect(input).toHaveValue('')
-    }
-  })
-
-  describe('인출 예수금 장부 한도', () => {
-    const withLedger: ReconfigureVrStrategy = { ...strategy, ledgerDeposit: 100 }
-    const message = '장부 예수금 $100.00 이하로 입력하세요.'
-    const type = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
-    const submit = () => fireEvent.click(screen.getByRole('button', { name: '재설정' }))
-
-    it('서버가 준 장부 예수금을 그대로 보여준다', () => {
-      renderForm({ ...strategy, ledgerDeposit: 100 })
-      expect(screen.getByText('현재 장부 예수금 $100.00')).toBeInTheDocument()
-    })
-
-    it('장부 예수금이 없으면 표시하지 않는다', () => {
-      renderForm(strategy)
-      expect(screen.queryByText(/현재 장부 예수금/)).not.toBeInTheDocument()
-    })
-
-    it('한도를 넘으면 칸 오류를 띄우고 포커스를 옮기며 확인 다이얼로그를 열지 않는다', async () => {
-      renderForm(withLedger)
-      type('인출 예수금', '100.01')
-      submit()
-
-      await waitFor(() => expect(screen.getByLabelText('인출 예수금')).toHaveFocus())
-      expect(screen.getByText(message)).toBeInTheDocument()
-      expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument()
-    })
-
-    it('같은 요청의 추가 예수금은 한도에 합치지 않는다(서버 기준)', async () => {
-      renderForm(withLedger)
-      type('추가 예수금', '50')
-      type('인출 예수금', '120')
-      submit()
-
-      await blockedAt('인출 예수금')
-      expect(screen.getByText(message)).toBeInTheDocument()
-      expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument()
-    })
-
-    it('같은 칸에 화면 오류가 있으면 서버의 같은 지적은 겹쳐 보이지 않는다', async () => {
-      renderForm(withLedger, { fieldErrors: [{ field: 'withdrawDeposit', detail: '보유 예수금을 초과할 수 없습니다.' }], warnings: [], derived: {} })
-      expect(await screen.findByText('보유 예수금을 초과할 수 없습니다.')).toBeInTheDocument()
-      type('인출 예수금', '120')
-
-      expect(await screen.findByText(message)).toBeInTheDocument()
-      await waitFor(() => expect(screen.queryByText('보유 예수금을 초과할 수 없습니다.')).not.toBeInTheDocument())
-    })
-
-    it('한도와 같은 금액은 제출한다', async () => {
-      renderForm(withLedger)
-      type('인출 예수금', '100')
-      submit()
-      fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-
-      expect((await submittedAfterSend()).withdrawDeposit).toBe(100)
-    })
   })
 
   it('취소를 누르면 상세 페이지로 이동한다', () => {

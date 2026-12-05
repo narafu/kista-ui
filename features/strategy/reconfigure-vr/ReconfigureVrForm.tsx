@@ -10,7 +10,7 @@ import { StrategyValidationWarnings, useReconfigureVrMutation, useStrategyValida
 import type { ReconfigureVrRequest } from '@entities/strategy'
 import { createReconfigureVrFormSchema, type ReconfigureVrFormValues } from './model/reconfigureVrFormSchema'
 import type { ReconfigureVrStrategy } from './model/reconfigureVrStrategy'
-import { ParamsSection, RampSection, InjectSection, WithdrawSection, initialRecurringMode } from './ReconfigureVrSections'
+import { ParamsSection, RampSection, initialRecurringMode } from './ReconfigureVrSections'
 
 interface Props {
   accountId: string
@@ -33,11 +33,6 @@ function toReconfigureVrRequest(values: ReconfigureVrFormValues): ReconfigureVrR
     pGraceWeeks: values.pGraceWeeks ?? undefined,
     pStepWeeks: values.pStepWeeks ?? undefined,
     poolLimitFloor: values.poolLimitFloor ?? undefined,
-    injectShares: values.injectShares ?? undefined,
-    injectSharePrice: values.injectSharePrice ?? undefined,
-    injectDeposit: values.injectDeposit ?? undefined,
-    withdrawShares: values.withdrawShares ?? undefined,
-    withdrawDeposit: values.withdrawDeposit ?? undefined,
   }
 }
 
@@ -68,8 +63,8 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
       initialPoolLimitRate: vr.initialPoolLimitRate,
       pStepWeeks: vr.pStepWeeks,
       poolLimitFloor: vr.poolLimitFloor,
-    }, strategy.ledgerDeposit),
-    [vr.initialGradient, vr.gStepWeeks, vr.gMax, vr.initialPoolLimitRate, vr.pStepWeeks, vr.poolLimitFloor, strategy.ledgerDeposit],
+    }),
+    [vr.initialGradient, vr.gStepWeeks, vr.gMax, vr.initialPoolLimitRate, vr.pStepWeeks, vr.poolLimitFloor],
   )
 
   const reconfigure = useReconfigureVrMutation(handleReconfigureSuccess)
@@ -101,11 +96,6 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
       pGraceWeeks: vr.pGraceWeeks,
       pStepWeeks: vr.pStepWeeks,
       poolLimitFloor: vr.poolLimitFloor,
-      injectShares: null,
-      injectSharePrice: null,
-      injectDeposit: null,
-      withdrawShares: null,
-      withdrawDeposit: null,
     },
   })
 
@@ -152,10 +142,6 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
       <ParamsSection form={form} vr={vr} disabled={disabled} />
 
       <RampSection form={form} vr={vr} disabled={disabled} />
-
-      <InjectSection form={form} disabled={disabled} />
-
-      <WithdrawSection form={form} disabled={disabled} ledgerDeposit={strategy.ledgerDeposit} />
 
       <div aria-live="polite">{serverError && <p ref={serverErrorRef} tabIndex={-1} className="text-sm font-semibold text-warn">{serverError.detail}</p>}</div>
       <StrategyValidationWarnings warnings={validation.current?.warnings ?? []} unavailable={validation.isError} />

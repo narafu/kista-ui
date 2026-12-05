@@ -33,7 +33,7 @@
 
 - **라우트**: 다이얼로그/드로어 없이 전용 라우트로 등록·수정한다 — `app/(main)/accounts/[id]/strategies/new`(등록), `.../strategies/[sid]/edit`(수정)
   - `StrategyFormPage`가 `initial` prop 유무로 create/edit을 분기한다
-  - VR은 수정 화면이 없다 — `/edit`은 `.../strategies/[sid]/reconfigure-vr`로 redirect하고, 그 화면은 `RESET_VR`이 허용(`actionState`)이 아니면 전략 상세로 redirect한다
+  - VR은 수정 화면이 없다 — `/edit`은 `.../strategies/[sid]/reconfigure-vr`로 redirect하고, 그 화면은 `RESET_VR`이 허용(`actionState`)이 아니면 전략 상세로 redirect한다. 투자금 추가·인출은 이 화면이 아니라 전략 상세 버튼이다(아래 투자금 절)
   - 폼 내부는 반응형 분기 없이 모바일·PC 동일한 1열 레이아웃이다(`VrSettingsSection` 등)
 - **수정 모드 시작금액**: 기본적으로 `initialDeposit` 읽기 전용이다(안내: "예수금은 투자금 추가·인출로 바꿉니다")
   - 서버 판정 `EDIT_SEED`가 허용일 때만(`actionState` — INFINITE·PRIVACY의 보유 0·진행 중 사이클) 등록과 같은 시드 입력 UI를 쓰고 저장 payload에 포함한다
@@ -78,7 +78,7 @@
   - 제출 후 AlertDialog 확인이 다이얼로그 안에 한 번 더 뜬다
 - **추가**(`POST /api/trading-cycles/{id}/capital-injection`, `useInjectCapitalMutation`): 같은 사이클을 유지하고 다음 거래일 주문부터 반영된다
   - INFINITE: 1회 매수금↑·T 앞당김, PRIVACY: 배수 재계산. 이번 사이클 수익률에서는 추가분이 빠진다
-  - 주식 편입 입력은 없다(VR 재설정의 투자금 추가는 주식 편입 유지). 스키마 오류는 입력칸 아래에 표시한다
+  - VR도 같은 전략 상세 `CapitalForm` 다이얼로그를 쓴다 — 편입 주식 수·매수단가·추가 예수금(인출은 인출 주식 수·인출 예수금)과 새 사이클 시작 경고가 붙는다. VR 재설정 화면은 밴드·주기·램프만 다루고 투자금 칸·요청 필드는 없다. 그 밖의 유형은 주식 편입 입력이 없다. 스키마 오류는 입력칸 아래에 표시한다
   - 금액 단위·자릿수·표기는 계좌 통화다(`currency` prop — 전략 상세가 계좌 broker로 정함, KRW 정수·USD 소수 2자리)
   - DCA는 반영 시점을 "다음 회차"로 쓰고 효과 문구를 두지 않는다
 - **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount}`, `useWithdrawCapitalMutation`): 예수금을 계좌 통화로 인출한다. 실제 계좌 출금은 증권사에서 직접 해야 한다
