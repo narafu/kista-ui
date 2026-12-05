@@ -2127,7 +2127,7 @@ export interface paths {
         };
         /**
          * 자산 기록 CSV 내보내기
-         * @description 목록과 같은 필터(month 필수·categoryId·assetClass·market·userId)·순서의 한 달치를 text/csv(UTF-8 BOM)로 내려줍니다. 열: 기준일, 카테고리, 계좌, 금융기관, 소유자, 자산군, 시장, 전략, 메모, 금액(원 정수, 금액 숨김과 무관한 원값), 공유(개인·그룹).
+         * @description 목록과 같은 필터(month 필수·categoryId·assetClass·market·userId)·순서의 한 달치를 memo(선택, 앞뒤 공백 제거 후 대소문자 무시 부분 일치 — 메모 없는 행 제외, 빈 값은 필터 없음)로 거른 뒤 text/csv(UTF-8 BOM)로 내려줍니다. 열: 기준일, 카테고리, 계좌, 금융기관, 소유자, 자산군, 시장, 전략, 메모, 금액(원 정수, 금액 숨김과 무관한 원값), 공유(개인·그룹).
          */
         get: operations["export_1"];
         put?: never;
@@ -9873,6 +9873,7 @@ export interface operations {
                 assetClass?: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE";
                 market?: "DOMESTIC" | "GLOBAL";
                 userId?: string;
+                memo?: string;
             };
             header?: never;
             path?: never;
