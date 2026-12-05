@@ -1,5 +1,5 @@
 // JWT 클레임 디코드 (서명 검증 없음) — 화면 분기에만 쓴다. 데이터 접근은 api가 막는다
-interface JwtClaims { exp?: number; role?: string }
+interface JwtClaims { exp?: number; role?: string; status?: string }
 
 export function readJwtClaims(token: string): JwtClaims | null {
   try {

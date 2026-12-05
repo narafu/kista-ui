@@ -4,19 +4,17 @@ UI 캐시 소유권·hydration·mutation 동기화는 `docs/agents/entities.md`,
 
 ## proxy.ts (Edge runtime)
 
-- **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백·승인 대기 화면 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요
-- **캐시 취약점**: `kista-user-status` 캐시 쿠키가 살아있으면 상태 변경이 늦게 반영된다. maxAge 3600초 — 초과 시 `/me` 재호출로 재검증
+- **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백·승인 대기·반려 화면의 `PendingStatusWatcher` 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요
+- **상태·역할은 AT 클레임(`status`·`role`)에서 읽는다**(서명 미검증 디코드, `shared/lib/auth/jwt.ts`). 상태가 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE` 401로 거절 → 브라우저가 refresh·재시도한 뒤 현재 화면을 다시 불러(`fetchWithSession`) proxy가 새 클레임으로 가른다. 대기·반려 화면은 `PendingStatusWatcher`가 `/me`를 30초마다·포커스마다 조회해 이 401을 만든다. `status` 클레임이 없는 AT(api 배포 전 발급)는 proxy가 한 번 갱신한다. 재신청 뒤에는 `reapply()`가 AT를 갱신한다
 - **리다이렉트 루프**: slow path 실패 시 무조건 `redirect('/')`하면 셀프 루프 → `ERR_TOO_MANY_REDIRECTS`. 비보호 경로(`/`, `/auth/*`)에선 실패해도 `response` 반환 필요
-- **/me 실패 처리**: JWT 만료/무효 → 상태 캐시(`clearStatusCache`) 강제 삭제 필수. 미삭제 시 캐시 히트로 재호출 안됨
-- **PENDING 쿠키 캐싱 금지**: `kista-user-status`에 PENDING 저장 시 승인 후에도 PENDING 화면 유지 버그. `writeStatusCache`가 PENDING을 거른다
 - **리다이렉트 origin 구성**: `request.url`/`request.nextUrl.origin` 사용 금지 (컨테이너 hostname 반환). `request.nextUrl.clone()` + `url.pathname = '/...'` 패턴 사용
 
 ## 쿠키
 
 - **카카오 `redirect_uri`는 kista-ui 자신의 현재 도메인에서 동적 생성**(`app/(auth)/login/page.tsx`: `${window.location.origin}/auth/callback`) — 카카오 개발자 콘솔에 등록되는 값은 kista-api 도메인이 아니라 **kista-ui 도메인**이다. 따라서 kista-api 백엔드 도메인이 바뀌어도 카카오 콘솔 설정은 무관하고, **kista-ui 자신의 배포 도메인이 바뀔 때만** 카카오 콘솔 redirect URI를 갱신하면 된다
-- **세션 쿠키는 `shared/lib/auth/session.ts`로만 쓰고 지운다**(`writeSession`·`writeStatusCache`·`clearStatusCache`·`clearSession`). 직렬화는 raw `Set-Cookie` append 하나다 — `response.cookies.set()`/`delete()`는 호출할 때마다 set-cookie 헤더 전체를 재직렬화하면서 먼저 append한 kista-api RT relay를 덮어쓰므로 섞지 않는다. 수명(AT 쿠키 7일 — JWT 자체는 1일이라 만료 AT를 proxy가 갱신한다, 상태 캐시 1시간)·`secure` 판정도 이 파일의 상수다. 속성은 `app/auth/sessionCookies.test.ts`가 고정한다
+- **세션 쿠키는 `shared/lib/auth/session.ts`로만 쓰고 지운다**(`writeSession`·`clearSession` — AT·RT 두 쿠키뿐이다). 직렬화는 raw `Set-Cookie` append 하나다 — `response.cookies.set()`/`delete()`는 호출할 때마다 set-cookie 헤더 전체를 재직렬화하면서 먼저 append한 kista-api RT relay를 덮어쓰므로 섞지 않는다. 수명(AT 쿠키 7일 — JWT 자체는 1일이라 만료 AT를 proxy가 갱신한다)·`secure` 판정도 이 파일의 상수다. 속성은 `app/auth/sessionCookies.test.ts`가 고정한다
 - **Safari `Secure` 쿠키 + HTTP 차단**: Safari는 HTTP 연결의 `Secure` 쿠키 무시. `secure` 플래그는 `NODE_ENV`가 아닌 `x-forwarded-proto === 'https'`로 결정 (`isSecureRequest`)
-- **HTTP-only 쿠키 삭제**: Client JS 불가 → Route Handler에서 `clearSession`/`clearStatusCache`(`Max-Age=0`). 브라우저 쪽 로그아웃은 `shared/lib/auth/browserSession.ts`의 `logout()` 하나(LogoutButton·401 처리 공용)
+- **HTTP-only 쿠키 삭제**: Client JS 불가 → Route Handler에서 `clearSession`(`Max-Age=0`). 브라우저 쪽 로그아웃은 `shared/lib/auth/browserSession.ts`의 `logout()` 하나(LogoutButton·401 처리 공용)
 - **쿠키 수정 후 검증**: 재빌드만으로 기존 세션 미적용 — 브라우저 쿠키 삭제 후 카카오 재로그인. kista-api 로그에 `/api/auth/me` 없으면 `kista-token` 없다는 증거
 - **kista-api JWT 없는 요청 → 401**: `JwtAuthFilter`는 헤더 없으면 조용히 통과 → Spring Security 401. 로그에 WARN 없는 401 = 헤더 자체가 없는 것. 반대로 헤더가 있는데 디코딩 실패(만료 포함)·블랙리스트·stale role이면 permitAll 경로에서도 401(`JWT 인증 실패` WARN)
 - **Spring Security `/error` forward**: 예외 발생 → `/error` forward → anonymous 401. `SecurityConfig`에 `.requestMatchers("/error").permitAll()` 필수. 미설정 시 500이 401로 둔갑 → 브라우저 세션의 자동 로그아웃 유발

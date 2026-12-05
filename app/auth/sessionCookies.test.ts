@@ -67,57 +67,45 @@ describe.each([
     vi.unstubAllEnvs()
   })
 
-  it('로그인 콜백: AT 7일, 상태 캐시 1시간, RT는 api 것을 그대로', async () => {
+  // 상태·역할은 AT 클레임이라 캐시 쿠키를 쓰지 않는다(지침서 11의 3)
+  it('로그인 콜백: AT 7일, RT는 api 것을 그대로, 상태 캐시 없음', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     vi.stubGlobal('fetch', vi.fn(async () => upstream({ accessToken: 'at-1', user: { status: 'ACTIVE' } }, RT_UPSTREAM)))
     const res = await callback(new NextRequest('http://localhost:3000/auth/callback?code=abc', { headers }))
     const c = cookiesOf(res)
     expectSession(c.get('kista-token'), 'at-1', 604800, secure)
-    expectSession(c.get('kista-user-status'), 'ACTIVE', 3600, secure)
     expect(res.headers.getSetCookie()).toContain(RT_UPSTREAM)
+    expect(c.has('kista-user-status')).toBe(false)
     expect(c.has('kista-user-role')).toBe(false)
   })
 
-  it('로그인 콜백: PENDING은 상태를 캐시하지 않는다', async () => {
+  it('proxy 갱신: 새 AT 7일 + RT relay, 상태 캐시 없음', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
-    vi.stubGlobal('fetch', vi.fn(async () => upstream({ accessToken: 'at-1', user: { status: 'PENDING' } }, RT_UPSTREAM)))
-    const res = await callback(new NextRequest('http://localhost:3000/auth/callback?code=abc', { headers }))
-    const c = cookiesOf(res)
-    expectSession(c.get('kista-token'), 'at-1', 604800, secure)
-    expect(c.has('kista-user-status')).toBe(false)
-  })
-
-  it('proxy 갱신: 새 AT 7일 + RT relay, /me 결과를 상태 캐시 1시간으로', async () => {
-    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
-    const newAt = jwt({ exp: Math.floor(Date.now() / 1000) + 3600, role: 'USER' })
-    vi.stubGlobal('fetch', vi.fn(async (input: RequestInfo | URL) => String(input).includes('/refresh')
-      ? upstream({ accessToken: newAt }, RT_UPSTREAM)
-      : upstream({ status: 'ACTIVE', role: 'USER' })))
-    const expired = jwt({ exp: Math.floor(Date.now() / 1000) - 10 })
+    const newAt = jwt({ exp: Math.floor(Date.now() / 1000) + 3600, role: 'USER', status: 'ACTIVE' })
+    vi.stubGlobal('fetch', vi.fn(async () => upstream({ accessToken: newAt }, RT_UPSTREAM)))
+    const expired = jwt({ exp: Math.floor(Date.now() / 1000) - 10, role: 'USER', status: 'ACTIVE' })
     const res = await proxy(new NextRequest('http://localhost:3000/accounts', {
       headers: { ...headers, cookie: `kista-token=${expired}; refresh_token=rt-1` },
     }))
     const c = cookiesOf(res)
     expectSession(c.get('kista-token'), newAt, 604800, secure)
-    expectSession(c.get('kista-user-status'), 'ACTIVE', 3600, secure)
     expect(res.headers.getSetCookie()).toContain(RT_UPSTREAM)
+    expect(c.has('kista-user-status')).toBe(false)
     expect(c.has('kista-user-role')).toBe(false)
   })
 
-  it('proxy 갱신 실패: 상태 캐시를 지운다(AT·RT는 두고 로그인으로)', async () => {
+  it('proxy 갱신 실패: 쿠키를 건드리지 않고 로그인으로(AT·RT는 둔다)', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })))
-    const expired = jwt({ exp: Math.floor(Date.now() / 1000) - 10 })
+    const expired = jwt({ exp: Math.floor(Date.now() / 1000) - 10, status: 'ACTIVE' })
     const res = await proxy(new NextRequest('http://localhost:3000/accounts', {
-      headers: { ...headers, cookie: `kista-token=${expired}; refresh_token=rt-1; kista-user-status=ACTIVE` },
+      headers: { ...headers, cookie: `kista-token=${expired}; refresh_token=rt-1` },
     }))
-    const c = cookiesOf(res)
-    expectCleared(c.get('kista-user-status'))
-    expect(c.has('kista-token')).toBe(false)
-    expect(c.has('refresh_token')).toBe(false)
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
+    expect(res.headers.getSetCookie()).toEqual([])
   })
 
-  it('갱신 Route Handler: 새 AT 7일 + RT relay, 상태 캐시 삭제', async () => {
+  it('갱신 Route Handler: 새 AT 7일 + RT relay', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     cookieJar.set('refresh_token', 'rt-1')
     vi.stubGlobal('fetch', vi.fn(async () => upstream({ accessToken: 'at-2' }, RT_UPSTREAM)))
@@ -125,25 +113,27 @@ describe.each([
     const c = cookiesOf(res)
     expectSession(c.get('kista-token'), 'at-2', 604800, secure)
     expect(res.headers.getSetCookie()).toContain(RT_UPSTREAM)
-    expectCleared(c.get('kista-user-status'))
+    expect(c.has('kista-user-status')).toBe(false)
   })
 
-  it('로그아웃: AT·상태 캐시·RT를 지운다', async () => {
+  it('로그아웃: AT·RT를 지운다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     cookieJar.set('refresh_token', 'rt-1')
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
     const res = await logoutRoute(new NextRequest('http://localhost:3000/api/auth/logout', { method: 'POST', headers }))
     const c = cookiesOf(res)
-    for (const name of ['kista-token', 'kista-user-status', 'refresh_token']) expectCleared(c.get(name))
+    expect([...c.keys()].sort()).toEqual(['kista-token', 'refresh_token'])
+    for (const name of ['kista-token', 'refresh_token']) expectCleared(c.get(name))
   })
 
-  it('탈퇴: AT·상태 캐시·RT를 지운다', async () => {
+  it('탈퇴: AT·RT를 지운다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     cookieJar.set('kista-token', 'at-1')
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
     const res = await deleteMe()
     expect(res.status).toBe(204)
     const c = cookiesOf(res)
-    for (const name of ['kista-token', 'kista-user-status', 'refresh_token']) expectCleared(c.get(name))
+    expect([...c.keys()].sort()).toEqual(['kista-token', 'refresh_token'])
+    for (const name of ['kista-token', 'refresh_token']) expectCleared(c.get(name))
   })
 })

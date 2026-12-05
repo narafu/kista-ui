@@ -2,7 +2,7 @@ import type { HttpMethod } from '@shared/lib/proxy/routeHelpers'
 
 // 브라우저 프록시(app/api/[[...path]]) allowlist 표.
 // 프록시에는 allowlist다 — 표에 없는 경로는 404, 없는 메서드는 405로 막아 kista-api 내부 경로(/api/internal/** 등)를 노출하지 않는다.
-// auth/*·trades/stream·health는 더 구체적인 Route Handler가 따로 있어 여기 오지 않는다.
+// auth/{logout,me,refresh}·trades/stream·health는 더 구체적인 Route Handler가 따로 있어 여기 오지 않는다.
 export interface ProxyRoute {
   prefix: string
   methods: readonly HttpMethod[]
@@ -22,6 +22,8 @@ const ALL: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 // 앞에서부터 첫 일치
 const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/accounts', methods: ALL },
+  // 승인 재신청(대기·반려 화면). 성공 뒤 상태 클레임이 바뀌므로 호출부(entities/user reapply)가 AT를 갱신한다
+  { prefix: '/api/auth/approval-requests', methods: ['POST'], exact: true },
   { prefix: '/api/admin', methods: ALL, noStore: true },
   { prefix: '/api/backtest', methods: ['GET'], exact: true },
   // 로그인 전 화면(error.tsx·global-error.tsx)에서도 오류 리포트를 보낸다

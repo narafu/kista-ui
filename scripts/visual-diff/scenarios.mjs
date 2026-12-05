@@ -40,7 +40,7 @@ const adminCascade = async (p) => {
 // 화면 경로·쿠키·준비 함수는 shared/routes.mjs 표에서 가져온다 — 여기는 상태 변형(mode·steps·clock)만 더한다
 const screen = (path, seedKey, params) => {
   const row = findRow(path, seedKey)
-  return { path: fill(row, { seed }, params), cookies: row.cookies, setup: row.setup }
+  return { path: fill(row, { seed }, params), status: row.status, setup: row.setup }
 }
 // 실행 시 조회한 id(ctx)가 필요한 화면 — path를 함수로 둔다
 const screenWith = (path) => ({ path: (ctx) => fill(findRow(path), { seed, ...ctx }) })

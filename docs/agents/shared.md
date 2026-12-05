@@ -8,6 +8,7 @@
 `shared/api/client.ts`의 `$api`(Client Component, Route Handler 경유)·`api`(openapi-fetch 직접 호출)와 `createServerApi(token)`(Server Component 전용, token 필요)이 kista-api를 부른다. 에러 타입과 문구 헬퍼(`ApiError`·`apiMsg`·`apiFieldErrors`·`isServerRestarting` 등)는 `@shared/api/errors`다. 204 응답은 `undefined`로 돌려준다.
 
 - 401이면 RT로 갱신해 재시도하고, **갱신이 거절되면 자동 로그아웃**한다. 로그아웃은 갱신 거절(401)과, 갱신 성공 뒤 재시도도 401일 때뿐이다.
+- 401 코드가 `TOKEN_STALE_ROLE`(상태·역할 변경)이고 GET이면 재시도 뒤 `location.reload()`로 proxy가 새 AT 클레임으로 화면을 다시 가르게 한다. 쓰기는 다시 부르지 않는다(성공 토스트·이동이 끊겨 중복 제출 위험).
 - 갱신 결과를 알 수 없으면(`/api/auth/refresh`가 401 외 상태이거나 네트워크 실패 — Route Handler는 api의 5xx·408·429·timeout(5초)·연결 실패를 503으로 낸다) 로그아웃하지 않고 503 `ApiError`를 던진다.
 - 이유: kista-api는 회전된 RT를 다시 내도 회전 후 1일 안이고 후계가 미사용이면 같은 후계를 돌려주므로(재시도 안전) 응답 유실 뒤 재시도해도 전체 세션 폐기가 나지 않는다.
 

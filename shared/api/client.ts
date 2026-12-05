@@ -25,7 +25,7 @@ const throwOnError: Middleware = {
 async function browserFetch(request: Request): Promise<Response> {
   if (typeof window === 'undefined') throw new Error('$api는 브라우저 전용이다 — 서버는 createServerApi(token)로 prefetch한다')
   const original = request.clone() // 본문은 한 번만 읽힌다 — 보낼 때마다 사본을 뜬다
-  return fetchWithSession(() => globalThis.fetch(original.clone()))
+  return fetchWithSession(() => globalThis.fetch(original.clone()), { reloadOnStale: request.method === 'GET' })
 }
 
 // openapi-fetch는 new Request(baseUrl + path)를 만든다 — Node의 Request는 상대 URL을 받지 않아 origin을 붙인다

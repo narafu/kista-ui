@@ -59,7 +59,7 @@ export async function GET(request: NextRequest) {
     const response = NextResponse.redirect(
       new URL(getRedirectPath(status, readJwtClaims(accessToken)?.role, next), origin)
     )
-    writeSession(response, request, { accessToken, upstreamSetCookies: upstreamSetCookies(res), status })
+    writeSession(response, request, { accessToken, upstreamSetCookies: upstreamSetCookies(res) })
     return response
   } catch (e) {
     console.error('[auth/callback] 예외:', e)

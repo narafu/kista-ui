@@ -35,8 +35,8 @@ const skip = new Set(opts.skip.split(',').filter(Boolean))
 const failures = []
 const fail = (msg) => { failures.push(msg); console.log(`  ✗ ${msg}`) }
 
-const newContext = (browser, token, vp, scheme, cookies) => authedContext(browser, {
-  token, cookies, host: new URL(BASE).hostname, readOnly: BASE,
+const newContext = (browser, token, vp, scheme, status) => authedContext(browser, {
+  token, status, host: new URL(BASE).hostname, readOnly: BASE,
   viewport: VIEWPORTS[vp], colorScheme: scheme, isMobile: vp === 'mo', hasTouch: vp === 'mo',
 })
 
@@ -246,14 +246,14 @@ try {
     const picked = rows.filter((r) => !only || only.test(r.path)) // --only는 화면 점검에만 적용 — 폼 다이얼로그는 예전처럼 항상 돈다
     // 같은 경로(시드 키만 다른 행)는 한 번만 본다
     const pages = picked.filter((r, i) => picked.findIndex((x) => x.path === r.path) === i)
-    // 상태 쿠키가 있는 화면(/pending·/rejected)은 다른 화면을 리다이렉트시키므로 쿠키별 컨텍스트로 나눈다
-    const groups = Object.values(Object.groupBy(pages, (r) => JSON.stringify(r.cookies ?? {})))
+    // 상태 클레임을 바꾼 토큰으로 여는 화면(/pending·/rejected)은 다른 화면을 리다이렉트시키므로 상태별 컨텍스트로 나눈다
+    const groups = Object.values(Object.groupBy(pages, (r) => r.status ?? ''))
     for (const vp of Object.keys(VIEWPORTS)) {
       for (const scheme of ['light', 'dark']) {
         if (skip.has('axe') && (skip.has('tab') || scheme === 'dark')) continue
         console.log(`== ${role} ${vp}/${scheme}`)
         for (const group of groups) {
-          const ctxt = await newContext(browser, tokens[role], vp, scheme, group[0].cookies)
+          const ctxt = await newContext(browser, tokens[role], vp, scheme, group[0].status)
           const page = await ctxt.newPage()
           if (role === 'user') await stubSeedCash(page)
           for (const row of group) {

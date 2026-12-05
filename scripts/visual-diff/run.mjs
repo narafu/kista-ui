@@ -11,7 +11,7 @@ import { startProxy } from './proxy.mjs'
 import * as apiFixture from './fixtures/api.mjs'
 import * as tradingFixture from './fixtures/trading.mjs'
 import { scenarios as allScenarios } from './scenarios.mjs'
-import { API_BASE, devToken } from '../shared/browser.mjs'
+import { API_BASE, devToken, withStatus } from '../shared/browser.mjs'
 import { resolveContext } from '../shared/seed.mjs'
 import { shoot } from './shoot.mjs'
 
@@ -146,8 +146,8 @@ async function waitReady({ child, logFile }, port) {
 async function warmUp(port, scenarios, tokens) {
   const seen = new Set()
   for (const s of scenarios) {
-    // 촬영과 같은 쿠키로 연다 — 다르면 리다이렉트된 엉뚱한 경로만 컴파일된다(예: 상태 쿠키 없는 /pending → /dashboard)
-    const cookies = { ...(s.guest ? {} : { 'kista-token': s.admin ? tokens.admin : tokens.user }), ...s.cookies }
+    // 촬영과 같은 토큰으로 연다 — 다르면 리다이렉트된 엉뚱한 경로만 컴파일된다(예: ACTIVE 토큰으로 연 /pending → /dashboard)
+    const cookies = s.guest ? {} : { 'kista-token': withStatus(s.admin ? tokens.admin : tokens.user, s.status) }
     const cookie = Object.entries(cookies).map(([k, v]) => `${k}=${v}`).join('; ')
     const key = `${s.path}|${cookie}`
     if (seen.has(key)) continue

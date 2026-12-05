@@ -959,3 +959,26 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - **배포 순서**: api S절(`02de7b831`)은 2026-12-05 `489b0a988` 묶음으로 이미 운영 배포됐다(api 회신 — cross-repo "미배포" 표기가 낡았던 것). ui는 지금 내도 export·restore가 404 나지 않는다.
 - 사용자 결정(2026-12-06): CSV는 fetch+blob 저장 유지, 하위 카테고리·다건 삭제도 확인 없이 둠(실행 취소가 덮음), 브랜치는 나누지 않고 api S절을 먼저 배포. 자산 export `memo`는 api에 요청(kista-api 세션, 일치 규칙 = ui 목록과 같은 trim·대소문자 무시 부분 일치) — 생성 타입에 들어오면 `AssetRecordList`의 `csvExportHref` 쿼리에 `memo` 한 키를 더한다.
 - 자산 export `memo`: api `da5d4ac5f`(main push, 배포는 Server Deploy 뒤). ui는 링크 쿼리에 `memo`(trim)를 싣는다 — 가산 파라미터라 옛 api는 무시하고 그 사이 파일만 메모로 거르지 않는다. 로컬 api 재기동 뒤 `gen:types`로 생성 타입에 반영. dev 서버 경유 확인: 2026-11 파일 4행 → `memo=비상` 1행, `memo=%`·`memo=_`는 0행(와일드카드로 새지 않음). 계좌·카테고리 복구 거절도 브라우저로 확인(DELETE·restore `route` 가로채기, 사용자 카테고리는 목록 GET에 가짜 행 주입 — dev 사용자는 시스템 카테고리뿐): 계좌 409·카테고리 400 서버 문구 토스트, 하위가 있는 카테고리 토스트 "카테고리와 하위 1개를 삭제했습니다".
+
+## S9 — 11의 3 상태를 AT 클레임에서 읽기, 상태 캐시 쿠키 삭제 (2026-12-06, 브랜치 `s9-at-status-claim` — main 기준, VR 브랜치와 분리)
+
+서버 계약: api `8e64a4b54`·`722070f03`(cross-repo R절, B절 U1). 생성 타입 갱신은 따로 `7108853b`.
+
+- **착수 전 재현(옛 ui + 새 api, 로컬, dev 유저 0001)**: ① 상태 캐시가 있으면 반려 직후 이동이 보호 화면을 그대로 연다. 클라이언트 401 → refresh가 캐시를 지운 뒤 다음 이동에서야 `/rejected`. ② 캐시가 없으면(수명 1시간이라 운영에서 흔함) proxy가 옛 AT로 `/me`를 불러 `TOKEN_STALE_ROLE` 401 → RT가 살아 있는데 `/login?next=…`로 보낸다. 역할 변경도 같은 경로였다.
+- proxy는 AT의 `status`·`role` 클레임만 읽는다(`resolveStatus`·`/me` 호출 삭제). `status` 클레임이 없는 AT(api 배포 전 발급)는 만료와 같은 갱신 분기를 한 번 타고, 갱신 뒤에도 없으면 보호 경로를 열지 않는다(재갱신 없음). prefetch도 클레임 분기는 한다(갱신은 안 함 — 리뷰가 찾은 기존 결함).
+- `kista-user-status`·`writeStatusCache`·`clearStatusCache`·`STATUS_COOKIE` 삭제, `clearSession`은 AT·RT 두 개. `app/api/auth/reapply-done` 삭제 → 단일 프록시 allowlist `POST /api/auth/approval-requests`(exact). `auth/me`는 DELETE(쿠키 정리)가 남아 GET도 그 파일에 둔다(GET만 빼면 catch-all로 가지 않고 405).
+- **새 동작(본문 밖, 반려 흐름 때문에 넣음)**:
+  - `fetchWithSession`: `TOKEN_STALE_ROLE`을 갱신·재시도한 뒤 GET이면 `location.reload()` — proxy가 새 클레임으로 다시 가른다. 없으면 반려된 사용자가 다음 이동까지 보호 화면에 머문다(브라우저로 확인). 쓰기 재시도는 다시 부르지 않는다(성공 토스트·이동이 끊겨 중복 제출 위험, 리뷰 지적).
+  - `reapply()`: 재신청 뒤 `refreshSession()`. 안 하면 옛 REJECTED 클레임 때문에 `/pending` 이동이 `/rejected`로 되돌아간다. 갱신 거절이면 로그아웃, 결과 불명이면 503 `ApiError`(이동하지 않음).
+  - `/rejected`에도 `PendingStatusWatcher`(`here="/rejected"`) — 그 화면은 브라우저 조회가 없어 관리자가 반려 사용자를 승인해도 AT 만료(≤1일)까지 남았다.
+- 도구: visual-diff·a11y-check는 상태 쿠키 대신 dev 토큰의 `status` 클레임만 바꾼 토큰(`scripts/shared/browser.mjs` `withStatus`)으로 대기·반려 화면을 열고, 브라우저 `/api/auth/me`는 고정 응답(`stubMe`)으로 덮는다. 서버 쪽 `/me`는 서명 불일치로 실패하므로 대기 화면의 텔레그램 연결 상태는 기본값(미연결)으로 그려진다.
+- 판정: `git grep -n "kista-user-status\|StatusCache\|STATUS_COOKIE\|reapply-done" -- . ':!docs/superpowers' ':!openapi.json' ':!shared/lib/api-types.ts'` → 테스트의 부재 단언만.
+- 검증: typecheck·lint·knip 0, vitest 250파일 2093건(+1 expected fail). 변이 7건 각각 실패 확인(옛 proxy, 클레임 없는 AT 갱신, reapply 갱신, reapply 503, stale reload, GET 한정, prefetch 분기). 브라우저(로컬 api, dev 유저 0001 — 끝에 승인으로 원복): 반려 → `/accounts` 이동 6초 안에 `/rejected`, 그 상태에서 승인 → 35초 안에 `/dashboard`. 재신청은 서버 쿨다운 24시간으로 버튼이 비활성이라 단위 테스트로만 덮음. e2e 17/18 — 실패 1건(`strategy.spec.ts:73` VR 투자금 추가 버튼 없음)은 HEAD에서도 같다(api `38276032d` VR capital 통일 뒤 낡은 단언 추정, 미처리). `/code-review high` important 4·pre_existing 1·nit 3 전부 반영(배포 순서는 아래 게이트로).
+- **배포 게이트**: 운영 api가 `status` 클레임을 발급해야 한다. 없으면 모든 요청이 갱신 뒤 보호 경로를 열지 못한다. api는 아직 미배포다(R3 운영 관찰 2일 대기, 사용자 확인 2026-12-06). 그래서 착수 전 재현의 "운영에서 반려 사용자가 잘못된 화면에 머문다"는 지금 운영에는 없고, api만 먼저 나가면 생긴다. 이 ui는 api 배포 뒤에 낸다 — 배포 전에 운영 AT를 디코드해 `status`를 확인한다.
+- 남은 서버 공백(범위 밖): 갱신으로 받은 REJECTED AT로 `GET /api/accounts`가 200이다(PENDING·REJECTED 차단은 api 13 U1의 남은 몫).
+
+## S9 배포 (2026-12-06) — main `6db5c51a`..(이 병합) 한 번에
+
+- api 세션 확인(2026-12-06): 운영 api는 `489b0a988`까지(U6·R절 U1·D8·D9·S절 포함), `da5d4ac5f`(자산 export memo)는 배포 중 — 가산이라 먼저 나가도 무해. R3(`r3` 브랜치)는 패키지 이동 리팩터로 wire 계약 변화 없음, 생성 타입은 r3 빌드가 아님. 위 11의 3 "배포 게이트"의 "api 미배포"는 낡았다 — R절은 이미 운영에 있다.
+- 묶음: main 로컬 +27(range·오늘의 주문 등) → `s9d2-vr-controller` → `s9-archive-vr-capital`(10의 4·5·8·9) fast-forward, `s9-at-status-claim`(11의 3) 병합. `openapi.json`·`api-types.ts` 충돌은 로컬 api(`da5d4ac5f` 빌드)에서 다시 생성.
+- 배포 뒤 api에 알릴 것: D9 contract(vr-config inject·withdraw 5필드 제거) 진행 가능. U2(status-stream 제거)의 ui 쪽 `18b9a1b1`은 이미 운영.

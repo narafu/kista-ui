@@ -6,6 +6,7 @@ import { createQueryClient } from '@shared/lib/query'
 import { GlassCard, BrandWordmark } from '@widgets/glass-card'
 import { LogoutButton } from '@features/auth/logout'
 import { RejectedReapplyButton } from '@features/auth/reapply'
+import { PendingStatusWatcher } from '../pending/PendingStatusWatcher'
 
 export default async function RejectedPage() {
   // 반려 토큰은 /me가 401일 수 있어 서버에서 읽고, 실패하면 버튼이 서버 거절에 맡긴다
@@ -32,6 +33,7 @@ export default async function RejectedPage() {
         </p>
 
         <RejectedReapplyButton reapplyAvailableAt={me?.reapplyAvailableAt} />
+        <PendingStatusWatcher here="/rejected" />
     </GlassCard>
   )
 }

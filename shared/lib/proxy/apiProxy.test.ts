@@ -9,7 +9,7 @@ vi.mock('@shared/lib/auth/token', () => ({
 
 type Method = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
-// Next 라우터가 auth/*·trades/stream·health 밖의 /api/** 요청을 app/api/[[...path]]로 보낸다
+// Next 라우터가 auth/{logout,me,refresh}·trades/stream·health 밖의 /api/** 요청을 app/api/[[...path]]로 보낸다
 function dispatch(method: Method, path: string, body?: string): Promise<Response> {
   return apiProxy(new NextRequest(`https://kista.test${path}`, {
     method,
@@ -39,6 +39,7 @@ afterEach(() => {
 // [메서드, 경로, 업스트림 base, Bearer 부착 여부]
 const ROUTED: [Method, string, string, boolean][] = [
   ['GET', '/api/accounts', API, true],
+  ['POST', '/api/auth/approval-requests', API, true],
   ['POST', '/api/accounts/a1/strategies', API, true],
   ['DELETE', '/api/accounts/a1', API, true],
   ['GET', '/api/admin/users?status=PENDING', API, true],
