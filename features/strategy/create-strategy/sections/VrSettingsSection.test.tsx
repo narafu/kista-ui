@@ -1,7 +1,13 @@
-import { fireEvent, render, screen } from '@testing-library/react'
+import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
+import type { ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { MetaProvider } from '@entities/meta'
+import { testMeta } from '@entities/meta/__fixtures__/testMeta'
 import type { VrFields } from '../model/vrFields'
 import { VrSettingsSection } from './VrSettingsSection'
+
+const wrapper = ({ children }: { children: ReactNode }) => <MetaProvider meta={testMeta}>{children}</MetaProvider>
+const render = (ui: ReactElement) => rtlRender(ui, { wrapper })
 
 function getInputByLabelText(labelText: string) {
   return screen.getByLabelText(labelText) as HTMLInputElement

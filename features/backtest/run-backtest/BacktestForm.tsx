@@ -165,6 +165,7 @@ export function BacktestForm({ form }: Props) {
               <RecurringModeField
                 mode={form.vrRecurringMode}
                 setMode={form.setVrRecurringMode}
+                modeLabel={(m) => labelOf('recurringModes', m)}
                 amount={form.vrRecurringAmountAbs}
                 setAmount={(v) => form.setVrRecurringAmountAbs(v !== null ? Math.round(v) : null)}
                 disabled={form.isLoading}

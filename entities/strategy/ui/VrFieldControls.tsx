@@ -6,7 +6,7 @@ import { ratioToPercent, percentToRatio } from '@shared/lib/format'
 import { SelectionCard } from '@shared/ui/selection-card'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { applyGStepWeeksChange, applyPStepWeeksChange } from '../model/poolLimitRamp'
-import { VR_RECURRING_MODE_LABEL, type VrRampDefaults, type VrRampValues, type VrRecurringMode } from '../model/vrRamp'
+import { type VrRampDefaults, type VrRampValues, type VrRecurringMode } from '../model/vrRamp'
 import type { Schema } from '@shared/lib/api-schema'
 
 // VR 설정 입력 컨트롤 — 전략 등록 폼(features/strategy/create-strategy)과 백테스트 폼(features/backtest)이 공유한다
@@ -55,17 +55,18 @@ function toRatioOrNull(percent: number | null) {
   return percent !== null ? percentToRatio(percent) : null
 }
 
-const RECURRING_MODES: { mode: VrRecurringMode; label: string }[] = [
-  { mode: 'DEPOSIT', label: `+ ${VR_RECURRING_MODE_LABEL.DEPOSIT}` },
-  { mode: 'HOLD', label: VR_RECURRING_MODE_LABEL.HOLD },
-  { mode: 'WITHDRAW', label: `- ${VR_RECURRING_MODE_LABEL.WITHDRAW}` },
+const RECURRING_MODES: { mode: VrRecurringMode; prefix: string }[] = [
+  { mode: 'DEPOSIT', prefix: '+ ' },
+  { mode: 'HOLD', prefix: '' },
+  { mode: 'WITHDRAW', prefix: '- ' },
 ]
 
 // amount는 부호 없는 크기로 다룬다 — 부호는 mode가 결정
 export function RecurringModeField({
-  mode, setMode, amount, setAmount, disabled, setting, errorId, inputRef,
+  mode, setMode, modeLabel, amount, setAmount, disabled, setting, errorId, inputRef,
 }: {
   mode: VrRecurringMode
+  modeLabel: (mode: VrRecurringMode) => string
   setMode: (mode: VrRecurringMode) => void
   amount: number | null
   setAmount: (value: number | null) => void
@@ -85,14 +86,14 @@ export function RecurringModeField({
     <div>
       <span className={VR_FIELD_LABEL_CLASS}>적립금(+)/인출금(-)</span>
       <div className="grid grid-cols-3 gap-2">
-        {RECURRING_MODES.map(({ mode: m, label }) => (
+        {RECURRING_MODES.map(({ mode: m, prefix }) => (
           <ChoiceButton
             key={m}
             selected={mode === m}
             disabled={disabled || isRecurringModeLocked(setting, m)}
             onClick={() => handleModeChange(m)}
           >
-            {label}
+            {`${prefix}${modeLabel(m)}`}
           </ChoiceButton>
         ))}
       </div>

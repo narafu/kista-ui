@@ -79,8 +79,8 @@ const errorPath = (key: string) => {
   const [head, name] = key.split('.')
   return head === 'benchmarks' ? ['benchmarks', name] : ['strategies', head, 'fields', name]
 }
-const createSchema = (etfSymbols: string[]) => z.custom<RuntimeConfig>().superRefine((settings, ctx) => {
-  for (const [key, message] of Object.entries(validateAdminSettings(settings, etfSymbols))) {
+const createSchema = (etfSymbols: string[], holdLabel: string) => z.custom<RuntimeConfig>().superRefine((settings, ctx) => {
+  for (const [key, message] of Object.entries(validateAdminSettings(settings, etfSymbols, holdLabel))) {
     ctx.addIssue({ code: 'custom', path: errorPath(key), message })
   }
 })
@@ -116,7 +116,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
     },
   })
   const etfSymbols = meta.etfBenchmarkSymbols.map((symbol) => symbol.code)
-  const form = useAppForm({ schema: createSchema(etfSymbols), values: serverSnapshot, resetOptions: RESET_OPTIONS, mutation, toPayload: (config) => ({ body: config as Schema<'AdminSettingsRequest'> }) })
+  const form = useAppForm({ schema: createSchema(etfSymbols, labelOf('recurringModes', 'HOLD')), values: serverSnapshot, resetOptions: RESET_OPTIONS, mutation, toPayload: (config) => ({ body: config as Schema<'AdminSettingsRequest'> }) })
   const { control, register, reset } = form
   const { errors, isDirty, isSubmitted } = form.formState
   const draft = form.watch()

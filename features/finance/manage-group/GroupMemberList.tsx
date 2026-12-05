@@ -7,6 +7,7 @@ import { $api } from '@shared/api/client'
 import { Badge } from '@shared/ui/Badge'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import type { FinanceGroupMember } from '@entities/finance'
+import { useMeta } from '@entities/meta'
 
 // nickname은 kista-api가 아직 내려주지 않는다(entities/finance/model/types.ts 참고) —
 // 항상 userId 앞 8자로 폴백해 렌더한다. 서버가 나중에 채워주기 시작하면 이 폴백은 자동으로
@@ -14,9 +15,6 @@ import type { FinanceGroupMember } from '@entities/finance'
 function memberLabel(member: FinanceGroupMember) {
   return member.nickname ?? member.userId.slice(0, 8)
 }
-
-// kista-api가 role을 OWNER/MEMBER 코드로 내려준다 — 화면에는 원문 대신 이 라벨을 쓴다(미지 코드는 원문 폴백).
-const GROUP_ROLE_LABEL: Record<string, string> = { OWNER: '소유자', MEMBER: '멤버' }
 
 interface Props {
   groupId: string
@@ -26,6 +24,7 @@ interface Props {
 }
 
 export function GroupMemberList({ groupId, members, isOwner, myUserId }: Props) {
+  const { labelOf } = useMeta()
   const [kickTarget, setKickTarget] = useState<FinanceGroupMember | null>(null)
   const mutation = $api.useMutation('delete', '/api/finance/groups/{id}/members/{userId}')
 
@@ -46,7 +45,7 @@ export function GroupMemberList({ groupId, members, isOwner, myUserId }: Props) 
         <div key={member.userId} className="flex items-center justify-between rounded-lg border border-border px-4 py-3">
           <div className="flex items-center gap-2 min-w-0">
             <span className="truncate">{memberLabel(member)}</span>
-            <Badge tone="neutral">{GROUP_ROLE_LABEL[member.role] ?? member.role}</Badge>
+            <Badge tone="neutral">{labelOf('financeGroupRoles', member.role)}</Badge>
             {member.userId === myUserId && <Badge tone="brand">나</Badge>}
           </div>
           {isOwner && member.userId !== myUserId && (

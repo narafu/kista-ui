@@ -26,7 +26,7 @@ const valid: RuntimeConfig = {
   },
 }
 
-const validateAdminSettings = (value: RuntimeConfig) => validate(value, ['SPY', 'QQQ', 'QLD'])
+const validateAdminSettings = (value: RuntimeConfig) => validate(value, ['SPY', 'QQQ', 'QLD'], '거치')
 
 describe('validateAdminSettings', () => {
   it('accepts a complete valid document', () => expect(validateAdminSettings(valid)).toEqual({}))
@@ -63,6 +63,6 @@ describe('validateAdminSettings', () => {
   it('accepts an ETF benchmark symbol the server newly supports', () => {
     const value = structuredClone(valid)
     value.benchmarks!.etf.allowedValues.push('VOO')
-    expect(validate(value, ['SPY', 'QQQ', 'VOO'])).toEqual({})
+    expect(validate(value, ['SPY', 'QQQ', 'VOO'], '거치')).toEqual({})
   })
 })

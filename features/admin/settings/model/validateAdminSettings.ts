@@ -1,4 +1,3 @@
-import { VR_RECURRING_MODE_LABEL } from '@entities/strategy'
 import type { RuntimeConfig, RuntimeFieldSettings } from './runtimeSettings'
 
 type AdminSettingsErrors = Record<string, string>
@@ -27,7 +26,7 @@ function validateValueSet<T>(key: string, allowedValues: T[], defaultValue: T, e
   }
 }
 
-export function validateAdminSettings(settings: RuntimeConfig, etfSymbols: string[]): AdminSettingsErrors {
+export function validateAdminSettings(settings: RuntimeConfig, etfSymbols: string[], holdLabel: string): AdminSettingsErrors {
   const errors: AdminSettingsErrors = {}
   for (const [strategy, config] of Object.entries(settings.strategies)) {
     for (const [name, field] of Object.entries(config.fields)) {
@@ -37,7 +36,7 @@ export function validateAdminSettings(settings: RuntimeConfig, etfSymbols: strin
   const recurring = settings.strategies.VR.fields.recurringMode
   if (recurring && !recurring.customizable
       && (recurring.defaultValue !== 'HOLD' || recurring.allowedValues.length !== 1 || recurring.allowedValues[0] !== 'HOLD')) {
-    errors['VR.recurringMode'] = `고정 정기 입출금 방식은 ${VR_RECURRING_MODE_LABEL.HOLD}만 허용할 수 있습니다.`
+    errors['VR.recurringMode'] = `고정 정기 입출금 방식은 ${holdLabel}만 허용할 수 있습니다.`
   }
   if (settings.benchmarks.etf) {
     validateValueSet('benchmarks.etf', settings.benchmarks.etf.allowedValues, settings.benchmarks.etf.defaultValue, errors)

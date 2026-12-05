@@ -127,9 +127,9 @@ export const testMeta = {
     { code: 'ADMIN', label: '관리자' },
   ],
   recurringModes: [
-    { code: 'DEPOSIT', label: '정기 적립' },
-    { code: 'HOLD', label: '입출금 없음' },
-    { code: 'WITHDRAW', label: '정기 인출' },
+    { code: 'DEPOSIT', label: '적립' },
+    { code: 'HOLD', label: '거치' },
+    { code: 'WITHDRAW', label: '인출' },
   ],
   currencies: [
     { code: 'KRW', label: '원화' },
@@ -165,6 +165,7 @@ export const testMeta = {
     { code: 'IBIT', label: 'IBIT', description: 'iShares Bitcoin Trust' },
     { code: 'ETHA', label: 'ETHA', description: 'iShares Ethereum Trust' },
   ],
+  financeGroupRoles: [{ code: 'OWNER', label: '소유자' }, { code: 'MEMBER', label: '멤버' }],
   financeInvitationStatuses: [
     { code: 'PENDING', label: '대기' },
     { code: 'ACCEPTED', label: '수락' },

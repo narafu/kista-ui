@@ -4,7 +4,7 @@ import { useEffect, useId, useRef, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import type { VrFields } from '../model/vrFields'
-import type { StrategyFieldSettings } from '@entities/meta'
+import { type StrategyFieldSettings, useMeta } from '@entities/meta'
 import { OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@entities/strategy'
 import { AmountInput } from '@shared/ui/AmountInput'
 
@@ -95,6 +95,7 @@ function VrAdvancedSettings({
 }
 
 export function VrSettingsSection({ fields, setField, recurringMode, setRecurringMode, loading, vrRampDefaults, settings, recurringError, errors, inputRefs }: Props) {
+  const { labelOf } = useMeta()
   const id = useId()
   const recurringMessage = errors?.recurringAmount ?? recurringError
   const recurringErrorId = recurringMessage ? `${id}-recurring-error` : undefined
@@ -108,6 +109,7 @@ export function VrSettingsSection({ fields, setField, recurringMode, setRecurrin
           <RecurringModeField
             mode={recurringMode}
             setMode={setRecurringMode}
+            modeLabel={(m) => labelOf('recurringModes', m)}
             amount={fields.recurringAmount}
             setAmount={(value) => setField('recurringAmount', value)}
             disabled={loading}

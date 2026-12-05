@@ -5,6 +5,7 @@ import { Label } from '@/components/ui/label'
 import { useFieldRef } from '@shared/ui/form/useFieldRef'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { SectionTitle } from '@shared/ui/SectionTitle'
+import { useMeta } from '@entities/meta'
 import { RecurringModeField, VrRampFields, type VrRampValues, type VrRecurringMode } from '@entities/strategy'
 import type { ReconfigureVrFormValues } from './model/reconfigureVrFormSchema'
 import type { ReconfigureVrStrategy } from './model/reconfigureVrStrategy'
@@ -33,6 +34,7 @@ export function initialRecurringMode(recurringAmount: number): VrRecurringMode {
 }
 
 export function ParamsSection({ form, vr, disabled }: SectionProps) {
+  const { labelOf } = useMeta()
   const recurringMode = form.watch('recurringMode') ?? initialRecurringMode(vr.recurringAmount)
   const bandWidthError = fieldError(form, 'bandWidth')
   const intervalWeeksError = fieldError(form, 'intervalWeeks')
@@ -73,6 +75,7 @@ export function ParamsSection({ form, vr, disabled }: SectionProps) {
         <RecurringModeField
           mode={recurringMode}
           setMode={handleRecurringModeChange}
+          modeLabel={(m) => labelOf('recurringModes', m)}
           amount={form.watch('recurringAmount') ?? null}
           setAmount={(v) => form.setValue('recurringAmount', signed(recurringMode, v), { shouldValidate: true })}
           disabled={disabled}
