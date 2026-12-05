@@ -24,8 +24,7 @@ export default async function FinanceDashboardLayout({ children }: { children: R
     const serverApi = createServerApi(token)
     await Promise.all([
       queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/finance/monthly-closings')).catch(() => undefined),
-      // 월 마감 판정 스코프(useMonthlyClosingScopeGroupId)가 그룹 목록에서 나온다 — 프리페치 없으면
-      // 첫 렌더에 개인 스코프로 판정했다가 목록 로드 후 그룹 스코프로 뒤집혀 잠김 표시가 깜빡인다.
+      // 공유 버튼 게이팅(useCanShareToGroup)이 그룹 목록을 쓴다 — 프리페치 없으면 첫 렌더에 공유 버튼이 늦게 나타난다.
       queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/finance/groups')).catch(() => undefined),
     ])
   }

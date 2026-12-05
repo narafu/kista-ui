@@ -23,7 +23,6 @@ import {
   shiftMonth,
   useBulkRegisterPreviewQuery,
   useCanShareToGroup,
-  useMonthlyClosingScopeGroupId,
 } from '@entities/finance'
 import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@entities/finance'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
@@ -69,8 +68,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   // 대상월이 기록 점검 완료(마감)된 달이면 서버가 모든 항목을 409로 거부한다 — 확정 자체를 막는다.
   const { data: monthlyClosingsData } = $api.useQuery('get', '/api/finance/monthly-closings')
   const monthlyClosings = monthlyClosingsData?.items ?? []
-  const closingScopeGroupId = useMonthlyClosingScopeGroupId()
-  const targetMonthClosed = isMonthClosed(monthlyClosings, targetMonth, closingScopeGroupId)
+  const targetMonthClosed = isMonthClosed(monthlyClosings, targetMonth)
 
   // 소스월의 자산·수입·소비·저축 기록을 서버가 카테고리 계층 그룹 트리로 묶어 준다(삭제된 카테고리의 거래는 제외).
   const previewQuery = useBulkRegisterPreviewQuery(sourceMonth)

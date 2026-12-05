@@ -16,7 +16,6 @@ import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
 import {
   isInvestmentCategoryId,
-  useMonthlyClosingScopeGroupId,
   useCanShareToGroup,
   useCategoryPathState,
 } from '@entities/finance'
@@ -81,8 +80,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
   })
   const [entryDate, categoryId] = form.watch(['entryDate', 'categoryId'])
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
-  const closingScopeGroupId = useMonthlyClosingScopeGroupId()
-  const monthClosed = isEntryLocked(monthlyClosings, closingScopeGroupId, entryDate, mode, initial)
+  const monthClosed = isEntryLocked(monthlyClosings, entryDate, mode, initial)
   // 경로로 풀리지 않는 categoryId(삭제된 카테고리·목록 로드 실패)는 제출을 잠근다 — 전환 전과 같이 경로 기준으로 판정.
   // 카테고리를 아직 고르지 않은 경우(categoryId '')는 잠금이 아니라 zod의 필드 오류다
   const { selectedPath, setSelectedPath, cascadeLevels, categoryId: pathCategoryId } = useCategoryPathState(categories, initial?.categoryId)

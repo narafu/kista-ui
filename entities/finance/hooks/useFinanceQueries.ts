@@ -37,14 +37,6 @@ export function useCanShareToGroup({ enabled = true }: { enabled?: boolean } = {
   return (data?.items.length ?? 0) > 0
 }
 
-// 월 마감 판정 스코프. kista-api는 마감 조회·저장·쓰기 가드(MonthlyClosingGuard) 전부를 실제 그룹
-// 소속(findCurrentGroupId)으로 판정한다 — 1인 1그룹이라 소속 그룹 = groups[0]. 마감 목록은 개인 행과
-// 그룹 행이 섞여 오므로 이 값으로 행을 고른다. 클라이언트가 그룹 스코프를 아는 유일한 지점이다.
-// 그룹 목록 로딩 전에는 undefined(개인 스코프)라 호출부가 필요하면 isLoading으로 게이팅한다.
-export function useMonthlyClosingScopeGroupId(): string | undefined {
-  return $api.useQuery('get', '/api/finance/groups').data?.items[0]?.id
-}
-
 // ── 서버 집계. 수입/소비/저축 집계의 enabled: 자동 월 보정이 끝나기 전(기간 미확정)에는 조회하지 않게 한다.
 export function useAssetSummaryQuery(month?: string) {
   return useQuery(assetSummaryQuery($api, month))

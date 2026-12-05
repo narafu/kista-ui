@@ -30,7 +30,6 @@ import {
   periodRange,
   sortCategoryTree,
   useFinanceTransactionsInfiniteQuery,
-  useMonthlyClosingScopeGroupId,
   useCanShareToGroup,
 } from '@entities/finance'
 import type { CategoryIndex, FinanceCategory, FinanceCategoryType, FinanceTransaction, Period } from '@entities/finance'
@@ -72,10 +71,9 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
   const canShare = useCanShareToGroup()
   const { data: monthlyClosingsData } = $api.useQuery('get', '/api/finance/monthly-closings')
   const monthlyClosings = monthlyClosingsData?.items ?? []
-  const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   // 기록 점검이 완료된 달의 거래는 서버가 등록·수정·삭제·공유를 전면 차단한다 — 행 작업 버튼을 미리 잠근다.
   const closedMonthTitle = '기록 점검이 완료된 달입니다 · 자산 탭의 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
-  const isClosed = (date: string) => isMonthClosed(monthlyClosings, date.slice(0, 7), closingScopeGroupId)
+  const isClosed = (date: string) => isMonthClosed(monthlyClosings, date.slice(0, 7))
 
   function handleShare(id: string) {
     shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })

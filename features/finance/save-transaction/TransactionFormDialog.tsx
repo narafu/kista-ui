@@ -15,7 +15,6 @@ import { CascadingCategorySelect } from '@shared/ui/CascadingCategorySelect'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 import { digitsOnly, formatAmountDisplay, todayKst } from '@shared/lib/format'
 import {
-  useMonthlyClosingScopeGroupId,
   useCanShareToGroup,
   useCategoryPathState,
 } from '@entities/finance'
@@ -102,9 +101,8 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
   })
 
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
-  const closingScopeGroupId = useMonthlyClosingScopeGroupId()
   const transactionDate = form.watch('transactionDate')
-  const monthClosed = isTransactionLocked(monthlyClosings, closingScopeGroupId, transactionDate, initial)
+  const monthClosed = isTransactionLocked(monthlyClosings, transactionDate, initial)
 
   const dateOutOfWindow = transactionDate !== '' && !isDateInWindow(transactionDate, windowFrom, windowTo)
   // 잠금 — 월 마감·기간 밖 날짜는 무엇을 입력해도 제출할 수 없다(이유는 아래 안내·날짜 hint). 빈 값은 zod가 제출 시 알린다

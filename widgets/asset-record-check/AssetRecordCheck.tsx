@@ -9,7 +9,6 @@ import {
   formatAssetL1CategoryLabel,
   isMonthClosed,
   useAssetCheckQuery,
-  useMonthlyClosingScopeGroupId,
 } from '@entities/finance'
 import { $api } from '@shared/api/client'
 import { useMeta } from '@entities/meta'
@@ -29,12 +28,9 @@ export function AssetRecordCheck({ month }: Props) {
   const { labelOf } = useMeta()
   const assetCheckQuery = useAssetCheckQuery(month)
   const checksQuery = $api.useQuery('get', '/api/finance/monthly-closings')
-  const closingScopeGroupId = useMonthlyClosingScopeGroupId()
-  // 그룹 목록 로딩 전엔 스코프가 개인으로 잡혀 완료 상태가 잘못 그려진다 — 함께 로딩으로 막는다.
-  const groupsQuery = $api.useQuery('get', '/api/finance/groups')
   const monthlyClosings = checksQuery.data?.items ?? []
 
-  if (assetCheckQuery.isLoading || checksQuery.isLoading || groupsQuery.isLoading) {
+  if (assetCheckQuery.isLoading || checksQuery.isLoading) {
     return (
       <Surface size="compact" className="flex flex-col gap-4 overflow-hidden text-sm">
         <div>
@@ -43,7 +39,7 @@ export function AssetRecordCheck({ month }: Props) {
       </Surface>
     )
   }
-  if ([assetCheckQuery, checksQuery, groupsQuery].some((query) => query.isError && !query.data)) {
+  if ([assetCheckQuery, checksQuery].some((query) => query.isError && !query.data)) {
     return <SectionError message="기록 점검 정보를 불러오지 못했습니다." />
   }
 
@@ -54,7 +50,7 @@ export function AssetRecordCheck({ month }: Props) {
     (account) => `${account.accountName ?? '계좌 미지정'} · ${account.categoryName} · ${labelOf('assetClasses', account.assetClass)}`,
   )
   const dateGroups = assetCheckQuery.data?.dateGroups ?? []
-  const completed = isMonthClosed(monthlyClosings, month, closingScopeGroupId)
+  const completed = isMonthClosed(monthlyClosings, month)
 
   return (
     <Surface size="compact" className="flex flex-col gap-4 overflow-hidden text-sm">

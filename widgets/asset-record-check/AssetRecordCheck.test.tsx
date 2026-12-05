@@ -32,11 +32,10 @@ function check(overrides: Record<string, unknown> = {}) {
 type Closing = { month: string; completed: boolean; groupId?: string }
 const pending = () => new Promise<never>(() => {})
 
-function setup({ checkReply = check(), closings = [] as Closing[], groups = [] as { id: string }[], handlers = {} as ApiHandlers } = {}) {
+function setup({ checkReply = check(), closings = [] as Closing[], handlers = {} as ApiHandlers } = {}) {
   return mockApi({
     'GET /api/finance/asset-snapshots/check': checkReply,
     'GET /api/finance/monthly-closings': { items: closings } as never,
-    'GET /api/finance/groups': { items: groups } as never,
     ...handlers,
   })
 }
@@ -148,26 +147,11 @@ describe('AssetRecordCheck', () => {
     expect(await screen.findByTestId('toggle-monthly-check')).toHaveTextContent('2026-08 / 미완료')
   })
 
-  it('그룹 소속이면 활성 그룹 쿠키가 없어도 그룹 마감 행으로 완료를 판정한다', async () => {
+  it('마감 행에 groupId가 있어도 월로 완료를 판정한다', async () => {
     // 운영 회귀: 서버는 소속 그룹 행에 마감을 저장하는데 UI가 쿠키(없음) 기준으로 개인 행을 찾아 항상 미완료로 보였다.
-    setup({ groups: [{ id: 'g1' }], closings: [{ month: '2026-08', completed: true, groupId: 'g1' }] })
+    setup({ closings: [{ month: '2026-08', completed: true, groupId: 'g1' }] })
     renderApp(<AssetRecordCheck month="2026-08" />)
 
     expect(await screen.findByTestId('toggle-monthly-check')).toHaveTextContent('2026-08 / 완료')
-  })
-
-  it('그룹 목록 로딩·에러 중엔 스코프를 확정할 수 없어 완료 상태를 그리지 않는다', async () => {
-    setup({ handlers: { 'GET /api/finance/groups': pending as never } })
-    const { unmount } = renderApp(<AssetRecordCheck month="2026-08" />)
-    expect(await screen.findByText('불러오는 중…')).toBeInTheDocument()
-    expect(screen.queryByTestId('toggle-monthly-check')).not.toBeInTheDocument()
-    unmount()
-  })
-
-  it('그룹 목록 조회가 실패하면 에러 섹션을 표시한다', async () => {
-    setup({ handlers: { 'GET /api/finance/groups': apiError(500) } })
-    renderApp(<AssetRecordCheck month="2026-08" />)
-
-    expect(await screen.findByText('기록 점검 정보를 불러오지 못했습니다.')).toBeInTheDocument()
   })
 })

@@ -21,25 +21,8 @@ describe('isMonthClosed', () => {
     expect(isMonthClosed([{ month: '2026-07', completed: true }], '2026-08')).toBe(false)
   })
 
-  it('그룹 소속이면 그 그룹의 마감 행만 본다 — 같은 달 개인 마감은 무시', () => {
-    const closings = [
-      { month: '2026-08', completed: true, groupId: null },
-      { month: '2026-08', completed: false, groupId: 'g1' },
-    ]
-    expect(isMonthClosed(closings, '2026-08', 'g1')).toBe(false)
-  })
-
-  it('무그룹이면 개인 마감 행(groupId null)만 본다 — 같은 달 그룹 마감은 무시', () => {
-    const closings = [
-      { month: '2026-08', completed: true, groupId: null },
-      { month: '2026-08', completed: false, groupId: 'g1' },
-    ]
-    expect(isMonthClosed(closings, '2026-08')).toBe(true)
-  })
-
-  it('그룹 소속인데 그 그룹 마감 행이 없으면 개인 마감 행으로 폴백하지 않는다(가드와 동일)', () => {
-    const closings = [{ month: '2026-08', completed: true, groupId: null }]
-    expect(isMonthClosed(closings, '2026-08', 'g1')).toBe(false)
+  it('groupId가 있어도 월로만 판정한다', () => {
+    expect(isMonthClosed([{ month: '2026-08', completed: true, groupId: 'g1' }], '2026-08')).toBe(true)
   })
 })
 

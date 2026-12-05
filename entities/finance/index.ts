@@ -36,7 +36,6 @@ export {
   useFlowSummaryQuery,
   useFlowTrendQuery,
   useCanShareToGroup,
-  useMonthlyClosingScopeGroupId,
   useLatestTransactionDateQuery,
 } from './hooks/useFinanceQueries'
 export { useCategoryPathState } from './hooks/useCategoryPathState'

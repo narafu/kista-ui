@@ -75,14 +75,13 @@ export function initialFormValues(initial: AssetSnapshot | undefined, today: str
 // 복제/등록은 신규 생성이라 원본 날짜와 무관하다 — edit 모드에서만 원본 달을 함께 본다.
 export function isEntryLocked(
   closings: MonthlyClosing[],
-  scopeGroupId: Parameters<typeof isMonthClosed>[2],
   entryDate: string,
   mode: AssetFormMode,
   initial: AssetSnapshot | undefined,
 ): boolean {
-  if (isMonthClosed(closings, entryDate.slice(0, 7), scopeGroupId)) return true
+  if (isMonthClosed(closings, entryDate.slice(0, 7))) return true
   if (mode !== 'edit' || !initial) return false
-  return isMonthClosed(closings, initial.entryDate.slice(0, 7), scopeGroupId)
+  return isMonthClosed(closings, initial.entryDate.slice(0, 7))
 }
 
 interface CategoryChangeEffect {

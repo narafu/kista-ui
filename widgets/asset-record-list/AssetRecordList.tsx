@@ -18,7 +18,6 @@ import {
   compareAssetDetail,
   compareCategoryPath,
   isMonthClosed,
-  useMonthlyClosingScopeGroupId,
   useCanShareToGroup,
   useDeleteManyAssetSnapshotsMutation,
 } from '@entities/finance'
@@ -44,8 +43,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   const snapshots = useMemo(() => data?.items ?? [], [data])
   const categories = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } }).data?.items ?? EMPTY_CATEGORIES
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
-  const closingScopeGroupId = useMonthlyClosingScopeGroupId()
-  const monthClosed = isMonthClosed(monthlyClosings, month, closingScopeGroupId)
+  const monthClosed = isMonthClosed(monthlyClosings, month)
   const closedMonthTitle = '기록 점검이 완료된 달입니다 · 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
   const { meta, labelOf } = useMeta()
   const deleteManyMutation = useDeleteManyAssetSnapshotsMutation()

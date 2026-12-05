@@ -21,12 +21,11 @@ export function initialTransactionDate(
 // 수정은 새 날짜뿐 아니라 원본 날짜의 달도 잠겨 있으면 거부되므로(서버 가드와 동일) 둘 다 검사한다.
 export function isTransactionLocked(
   closings: Parameters<typeof isMonthClosed>[0],
-  scopeGroupId: Parameters<typeof isMonthClosed>[2],
   transactionDate: string,
   initial: FinanceTransaction | undefined,
 ): boolean {
-  if (isMonthClosed(closings, transactionDate.slice(0, 7), scopeGroupId)) return true
-  return initial ? isMonthClosed(closings, initial.transactionDate.slice(0, 7), scopeGroupId) : false
+  if (isMonthClosed(closings, transactionDate.slice(0, 7))) return true
+  return initial ? isMonthClosed(closings, initial.transactionDate.slice(0, 7)) : false
 }
 
 export function isDateInWindow(date: string, windowFrom?: string, windowTo?: string): boolean {
