@@ -32,10 +32,10 @@ interface UseStrategyFormOptions {
 
 // 현재가 조회의 서버 상한(종목 수) — 넘으면 400
 const MAX_PRICE_TICKERS = 10
-// 오류가 칸 아래에 그려지는 입력 — 보유(등록만)·초기 V·램프(VR만). 간격·밴드·적립 금액은 칸 오류 자리가 없다
+// 오류가 칸 아래에 그려지는 입력 — 보유(등록만)·초기 V·램프(VR만). 간격·밴드는 칸 오류 자리가 없다
 const HOLDINGS_KEYS = ['initialAvgPrice', 'initialHoldings']
 const VR_INLINE_ERROR_KEYS = [
-  'initialVrValue', 'initialGradient', 'gGraceWeeks', 'gStepWeeks', 'gMax',
+  'initialVrValue', 'recurringAmount', 'initialGradient', 'gGraceWeeks', 'gStepWeeks', 'gMax',
   'initialPoolLimitRate', 'pGraceWeeks', 'pStepWeeks', 'poolLimitFloor',
 ]
 

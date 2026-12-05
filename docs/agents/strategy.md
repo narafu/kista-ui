@@ -39,10 +39,10 @@
   - 서버 판정 `EDIT_SEED`가 허용일 때만(`actionState` — INFINITE·PRIVACY의 보유 0·진행 중 사이클) 등록과 같은 시드 입력 UI를 쓰고 저장 payload에 포함한다
 - **`sections/DivisionCountSection`**: `usesDivisionCount`와 `typeMeta.divisionCounts` 기반 렌더
 - **구조(골격 하나)**: `StrategyForm` 골격 + `useStrategyForm`(`useAppForm` + 판별 유니언 `createStrategyFormSchema(메타 vrRampDefaults)`) 하나가 네 유형을 등록·수정한다
-  - 폼 값 이름 = 요청 바디 이름(`initialHoldings`·`initialAvgPrice`·`scheduledStartDate`·`initialVrValue` 등). 제출 400 `fieldErrors`는 마운트된 칸(보유·시작예정일 — `useController`)에 붙고 나머지는 버튼 위 한 줄(`root.server`, `FormActions`)이다. 지금 입력의 검증 결과가 있으면 그 문장을 지운다
+  - 폼 값 이름 = 요청 바디 이름(`initialHoldings`·`initialAvgPrice`·`scheduledStartDate`·`initialVrValue` 등). 제출 400 `fieldErrors`는 마운트된 칸(보유·시작예정일·VR 숫자 칸(초기 V·적립금·램프) — `useController`)에 붙고 나머지는 버튼 위 한 줄(`root.server`, `FormActions`)이다. 지금 입력의 검증 결과가 있으면 그 문장을 지운다
   - 제출·검증 바디는 같은 `toStrategySubmission(values, ctx)`(종류로 `buildStrategyPayload`·`buildDcaCreatePayload`·`buildDcaConfig` 선택, 결과 `kind`로 create/update/dca-config mutation 선택)
   - 가드(`strategyFormGuards`)는 zod와 별개로 유지한다(2026-11-25 사용자 결정) — 입력은 `toVrFields(values)`
-  - 섹션 예외: 시작예정일만 `FormField required`(`*`)다. 보유 쌍은 `AmountInput`이 `aria-describedby` 대신 `errorId`(주면 aria-invalid도 켬)를 받고 두 칸에 걸친 쌍 사유가 있어 `FormField` 밖에서 `useController`로 등록하고, 선택형 섹션(분할·종목·사이클·예수금·VR 설정)은 props 표시 컴포넌트를 유지해 골격이 `watch`/`setValue`로 연결한다(이 칸들의 제출 400은 `root.server`)
+  - 섹션 예외: 시작예정일만 `FormField required`(`*`)다. 보유 쌍은 `AmountInput`이 `aria-describedby` 대신 `errorId`(주면 aria-invalid도 켬)를 받고 두 칸에 걸친 쌍 사유가 있어 `FormField` 밖에서 `useController`로 등록하고, 선택형 섹션(분할·종목·사이클·예수금)은 props 표시 컴포넌트를 유지해 골격이 `watch`/`setValue`로 연결한다. VR 숫자 칸은 `VrSection`이 칸별 `useController`로 마운트하고 그 ref를 `VrSettingsSection`→entities `inputRefs`/`inputRef`로 넘긴다(접힌 고급 설정은 오류가 붙으면 열린다). 선택형(분할·종목·사이클·예수금·VR 밴드 폭·리밸런싱 주기)의 제출 400은 `root.server`다. 보유 쌍을 `FormField`로 바꾸지 않는 이유: 이미 `useController`+ref로 마운트돼 있어 `FormField`는 라벨·오류 색만 바꾼다
   - 유형을 바꾸면(`setType`) 그 유형 가지의 기본값으로 `reset`하되 옛 전환처럼 보유(평단가·수량)·시작예정일·사이클 설정(자동 시작·투자금 모드 — VR·DCA를 거쳐 돌아와도 마지막 값)은 남긴다 — 다른 유형의 값(종목·분할 수·VR 설정·DCA 규칙·예수금)이 바디로 새지 않는다. 전환 전에 뜬 보유 칸 오류는 다시 검사해 남긴다. 같은 유형을 다시 고르면 아무것도 하지 않는다. 저장 중에는 유형 선택을 `fieldset disabled`로 잠근다
   - 수정의 시드 첫 값은 저장값(`initialDeposit`) — 시드 수정 판정(`seedUsd !== initial.initialDeposit`)의 기준이다
 

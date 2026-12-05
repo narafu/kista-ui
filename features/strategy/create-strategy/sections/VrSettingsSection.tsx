@@ -1,6 +1,6 @@
 'use client'
 
-import { useId } from 'react'
+import { useEffect, useId, useRef, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import type { VrFields } from '../model/vrFields'
@@ -30,15 +30,28 @@ interface Props {
   recurringError?: string
   // 고급 설정 칸의 스키마 거절 문구
   errors?: Partial<Record<keyof VrFields, string>>
+  // 서버 오류 포커스를 받는 칸(초기 V·적립금·램프) — 폼이 칸별 useController로 마운트해 넘긴다
+  inputRefs?: Partial<Record<keyof VrFields, Ref<HTMLInputElement>>>
 }
 
+const ADVANCED_ERROR_KEYS = ['initialValue', 'initialGradient', 'gGraceWeeks', 'gStepWeeks', 'gMax', 'initialPoolLimitRate', 'pGraceWeeks', 'pStepWeeks', 'poolLimitFloor'] as const
+
 function VrAdvancedSettings({
-  fields, setField, disabled, vrRampDefaults, settings, errors,
-}: Pick<Props, 'fields' | 'setField' | 'vrRampDefaults' | 'settings' | 'errors'> & { disabled: boolean }) {
+  fields, setField, disabled, vrRampDefaults, settings, errors, inputRefs,
+}: Pick<Props, 'fields' | 'setField' | 'vrRampDefaults' | 'settings' | 'errors' | 'inputRefs'> & { disabled: boolean }) {
   const id = useId()
+  const detailsRef = useRef<HTMLDetailsElement>(null)
+  // 접힌 칸에 새 오류가 붙으면 연다(서버 400 포커스가 보이는 칸으로 가게) — 이미 있던 오류의 칸을 고치는 입력이나 사용자가 닫는 것은 막지 않는다
+  const errorKeys = ADVANCED_ERROR_KEYS.filter((key) => errors?.[key]).join()
+  const seenKeys = useRef(new Set<string>())
+  useEffect(() => {
+    const current = errorKeys ? errorKeys.split(',') : []
+    if (current.some((key) => !seenKeys.current.has(key)) && detailsRef.current) detailsRef.current.open = true
+    seenKeys.current = new Set(current)
+  }, [errorKeys])
   const initialValueErrorId = errors?.initialValue ? `${id}-initialValue-error` : undefined
   return (
-    <details className="mt-4 group">
+    <details ref={detailsRef} className="mt-4 group">
       <summary className="cursor-pointer select-none text-sm font-bold text-muted-foreground list-none [&::-webkit-details-marker]:hidden flex items-center gap-1.5">
         <span className="transition-transform group-open:rotate-90">▸</span>
         고급 설정
@@ -54,6 +67,7 @@ function VrAdvancedSettings({
             disabled={disabled}
             currency="USD"
             errorId={initialValueErrorId}
+            ref={inputRefs?.initialValue}
           />
           {errors?.initialValue && <p id={initialValueErrorId} role="alert" className="mt-1 text-sm text-status-error">{errors.initialValue}</p>}
         </div>
@@ -75,14 +89,15 @@ function VrAdvancedSettings({
           onSelect={(option) => setField('intervalWeeks', option)}
         />
       </div>
-      <VrRampFields fields={fields} setField={setField} disabled={disabled} rampDefaults={vrRampDefaults} errors={errors} />
+      <VrRampFields fields={fields} setField={setField} disabled={disabled} rampDefaults={vrRampDefaults} errors={errors} inputRefs={inputRefs} />
     </details>
   )
 }
 
-export function VrSettingsSection({ fields, setField, recurringMode, setRecurringMode, loading, vrRampDefaults, settings, recurringError, errors }: Props) {
+export function VrSettingsSection({ fields, setField, recurringMode, setRecurringMode, loading, vrRampDefaults, settings, recurringError, errors, inputRefs }: Props) {
   const id = useId()
-  const recurringErrorId = recurringError ? `${id}-recurring-error` : undefined
+  const recurringMessage = errors?.recurringAmount ?? recurringError
+  const recurringErrorId = recurringMessage ? `${id}-recurring-error` : undefined
 
   return (
     <div className="py-[18px] border-b border-border">
@@ -98,12 +113,13 @@ export function VrSettingsSection({ fields, setField, recurringMode, setRecurrin
             disabled={loading}
             setting={settings.recurringMode}
             errorId={recurringErrorId}
+            inputRef={inputRefs?.recurringAmount}
           />
-          {recurringError && <p id={recurringErrorId} role="alert" className="mt-1 text-sm text-status-error">{recurringError}</p>}
+          {recurringMessage && <p id={recurringErrorId} role="alert" className="mt-1 text-sm text-status-error">{recurringMessage}</p>}
         </div>
       </div>
 
-      <VrAdvancedSettings fields={fields} setField={setField} disabled={loading} vrRampDefaults={vrRampDefaults} settings={settings} errors={errors} />
+      <VrAdvancedSettings fields={fields} setField={setField} disabled={loading} vrRampDefaults={vrRampDefaults} settings={settings} errors={errors} inputRefs={inputRefs} />
     </div>
   )
 }

@@ -257,3 +257,79 @@ describe('StrategyForm 통합 동작', () => {
     })
   })
 })
+
+describe('StrategyForm VR 숫자 칸 서버 400', () => {
+  beforeEach(() => {
+    createMutate.mockClear()
+    state.pending = false
+    state.current = false // 검증 결과 대기 — 제출 400 문장을 숨기지 않는다
+    state.isError = false
+    queryClient = createQueryClient()
+    mockApi({})
+  })
+
+  async function submitVr(depositAmount?: string) {
+    renderForm()
+    selectType('VR')
+    fireEvent.change(seed(), { target: { value: '1000' } })
+    if (depositAmount !== undefined) {
+      fireEvent.click(screen.getByRole('button', { name: /^\+/ }))
+      if (depositAmount) fireEvent.change(screen.getByLabelText('적립금(+)/인출금(-)'), { target: { value: depositAmount } })
+    }
+    fireEvent.click(submit())
+    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+  }
+
+  it('initialGradient 400은 접힌 고급 설정을 열고 그 칸에 문장·포커스를 둔다', async () => {
+    await submitVr()
+    const gradient = screen.getByLabelText('초기 gradient(G)')
+    const details = gradient.closest('details')!
+    expect(details.open).toBe(false)
+    act(() => lastOptions().onError(badRequest([{ field: 'initialGradient', detail: '초기 gradient가 너무 큽니다.' }])))
+    expect(await screen.findByText('초기 gradient가 너무 큽니다.')).toBeInTheDocument()
+    await waitFor(() => expect(gradient).toHaveFocus())
+    expect(details.open).toBe(true)
+    expect(gradient).toHaveAccessibleDescription(/초기 gradient가 너무 큽니다\./)
+  })
+
+  it('initialVrValue 400은 초기 V 칸으로 포커스한다', async () => {
+    await submitVr()
+    act(() => lastOptions().onError(badRequest([{ field: 'initialVrValue', detail: '초기 V가 너무 큽니다.' }])))
+    const initialV = screen.getByLabelText('초기 V')
+    await waitFor(() => expect(initialV).toHaveFocus())
+    expect(initialV.closest('details')!.open).toBe(true)
+    expect(screen.getByText('초기 V가 너무 큽니다.')).toBeInTheDocument()
+  })
+
+  it('recurringAmount 400은 적립금 칸 아래에 한 번만 보이고 그 칸으로 포커스한다', async () => {
+    await submitVr('100')
+    act(() => lastOptions().onError(badRequest([{ field: 'recurringAmount', detail: '적립금이 너무 큽니다.' }])))
+    const amount = screen.getByLabelText('적립금(+)/인출금(-)')
+    await waitFor(() => expect(amount).toHaveFocus())
+    const lines = screen.getAllByText('적립금이 너무 큽니다.')
+    expect(lines).toHaveLength(1)
+    expect(lines[0].compareDocumentPosition(submit()) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    expect(amount).toHaveAccessibleDescription(/적립금이 너무 큽니다\./)
+  })
+
+  it('칸이 없는 bandWidth 400은 버튼 위 한 줄로 보인다', async () => {
+    await submitVr()
+    act(() => lastOptions().onError(badRequest([{ field: 'bandWidth', detail: '밴드 폭이 맞지 않습니다.' }])))
+    const line = await screen.findByText('밴드 폭이 맞지 않습니다.')
+    expect(line).toHaveAttribute('role', 'alert')
+    expect(line.closest('details')).toBeNull()
+  })
+
+  it('zod recurringAmount 오류(적립 모드·금액 비움)는 적립금 칸 아래에만 보이고 하단 사유를 띄우지 않는다', async () => {
+    renderForm()
+    selectType('VR')
+    fireEvent.change(seed(), { target: { value: '1000' } })
+    fireEvent.click(screen.getByRole('button', { name: /^\+/ }))
+    fireEvent.click(submit())
+    const amount = screen.getByLabelText('적립금(+)/인출금(-)')
+    await waitFor(() => expect(amount).toHaveAttribute('aria-invalid', 'true'))
+    expect(amount.closest('div')!.parentElement!.querySelector('p[role="alert"]')).not.toBeNull()
+    expect(screen.queryByText('입력값을 다시 확인하세요.')).not.toBeInTheDocument()
+    expect(createMutate).not.toHaveBeenCalled()
+  })
+})

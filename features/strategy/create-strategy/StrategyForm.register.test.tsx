@@ -147,6 +147,8 @@ describe('전략 등록 화면의 입력값 경고', () => {
     expect(grace).toHaveAccessibleDescription(/0 이상으로 입력하세요\./)
     expect(createMutate).not.toHaveBeenCalled()
 
+    // RHF가 칸에 먼저 포커스하므로, 막힌 제출 포커스(focusReason)의 다음 프레임 작업이 끝난 뒤에 접는다
+    await new Promise((resolve) => requestAnimationFrame(resolve))
     // 접어도 입력만으로는 다시 펼치지 않고, 고친 칸의 오류는 바로 사라진다
     details.open = false
     fireEvent.change(gradient, { target: { value: '10' } })
