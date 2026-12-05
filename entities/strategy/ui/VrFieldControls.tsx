@@ -1,6 +1,6 @@
 'use client'
 
-import { useId, type ReactNode } from 'react'
+import { useId, type ReactNode, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
 import { ratioToPercent, percentToRatio } from '@shared/lib/format'
 import { SelectionCard } from '@shared/ui/selection-card'
@@ -63,7 +63,7 @@ const RECURRING_MODES: { mode: VrRecurringMode; label: string }[] = [
 
 // amount는 부호 없는 크기로 다룬다 — 부호는 mode가 결정
 export function RecurringModeField({
-  mode, setMode, amount, setAmount, disabled, setting, errorId,
+  mode, setMode, amount, setAmount, disabled, setting, errorId, inputRef,
 }: {
   mode: VrRecurringMode
   setMode: (mode: VrRecurringMode) => void
@@ -73,6 +73,8 @@ export function RecurringModeField({
   setting?: ChoiceSetting<string>
   // 바깥에 렌더한 금액 오류 문구 id
   errorId?: string
+  // 금액 입력 ref — 폼이 서버 오류 칸으로 포커스를 옮길 때 쓴다
+  inputRef?: Ref<HTMLInputElement>
 }) {
   function handleModeChange(next: VrRecurringMode) {
     setMode(next)
@@ -106,6 +108,7 @@ export function RecurringModeField({
         wrapperClassName="mt-2.5"
         unitClassName="ml-2"
         errorId={errorId}
+        ref={inputRef}
       />
     </div>
   )
@@ -141,7 +144,7 @@ export function OptionChoiceGroup({
 }
 
 export function VrRampFields({
-  fields, setField, disabled, rampDefaults, errors,
+  fields, setField, disabled, rampDefaults, errors, inputRefs,
 }: {
   fields: VrRampValues
   setField: (field: keyof VrRampValues, value: number | null) => void
@@ -153,6 +156,8 @@ export function VrRampFields({
     Partial<Pick<Schema<'VrRampParams'>, 'gGraceWeeks' | 'gStepWeeks' | 'pGraceWeeks' | 'pStepWeeks'>>) | null
   // 필드 아래에 표시할 오류 문구 — 재설정 폼처럼 필드 단위 검증 메시지가 있는 곳에서만 넘긴다
   errors?: Partial<Record<keyof VrRampValues, string>>
+  // 칸별 입력 ref — 서버 오류 칸 포커스용(폼이 넘길 때만)
+  inputRefs?: Partial<Record<keyof VrRampValues, Ref<HTMLInputElement>>>
 }) {
   const id = useId()
   const errorId = (f: keyof VrRampValues) => (errors?.[f] ? `${id}-${f}-error` : undefined)
@@ -181,22 +186,22 @@ export function VrRampFields({
     <div className="grid grid-cols-2 gap-x-3 gap-y-5 mt-5">
       <div>
         <Label htmlFor={`${id}-initialGradient`} className={VR_FIELD_LABEL_CLASS}>초기 gradient(G)</Label>
-        <AmountInput id={`${id}-initialGradient`} maxDecimals={0} value={fields.initialGradient} onChange={(v) => setField('initialGradient', v)} unit="" disabled={disabled} placeholder={rampDefaults ? String(rampDefaults.initialGradient) : '자동'} errorId={errorId('initialGradient')} />
+        <AmountInput id={`${id}-initialGradient`} maxDecimals={0} value={fields.initialGradient} onChange={(v) => setField('initialGradient', v)} unit="" disabled={disabled} placeholder={rampDefaults ? String(rampDefaults.initialGradient) : '자동'} errorId={errorId('initialGradient')} ref={inputRefs?.initialGradient} />
         {fieldError('initialGradient')}
       </div>
       <div>
         <Label htmlFor={`${id}-gGraceWeeks`} className={VR_FIELD_LABEL_CLASS}>gradient 유예</Label>
-        <AmountInput id={`${id}-gGraceWeeks`} maxDecimals={0} value={fields.gGraceWeeks} onChange={(v) => setField('gGraceWeeks', v)} unit="주" disabled={disabled || gStepWeeksIsZero} placeholder={String(rampDefaults?.gGraceWeeks ?? 52)} errorId={errorId('gGraceWeeks')} />
+        <AmountInput id={`${id}-gGraceWeeks`} maxDecimals={0} value={fields.gGraceWeeks} onChange={(v) => setField('gGraceWeeks', v)} unit="주" disabled={disabled || gStepWeeksIsZero} placeholder={String(rampDefaults?.gGraceWeeks ?? 52)} errorId={errorId('gGraceWeeks')} ref={inputRefs?.gGraceWeeks} />
         {fieldError('gGraceWeeks')}
       </div>
       <div>
         <Label htmlFor={`${id}-gMax`} className={VR_FIELD_LABEL_CLASS}>gradient 상한</Label>
-        <AmountInput id={`${id}-gMax`} maxDecimals={0} value={fields.gMax} onChange={(v) => setField('gMax', v)} unit="" disabled={disabled || gStepWeeksIsZero} placeholder={rampDefaults ? String(rampDefaults.gMax) : '자동'} errorId={errorId('gMax')} />
+        <AmountInput id={`${id}-gMax`} maxDecimals={0} value={fields.gMax} onChange={(v) => setField('gMax', v)} unit="" disabled={disabled || gStepWeeksIsZero} placeholder={rampDefaults ? String(rampDefaults.gMax) : '자동'} errorId={errorId('gMax')} ref={inputRefs?.gMax} />
         {fieldError('gMax')}
       </div>
       <div>
         <Label htmlFor={`${id}-gStepWeeks`} className={VR_FIELD_LABEL_CLASS}>gradient 단계주기</Label>
-        <AmountInput id={`${id}-gStepWeeks`} maxDecimals={0} value={fields.gStepWeeks} onChange={handleGStepWeeksChange} unit="주" disabled={disabled} placeholder={String(rampDefaults?.gStepWeeks ?? 26)} errorId={errorId('gStepWeeks')} />
+        <AmountInput id={`${id}-gStepWeeks`} maxDecimals={0} value={fields.gStepWeeks} onChange={handleGStepWeeksChange} unit="주" disabled={disabled} placeholder={String(rampDefaults?.gStepWeeks ?? 26)} errorId={errorId('gStepWeeks')} ref={inputRefs?.gStepWeeks} />
         {fieldError('gStepWeeks')}
       </div>
       <div>
@@ -209,13 +214,13 @@ export function VrRampFields({
           disabled={disabled}
           placeholder={rampDefaults ? String(ratioToPercent(rampDefaults.initialPoolLimitRate)) : '자동'}
           maxDecimals={0}
-          errorId={errorId('initialPoolLimitRate')}
+          errorId={errorId('initialPoolLimitRate')} ref={inputRefs?.initialPoolLimitRate}
         />
         {fieldError('initialPoolLimitRate')}
       </div>
       <div>
         <Label htmlFor={`${id}-pGraceWeeks`} className={VR_FIELD_LABEL_CLASS}>poolLimitRate 유예</Label>
-        <AmountInput id={`${id}-pGraceWeeks`} maxDecimals={0} value={fields.pGraceWeeks} onChange={(v) => setField('pGraceWeeks', v)} unit="주" disabled={disabled || pStepWeeksIsZero} placeholder={String(rampDefaults?.pGraceWeeks ?? 52)} errorId={errorId('pGraceWeeks')} />
+        <AmountInput id={`${id}-pGraceWeeks`} maxDecimals={0} value={fields.pGraceWeeks} onChange={(v) => setField('pGraceWeeks', v)} unit="주" disabled={disabled || pStepWeeksIsZero} placeholder={String(rampDefaults?.pGraceWeeks ?? 52)} errorId={errorId('pGraceWeeks')} ref={inputRefs?.pGraceWeeks} />
         {fieldError('pGraceWeeks')}
       </div>
       <div>
@@ -228,13 +233,13 @@ export function VrRampFields({
           disabled={disabled || pStepWeeksIsZero}
           placeholder={rampDefaults ? String(ratioToPercent(rampDefaults.poolLimitFloor)) : '자동'}
           maxDecimals={0}
-          errorId={errorId('poolLimitFloor')}
+          errorId={errorId('poolLimitFloor')} ref={inputRefs?.poolLimitFloor}
         />
         {fieldError('poolLimitFloor')}
       </div>
       <div>
         <Label htmlFor={`${id}-pStepWeeks`} className={VR_FIELD_LABEL_CLASS}>poolLimitRate 단계주기</Label>
-        <AmountInput id={`${id}-pStepWeeks`} maxDecimals={0} value={fields.pStepWeeks} onChange={handlePStepWeeksChange} unit="주" disabled={disabled} placeholder={String(rampDefaults?.pStepWeeks ?? 26)} errorId={errorId('pStepWeeks')} />
+        <AmountInput id={`${id}-pStepWeeks`} maxDecimals={0} value={fields.pStepWeeks} onChange={handlePStepWeeksChange} unit="주" disabled={disabled} placeholder={String(rampDefaults?.pStepWeeks ?? 26)} errorId={errorId('pStepWeeks')} ref={inputRefs?.pStepWeeks} />
         {fieldError('pStepWeeks')}
       </div>
     </div>

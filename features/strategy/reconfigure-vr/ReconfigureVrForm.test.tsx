@@ -151,13 +151,37 @@ describe('ReconfigureVrForm', () => {
     expect(screen.queryByText(/\(선택\)/)).not.toBeInTheDocument()
   })
 
-  it('서버 400 fieldErrors bandWidth는 그 칸에 붙는다', async () => {
-    renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field: 'bandWidth', detail: '밴드 폭은 허용 범위를 벗어났습니다.' }] }))
+  it.each([
+    ['bandWidth', '밴드 폭'], ['intervalWeeks', '리밸런싱 주기'], ['recurringAmount', '적립금(+)/인출금(-)'],
+    ['initialGradient', '초기 gradient(G)'], ['gGraceWeeks', 'gradient 유예'], ['gMax', 'gradient 상한'], ['gStepWeeks', 'gradient 단계주기'],
+    ['initialPoolLimitRate', '초기 poolLimitRate'], ['pGraceWeeks', 'poolLimitRate 유예'], ['poolLimitFloor', 'poolLimitRate 하한'], ['pStepWeeks', 'poolLimitRate 단계주기'],
+    ['injectShares', '편입 주식 수'], ['injectSharePrice', '매수단가'], ['injectDeposit', '추가 예수금'],
+    ['withdrawShares', '인출 주식 수'], ['withdrawDeposit', '인출 예수금'],
+  ])('서버 400 fieldErrors %s는 그 칸(%s)에 붙고 포커스가 간다', async (field, label) => {
+    const sentence = '서버 거절 문장입니다.'
+    renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field, detail: sentence }] }))
+    // 매수단가 칸은 편입 주식 수를 입력해야 뜬다
+    if (field === 'injectSharePrice') {
+      fireEvent.change(screen.getByLabelText('편입 주식 수'), { target: { value: '1' } })
+      fireEvent.change(await screen.findByLabelText('매수단가'), { target: { value: '5' } })
+    }
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-    const msg = await screen.findByText('밴드 폭은 허용 범위를 벗어났습니다.')
-    expect(msg).toBeInTheDocument()
-    expect(screen.getByLabelText('밴드 폭')).toHaveAttribute('aria-invalid', 'true')
+    expect(await screen.findByText(sentence)).toBeInTheDocument()
+    expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true')
+    await waitFor(() => expect(screen.getByLabelText(label)).toHaveFocus(), { timeout: 4000 })
+    // 버튼 위 root.server 문장으로 새지 않는다
+    expect(screen.getAllByText(sentence)).toHaveLength(1)
+  })
+
+  it('서버 400 fieldErrors injectSharePrice — 칸이 숨은 상태면 버튼 위 한 줄로 보인다', async () => {
+    const sentence = '서버 거절 문장입니다.'
+    renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field: 'injectSharePrice', detail: sentence }] }))
+    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+    // 새 검증 결과가 오면 root.server 문장은 곧 지워진다(설계) — 보이는 순간을 한 콜백 안에서 잡는다
+    await waitFor(() => expect(screen.getByText(sentence)).toBeInTheDocument())
+    expect(screen.queryByLabelText('매수단가')).not.toBeInTheDocument()
   })
 
   it('재설정이 실패하면 확인 다이얼로그를 닫아 칸 오류가 보이게 한다', async () => {

@@ -1,6 +1,6 @@
 'use client'
 
-import type { UseFormReturn } from 'react-hook-form'
+import { useController, type UseFormReturn } from 'react-hook-form'
 import { Label } from '@/components/ui/label'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { SectionTitle } from '@shared/ui/SectionTitle'
@@ -13,6 +13,11 @@ interface SectionProps {
   form: UseFormReturn<ReconfigureVrFormValues>
   vr: ReconfigureVrStrategy['vr']
   disabled: boolean
+}
+
+// useController가 이름을 마운트로 등록하고, 돌려주는 ref가 서버 오류 포커스(setFocus)를 받는다
+function useFieldRef(form: SectionProps['form'], name: keyof ReconfigureVrFormValues) {
+  return useController({ control: form.control, name }).field.ref
 }
 
 const toUndef = (v: number | null) => v ?? undefined
@@ -37,6 +42,9 @@ export function ParamsSection({ form, vr, disabled }: SectionProps) {
   const bandWidthError = fieldError(form, 'bandWidth')
   const intervalWeeksError = fieldError(form, 'intervalWeeks')
   const recurringError = fieldError(form, 'recurringAmount')
+  const bandWidthRef = useFieldRef(form, 'bandWidth')
+  const intervalWeeksRef = useFieldRef(form, 'intervalWeeks')
+  const recurringRef = useFieldRef(form, 'recurringAmount')
 
   // 폼 값은 부호 있는 금액, 입력칸은 크기만 다룬다 — 부호는 mode가 결정. 비운 칸(null)은 제출 시 0
   function signed(mode: VrRecurringMode, magnitude: number | null) {
@@ -57,13 +65,13 @@ export function ParamsSection({ form, vr, disabled }: SectionProps) {
         <SectionTitle>파라미터</SectionTitle>
         <div className="space-y-2">
           <Label htmlFor="bandWidth">밴드 폭</Label>
-          <AmountInput id="bandWidth" unit="%" disabled={disabled} value={form.watch('bandWidth') ?? null} errorId={bandWidthError.id}
+          <AmountInput id="bandWidth" unit="%" disabled={disabled} value={form.watch('bandWidth') ?? null} errorId={bandWidthError.id} ref={bandWidthRef}
             onChange={(v) => form.setValue('bandWidth', toUndef(v), { shouldValidate: true })} />
           {bandWidthError.node}
         </div>
         <div className="space-y-2">
           <Label htmlFor="intervalWeeks">리밸런싱 주기</Label>
-          <AmountInput id="intervalWeeks" maxDecimals={0} unit="주" disabled={disabled} value={form.watch('intervalWeeks') ?? null} errorId={intervalWeeksError.id}
+          <AmountInput id="intervalWeeks" maxDecimals={0} unit="주" disabled={disabled} value={form.watch('intervalWeeks') ?? null} errorId={intervalWeeksError.id} ref={intervalWeeksRef}
             onChange={(v) => form.setValue('intervalWeeks', toUndef(v), { shouldValidate: true })} />
           {intervalWeeksError.node}
         </div>
@@ -75,6 +83,7 @@ export function ParamsSection({ form, vr, disabled }: SectionProps) {
           disabled={disabled}
           setting={ALL_RECURRING_MODES}
           errorId={recurringError.id}
+          inputRef={recurringRef}
         />
         {recurringError.node}
       </section>
@@ -90,6 +99,13 @@ export function RampSection({ form, vr, disabled }: SectionProps) {
   const values = form.watch()
   const fields = Object.fromEntries(RAMP_FIELDS.map((f) => [f, values[f] ?? null])) as unknown as VrRampValues
   const { errors } = form.formState
+  // 훅은 반복문 안에서 못 부르니 8칸을 명시적으로 부른다
+  const inputRefs = {
+    initialGradient: useFieldRef(form, 'initialGradient'), gGraceWeeks: useFieldRef(form, 'gGraceWeeks'),
+    gStepWeeks: useFieldRef(form, 'gStepWeeks'), gMax: useFieldRef(form, 'gMax'),
+    initialPoolLimitRate: useFieldRef(form, 'initialPoolLimitRate'), pGraceWeeks: useFieldRef(form, 'pGraceWeeks'),
+    pStepWeeks: useFieldRef(form, 'pStepWeeks'), poolLimitFloor: useFieldRef(form, 'poolLimitFloor'),
+  }
 
   return (
       <section className="space-y-4">
@@ -101,8 +117,23 @@ export function RampSection({ form, vr, disabled }: SectionProps) {
           disabled={disabled}
           rampDefaults={vr}
           errors={Object.fromEntries(RAMP_FIELDS.map((f) => [f, errors[f]?.message]))}
+          inputRefs={inputRefs}
         />
       </section>
+  )
+}
+
+// 조건부로 뜨는 칸 — 보일 때만 이름이 마운트로 등록돼, 숨은 칸의 서버 오류는 버튼 위 한 줄로 간다
+function InjectSharePriceField({ form, disabled, error }: Omit<SectionProps, 'vr'> & { error: ReturnType<typeof fieldError> }) {
+  const ref = useFieldRef(form, 'injectSharePrice')
+  return (
+    <div className="space-y-2">
+      <Label htmlFor="injectSharePrice">매수단가</Label>
+      <AmountInput id="injectSharePrice" unit="USD" currency="USD" unitClassName="ml-2" disabled={disabled}
+        value={form.watch('injectSharePrice') ?? null} errorId={error.id} ref={ref}
+        onChange={(v) => form.setValue('injectSharePrice', toUndef(v), { shouldValidate: true })} />
+      {error.node}
+    </div>
   )
 }
 
@@ -111,6 +142,8 @@ export function InjectSection({ form, disabled }: Omit<SectionProps, 'vr'>) {
   const sharesError = fieldError(form, 'injectShares')
   const priceError = fieldError(form, 'injectSharePrice')
   const depositError = fieldError(form, 'injectDeposit')
+  const sharesRef = useFieldRef(form, 'injectShares')
+  const depositRef = useFieldRef(form, 'injectDeposit')
   // null은 손대지 않은 칸 — 한 번 입력한 매수단가 칸은 주식 수를 지워도 남겨, 고치는 중에 사라지거나 오류가 숨지 않게 한다
   const priceTouched = form.watch('injectSharePrice') !== null
 
@@ -121,7 +154,7 @@ export function InjectSection({ form, disabled }: Omit<SectionProps, 'vr'>) {
         <div className="space-y-2">
           <Label htmlFor="injectShares">편입 주식 수</Label>
           <AmountInput id="injectShares" unit="주" unitClassName="ml-1.5" maxDecimals={0} placeholder="0" disabled={disabled}
-            value={injectShares ?? null} errorId={sharesError.id}
+            value={injectShares ?? null} errorId={sharesError.id} ref={sharesRef}
             onChange={(v) => {
               form.setValue('injectShares', toUndef(v), { shouldValidate: true })
               // 매수단가 필수 여부가 주식 수에 달렸다 — 이미 뜬 오류만 다시 검사한다(제출 전에 새로 띄우지 않는다)
@@ -130,18 +163,12 @@ export function InjectSection({ form, disabled }: Omit<SectionProps, 'vr'>) {
           {sharesError.node}
         </div>
         {((injectShares ?? 0) > 0 || priceTouched) && (
-          <div className="space-y-2">
-            <Label htmlFor="injectSharePrice">매수단가</Label>
-            <AmountInput id="injectSharePrice" unit="USD" currency="USD" unitClassName="ml-2" disabled={disabled}
-              value={form.watch('injectSharePrice') ?? null} errorId={priceError.id}
-              onChange={(v) => form.setValue('injectSharePrice', toUndef(v), { shouldValidate: true })} />
-            {priceError.node}
-          </div>
+          <InjectSharePriceField form={form} disabled={disabled} error={priceError} />
         )}
         <div className="space-y-2">
           <Label htmlFor="injectDeposit">추가 예수금</Label>
           <AmountInput id="injectDeposit" unit="USD" unitClassName="ml-2" currency="USD" placeholder="0" disabled={disabled}
-            value={form.watch('injectDeposit') ?? null} errorId={depositError.id}
+            value={form.watch('injectDeposit') ?? null} errorId={depositError.id} ref={depositRef}
             onChange={(v) => form.setValue('injectDeposit', v, { shouldValidate: true })} />
           {depositError.node}
         </div>
@@ -152,6 +179,8 @@ export function InjectSection({ form, disabled }: Omit<SectionProps, 'vr'>) {
 export function WithdrawSection({ form, disabled, ledgerDeposit }: Omit<SectionProps, 'vr'> & { ledgerDeposit?: number | null }) {
   const sharesError = fieldError(form, 'withdrawShares')
   const depositError = fieldError(form, 'withdrawDeposit')
+  const sharesRef = useFieldRef(form, 'withdrawShares')
+  const depositRef = useFieldRef(form, 'withdrawDeposit')
 
   return (
       <section className="space-y-4 rounded-sm border border-border p-4">
@@ -161,14 +190,14 @@ export function WithdrawSection({ form, disabled, ledgerDeposit }: Omit<SectionP
         <div className="space-y-2">
           <Label htmlFor="withdrawShares">인출 주식 수</Label>
           <AmountInput id="withdrawShares" unit="주" unitClassName="ml-1.5" maxDecimals={0} placeholder="0" disabled={disabled}
-            value={form.watch('withdrawShares') ?? null} errorId={sharesError.id}
+            value={form.watch('withdrawShares') ?? null} errorId={sharesError.id} ref={sharesRef}
             onChange={(v) => form.setValue('withdrawShares', toUndef(v), { shouldValidate: true })} />
           {sharesError.node}
         </div>
         <div className="space-y-2">
           <Label htmlFor="withdrawDeposit">인출 예수금</Label>
           <AmountInput id="withdrawDeposit" unit="USD" unitClassName="ml-2" currency="USD" placeholder="0" disabled={disabled}
-            value={form.watch('withdrawDeposit') ?? null} errorId={depositError.id}
+            value={form.watch('withdrawDeposit') ?? null} errorId={depositError.id} ref={depositRef}
             onChange={(v) => form.setValue('withdrawDeposit', v, { shouldValidate: true })} />
           {depositError.node}
         </div>

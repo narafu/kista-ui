@@ -109,8 +109,6 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     },
   })
 
-  // 칸이 setValue로만 제어돼 RHF가 마운트로 보지 않는다 — 서버 fieldErrors가 그 칸에 붙도록 이름을 등록한다(안 하면 전부 버튼 위 한 줄로 간다)
-  Object.keys(form.getValues()).forEach((name) => form.register(name as keyof ReconfigureVrFormValues))
   const disabled = form.isPending
 
   // 서버 검증 — 바디는 제출 바디 그대로. 거절은 지금 입력의 결과만 막고, 검증 중·실패면 막지 않는다(제출에서 서버가 다시 거른다)
