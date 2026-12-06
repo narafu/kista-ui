@@ -22,7 +22,7 @@ widget 슬라이스끼리 cross-import 금지(일반 계층 규칙은 `architect
 
 - **shadcn v4**: `asChild` 대신 `cn(buttonVariants({ variant, size }))` 패턴 사용. raw `<button>`에 색·높이를 직접 지정하지 않는다 — 사용 기준은 `docs/agents/shared.md` "CTA 버튼 위계"
 - **Base UI Select**: `items` prop을 사용할 때 각 항목에 `value`와 표시용 `label` 메타데이터를 함께 제공한다
-- **AlertDialog**: `open`/`onOpenChange` 직접 제어 필요. 모달 트리거의 `disabled` 처리는 `docs/agents/a11y.md` 참고
+- **AlertDialog**: `open`/`onOpenChange` 직접 제어 필요. 모달 트리거의 `disabled` 처리는 `docs/agents/ui.md` 참고
 - **disabled 버튼 툴팁**: wrapper `div` + `group-hover` 패턴 사용
 
 ## CSS 토큰 · 스타일링

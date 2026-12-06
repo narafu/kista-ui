@@ -24,7 +24,7 @@ KISTA V2 — 증권사 API 기반 해외주식 자동 분할매매 **초대제 �
 
 각 FSD 디렉토리(`app/`·`entities/`·`features/`·`widgets/`·`shared/`)의 `CLAUDE.md`가 `docs/agents/<layer>.md`를 import한다 — 그 디렉토리의 파일을 다루면 자동 로드된다. 디렉토리 밖에서 필요하면 직접 Read할 것.
 
-- 공통 규칙 문서도 레이어별로 로드된다: `copy.md`(카피) — app·entities·features·widgets, `a11y.md`(접근성) — widgets·features·shared, `react-query.md`(React Query·TS) — entities·features·widgets.
+- 화면 공통 규칙(카피·접근성·폼·서버 상태) `ui.md`는 다섯 레이어 모두에서 로드된다.
 
 ## 필요시 Read (자동 로드 아님)
 

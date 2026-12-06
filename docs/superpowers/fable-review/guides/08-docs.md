@@ -216,3 +216,15 @@ screens/<화면>/CLAUDE.md       그 화면의 quirk 본문(있는 화면만)
 중단 조건의 대체 경로: "삭제·대량 개편은 사용자 승인 뒤"(5행) — archive 삭제는 승인·완료됐다. 남은 대량 개편은 태스크 13(레이어 문서 5개 폐지)이고 03 승인에 포함된 것으로 본다. 그 밖에 파일을 통째로 지우는 일이 새로 나오면 사용자에게 묻는다.
 
 배포: 문서만 바뀐다. `paths-ignore`(09의 5)가 들어가기 전에는 문서 push도 배포 workflow를 돌린다.
+
+### S12 실행 기록 (2026-12-06)
+
+- 태스크 8 끝(앞 묶음이 지움): `git grep -n -i "normaliz" -- docs/agents '*CLAUDE.md' README.md` 0건.
+- 태스크 9 끝: `architecture.md` 37줄(판정 60 이하), stale time 표는 이미 `STALE_TIMES` 포인터였다. 남은 것은 `entities.md:4`가 표가 없는 `shared.md`를 가리키던 한 줄이라 `STALE_TIMES` 정본으로 고쳤다. `entities.md`·`shared.md`의 훅·캐시 서술 재배치는 13 몫.
+- 태스크 10 끝(앞 묶음이 함): 루트 `CLAUDE.md:14`에 `ui-api-contract.md` 1회, kista-api Read 항목과 이미 한 항목이다. KIS 서술은 05의 9(S10) 커밋이 지운다.
+- 태스크 11: 이미 끝(`e2ddf7cc`).
+- 태스크 12 끝: `copy.md`·`a11y.md`·`react-query.md` → `docs/agents/ui.md`(카피·접근성·폼·서버 상태 네 절). 줄별 처리는 `findings/v-08-task12-ui-merge.md`. 레이어 구분이 없어진 토스트 마침표, 프리미티브가 맡은 오류 판정식·표 region은 줄였고, eslint에 토스트 규칙이 없어 마침표 규칙과 `DataList` 밖 표 4개의 region 규칙은 남겼다. `onError` 금지의 정본을 `entities.md`에서 `ui.md`로 옮겼다(호출부가 있는 features·widgets에서 로드되게). 다섯 레이어 `CLAUDE.md`가 모두 `ui.md`를 import한다(전에는 레이어마다 2~3개 중 일부). 같은 커밋에서 경로를 고친 곳: 루트 `CLAUDE.md`, `constraints.md`, `shared.md`, `widgets.md`, `eslint.config.mjs` 메시지, `scripts/a11y-check/{README.md,run.mjs}`, `RefreshingStatus.tsx` 주석, `.claude/skills/ui-audit/SKILL.md`(결정 4 기본값대로 도구는 두고 경로만).
+- 태스크 13: **하지 않았다(03 대기).** S11(03)이 안 끝나 `domains/`·`screens/`가 없다. 레이어 문서 5개 폐지와 `findings/f` 대응표는 03 뒤.
+- 태스크 14 끝: `commands.md`에 "테스트 작성" 절(5줄 + 하위 1줄). 07 3절 표를 옮기지 않고 지금 코드 기준으로 줄였다(`kistaFetch`는 없다 — 전송 규칙은 `shared/api`). 07 S12 실행 기록의 mock 판정 규칙(데이터 공급 mock은 `mockApi`, 자식 UI 스텁·fetch 밖 경계만 `vi.mock`)을 넣었다. 매 세션 로드라 위치를 고민했지만 목표 구조에서 검증을 맡는 문서가 `commands.md`다.
+- 수치(로드 줄 / 바이트, 루트 + 레이어 `CLAUDE.md`와 각 `@import`): root 138/12,899 → 146/14,116, app 229/30,474 → 280/38,572, entities 247/35,572 → 279/40,539, features 232/30,121 → 240/30,499, widgets 275/33,870 → 283/34,246, shared 312/46,288 → 366/55,481. app·entities·shared가 는 것은 전에 싣지 않던 규칙(app은 접근성·서버 상태, entities는 접근성·폼, shared는 카피·서버 상태)을 이제 싣기 때문이다. 목표 수치는 13(레이어 문서 폐지)이 맞춘다.
+- 판정: `git grep -n -E "copy\.md|a11y\.md|react-query\.md" -- . ':!docs/superpowers'` 0건, `docs/agents`에 세 파일 없음, 새 문서가 이름으로 든 식별자 29개 코드에 모두 있음, `npm run lint` 통과. 800 초과 줄은 글자 기준 0(S6 판정과 같음), 바이트 기준(`LC_ALL=C`)으로는 S6 이전부터 있던 5줄(`entities.md` 14·30·39, `shared.md` 17, `strategy.md` 45)이고 이번에 만든 줄은 없다.

@@ -1,7 +1,7 @@
 # entities/ — 도메인 모델 · API 함수 · React Query 훅
 
 도메인 모델·API 함수·React Query 훅 레이어. 계층 규칙(`shared/`만 import, 동일 계층 cross-import 금지)은 `architecture.md`. 두 도메인을 조합해야 하면 `features/` 또는 `widgets/`에서 처리한다.
-router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 따른다.
+router.refresh() 허용 범위는 `docs/agents/shared.md`, 경로별 staleTime은 `shared/api/cachePolicy.ts`의 `STALE_TIMES`가 정본이다.
 
 - **가계부(finance)**: `docs/agents/finance.md` 필수 Read — 관련: `entities/finance`, `/api/finance` `$api` 경로 키, `aggregateQueries`, `isMonthClosed`
 - **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `TradingCycleResponse`, `isScheduledStart`
@@ -12,7 +12,7 @@ router.refresh() 허용 범위와 stale time 표는 `docs/agents/shared.md`를 �
 - **삭제 후 캐시 정리**: list는 `setQueryData`로 항목을 제거하고 삭제 identifier의 detail/live key만 `removeQueries`한다. 도메인 루트 전체 삭제(`removeQueries({ predicate: 경로가 /api/accounts로 시작 })` 같은 것)는 금지한다
 - **partial/empty authoritative cache 생성 금지**: list cache가 없는 상태에서 mutation 응답 한 건만으로 `undefined -> [saved]`나 `undefined -> []`를 만들지 않는다. list cache가 absent면 canonical list query를 `fetchQuery`로 await해 전체 목록을 materialize한다 (`account` quirk의 생성/삭제 패턴 참고)
 - 모든 도메인이 `$api` 경로 키다(S8). query·mutation hook을 두지 않는다 — 소비처가 `$api.useQuery`·`$api.useMutation`을 직접 쓰고, 무효화·실패 토스트는 전역 `MutationCache`(`shared/api/cachePolicy.ts`)가 한다. 호출부는 `onError`를 넣지 않는다. 남기는 hook은 실제 로직이 있는 것뿐이다 — 커서 무한목록, 낙관적 갱신(`useUpdateNotificationPrefMutation`), 요청 파라미터 정리(`useHousingBenchmarkQuery`, 가계부 집계), 여러 요청을 묶는 것(벌크 삭제, 오류 로그 일괄 삭제), 소비처가 여럿인 참조 조회(`useMonthlyHolidaysQuery`·`useMarketSessionQuery`), `select`가 있는 조회(`useAccountsQuery` 모의계좌 정렬, `useAccountPricesQuery`, `useDailyTradesRangeQuery`), 캐시를 직접 고치는 계좌·전략 mutation(아래 account·strategy). 서버 prefetch는 `createServerApi(token).queryOptions(…)`로 같은 키를 만든다.
-- 남긴 mutation hook도 `$api.useMutation`이라 실패 토스트는 전역이다. 성공 toast·라우팅은 호출부 `mutate(vars, { onSuccess })`에 두고 `onError`는 넣지 않는다(토스트 중복).
+- 남긴 mutation hook도 `$api.useMutation`이라 실패 토스트는 전역이다. 호출부 규칙(`onError` 금지, 성공 처리는 `onSuccess`)은 `ui.md`.
 - **참조 데이터 24h staleTime**: `/api/market/holidays` — 경로별 staleTime 표(`shared/api/cachePolicy.ts`의 `STALE_TIMES`)에서 24시간. `useMonthlyHolidaysQuery(year, month)`가 `$api.useQuery('get', '/api/market/holidays', …)`로 소비한다.
   - public 엔드포인트라 로그인 여부와 무관하게 토큰을 붙이지 않는다(만료 AT를 붙이면 permitAll 경로에서도 401) — `createServerApi`가 프록시 표의 public 행에는 토큰을 붙이지 않고, 브라우저는 Route Handler 경유다.
   - `app/(main)/dashboard/page.tsx`가 `createServerApi(token).queryOptions(…)`를 `prefetchQuery(...).catch(() => undefined)`로 SSR prefetch한다. react-query 기본 `shouldDehydrateQuery`가 `status:'success'`만 직렬화하므로 실패한 서버 조회는 dehydrate되지 않고 클라이언트가 즉시 재조회한다 — 실패한 조회를 빈 달로 24시간 hydrate하지 않기 위해서다.

@@ -73,7 +73,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 ## metadata
 
-탭 제목 접미사 `TITLE_TEMPLATE`는 `shared/lib/metadata.ts`가 SSOT. 규칙은 `docs/agents/copy.md`, 강제는 `eslint.config.mjs`(app 소스의 `| KISTA` 리터럴, 중첩 layout의 문자열 title 금지).
+탭 제목 접미사 `TITLE_TEMPLATE`는 `shared/lib/metadata.ts`가 SSOT. 규칙은 `docs/agents/ui.md`, 강제는 `eslint.config.mjs`(app 소스의 `| KISTA` 리터럴, 중첩 layout의 문자열 title 금지).
 
 ## proxy
 

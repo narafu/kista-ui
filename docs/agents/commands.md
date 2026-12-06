@@ -28,3 +28,11 @@ npm run a11y-check -- --url http://localhost:3000   # 접근성 회귀 점검: a
 - `npm run test:e2e`는 CI에서 돌지 않는다. 사용자가 기동한 로컬 kista-api(:8080, local 프로파일, KISTA_ROLE=all)가 떠 있어야 한다. 화면 흐름·라우팅·문구를 바꾼 작업은 커밋 전에 로컬에서 한 번 돌린다. CI가 잡지 못하므로 낡은 단언이 조용히 쌓이기 쉽다.
 - 포트 충돌: Docker가 3000 점유 시 `npm run dev`는 3001 등으로 fallback — 실제 포트는 `cat /tmp/kista_dev.log | grep "Local:"`로 확인.
 - `npm run typecheck`가 `.next/dev/types` 스테일 참조(삭제된 라우트)로 실패하면 `.next` 삭제 후 재실행 — 라우트 삭제·이동 뒤 발생하는 산출물 문제이며 코드 오류가 아님.
+
+### 테스트 작성
+
+- 무엇을 어디서 검증하나: 순수 로직은 그 함수의 단위 테스트(`it.each`), 프리미티브(`DataList`·`AsyncSection`·`ConfirmDialog`·`FormField`·`useAppForm`·`AmountInput`)는 그 컴포넌트 테스트 한 벌, 전송·캐시 규칙은 `shared/api` 테스트, 화면은 `mockApi` + `renderApp`(`@testing/*`) 통합 테스트로 "이 데이터가 오면 이렇게 보이고, 이 동작이면 이 요청이 나간다"만. 구조 규칙은 ESLint, 사용자 흐름은 e2e.
+  - 화면 테스트에서 프리미티브의 로딩·실패·빈 상태·필드 오류 표시를 다시 검증하지 않는다. 상수 표 재진술, 타입이 막는 것, 전달만 하는 코드는 테스트하지 않는다.
+- 데이터를 공급하는 mock(hook·api 함수)은 `vi.mock` 대신 `mockApi`로 응답을 준다. `vi.mock`은 자식 UI 스텁과 fetch가 아닌 경계(firebase, 스펙 밖 경로)에만 쓴다. 메타는 `renderApp(ui, { meta })`로 덮는다.
+- 픽스처는 생성 타입 빌더(`entities/*/model/fixtures.ts`)로 만든다. 문구는 그 문구를 소유한 컴포넌트의 테스트에서만 값으로 단언하고, 코드값 라벨은 `testMeta` 값을 쓴다.
+- 폼의 "채우고 제출하면 나가는 요청 바디" 테스트는 안전망이다. 깨지면 기대값을 고치지 않고 변경을 의심한다.

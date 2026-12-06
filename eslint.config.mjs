@@ -13,7 +13,7 @@ const cacheSelectors = [
 ]
 const hookRefreshSelector = { selector: "CallExpression[callee.object.name='router'][callee.property.name='refresh']", message: 'entities hook에서 router.refresh()로 캐시 동기화를 대신하지 않는다(docs/agents/shared.md "router.refresh() 허용 범위").' }
 const titleSuffixSelectors = [
-  { selector: 'Literal[value=/\\| KISTA/], TemplateElement[value.raw=/\\| KISTA/]', message: '접미사 " | KISTA"는 root layout의 title.template이 붙인다(docs/agents/copy.md).' },
+  { selector: 'Literal[value=/\\| KISTA/], TemplateElement[value.raw=/\\| KISTA/]', message: '접미사 " | KISTA"는 root layout의 title.template이 붙인다(docs/agents/ui.md).' },
 ]
 const nestedLayoutTitleSelector = { selector: "Property[key.name='title'][value.type=/^(Literal|TemplateLiteral)$/]", message: '중첩 layout은 title을 문자열로 쓰지 않는다 — 하위 라우트의 template 상속이 끊긴다.' }
 const formatSelectors = [
