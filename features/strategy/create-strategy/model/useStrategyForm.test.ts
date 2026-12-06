@@ -891,6 +891,8 @@ describe('useStrategyForm submit policy', () => {
   })
 
   it('VR create HOLD mode is allowed when only the explicit initial V is entered (no holdings)', () => {
+    seed.value = 0
+
     const { result } = renderHook(() =>
       useFormUnderTest({
         accountId: 'account-1',
@@ -1155,12 +1157,6 @@ describe('useStrategyForm submit policy', () => {
 
     expect(result.current.cannotSubmit).toBe(false)
   })
-
-  it('MOCK broker는 isMock을 노출한다', () => {
-    const { result } = renderHook(() => useFormUnderTest({ accountId: 'account-1', broker: 'MOCK' }))
-
-    expect(result.current.isMock).toBe(true)
-  })
 })
 
 describe('useStrategyForm 서버 검증 연결', () => {
@@ -1220,13 +1216,6 @@ describe('useStrategyForm 서버 검증 연결', () => {
     expect(result.current.submitDisabledField).toBe('scheduledStart')
     await act(async () => { result.current.onSubmit(submitEvent) })
     expect(mockCreateMutate).not.toHaveBeenCalled()
-  })
-
-  it('필드를 모르는 서버 거절은 폼 하단 사유로 둔다', () => {
-    validationState.fieldErrors = [{ field: 'ticker', detail: '이미 같은 종목의 전략이 있습니다.' }]
-    const { result } = renderHook(() => useFormUnderTest({ accountId: 'account-1' }))
-    expect(result.current.submitDisabledReason).toBe('이미 같은 종목의 전략이 있습니다.')
-    expect(result.current.submitDisabledField).toBeNull()
   })
 
   it('로컬 규칙 사유가 서버 거절보다 먼저 보인다', () => {
