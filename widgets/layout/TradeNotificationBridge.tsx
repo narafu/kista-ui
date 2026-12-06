@@ -8,7 +8,7 @@ import { TradeNotificationProvider } from '@entities/trade'
 // 계좌 아래는 계좌별 전략 목록·사이클 이력·포트폴리오(예수금·평가금)다.
 // 제외: 전략 폼 서버 검증(POST라 GET 접두에 닿지 않는다), 시드 미리보기·원장 합산·시세·계좌 목록·단건(체결 무효화 대상이 아니다),
 // stats의 housing·etf 시장 시계열과 regions(외부 참조 데이터)
-export const TRADE_DEPENDENT_PATHS = [
+const TRADE_DEPENDENT_PATHS = [
   '/api/trading-cycles',
   '/api/accounts/{accountId}/trading-cycles',
   '/api/accounts/{accountId}/cycle-history',

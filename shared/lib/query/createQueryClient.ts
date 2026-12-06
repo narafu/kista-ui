@@ -2,8 +2,8 @@ import { MutationCache, QueryClient } from '@tanstack/react-query'
 import { apiMsg } from '@shared/api/errors'
 import { apiMutationKey, invalidationPrefixes, isDeletedItemQuery, matchesPrefixes, STALE_TIMES } from '@shared/api/cachePolicy'
 
-export const QUERY_DEFAULT_STALE_TIME = 30_000
-export const QUERY_DEFAULT_GC_TIME = 10 * 60_000
+const QUERY_DEFAULT_STALE_TIME = 30_000
+const QUERY_DEFAULT_GC_TIME = 10 * 60_000
 // 서버 detail이 없을 때만 쓰는 문구. 재시도를 권하지 않는다 — 연결이 끊긴 쓰기는 커밋됐을 수 있다(isServerRestarting 주석)
 export const MUTATION_FALLBACK_MESSAGE = '요청을 처리하지 못했습니다.'
 

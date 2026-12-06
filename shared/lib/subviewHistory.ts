@@ -6,14 +6,14 @@ import { useCallback, useEffect, useEffectEvent, useRef } from 'react'
 // URL 없는 pushState는 Next(16.2) 패치가 __NA·트리를 복사하고 라우터 액션을 dispatch하지 않아, 이 칸에서의
 // 뒤로가기는 같은 URL 트래버스(no-op)가 된다.
 // ponytail: 하위 뷰에서 새로고침하면 표식만 남은 칸이 생겨 뒤로가기 한 번이 no-op이 된다. 불편 보고가 오면 마운트에서 replaceState로 표식 제거
-export const SUBVIEW_HISTORY_KEY = '__kistaSubview'
+const SUBVIEW_HISTORY_KEY = '__kistaSubview'
 
 function subviewToken(state: unknown): unknown {
   return typeof state === 'object' && state !== null ? (state as Record<string, unknown>)[SUBVIEW_HISTORY_KEY] : undefined
 }
 
 // 진입마다 고유 토큰을 남긴다 — 새로고침·언마운트로 남은 이전 표식 칸과 구분해야 leave()가 그 칸에 멈춰도 닫힌다
-export function pushSubviewEntry(): string {
+function pushSubviewEntry(): string {
   const id = `${Date.now().toString(36)}-${Math.random().toString(36).slice(2)}`
   window.history.pushState({ ...window.history.state, [SUBVIEW_HISTORY_KEY]: id }, '')
   return id

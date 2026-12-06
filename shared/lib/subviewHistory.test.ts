@@ -1,9 +1,11 @@
 import { StrictMode } from 'react'
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { pushSubviewEntry, SUBVIEW_HISTORY_KEY, useSubviewHistory } from './subviewHistory'
+import { useSubviewHistory } from './subviewHistory'
 
-const isSubviewEntry = () => (window.history.state as Record<string, unknown> | null)?.[SUBVIEW_HISTORY_KEY] != null
+const KEY = '__kistaSubview' // 이력 state에 남는 형식(새로고침 뒤에도 남는다)
+
+const isSubviewEntry = () => (window.history.state as Record<string, unknown> | null)?.[KEY] != null
 
 afterEach(() => {
   window.history.replaceState(null, '')
@@ -11,13 +13,15 @@ afterEach(() => {
 })
 
 describe('subviewHistory', () => {
-  it('pushSubviewEntry는 기존 state 키를 보존하며 표식을 남긴다', () => {
+  it('진입하면 기존 state 키를 보존하며 표식을 남기고, 다시 열면 새 표식을 쓴다', () => {
     window.history.replaceState({ __NA: true }, '')
     expect(isSubviewEntry()).toBe(false)
-    const id = pushSubviewEntry()
-    expect(isSubviewEntry()).toBe(true)
-    expect(window.history.state).toEqual({ __NA: true, [SUBVIEW_HISTORY_KEY]: id })
-    expect(pushSubviewEntry()).not.toBe(id)
+    const { rerender } = renderHook(({ open }) => useSubviewHistory(open, () => {}), { initialProps: { open: true } })
+    expect(window.history.state).toEqual({ __NA: true, [KEY]: expect.any(String) })
+    const id = (window.history.state as Record<string, unknown>)[KEY]
+    rerender({ open: false })
+    rerender({ open: true })
+    expect((window.history.state as Record<string, unknown>)[KEY]).not.toBe(id)
   })
 
   it('open이 true가 되면 한 칸 쌓고, leave → 표식 없는 popstate에서 onPop 1회', () => {
@@ -40,8 +44,8 @@ describe('subviewHistory', () => {
   })
 
   it('아래 칸에 이전 진입의 표식이 남아 있어도 leave하면 onPop', () => {
-    window.history.replaceState({ [SUBVIEW_HISTORY_KEY]: 'stale' }, '')
-    vi.spyOn(window.history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { [SUBVIEW_HISTORY_KEY]: 'stale' } })))
+    window.history.replaceState({ [KEY]: 'stale' }, '')
+    vi.spyOn(window.history, 'back').mockImplementation(() => window.dispatchEvent(new PopStateEvent('popstate', { state: { [KEY]: 'stale' } })))
     const onPop = vi.fn()
     const { result } = renderHook(() => useSubviewHistory(true, onPop))
     act(() => result.current.leave())
@@ -59,7 +63,7 @@ describe('subviewHistory', () => {
 
   it('현재 칸이 이번 진입이 아니면(이미 뒤로 감) 닫힐 때 replaceState하지 않는다', () => {
     const { rerender, unmount } = renderHook(({ open }) => useSubviewHistory(open, () => {}), { initialProps: { open: true } })
-    window.history.replaceState({ [SUBVIEW_HISTORY_KEY]: 'other' }, '') // 다른 칸으로 이동한 상태를 흉내낸다
+    window.history.replaceState({ [KEY]: 'other' }, '') // 다른 칸으로 이동한 상태를 흉내낸다
     const replace = vi.spyOn(window.history, 'replaceState')
     rerender({ open: false })
     unmount()
