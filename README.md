@@ -1,6 +1,6 @@
 # kista-ui
 
-[![CI](https://github.com/narafu/kista-ui/actions/workflows/ci.yml/badge.svg)](https://github.com/narafu/kista-ui/actions/workflows/ci.yml)
+[![Server Deploy](https://github.com/narafu/kista-ui/actions/workflows/server-deploy.yml/badge.svg)](https://github.com/narafu/kista-ui/actions/workflows/server-deploy.yml)
 ![Next.js](https://img.shields.io/badge/Next.js-16-black)
 ![TypeScript](https://img.shields.io/badge/TypeScript-5-blue)
 ![Tailwind CSS](https://img.shields.io/badge/Tailwind%20CSS-4-38bdf8)
