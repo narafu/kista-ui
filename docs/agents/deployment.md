@@ -1,9 +1,9 @@
 ## 환경변수
 
-목록은 `.env.example`이 SSOT다(`NEXT_PUBLIC_*` 9개: 카카오 클라이언트 ID, kista-api 도메인 `NEXT_PUBLIC_API_BASE_URL`, Firebase FCM 7개).
+목록은 `.env.example`이 SSOT다(`NEXT_PUBLIC_*` 9개: 카카오 클라이언트 ID, kista-api 도메인 `NEXT_PUBLIC_API_BASE_URL`, Firebase FCM 7개 + 서버·빌드·도구 키). 코드는 `process.env`를 `shared/lib/env.ts`에서만 읽는다(테스트·설정 파일·`scripts` 제외).
 
-- 새 `NEXT_PUBLIC_*` 추가 시 `.env.example`과 레포 루트 `.env.production.public`(평문 커밋, 빌드 타임 로드용) 동기화 필수
-- `NEXT_PUBLIC_*`는 빌드 타임 인라인이라 `Dockerfile`의 `ARG`/`ENV`와 `docker-compose.yml` 전달을 함께 맞춘다. 값은 `.env.production.public`에서 로드되고(공개 클라이언트 번들에 노출되는 값이라 평문 커밋이 안전하다는 판단), GitHub Secrets는 쓰지 않는다.
+- 새 `NEXT_PUBLIC_*` 추가 시 고칠 곳은 `.env.example`, 레포 루트 `.env.production.public`(평문 커밋), `shared/lib/env.ts` 셋이다. 빌드 값의 원본은 `.env.production.public` 하나다 — `Dockerfile`이 이 파일을 `.env.production`으로 복사해 `next build`가 읽는다(`ARG`/`ENV`·compose args·workflow build-args 없음, 빈 값이 있으면 빌드 실패). 공개 클라이언트 번들에 노출되는 값이라 평문 커밋이 안전하다는 판단이고, GitHub Secrets는 쓰지 않는다.
+- 그래서 로컬 `docker compose build`도 운영 공개 값으로 빌드된다(로컬 `.env`보다 `.env.production`이 우선). 서버 쪽 호출은 compose의 `API_BASE_URL`이 덮는다.
 - `DEPLOYMENT_VERSION`(빌드 인자, `server-deploy.yml`이 커밋 SHA로 전달)는 `next.config.ts`의 `deploymentId`로 쓰인다 — 배포 뒤 열려 있던 탭이 옛 청크를 요청하면 Next가 전체 새로고침으로 복구한다. 그래도 `ChunkLoadError`가 나면 `useReloadOnChunkError`가 30초 안에 1회 새로고침한다. 로컬 개발은 미설정.
 
 ## CORS / API 연동
