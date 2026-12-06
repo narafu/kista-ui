@@ -7,7 +7,7 @@ import { isMockBroker } from '@shared/lib/api-schema'
 import { Badge } from '@shared/ui/Badge'
 import { RevealableValue } from '@shared/ui/RevealableValue'
 import { Amount } from '@shared/ui/Amount'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import type { Account, AccountLedgerTotals } from '@entities/account'
 
 // 모든 타일을 같은 글씨 크기로 — 모바일 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 하고, 더 길면 타일 밖으로 넘치지 않게 줄바꿈한다

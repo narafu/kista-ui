@@ -1,7 +1,7 @@
 import { fmtUsd, todayKst } from '@shared/lib/format'
 import { vrRampInvalidReason } from '@entities/strategy'
 import type { Strategy, VrRecurringMode } from '@entities/strategy'
-import type { StrategyFieldSettings, StrategyTypeMeta } from '@entities/meta'
+import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta'
 import type { DivisionCount } from './strategyFormSchema'
 import type { VrRampDefaults } from '@entities/strategy'
 import { signedRecurringAmount, type VrFields } from './vrFields'

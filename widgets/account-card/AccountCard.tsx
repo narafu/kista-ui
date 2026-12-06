@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import { ChevronRight } from 'lucide-react'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { $api } from '@shared/api/client'
 import { earliestNextExecution, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import type { Account } from '@entities/account'

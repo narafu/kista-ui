@@ -1,10 +1,10 @@
 import { act, screen, fireEvent, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { MetaProvider, type MetaBundle } from '@entities/meta'
+import { MetaProvider, type MetaBundle } from '@domains/meta'
 import type { DcaRule, Strategy } from '@entities/strategy'
 import { strategy } from '@entities/strategy/model/fixtures'
 import { StrategyForm } from './StrategyForm'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 

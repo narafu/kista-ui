@@ -4,9 +4,9 @@ import { beforeEach, describe, expect, it } from 'vitest'
 import { mockApi, type ApiRequest } from '@testing/mockApi'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
-import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { RuntimeConfig } from '../model/runtimeSettings'
-import type { MetaBundle } from '@entities/meta'
+import type { MetaBundle } from '@domains/meta'
 import { AdminSettingsForm } from './AdminSettingsForm'
 
 // 메타(전략별 availableTickers·ETF 벤치마크)를 테스트마다 바꾼다 — renderForm이 renderApp meta로 넘긴다

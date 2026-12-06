@@ -1,7 +1,7 @@
 'use client'
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { formatDcaSchedule } from '@entities/strategy'
 import type { DcaRule } from '@entities/strategy'
 import { ALL_FILTER_VALUE } from './OrderHistoryFilters'

@@ -7,7 +7,7 @@ import { dcaRule, strategy as buildStrategy } from '@entities/strategy/model/fix
 import type { LedgerCheck, OrderWarning } from '@entities/order'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
-import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { StrategyCard } from './StrategyCard'

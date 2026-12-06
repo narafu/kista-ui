@@ -1,8 +1,8 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MetaProvider } from '@entities/meta'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { MetaProvider } from '@domains/meta'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { Strategy } from '@entities/strategy'
 import { NextOrderCard } from './NextOrderCard'
 

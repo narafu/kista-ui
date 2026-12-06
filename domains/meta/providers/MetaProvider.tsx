@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, use, useMemo } from 'react'
-import type { MetaBundle, StrategyTypeMeta, TickerMeta, EnumMeta, BrokerMeta } from '@entities/meta'
+import type { MetaBundle, StrategyTypeMeta, TickerMeta, EnumMeta, BrokerMeta } from '@domains/meta'
 
 // labelOf가 받는 카테고리 — 항목에 label이 있는 배열만(tickers처럼 label이 없는 카테고리는 타입에서 막는다)
 type LabeledCategory = {

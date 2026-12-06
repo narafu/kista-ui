@@ -13,7 +13,7 @@ import {
   type AssetCompositionColumn,
   type TrendRange,
 } from '@entities/finance'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fmtShortYearMonth, fmtDecimal } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'

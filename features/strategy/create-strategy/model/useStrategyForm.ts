@@ -9,7 +9,7 @@ import {
 } from '@entities/strategy'
 import type { Strategy, StrategyRequest, StrategyValidation, VrRampDefaults } from '@entities/strategy'
 import { useAccountPricesQuery, type BrokerCode, type PriceMap } from '@entities/account'
-import { useMeta, type MetaBundle, type StrategyFieldSettings, type StrategyTypeMeta } from '@entities/meta'
+import { useMeta, type MetaBundle, type StrategyFieldSettings, type StrategyTypeMeta } from '@domains/meta'
 import {
   isInvalidBootstrap, isInvalidScheduledStart, isInvalidVr, isRuntimeValueInvalid, computeCannotSubmit, computeSubmitDisabled, computeVrAssets,
   INPUT_VALUE_SERVER_FIELDS, SERVER_FIELD_SLOT, type SeedCheck, type SubmitDisabled, type SubmitReasonField,

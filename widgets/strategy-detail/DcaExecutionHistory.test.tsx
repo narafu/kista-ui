@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import type { DcaExecution } from '@entities/strategy'
 import { dcaExecution, dcaRule } from '@entities/strategy/model/fixtures'
-import { testLabelOf } from '@entities/meta/__fixtures__/testMeta'
+import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
 import { mockApi } from '@testing/mockApi'
 import { DcaExecutionHistory } from './DcaExecutionHistory'
 

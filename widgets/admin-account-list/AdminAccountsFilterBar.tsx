@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { strategyTypeShort } from '@entities/strategy'
 
 const ALL = 'ALL'

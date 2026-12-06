@@ -14,7 +14,7 @@
 
 ## date-range
 
-`lib/date-range.ts` — `RangePreset('ytd'|'7d'|'30d'|'90d'|'180d'|'all'|'custom')`, `PRESET_RANGE_CODE`(URL 코드→서버 `range` 코드 표, 변환은 여기 하나), `PeriodQuery`, `resolveRange`/`resolveRangeStrict`(프리셋은 `{ range }`만, custom만 `{ from, to }`), URL 쿼리 파서(`parseRangePreset`), 목록 한 번에 받는 건수 `PAGE_SIZE`(사용자가 고르지 않는다 — 이어 받기는 "더 보기"). 필터 UI(`UrlRangeFilterBar`·`RangeFilterControls`)는 프리셋 라벨을 메타에서 읽어 `entities/meta/ui`에 있다. 목록 필터를 URL에 두는 훅은 `useUrlState`(키 하나)·`useUrlRange(prefix)`(기간+커스텀 날짜, 한 화면에 목록이 여럿이면 prefix로 키를 나눈다)다 — `shared/lib/hooks/use-url-state.ts`. 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. JS 분기는 `shared/lib/breakpoints.ts` 상수를 쓴다(Tailwind `sm`·`lg`·`xl`과 같은 값).
+`lib/date-range.ts` — `RangePreset('ytd'|'7d'|'30d'|'90d'|'180d'|'all'|'custom')`, `PRESET_RANGE_CODE`(URL 코드→서버 `range` 코드 표, 변환은 여기 하나), `PeriodQuery`, `resolveRange`/`resolveRangeStrict`(프리셋은 `{ range }`만, custom만 `{ from, to }`), URL 쿼리 파서(`parseRangePreset`), 목록 한 번에 받는 건수 `PAGE_SIZE`(사용자가 고르지 않는다 — 이어 받기는 "더 보기"). 필터 UI(`UrlRangeFilterBar`·`RangeFilterControls`)는 프리셋 라벨을 메타에서 읽어 `domains/meta/ui`에 있다. 목록 필터를 URL에 두는 훅은 `useUrlState`(키 하나)·`useUrlRange(prefix)`(기간+커스텀 날짜, 한 화면에 목록이 여럿이면 prefix로 키를 나눈다)다 — `shared/lib/hooks/use-url-state.ts`. 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. JS 분기는 `shared/lib/breakpoints.ts` 상수를 쓴다(Tailwind `sm`·`lg`·`xl`과 같은 값).
 
 ## cache
 

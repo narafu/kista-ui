@@ -5,7 +5,7 @@ import type { UseFormReturn } from 'react-hook-form'
 import { FormField } from '@shared/ui/form/FormField'
 import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { FinanceAccount } from '@entities/finance'
-import type { MetaBundle } from '@entities/meta'
+import type { MetaBundle } from '@domains/meta'
 import { NO_ACCOUNT_VALUE, accountOptionLabel, type AssetFormValues } from './model/assetFormHelpers'
 
 type Control = UseFormReturn<AssetFormValues>['control']

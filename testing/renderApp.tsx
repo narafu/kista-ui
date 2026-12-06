@@ -3,9 +3,9 @@ import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
 import type { ReactElement, ReactNode } from 'react'
 import { onTestFinished } from 'vitest'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
-import { MetaProvider } from '@entities/meta/providers/MetaProvider'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
-import type { MetaBundle } from '@entities/meta'
+import { MetaProvider } from '@domains/meta/providers/MetaProvider'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
+import type { MetaBundle } from '@domains/meta'
 
 // 화면 테스트 공용 감싸개 — 파일별 QueryClientProvider wrapper를 대체한다.
 // 라우터·next/link·sonner 대역은 vitest.setup.ts가 전역으로 건다(toast는 spy라 Toaster는 렌더하지 않는다).

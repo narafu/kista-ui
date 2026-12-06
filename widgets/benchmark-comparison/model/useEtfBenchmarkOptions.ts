@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { getEtfBenchmarkContent } from '../housingBenchmarkContent'
 import { uniqueSymbols } from './benchmarkPeriods'
 

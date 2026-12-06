@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { $api } from '@shared/api/client'
 import { useHousingBenchmarkQuery, useStatsCurrency } from '@entities/stats'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'

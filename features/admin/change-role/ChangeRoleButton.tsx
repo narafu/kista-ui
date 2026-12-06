@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import type { UserRole } from '@entities/user'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'

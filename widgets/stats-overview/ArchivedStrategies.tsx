@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import type { Account } from '@entities/account'
 import type { Strategy } from '@entities/strategy'
 import { DeleteStrategyDialog, useManageStrategyMutations } from '@features/strategy/manage-strategy'

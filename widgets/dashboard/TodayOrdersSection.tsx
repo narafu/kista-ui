@@ -13,7 +13,7 @@ import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
 import { useAccountsQuery } from '@entities/account'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import {
   CLOSED_NO_PRIVACY_BASE_MESSAGE,
   CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE,

@@ -4,8 +4,8 @@ import { Zap, Activity } from 'lucide-react'
 import { SelectionCard } from '@shared/ui/selection-card'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import type { Strategy } from '@entities/strategy'
-import { useMeta } from '@entities/meta'
-import type { StrategyTypeMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
+import type { StrategyTypeMeta } from '@domains/meta'
 
 interface Props {
   initial?: Strategy

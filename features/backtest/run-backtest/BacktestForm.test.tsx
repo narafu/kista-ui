@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import { BacktestForm } from './BacktestForm'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
 

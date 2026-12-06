@@ -6,7 +6,7 @@ import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { useAssetSummaryQuery } from '@entities/finance'
 import { AssetClassSection, CategorySection, SummaryKpis } from './AssetOverviewParts'
 

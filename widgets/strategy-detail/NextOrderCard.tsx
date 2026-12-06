@@ -18,7 +18,7 @@ import { directionUnplacedMessage, estimateSubtitle, pausedSkipReasonLabel, prev
 import { OrderRows } from './OrderRows'
 import { Button } from '@/components/ui/button'
 import { isMockBroker, type OrderDirection } from '@shared/lib/api-schema'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { XL_UP_QUERY } from '@shared/lib/breakpoints'
 import { useMediaQuery } from '@shared/lib/hooks/use-media-query'
 import { useScrolledToEnd } from '@shared/lib/hooks/use-scrolled-to-end'

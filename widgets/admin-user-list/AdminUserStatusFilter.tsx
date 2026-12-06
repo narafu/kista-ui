@@ -1,7 +1,7 @@
 'use client'
 
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import type { UserStatus } from '@entities/user'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 

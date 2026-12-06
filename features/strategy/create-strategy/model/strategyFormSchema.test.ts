@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest'
 import { strategy, dcaRule as buildDcaRule, VR_RAMP_DEFAULTS_FIXTURE } from '@entities/strategy/model/fixtures'
-import type { StrategyTypeMeta } from '@entities/meta'
+import type { StrategyTypeMeta } from '@domains/meta'
 import { todayKst } from '@shared/lib/format'
 import { createStrategyFormSchema, strategyFormDefaults } from './strategyFormSchema'
 import { buildDcaRuleDefaults } from './dcaRuleSchema'

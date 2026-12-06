@@ -1,6 +1,6 @@
 'use client'
 
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { strategyStatusAccent, strategyTypeShort } from '@entities/strategy'
 import type { AdminAccount, AdminStrategy } from '@entities/admin'
 import { Badge } from '@shared/ui/Badge'

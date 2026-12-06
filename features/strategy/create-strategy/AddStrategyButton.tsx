@@ -7,7 +7,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import { useAccountsQuery } from '@entities/account'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { NewStrategyButton } from './NewStrategyButton'
 
 // 계좌 목록(/accounts) 헤더용 진입점 — 전략은 계좌에 종속되므로 계좌를 먼저 고른 뒤 기존

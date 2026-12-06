@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { NextOrderPreview } from '@entities/order'
 import { strategy as buildStrategy } from '@entities/strategy/model/fixtures'
 import { mockApi } from '@testing/mockApi'

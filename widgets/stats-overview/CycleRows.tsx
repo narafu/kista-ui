@@ -6,7 +6,7 @@ import type { LoadMore } from '@shared/ui/data-list/LoadMoreButton'
 import { cn } from '@shared/lib/utils'
 import { fmtDate, pnlTextClass, fmtSignedPercent, roundMoney } from '@shared/lib/format'
 import type { CyclePerformance } from '@entities/stats'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import type { Account } from '@entities/account'
 
 interface Props {

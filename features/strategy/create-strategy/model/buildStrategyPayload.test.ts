@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { strategy } from '@entities/strategy/model/fixtures'
 import type { VrRecurringMode } from '@entities/strategy'
 import { VR_RAMP_DEFAULTS_FIXTURE } from '@entities/strategy/model/fixtures'
-import type { StrategyTypeMeta } from '@entities/meta'
+import type { StrategyTypeMeta } from '@domains/meta'
 import { buildStrategyPayload, type BuildStrategyPayloadInput } from './buildStrategyPayload'
 import type { VrFields } from './vrFields'
 

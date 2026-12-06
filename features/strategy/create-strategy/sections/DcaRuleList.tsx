@@ -3,7 +3,7 @@
 import { ChevronRight, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { cn } from '@shared/lib/utils'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { dcaIndicatorLabel, formatDcaCondition, DcaRuleSummaryLabel, type DcaDirection } from '@entities/strategy'
 import { directionBadgeClass } from '@entities/trade'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'

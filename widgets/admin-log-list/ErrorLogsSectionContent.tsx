@@ -12,7 +12,7 @@ import { SectionError } from '@shared/ui/SectionError'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { PAGE_SIZE, resolveRange, type RangePreset } from '@shared/lib/date-range'
-import { UrlRangeFilterBar } from '@entities/meta'
+import { UrlRangeFilterBar } from '@domains/meta'
 
 interface Props {
   /** from/to는 URL 원본(입력란 초기값) — 조회 날짜는 range로 여기서 해석한다 */

@@ -1,5 +1,5 @@
 import { useMemo } from 'react'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { PRIVACY_ORDER_DIRECTIONS, PRIVACY_ORDER_TYPES } from '@entities/privacy'
 
 // 등록·추가 다이얼로그가 공유하는 Select 항목 (value + 표시 라벨)

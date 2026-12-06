@@ -6,7 +6,7 @@ import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Switch } from '@/components/ui/switch'
 import type { RecurringMode } from '@shared/lib/api-schema'
 import type { RuntimeFieldSettings } from '../model/runtimeSettings'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { recurringModeOptions } from './recurringModeOptions'
 
 export function RecurringModeEditor({ label, field, error, onChange, inputRef }: {

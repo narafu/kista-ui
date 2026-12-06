@@ -8,7 +8,7 @@ import type { CycleHistoryItem } from '@entities/trade'
 import type { PeriodParams } from '@entities/trade/hooks/useCycleHistory'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
-import { RangeFilterControls } from '@entities/meta'
+import { RangeFilterControls } from '@domains/meta'
 import { useUrlRange } from '@shared/lib/hooks/use-url-state'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 

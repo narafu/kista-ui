@@ -1,5 +1,5 @@
 import type { CycleSeedType, Strategy, StrategyRequest, VrRecurringMode } from '@entities/strategy'
-import type { StrategyFieldSettings, StrategyTypeMeta } from '@entities/meta'
+import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta'
 import type { DivisionCount } from './strategyFormSchema'
 import type { VrRampDefaults } from '@entities/strategy'
 import { signedRecurringAmount, type VrFields } from './vrFields'

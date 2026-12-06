@@ -2,7 +2,7 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import LoginPage from './page'
 
 const { useSearchParamsMock } = vi.hoisted(() => ({

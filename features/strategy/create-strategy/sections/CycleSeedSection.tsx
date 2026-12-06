@@ -2,7 +2,7 @@
 
 import { SelectionCard } from '@shared/ui/selection-card'
 import { Switch } from '@/components/ui/switch'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 
 interface Props {

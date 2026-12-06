@@ -9,7 +9,7 @@ import { SectionError } from '@shared/ui/SectionError'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { fmtKrwAxisTick, fmtShortYearMonth } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import {
   ASSET_CLASS_ORDER,
   ASSET_L1_CATEGORY_IDS,

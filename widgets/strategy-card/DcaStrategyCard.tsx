@@ -7,7 +7,7 @@ import { fmtDate } from '@shared/lib/format'
 import { StrategyCardFooterRow } from './StrategyCardFooterRow'
 import { Badge } from '@shared/ui/Badge'
 import { cn } from '@shared/lib/utils'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { earliestNextExecution, latestLastExecution, strategyStatusAccent, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import type { Strategy } from '@entities/strategy'
 

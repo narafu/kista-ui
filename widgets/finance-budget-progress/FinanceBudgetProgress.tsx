@@ -10,7 +10,7 @@ import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { flowCategoryColor, sortCategoryTree, useBudgetProgressQuery } from '@entities/finance'
 import type { BudgetProgressNode, CategoryIndex, FinanceCategory, FlowType, Period } from '@entities/finance'
 

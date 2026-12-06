@@ -6,7 +6,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
 import type { AdminAnomalies } from '@entities/admin'
-import { UrlRangeFilterBar } from '@entities/meta'
+import { UrlRangeFilterBar } from '@domains/meta'
 import { AccountTable } from './AccountTable'
 
 export function AnomaliesSection({

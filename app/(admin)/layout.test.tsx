@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import AdminLayout from './layout'
 
 vi.mock('@widgets/layout/AdminSidebar', () => ({

@@ -1,7 +1,7 @@
 'use client'
 
 import { BROKER_CREDENTIAL, brokerErrorMessage, isEstimatedExpiry } from '@entities/account'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { apiInlineMsg } from '@shared/api/errors'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@shared/ui/Spinner'

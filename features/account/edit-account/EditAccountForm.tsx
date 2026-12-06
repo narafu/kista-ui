@@ -18,7 +18,7 @@ import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { useAppForm } from '@shared/ui/form/useAppForm'
 import { isEstimatedExpiry, kstTomorrow, useUpdateAccountMutation, useDeleteAccountMutation } from '@entities/account'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import type { Account } from '@entities/account'
 import { CredentialsCard } from './CredentialsCard'
 

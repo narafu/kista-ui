@@ -16,7 +16,7 @@ import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
 import { digitsOnly, formatAmountDisplay, fmtKrw, fmtYearMonthKo, todayKst } from '@shared/lib/format'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import {
   isMonthClosed,
   monthEndDate,

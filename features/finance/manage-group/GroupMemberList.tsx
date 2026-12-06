@@ -7,7 +7,7 @@ import { $api } from '@shared/api/client'
 import { Badge } from '@shared/ui/Badge'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import type { FinanceGroupMember } from '@entities/finance'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 
 // nickname은 kista-api가 아직 내려주지 않는다(entities/finance/model/types.ts 참고) —
 // 항상 userId 앞 8자로 폴백해 렌더한다. 서버가 나중에 채워주기 시작하면 이 폴백은 자동으로

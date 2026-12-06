@@ -3,10 +3,10 @@ import userEvent from '@testing-library/user-event'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
-import { MetaProvider } from '@entities/meta'
+import { MetaProvider } from '@domains/meta'
 import { DcaConditionsSection } from './DcaConditionsSection'
 import { buildDcaRuleDefaults, dcaRuleSchema, type DcaRuleFormValues } from '../model/dcaRuleSchema'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 
 function Harness({ direction = 'BUY', meta = testMeta, conditions = [] }: { direction?: 'BUY' | 'SELL'; meta?: typeof testMeta; conditions?: DcaRuleFormValues['conditions'] }) {
   const form = useForm<DcaRuleFormValues>({

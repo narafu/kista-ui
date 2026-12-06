@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { apiInlineMsg } from '@shared/api/errors'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { useBacktestMutation } from '@entities/backtest'
 import type { BacktestParams, BacktestType } from '@entities/backtest'
 import { EMPTY_VR_RAMP, vrRampInvalidReason } from '@entities/strategy'

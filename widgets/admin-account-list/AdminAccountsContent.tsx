@@ -9,7 +9,7 @@ import { LoadingRow } from '@shared/ui/LoadingRow'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { AdminAccountsFilterBar } from './AdminAccountsFilterBar'
 import { AdminAccountsTable } from './AdminAccountsTable'
 

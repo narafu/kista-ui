@@ -13,7 +13,7 @@ import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { MonthClosedNotice } from '@shared/ui/MonthClosedNotice'
 import { $api } from '@shared/api/client'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import {
   isInvestmentCategoryId,
   useCanShareToGroup,

@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
 import { mockApi } from '@testing/mockApi'
 import { renderAppHook } from '@testing/renderApp'
-import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import { useBacktestForm } from './useBacktestForm'
 
 const META = {

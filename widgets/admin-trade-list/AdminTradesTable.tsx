@@ -1,4 +1,4 @@
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { fmtDate, fmtMoney, fmtShares } from '@shared/lib/format'
 import { toCurrency } from '@shared/lib/api-schema'
 import { directionBadgeClass } from '@entities/trade'

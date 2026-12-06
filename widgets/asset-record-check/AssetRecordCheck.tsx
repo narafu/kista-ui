@@ -11,7 +11,7 @@ import {
   useAssetCheckQuery,
 } from '@entities/finance'
 import { $api } from '@shared/api/client'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { ToggleMonthlyCheckButton } from '@features/asset/toggle-monthly-check'
 
 interface Props {

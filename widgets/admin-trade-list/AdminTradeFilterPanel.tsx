@@ -1,7 +1,7 @@
 'use client'
 
 import type { AdminAccount, AdminStrategy } from '@entities/admin'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'

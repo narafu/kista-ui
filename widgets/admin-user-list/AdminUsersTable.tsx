@@ -15,7 +15,7 @@ import { SectionError } from '@shared/ui/SectionError'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { Badge } from '@shared/ui/Badge'
 import { USER_STATUS_TONE } from '@entities/user'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 
 interface Props {

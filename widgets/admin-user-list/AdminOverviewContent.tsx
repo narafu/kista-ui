@@ -4,7 +4,7 @@ import { CheckCircle, Clock, Users, XCircle } from 'lucide-react'
 import Link from 'next/link'
 
 import { $api } from '@shared/api/client'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
 import { AdminPendingList } from './AdminPendingList'

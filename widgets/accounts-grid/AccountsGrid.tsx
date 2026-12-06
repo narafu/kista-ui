@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { AccountCard } from '@widgets/account-card'
 import type { Account } from '@entities/account'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { Button } from '@/components/ui/button'

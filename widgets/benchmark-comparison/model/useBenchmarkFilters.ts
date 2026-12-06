@@ -2,7 +2,7 @@
 
 import { useCallback, useState } from 'react'
 import type { EtfBenchmarkSymbol, HousingBenchmarkParams } from '@entities/stats'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { DEFAULT_HOUSING_REGION_CODE } from '@entities/stats'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import {

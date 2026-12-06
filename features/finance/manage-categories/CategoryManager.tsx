@@ -9,7 +9,7 @@ import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import {
   collectSubtreeIds,
   sortCategoryTree,

@@ -4,7 +4,7 @@ import Link from 'next/link'
 import { useState, type ReactNode } from 'react'
 
 import { $api } from '@shared/api/client'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { actionState } from '@entities/strategy'
 import { PageHeader } from '@shared/ui/page-header'
 import { CapitalForm, type CapitalKind } from '@features/strategy/adjust-capital'

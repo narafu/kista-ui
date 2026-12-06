@@ -11,7 +11,7 @@ import { CsvExportLink, csvExportHref } from '@shared/ui/CsvExportLink'
 import { toastUndoableDelete } from '@shared/ui/undoableDelete'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { $api } from '@shared/api/client'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import {
   buildCategoryIndex,
   collectSubtreeIds,

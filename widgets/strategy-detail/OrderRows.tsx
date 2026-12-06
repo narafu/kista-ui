@@ -3,7 +3,7 @@
 import { cn } from '@shared/lib/utils'
 import { fmtShares, fmtUsd } from '@shared/lib/format'
 import { directionBadgeClass } from '@entities/trade'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { Badge } from '@shared/ui/Badge'
 import { evenColumnsClass, TableHeadCell } from '@shared/ui/TableHeadCell'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'

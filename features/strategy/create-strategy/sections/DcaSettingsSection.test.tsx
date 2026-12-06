@@ -2,10 +2,10 @@ import { render, screen, fireEvent } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useForm } from 'react-hook-form'
 import { describe, expect, it } from 'vitest'
-import { MetaProvider } from '@entities/meta'
+import { MetaProvider } from '@domains/meta'
 import { DcaSettingsSection, DcaSizingSection } from './DcaSettingsSection'
 import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaRuleSchema'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 
 function Harness({ defaults }: { defaults?: Partial<DcaRuleFormValues> }) {
   const form = useForm<DcaRuleFormValues>({ defaultValues: { ...buildDcaRuleDefaults('BUY'), ...defaults } })

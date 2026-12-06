@@ -3,7 +3,7 @@
 import { AlertTriangle } from 'lucide-react'
 
 import { userStatusColorVar } from '@entities/user'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { $api } from '@shared/api/client'
 import { DeleteAccountButton } from '@features/settings/delete-user-account'
 import { TelegramSection } from '@features/settings/telegram-connect'

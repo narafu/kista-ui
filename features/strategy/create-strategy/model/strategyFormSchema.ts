@@ -1,6 +1,6 @@
 import { z } from 'zod'
 import { todayKst } from '@shared/lib/format'
-import type { StrategyTypeMeta } from '@entities/meta'
+import type { StrategyTypeMeta } from '@domains/meta'
 import { dcaFormShape, refineDcaForm, ruleToFormValue } from './dcaRuleSchema'
 import {
   addGMaxBelowInitialIssue, vrRampShape,

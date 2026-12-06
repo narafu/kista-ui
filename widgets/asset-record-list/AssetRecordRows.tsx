@@ -10,7 +10,7 @@ import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { cn } from '@shared/lib/utils'
 import { fmtDate } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 import { assetCategoryBadgeTone } from '@entities/finance'
 import type { AssetSnapshot } from '@entities/finance'
 

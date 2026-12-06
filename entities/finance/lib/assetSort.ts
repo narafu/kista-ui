@@ -5,7 +5,7 @@ import type { CategoryIndexEntry } from './categoryIndex'
 // 키 순서(자산탭 표 컬럼 순서와 같음): 카테고리 경로 → 소유자 → 기관 → 계좌명 → 전략 → 시장 → 자산군 → 금액 큰 순 → 메모 → id.
 // 문자열은 'ko' 비교, 빈 값(null/undefined/'')은 키마다 맨 뒤.
 
-// 자산군·시장 enum 선언 순서 — entities/meta를 import할 수 없어(같은 계층) 호출부가 /api/meta 순서를 넘긴다.
+// 자산군·시장 enum 선언 순서 — domains/meta를 import할 수 없어(같은 계층) 호출부가 /api/meta 순서를 넘긴다.
 export interface AssetEnumOrder {
   assetClasses: readonly string[]
   markets: readonly string[]

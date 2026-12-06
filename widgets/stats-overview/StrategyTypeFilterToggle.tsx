@@ -2,7 +2,7 @@
 
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import type { StrategyTypeStats } from '@entities/stats'
-import { useMeta } from '@entities/meta'
+import { useMeta } from '@domains/meta'
 
 interface Props {
   strategyTypes: StrategyTypeStats[]
