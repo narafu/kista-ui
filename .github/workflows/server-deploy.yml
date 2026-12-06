@@ -1,10 +1,16 @@
 name: Server Deploy
 
 # workflow_dispatch 최초 수동 배포 성공(2026-08-04) 후 kista-api/fida와 동일하게 push:main 자동 배포로 전환.
+# paths-ignore: 문서·에이전트 설정만 바꾼 push는 이미지가 같아 배포하지 않는다(코드가 하나라도 섞이면 돈다).
+# 문서만 바꾼 뒤 배포가 필요하면 workflow_dispatch로 돌린다.
 on:
   push:
     branches:
       - main
+    paths-ignore:
+      - 'docs/**'
+      - '**/*.md'
+      - '.claude/**'
   workflow_dispatch:
 
 permissions:

@@ -39,6 +39,8 @@ API_BASE_URL=https://api.kista-app.com
 
 `push: main` 또는 `workflow_dispatch` → `server-deploy.yml`. 서버 적용은 kista-infra `Reconcile App`이 한다 — 설계 `kista-infra/docs/design.md`.
 
+문서만 바꾼 push(`docs/**`·`**/*.md`·`.claude/**`뿐)는 `paths-ignore`로 돌지 않는다. 필요하면 `workflow_dispatch`.
+
 1. `verify` job (`npm run typecheck`, `npm run test:run`) + `deploy-checks` job (bats — `.github/tests`)
 2. Docker 이미지 빌드(`.env.production.public`에서 읽은 9개 `NEXT_PUBLIC_*`를 build-args로 주입, 이와 별도로 `DEPLOYMENT_VERSION`=커밋 SHA를 `deploymentId`용으로 주입) → GHCR push
 3. `deploy` — kista-infra에 `repository_dispatch(deploy)`로 `{app=kista-ui, config=이 커밋, roles=kista-ui=이 커밋, sha=이 커밋}`을 보내고 끝난다(대기하지 않음). 결과는 kista-infra가 이 커밋에 commit status `deploy/production`(pending → success/failure, 링크는 infra run)으로 되돌려 쓴다. 커밋의 초록불 = 서버 적용·헬스 게이트 통과이고, workflow run의 초록불은 "요청 전송"까지만 뜻한다. 확인: `gh api repos/narafu/kista-ui/commits/<sha>/status`
