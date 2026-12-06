@@ -5,7 +5,7 @@ import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import { fmtUsd } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import type { Strategy } from '@entities/strategy'
-import type { PriceMap } from '@entities/account'
+import type { PriceMap } from '@domains/account'
 
 interface Props {
   initial?: Strategy

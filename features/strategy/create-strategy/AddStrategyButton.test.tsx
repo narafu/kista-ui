@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import { account } from '@entities/account/model/fixtures'
+import { account } from '@domains/account/model/fixtures'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AddStrategyButton } from './AddStrategyButton'

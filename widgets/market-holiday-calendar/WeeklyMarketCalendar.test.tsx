@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import type { Schema } from '@shared/lib/api-schema'
-import { account } from '@entities/account/model/fixtures'
+import { account } from '@domains/account/model/fixtures'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { WeeklyMarketCalendar } from './WeeklyMarketCalendar'

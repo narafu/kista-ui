@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 import type { NextOrderPreview } from '@entities/order'
 import type { Strategy } from '@entities/strategy'
 import { dcaRule, strategy } from '@entities/strategy/model/fixtures'

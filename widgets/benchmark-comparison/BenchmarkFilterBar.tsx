@@ -1,6 +1,6 @@
 'use client'
 
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 import type { EtfBenchmarkSymbol, HousingBenchmarkRegion } from '@entities/stats'
 import type { Strategy } from '@entities/strategy'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'

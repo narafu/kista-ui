@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { PageHeader } from '@shared/ui/page-header'
-import { CreateAccountStepper } from '@features/account/create-account'
+import { CreateAccountStepper } from '@domains/account/create-account'
 
 export const metadata: Metadata = {
   title: '새 계좌 연결',

@@ -2,7 +2,7 @@ import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
 import { act, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'

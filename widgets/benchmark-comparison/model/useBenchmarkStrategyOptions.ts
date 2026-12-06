@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { $api } from '@shared/api/client'
-import { useAccountsQuery } from '@entities/account'
+import { useAccountsQuery } from '@domains/account'
 
 // 전략+계좌 조합 옵션을 계산한다. 두 자산 탭 모두 전략 드롭다운이 항상 노출되므로
 // enabled(패널 전체 활성 여부)로만 게이팅한다 — 탭별 조건부 로딩 없음

@@ -1,4 +1,4 @@
-// entities/account public API
+// domains/account public API
 export type { Account, AccountLedgerTotals, AccountRequest, BrokerCode } from './model/types'
 export { useAccountsQuery, useAccountPricesQuery, type PriceMap } from './hooks/useAccountQueries'
 export {

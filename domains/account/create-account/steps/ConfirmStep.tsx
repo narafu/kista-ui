@@ -1,12 +1,12 @@
 'use client'
 
-import { BROKER_CREDENTIAL, brokerErrorMessage, isEstimatedExpiry } from '@entities/account'
+import { BROKER_CREDENTIAL, brokerErrorMessage, isEstimatedExpiry } from '@domains/account'
 import { useMeta } from '@domains/meta'
 import { apiInlineMsg } from '@shared/api/errors'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@shared/ui/Spinner'
 import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'
-import type { BrokerCode, CredentialBroker } from '@entities/account'
+import type { BrokerCode, CredentialBroker } from '@domains/account'
 import type { StepForm } from '../CreateAccountStepper'
 
 interface Props {

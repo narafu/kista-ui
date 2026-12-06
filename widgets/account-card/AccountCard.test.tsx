@@ -5,7 +5,7 @@ import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 import type { Strategy } from '@entities/strategy'
 import { AccountCard } from './AccountCard'
 

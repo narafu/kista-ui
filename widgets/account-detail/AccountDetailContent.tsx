@@ -7,7 +7,7 @@ import { isMockBroker } from '@shared/lib/api-schema'
 import { PageHeader } from '@shared/ui/page-header'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
-import type { AccountLedgerTotals } from '@entities/account'
+import type { AccountLedgerTotals } from '@domains/account'
 import { AccountDetailTabs } from './AccountDetailTabs'
 
 interface Props {

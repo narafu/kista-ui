@@ -5,7 +5,7 @@ import { StrategyDetailContent } from '@widgets/strategy-detail'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 import { isOpenableStrategy, nullIfMissingStrategy, type Strategy } from '@entities/strategy'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 

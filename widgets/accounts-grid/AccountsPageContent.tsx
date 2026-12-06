@@ -2,8 +2,8 @@
 
 import { Landmark } from 'lucide-react'
 
-import { NewAccountButton } from '@features/account/create-account'
-import { useAccountsQuery } from '@entities/account'
+import { NewAccountButton } from '@domains/account/create-account'
+import { useAccountsQuery } from '@domains/account'
 import { CardSkeleton } from '@shared/ui/CardSkeleton'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { AccountsGrid } from './AccountsGrid'

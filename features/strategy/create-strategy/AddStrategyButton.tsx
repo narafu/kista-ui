@@ -6,7 +6,7 @@ import { Plus } from 'lucide-react'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
-import { useAccountsQuery } from '@entities/account'
+import { useAccountsQuery } from '@domains/account'
 import { useMeta } from '@domains/meta'
 import { NewStrategyButton } from './NewStrategyButton'
 

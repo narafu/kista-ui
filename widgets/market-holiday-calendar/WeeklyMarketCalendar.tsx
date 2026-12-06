@@ -9,7 +9,7 @@ import { Surface } from '@shared/ui/Surface'
 import { IconButton } from '@shared/ui/IconButton'
 import { Spinner } from '@shared/ui/Spinner'
 import { useMeta } from '@domains/meta'
-import { useAccountsQuery } from '@entities/account'
+import { useAccountsQuery } from '@domains/account'
 import { useMonthlyHolidaysQuery } from '@entities/market'
 import { useDailyTradesRangeQuery, directionBadgeClass, type DayTradeSummary } from '@entities/trade'
 

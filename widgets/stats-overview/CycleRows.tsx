@@ -7,7 +7,7 @@ import { cn } from '@shared/lib/utils'
 import { fmtDate, pnlTextClass, fmtSignedPercent, roundMoney } from '@shared/lib/format'
 import type { CyclePerformance } from '@entities/stats'
 import { useMeta } from '@domains/meta'
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 
 interface Props {
   cycles: CyclePerformance[]

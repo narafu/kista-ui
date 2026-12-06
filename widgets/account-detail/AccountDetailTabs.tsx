@@ -6,7 +6,7 @@ import type { Strategy } from '@entities/strategy'
 import { AccountSummaryCard } from './AccountSummaryCard'
 import { TradesTab } from './TradesTab'
 import { SegmentedTabs } from '@shared/ui/SegmentedTabs'
-import type { Account, AccountLedgerTotals } from '@entities/account'
+import type { Account, AccountLedgerTotals } from '@domains/account'
 
 interface Props {
   account: Account

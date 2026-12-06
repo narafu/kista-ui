@@ -12,7 +12,7 @@ import { Badge } from '@shared/ui/Badge'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
-import { useAccountsQuery } from '@entities/account'
+import { useAccountsQuery } from '@domains/account'
 import { useMeta } from '@domains/meta'
 import {
   CLOSED_NO_PRIVACY_BASE_MESSAGE,

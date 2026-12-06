@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { $api } from '@shared/api/client'
 import { StrategyForm } from './StrategyForm'
 import type { Strategy } from '@entities/strategy'
-import type { BrokerCode } from '@entities/account'
+import type { BrokerCode } from '@domains/account'
 
 interface Props {
   accountId: string

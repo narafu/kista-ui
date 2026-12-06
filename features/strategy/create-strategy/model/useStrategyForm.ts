@@ -8,7 +8,7 @@ import {
   actionState, useCreateStrategyMutation, useReconfigureDcaMutation, useStrategyValidationQuery, useUpdateStrategyMutation,
 } from '@entities/strategy'
 import type { Strategy, StrategyRequest, StrategyValidation, VrRampDefaults } from '@entities/strategy'
-import { useAccountPricesQuery, type BrokerCode, type PriceMap } from '@entities/account'
+import { useAccountPricesQuery, type BrokerCode, type PriceMap } from '@domains/account'
 import { useMeta, type MetaBundle, type StrategyFieldSettings, type StrategyTypeMeta } from '@domains/meta'
 import {
   isInvalidBootstrap, isInvalidScheduledStart, isInvalidVr, isRuntimeValueInvalid, computeCannotSubmit, computeSubmitDisabled, computeVrAssets,

@@ -3,7 +3,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { renderApp } from '@testing/renderApp'
@@ -16,7 +16,7 @@ vi.mock('@widgets/account-card', () => ({
   AccountCard: ({ account }: { account: Account }) => <div>{account.nickname}</div>,
 }))
 
-vi.mock('@features/account/create-account', () => ({
+vi.mock('@domains/account/create-account', () => ({
   NewAccountButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
 }))
 

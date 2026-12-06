@@ -3,7 +3,7 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Account } from '@entities/account'
+import type { Account } from '@domains/account'
 import type { Strategy } from '@entities/strategy'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
