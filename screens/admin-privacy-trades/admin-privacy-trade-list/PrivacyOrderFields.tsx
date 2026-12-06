@@ -3,7 +3,9 @@ import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormField } from '@shared/ui/form/FormField'
 import { orderRequiresQuantity } from '@domains/admin/privacy/model/types'
-import { usePrivacyOrderSelectItems } from './orderSelectItems'
+import { useMemo } from 'react'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { PRIVACY_ORDER_DIRECTIONS, PRIVACY_ORDER_TYPES } from '@domains/admin/privacy/model/options'
 
 interface Props {
   // 주문 행 값(direction·orderType·price·quantity)을 prefix 아래에 가진 폼의 control
@@ -63,4 +65,13 @@ export function PrivacyOrderFields({ control, prefix = '', showKind = true, comp
       </FormField>
     </>
   )
+}
+
+// 등록·추가 다이얼로그가 공유하는 Select 항목 (value + 표시 라벨)
+function usePrivacyOrderSelectItems() {
+  const { labelOf } = useMeta()
+  return useMemo(() => ({
+    directionItems: PRIVACY_ORDER_DIRECTIONS.map((value) => ({ value, label: labelOf('orderDirections', value) })),
+    orderTypeItems: PRIVACY_ORDER_TYPES.map((value) => ({ value, label: labelOf('orderTypes', value) })),
+  }), [labelOf])
 }

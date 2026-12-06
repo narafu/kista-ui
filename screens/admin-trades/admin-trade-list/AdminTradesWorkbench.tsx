@@ -11,7 +11,6 @@ import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { AdminTradeFilterPanel } from './AdminTradeFilterPanel'
-import { AdminTradesFeedback } from './AdminTradesFeedback'
 import { AdminTradesTable } from './AdminTradesTable'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
@@ -154,4 +153,20 @@ export function AdminTradesWorkbench({ period }: Props) {
       </div>
     </div>
   )
+}
+
+interface AdminTradesFeedbackProps {
+  actionError: string | null
+}
+
+function AdminTradesFeedback({ actionError }: AdminTradesFeedbackProps) {
+  return actionError ? (
+    <section
+      role="alert"
+      className="rounded-xl border border-status-error-border bg-status-error-bg p-4 text-status-error"
+      aria-label="조회 오류"
+    >
+      <p className="text-sm font-medium">{actionError}</p>
+    </section>
+  ) : null
 }

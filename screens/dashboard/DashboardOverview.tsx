@@ -5,11 +5,12 @@ import { DashboardMarkets } from '@screens/dashboard/DashboardMarkets'
 import { TodayOrdersSection } from './TodayOrdersSection'
 
 interface Props {
-  marketPanels: ReactNode
+  initialWeekStartDate: string
+  isAuthenticated: boolean
   notice?: ReactNode
 }
 
-export function DashboardOverview({ marketPanels, notice }: Props) {
+export function DashboardOverview({ initialWeekStartDate, isAuthenticated, notice }: Props) {
   return (
     <div className="reveal-stagger">
       <div className="hidden lg:block">
@@ -24,7 +25,7 @@ export function DashboardOverview({ marketPanels, notice }: Props) {
       <h1 className="sr-only lg:hidden">개요</h1>
       {notice}
       <TodayOrdersSection />
-      <DashboardMarkets marketPanels={marketPanels} />
+      <DashboardMarkets initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
     </div>
   )
 }

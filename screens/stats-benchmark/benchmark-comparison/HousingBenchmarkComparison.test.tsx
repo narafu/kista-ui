@@ -13,6 +13,12 @@ import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { HousingBenchmark, HousingBenchmarkComparison as HousingBenchmarkComparisonData } from '@domains/stats/model/types'
 import { HousingBenchmarkComparison } from './HousingBenchmarkComparison'
 
+vi.mock('@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend', () => ({
+  HousingQuintileTrend: ({ enabled, period }: { enabled: boolean; period?: { range?: string } }) => (
+    <div data-testid="housing-extras-stub" data-enabled={String(enabled)} data-range={period?.range} />
+  ),
+}))
+
 const API_QUALITY_NOTICE =
   '전략 운용 기록 기반 근사치입니다. 투자 성과는 USD, 아파트 매매가격지수는 KRW 현지 통화 기준이며 현재 환율은 성과 계산에 반영하지 않습니다. 벤치마크 시점은 KB Land 주간 조사일(매주 월요일) 기준입니다.'
 
@@ -392,8 +398,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it("전략 드롭다운에서 '없음'을 선택하면 비교 대신 선택 지역의 매매가격지수만 표시한다", async () => {
     const user = userEvent.setup()
-    const renderHousingExtras = vi.fn(() => <div data-testid="housing-extras-stub" />)
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" renderHousingExtras={renderHousingExtras} />, (queryClient) => {
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, (queryClient) => {
       queryClient.setQueryData(indexSeriesKey({ range: 'LAST_1_YEAR', regionCode: '1100000000' }), {
         points: [
           { baseDate: '2026-01-05', indexValue: 100.5 },
@@ -409,15 +414,14 @@ describe('HousingBenchmarkComparison', () => {
     expect(screen.getByText('서울 아파트 매매가격지수')).toBeInTheDocument()
     expect(screen.getByText('매매가격지수: indexValue')).toBeInTheDocument()
     expect(screen.queryByRole('table', { name: '장기 성과 지표 비교' })).not.toBeInTheDocument()
-    // 아파트 5분위 원본 시세 섹션(renderHousingExtras)은 '없음' 선택과 무관하게 항상 호출된다
-    expect(screen.getByTestId('housing-extras-stub')).toBeInTheDocument()
+    // 아파트 5분위 원본 시세 섹션(HousingQuintileTrend)은 '없음' 선택과 무관하게 항상 렌더된다
+    expect(screen.getByTestId('housing-extras-stub')).toHaveAttribute('data-enabled', 'true')
+    expect(screen.getByTestId('housing-extras-stub')).toHaveAttribute('data-range', 'LAST_1_YEAR')
   })
 
-  it('ETF 탭(기본 탭)에서는 renderHousingExtras를 호출하지 않는다', () => {
-    const renderHousingExtras = vi.fn(() => <div data-testid="housing-extras-stub" />)
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" renderHousingExtras={renderHousingExtras} />)
+  it('ETF 탭(기본 탭)에서는 HousingQuintileTrend를 렌더하지 않는다', () => {
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
 
-    expect(renderHousingExtras).not.toHaveBeenCalled()
     expect(screen.queryByTestId('housing-extras-stub')).not.toBeInTheDocument()
   })
 

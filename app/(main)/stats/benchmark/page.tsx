@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
-import { BenchmarkPageContent } from './BenchmarkPageContent'
+import { HousingBenchmarkComparison } from '@screens/stats-benchmark/benchmark-comparison/HousingBenchmarkComparison'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
@@ -25,7 +25,7 @@ export default async function BenchmarkPage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <BenchmarkPageContent enabled defaultTo={todayKst()} />
+      <HousingBenchmarkComparison enabled defaultTo={todayKst()} />
     </HydrationBoundary>
   )
 }

@@ -4,10 +4,10 @@ import type { HousingBenchmark, HousingBenchmarkComparison } from '@domains/stat
 import type { Currency } from '@shared/lib/api-schema'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
-import { BenchmarkLoading } from './BenchmarkStates'
 import { HousingBenchmarkChart } from './HousingBenchmarkChart'
 import { HousingBenchmarkSummary } from './HousingBenchmarkSummary'
 import { emptyMessage } from './model/benchmarkPeriods'
+import { Skeleton } from '@/components/ui/skeleton'
 
 interface Props {
   query: { isLoading: boolean; isError: boolean; data: HousingBenchmarkComparison | undefined }
@@ -59,4 +59,22 @@ export function BenchmarkResult({
     )
   }
   return <EmptyState message={emptyMessage(data.emptyReason, activeAsset === 'ETF')} />
+}
+
+function BenchmarkLoading() {
+  return (
+    <div
+      role="status"
+      aria-live="polite"
+      className="flex flex-col gap-4"
+      aria-label="벤치마크 비교 불러오는 중"
+    >
+      <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 sm:gap-4">
+        <Skeleton className="col-span-2 h-28 sm:col-span-1" />
+        <Skeleton className="h-28" />
+        <Skeleton className="h-28" />
+      </div>
+      <Skeleton data-testid="housing-benchmark-chart-skeleton" className="min-h-[240px] sm:min-h-[300px]" />
+    </div>
+  )
 }

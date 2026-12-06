@@ -1,4 +1,3 @@
-import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
@@ -7,7 +6,8 @@ import { DashboardMarkets } from '@screens/dashboard/DashboardMarkets'
 import { Surface } from '@shared/ui/Surface'
 
 interface Props {
-  marketPanels: ReactNode
+  initialWeekStartDate: string
+  isAuthenticated: boolean
 }
 
 const NOTIFICATION_CARD = {
@@ -17,7 +17,7 @@ const NOTIFICATION_CARD = {
   href: '/settings',
 }
 
-export function DashboardEmpty({ marketPanels }: Props) {
+export function DashboardEmpty({ initialWeekStartDate, isAuthenticated }: Props) {
   return (
     <>
       {/* Desktop 안내 */}
@@ -73,7 +73,7 @@ export function DashboardEmpty({ marketPanels }: Props) {
         </Surface>
       </div>
 
-      <DashboardMarkets marketPanels={marketPanels} />
+      <DashboardMarkets initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
     </>
   )
 }

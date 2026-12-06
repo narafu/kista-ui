@@ -1,13 +1,13 @@
 'use client'
 
-import { useEffect, type ReactNode } from 'react'
+import { useEffect } from 'react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { useHousingBenchmarkQuery } from '@domains/stats/hooks/useStatsQueries'
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { toCurrency } from '@shared/lib/api-schema'
-import type { PeriodQuery } from '@shared/lib/date-range'
+import { HousingQuintileTrend } from '@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
 import { BenchmarkResult } from './BenchmarkResult'
 import { EtfPriceChart } from './EtfPriceChart'
@@ -15,17 +15,18 @@ import { HousingBenchmarkInfo } from './HousingBenchmarkInfo'
 import { HousingPriceIndexChart } from './HousingPriceIndexChart'
 import { buildFallbackBenchmark, resolveBenchmarkLabel, resolveInvestmentLabel } from './model/benchmarkView'
 import { useBenchmarkFilters } from './model/useBenchmarkFilters'
-import { useEtfBenchmarkOptions } from './model/useEtfBenchmarkOptions'
 import { useBenchmarkStrategyOptions } from './model/useBenchmarkStrategyOptions'
 import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
+import { useMemo } from 'react'
+import { getEtfBenchmarkContent } from './housingBenchmarkContent'
+import { uniqueSymbols } from './model/benchmarkPeriods'
 
 interface Props {
   enabled: boolean
   defaultTo: string
-  renderHousingExtras?: (period: PeriodQuery) => ReactNode
 }
 
-export function HousingBenchmarkComparison({ enabled, defaultTo, renderHousingExtras }: Props) {
+export function HousingBenchmarkComparison({ enabled, defaultTo }: Props) {
   const { labelOf } = useMeta()
   const { etfSymbols, defaultEtfSymbol, etfBenchmarks } = useEtfBenchmarkOptions()
   const filters = useBenchmarkFilters(defaultTo, { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol })
@@ -140,9 +141,20 @@ export function HousingBenchmarkComparison({ enabled, defaultTo, renderHousingEx
         <p className="text-xs leading-5 text-muted-foreground">{data.quality.notice}</p>
       ) : null}
 
-      {/* 아파트 탭에서만 표시 — 5분위 원본 시계열은 screens/stats-benchmark/housing-quintile-trend가 담당,
-          이 위젯은 그 존재를 모르고 콜백만 호출한다(app 레이어 BenchmarkPageContent가 연결) */}
-      {activeAsset === 'HOUSING' ? renderHousingExtras?.(periodQuery) : null}
+      {/* 아파트 탭에서만 표시 — 5분위 원본 시계열은 screens/stats-benchmark/housing-quintile-trend가 담당 */}
+      {activeAsset === 'HOUSING' ? <HousingQuintileTrend enabled={enabled} period={periodQuery} /> : null}
     </div>
   )
+}
+
+// ETF 비교 자산 허용값·기본값은 관리자 운영 설정 — meta.benchmarkEtf가 SSOT
+function useEtfBenchmarkOptions() {
+  const { allowedValues, defaultValue } = useMeta().meta.benchmarkEtf
+  const etfSymbols = useMemo(() => uniqueSymbols(allowedValues), [allowedValues])
+  const defaultEtfSymbol = etfSymbols.includes(defaultValue) ? defaultValue : (etfSymbols[0] ?? defaultValue)
+  const etfBenchmarks = useMemo(() => etfSymbols.map((symbol) => ({
+    ...getEtfBenchmarkContent(symbol),
+    symbol,
+  })), [etfSymbols])
+  return { etfSymbols, defaultEtfSymbol, etfBenchmarks }
 }

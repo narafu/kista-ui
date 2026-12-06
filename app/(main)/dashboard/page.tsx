@@ -7,8 +7,6 @@ import { hasValidToken } from '@shared/lib/auth/jwt'
 import { todayKst } from '@shared/lib/format'
 import { kstWeekStartDate } from '@shared/lib/date-range'
 import { DashboardContent } from '@screens/dashboard/DashboardContent'
-import { WeeklyMarketCalendar } from '@screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar'
-import { FearGreedSection } from '@domains/market/fear-greed-card/FearGreedSection'
 import { DashboardLogoutErrorToast } from '@domains/user/logout/DashboardLogoutErrorToast'
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
@@ -65,15 +63,7 @@ export default async function DashboardPage() {
     <>
       <DashboardLogoutErrorToast />
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <DashboardContent
-          isAuthenticated={isAuthenticated}
-          marketPanels={
-            <>
-              <WeeklyMarketCalendar initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
-              <FearGreedSection />
-            </>
-          }
-        />
+        <DashboardContent isAuthenticated={isAuthenticated} initialWeekStartDate={initialWeekStartDate} />
       </HydrationBoundary>
     </>
   )

@@ -13,9 +13,9 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { collectSubtreeIds, sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
 import { CategoryRow } from './CategoryRow'
-import { DeleteCategoryDialog } from './DeleteCategoryDialog'
 import { CategoryFormDialog } from './CategoryFormDialog'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 
 // 관리자 전용 시스템(공통) 카테고리 CRUD — CategoryManager와 거의 동일한 구조이되
 // /api/admin/finance/categories를 소비하고,
@@ -103,5 +103,30 @@ export function SystemCategoryManager() {
         />
       )}
     </div>
+  )
+}
+
+interface DeleteCategoryDialogProps {
+  open: boolean
+  onOpenChange: (open: boolean) => void
+  categoryName: string
+  /** collectSubtreeIds 결과 길이(자기 자신 포함) — 하위 카테고리 개수 안내에 사용 */
+  subtreeCount: number
+  onConfirm: () => void
+  isPending: boolean
+}
+
+function DeleteCategoryDialog({ open, onOpenChange, categoryName, subtreeCount, onConfirm, isPending }: DeleteCategoryDialogProps) {
+  const childCount = Math.max(subtreeCount - 1, 0)
+
+  return (
+    <ConfirmDialog
+      open={open}
+      onOpenChange={onOpenChange}
+      title={`${categoryName} 카테고리를 삭제하시겠습니까?`}
+      description={`${childCount > 0 ? `하위 ${childCount}개 카테고리가 함께 삭제됩니다. ` : ''}이 카테고리를 사용한 과거 기록은 유지됩니다.`}
+      onConfirm={onConfirm}
+      pending={isPending}
+    />
   )
 }

@@ -9,7 +9,6 @@ import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
 import { Surface } from '@shared/ui/Surface'
 import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
 import { BacktestSummaryCards } from './BacktestSummaryCards'
-import { BacktestWarnings } from './BacktestWarnings'
 
 export function BacktestPageContent() {
   const form = useBacktestForm()
@@ -64,6 +63,26 @@ export function BacktestPageContent() {
           조건을 입력하고 실행하면 결과가 여기에 표시됩니다.
         </div>
       )}
+    </div>
+  )
+}
+
+interface BacktestWarningsProps {
+  warnings: string[]
+}
+
+function BacktestWarnings({ warnings }: BacktestWarningsProps) {
+  if (warnings.length === 0) return null
+
+  return (
+    <div className="flex flex-col gap-2 rounded-sm border border-warn bg-warn-bg p-4">
+      <p className="text-sm font-bold text-warn">해석 시 유의사항</p>
+      <ul className="flex flex-col gap-1.5 text-sm text-warn">
+        {warnings.map((warning, index) => (
+          // 중복 가능한 정적 경고 문구 목록(재정렬 없음)
+          <li key={index}>· {warning}</li>
+        ))}
+      </ul>
     </div>
   )
 }

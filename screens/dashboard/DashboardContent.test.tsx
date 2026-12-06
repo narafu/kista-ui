@@ -17,6 +17,14 @@ vi.mock('@screens/dashboard/MarketChartCard', () => ({
   MarketChartCard: () => <div>market chart</div>,
 }))
 
+vi.mock('@screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar', () => ({
+  WeeklyMarketCalendar: () => <div data-testid="weekly-market-calendar" />,
+}))
+
+vi.mock('@domains/market/fear-greed-card/FearGreedSection', () => ({
+  FearGreedSection: () => <div data-testid="fear-greed-section" />,
+}))
+
 vi.mock('@domains/account/create-account/NewAccountButton', () => ({
   NewAccountButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
 }))
@@ -34,9 +42,7 @@ const account: Account = {
   broker: 'MOCK',
 }
 
-// marketPanels는 app/(main)/dashboard/page.tsx가 조립해 주입하는 slot이다 — DashboardContent는
-// 그 내용을 모른 채 그대로 전달만 하므로, 여기서는 식별 가능한 sentinel로 전달 여부만 검증한다.
-const marketPanelsSentinel = <div data-testid="market-panels-sentinel">market panels</div>
+const WEEK_START = '2026-07-06'
 
 describe('DashboardContent', () => {
   it('switches from the first-account CTA to the overview when the query cache gains an account', async () => {
@@ -44,9 +50,9 @@ describe('DashboardContent', () => {
     client.setQueryData(accountsKey, { items: [] })
     client.setQueryData(strategiesKey, { items: [] })
 
-    renderApp(<DashboardContent marketPanels={marketPanelsSentinel} isAuthenticated />, { queryClient: client })
+    renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated />, { queryClient: client })
     expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
-    expect(screen.getAllByTestId('market-panels-sentinel').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('weekly-market-calendar').length).toBeGreaterThan(0)
 
     client.setQueryData(accountsKey, { items: [account] })
 
@@ -54,14 +60,14 @@ describe('DashboardContent', () => {
       expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
     })
     expect(screen.getByRole('heading', { name: '오늘의 주문' })).toBeInTheDocument()
-    expect(screen.getAllByTestId('market-panels-sentinel').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('weekly-market-calendar').length).toBeGreaterThan(0)
   })
 
   it('renders the empty state without fetching accounts when unauthenticated', async () => {
     // 게스트가 401 → 자동로그아웃 리로드 루프에 빠지지 않는지: 계좌·전략 목록 요청이 나가지 않아야 한다
     const { requests } = mockApi({})
 
-    const { queryClient } = renderApp(<DashboardContent marketPanels={marketPanelsSentinel} isAuthenticated={false} />)
+    const { queryClient } = renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated={false} />)
 
     expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
     // 비회원에게는 오늘의 주문 구역도 없다
@@ -77,10 +83,10 @@ describe('DashboardContent', () => {
   it('keeps market panels with an inline notice instead of throwing when the account query fails', async () => {
     mockApi({ 'GET /api/accounts': apiError(500, { detail: 'backend unavailable' }), 'GET /api/trading-cycles': { items: [] } })
 
-    renderApp(<DashboardContent marketPanels={marketPanelsSentinel} isAuthenticated />)
+    renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated />)
 
     expect(await screen.findByText('계좌 정보를 불러오지 못했습니다.')).toBeInTheDocument()
-    expect(screen.getByTestId('market-panels-sentinel')).toBeInTheDocument()
+    expect(screen.getByTestId('weekly-market-calendar')).toBeInTheDocument()
     expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
   })
 })

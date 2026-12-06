@@ -21,16 +21,10 @@ vi.mock('@shared/lib/query/HydrationBoundary', async (importOriginal) => ({
   },
 }))
 
-vi.mock('@screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar', () => ({
-  WeeklyMarketCalendar: () => <div data-testid="weekly-market-calendar" />,
-}))
-
-vi.mock('@domains/market/fear-greed-card/FearGreedSection', () => ({
-  FearGreedSection: () => <div data-testid="fear-greed-section" />,
-}))
-
 vi.mock('@screens/dashboard/DashboardContent', () => ({
-  DashboardContent: ({ marketPanels }: { marketPanels: React.ReactNode }) => <div>{marketPanels}</div>,
+  DashboardContent: ({ initialWeekStartDate, isAuthenticated }: { initialWeekStartDate: string; isAuthenticated: boolean }) => (
+    <div data-testid="dashboard-content" data-week-start={initialWeekStartDate} data-authenticated={String(isAuthenticated)} />
+  ),
 }))
 
 vi.mock('@domains/user/logout/DashboardLogoutErrorToast', () => ({
@@ -96,8 +90,8 @@ describe('DashboardPage holiday prefetch', () => {
 
       render(await DashboardPage())
 
-      expect(screen.getByTestId('weekly-market-calendar')).toBeInTheDocument()
-      expect(screen.getByTestId('fear-greed-section')).toBeInTheDocument()
+      expect(screen.getByTestId('dashboard-content')).toHaveAttribute('data-week-start', expect.stringMatching(/^\d{4}-\d{2}-\d{2}$/))
+      expect(screen.getByTestId('dashboard-content')).toHaveAttribute('data-authenticated', 'false')
       expect(holidayKeys()).toHaveLength(0)
     },
   )

@@ -7,7 +7,7 @@ import { Switch } from '@/components/ui/switch'
 import type { RecurringMode } from '@shared/lib/api-schema'
 import type { RuntimeFieldSettings } from '../model/runtimeSettings'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { recurringModeOptions } from './recurringModeOptions'
+import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
 
 export function RecurringModeEditor({ label, field, error, onChange, inputRef }: {
   label: string
@@ -105,3 +105,8 @@ export function RecurringModeEditor({ label, field, error, onChange, inputRef }:
     </div>
   )
 }
+
+const RECURRING_MODES = ['DEPOSIT', 'HOLD', 'WITHDRAW'] as const satisfies readonly VrRecurringMode[]
+
+const recurringModeOptions = (labelOf: (mode: VrRecurringMode) => string) =>
+  RECURRING_MODES.map((value) => ({ value, label: labelOf(value) }))

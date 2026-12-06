@@ -1,22 +1,21 @@
 'use client'
 
-import type { ReactNode } from 'react'
 import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { DashboardEmpty } from './DashboardEmpty'
 import { DashboardOverview } from './DashboardOverview'
 import { DashboardSkeleton } from './DashboardSkeleton'
 
 interface Props {
-  marketPanels: ReactNode
+  initialWeekStartDate: string
   isAuthenticated: boolean
 }
 
-export function DashboardContent({ marketPanels, isAuthenticated }: Props) {
+export function DashboardContent({ initialWeekStartDate, isAuthenticated }: Props) {
   const query = useAccountsQuery({ enabled: isAuthenticated })
   const accounts = query.data
 
   if (!isAuthenticated) {
-    return <DashboardEmpty marketPanels={marketPanels} />
+    return <DashboardEmpty initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
   }
 
   if (!accounts && query.isPending) {
@@ -28,15 +27,15 @@ export function DashboardContent({ marketPanels, isAuthenticated }: Props) {
   if (!accounts && query.isError) {
     return (
       <DashboardOverview
-        marketPanels={marketPanels}
+        initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated}
         notice={<p className="mb-4 text-sm text-warn">계좌 정보를 불러오지 못했습니다.</p>}
       />
     )
   }
 
   if (!accounts || accounts.length === 0) {
-    return <DashboardEmpty marketPanels={marketPanels} />
+    return <DashboardEmpty initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
   }
 
-  return <DashboardOverview marketPanels={marketPanels} />
+  return <DashboardOverview initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
 }
