@@ -1089,7 +1089,12 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 태스크 8: 대시보드 `marketPanels` 슬롯(page → DashboardContent → Empty/Overview → Markets)을 지우고 `DashboardMarkets`가 달력·공탐을 직접 그린다. `renderHousingExtras`를 지우고 `BenchmarkPageContent`를 없앴다. 30줄 미만·사용처 1곳 조각 8개를 인라인했다. `ToggleRow`는 `AdminSettingsForm`(316줄)이 300줄을 넘어 두었다. `useStrategyForm`의 하위 hook 3개는 이미 없었다(본문 전제 낡음). 테스트 케이스 수 불변.
 - 08의 13: `docs/agents/{app,entities,features,widgets,shared}.md`와 `finance.md`·`finance-group-share.md` 삭제, `finance-widgets.md` → `finance-screens.md`. 항목별 새 위치 `findings/w-08-task13-relocation.md`. `docs/agents` 14 → 7, `CLAUDE.md` 19(목표 약 8 — 가계부 슬라이스 7개를 코드 옆에 남겼다). 로드(줄/바이트): root 146/14,125 → 155/14,966, app 280/38,617 → 337/52,823, screens 283/34,281 → 287/41,908, domains 279/40,580 → 341/51,207, shared 366/55,533 → 329/48,768. 목표 수치(디렉토리 200줄/20KB)는 못 맞췄다 — `ui.md`가 widgets·shared에만 있던 공용 UI·캐시 규칙을 받아 12.5 → 26.5KB가 됐다. 사용자 결정 대기(아래).
 - 최종 검증: typecheck·lint·knip 0, vitest 246파일 2064 + 1 expected fail(2065), build 통과. `/code-review high` 결함 0, nit 5건 중 4건 반영(형제 상대 경로 lint, 공탐 렌더 단언 — 지우면 2케이스 실패 확인, import 정리, 한 줄 두 prop). prettier는 태스크 8 전부터 해당 파일이 불일치라 일괄 포맷하지 않았다.
+- 판정(사용자가 로컬 kista-api를 띄운 뒤, HEAD `d77f7a41`): `npm run visual-diff -- 7e5a1e3f` 56개 시나리오 112장 전부 diff 0, 새 콘솔 오류·상태코드·URL 불일치 0. 로그인 사용자 대시보드(Overview 경로) 시나리오는 없다 — 게스트 대시보드가 같은 `DashboardMarkets`를 지나 diff 0. e2e(임시 worktree) 18 passed.
+- 사용자 결정(2026-12-06):
+  1. 번들은 라우트별 First Load JS로 판정한다 — 03 보정 절 중단 조건에 적었다.
+  2. 문서 로드는 지금대로 둔다. `app/`의 `ui.md` import는 아래 `app/` 조각 9개를 `screens/`로 옮긴 뒤 뺀다. 가계부 슬라이스 `CLAUDE.md` 7개 병합은 추천했다가 열어 보니 파일마다 긴 문단(합계 약 10KB)이라 부모에 합치면 가계부 작업마다 로드가 28KB 가까이 돼 하지 않았다.
+  3. 문서 정리에서 빠진 widgets.md 규칙 넷(AuthLayout flex 수축, KpiCard 그리드, AnomaliesSection 타입, 거래내역 헤더 클래스)은 되살리지 않는다 — 이유·대상이 없는 메모이거나 코드가 말하는 서술.
 - 남은 것:
-  - visual-diff(태스크 8 판정)와 e2e 1회 — 사용자가 로컬 kista-api(:8080, KISTA_ROLE=all)를 띄운 뒤. 그 전에는 push·병합 요청을 하지 않는다.
+  - `domains/finance/CLAUDE.md` "계좌 CRUD·그룹"(공유 그룹은 개인 그룹에서 초대로 생김, 개인 그룹 탈퇴 409)과 `manage-group/CLAUDE.md`(1인 1그룹, 개인 그룹 자동생성 없음, 무그룹 유저가 초대를 발급할 때 그룹 생성)가 서로 맞지 않는다. kista-api 동작과 대조해 하나를 고친다.
   - `app/`에 라우팅이 아닌 조각 9개가 남아 있다(`FlowPageView`, `useFinanceFlowData`, `AssetTabView`, `FinanceHeader`, `FinancePeriodProvider`, `stats/StatsHeader`, `login/{LoginPageContent,ApprovalNotice}`, `pending/PendingStatusWatcher`). 이동 표(태스크 1)가 app을 범위 밖으로 둔 것이다. `screens/`로 옮기는 것은 후속.
   - 문서 정리에서 본 코드 단순화 후보(이전 계층 제약 때문의 우회): `assetSort`의 enum 순서 인자, `CascadingCategorySelect`의 구조 타입, `DcaRuleSummaryLabel`의 `badgeClassName`, 가계부 두 화면에 복사된 `BreakdownBar`. `strategy.md`가 없는 심볼(`ORDER_SIGNAL_RULES`, `submitError`, `StrategyDcaSummary`)을 가리킨다.
