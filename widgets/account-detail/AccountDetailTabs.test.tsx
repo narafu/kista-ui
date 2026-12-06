@@ -8,13 +8,8 @@ import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
 
-const strategyListMock = vi.fn()
-
 vi.mock('@widgets/strategy-list', () => ({
-  StrategyList: (props: unknown) => {
-    strategyListMock(props)
-    return <div data-testid="strategy-list-stub" />
-  },
+  StrategyList: () => <div data-testid="strategy-list-stub" />,
 }))
 
 vi.mock('./TradesTab', () => ({
@@ -94,13 +89,5 @@ describe('AccountDetailTabs', () => {
     expect(screen.getByRole('tab', { name: '전략' })).toHaveFocus()
     expect(screen.getByRole('tab', { name: '전략' })).toHaveAttribute('aria-selected', 'true')
     expect(screen.getAllByText('계좌 요약')).toHaveLength(1)
-  })
-
-  it('passes hydrated strategy-query data to StrategyList', () => {
-    renderTabs()
-
-    expect(strategyListMock).toHaveBeenCalledWith(
-      expect.objectContaining({ accountId: 'account-1', strategies: [strategy] }),
-    )
   })
 })

@@ -40,12 +40,6 @@ describe('AssetTrendInner', () => {
     useAssetTrendQueryMock.mockClear()
   })
 
-  it('기간·기준 월로 서버 추이를 조회한다(전체는 그대로 넘겨 쿼리 옵션이 months를 생략한다)', () => {
-    useAssetTrendQueryMock.mockReturnValue({ data: { points: [] }, isLoading: false, isError: false })
-    render(<AssetTrendInner month="2026-08" range="all" />)
-    expect(useAssetTrendQueryMock).toHaveBeenCalledWith('all', '2026-08')
-  })
-
   it('로딩 중에는 스켈레톤을 표시한다', () => {
     useAssetTrendQueryMock.mockReturnValue({ data: undefined, isLoading: true, isError: false })
     render(<AssetTrendInner />)

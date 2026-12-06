@@ -78,6 +78,6 @@ export default tseslint.config(
   { files: ['shared/api/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
   {
     // shadcn 자동생성 파일 — 직접 수정 금지, false positive 스캔 제외
-    ignores: ['node_modules/**', '.worktrees/**', '.next/**', 'out/**', 'build/**', 'next-env.d.ts', 'components/ui/**'],
+    ignores: ['node_modules/**', '.worktrees/**', '.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', 'components/ui/**'],
   },
 )

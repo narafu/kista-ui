@@ -193,13 +193,4 @@ describe('useFinanceFlowData 자동 월 조정', () => {
     await act(async () => { await new Promise((r) => setTimeout(r, 20)) })
     expect(latestRequests(api)).toHaveLength(0)
   })
-
-  it('setPeriod는 프로바이더 setter로 그대로 전달된다', () => {
-    setup()
-    const { result } = renderFlow()
-
-    act(() => result.current.setPeriod({ month: '2026-05', mode: 'monthly' }))
-
-    expect(setPeriodMock).toHaveBeenCalledWith({ month: '2026-05', mode: 'monthly' })
-  })
 })

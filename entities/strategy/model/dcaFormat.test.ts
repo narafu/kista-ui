@@ -31,17 +31,13 @@ describe('DCA 규칙 요약', () => {
 })
 
 describe('formatDcaSchedule', () => {
-  it('DAILY는 빈도 라벨만', () => {
-    expect(formatDcaSchedule({ frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null }, '매일')).toBe('매일')
-  })
-  it('WEEKLY는 요일 한글명', () => {
-    expect(formatDcaSchedule({ frequency: 'WEEKLY', dayOfWeek: 'MONDAY', dayOfMonth: null }, '매주')).toBe('매주 월요일')
-  })
-  it('MONTHLY + 숫자는 n일', () => {
-    expect(formatDcaSchedule({ frequency: 'MONTHLY', dayOfWeek: null, dayOfMonth: 31 }, '매월')).toBe('매월 31일')
-  })
-  it('MONTHLY + null은 말일', () => {
-    expect(formatDcaSchedule({ frequency: 'MONTHLY', dayOfWeek: null, dayOfMonth: null }, '매월')).toBe('매월 말일')
+  it.each([
+    ['DAILY는 빈도 라벨만', { frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null }, '매일', '매일'],
+    ['WEEKLY는 요일 한글명', { frequency: 'WEEKLY', dayOfWeek: 'MONDAY', dayOfMonth: null }, '매주', '매주 월요일'],
+    ['MONTHLY + 숫자는 n일', { frequency: 'MONTHLY', dayOfWeek: null, dayOfMonth: 31 }, '매월', '매월 31일'],
+    ['MONTHLY + null은 말일', { frequency: 'MONTHLY', dayOfWeek: null, dayOfMonth: null }, '매월', '매월 말일'],
+  ] as const)('%s', (_title, schedule, label, expected) => {
+    expect(formatDcaSchedule(schedule, label)).toBe(expected)
   })
 })
 

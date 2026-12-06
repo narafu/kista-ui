@@ -183,3 +183,9 @@ export const strategy = (over: Partial<Strategy> = {}): Strategy => ({ id: 's1',
 중단 조건의 대체 경로: e2e(119행, 로컬 api)는 로드맵 4-5의 2. 테스트만 바꾸는 태스크는 e2e 대기를 만들지 않는다.
 
 배포: 제품 코드가 바뀌지 않는다.
+
+### S12 실행 기록 (2026-12-06)
+
+- 태스크 4 끝: 후보표 `findings/v-07-task4-candidates.md`. 삭제 13행(19케이스, 파일 3개 통째), 보류 6행. 남은 후보가 지침서 추정(80~120)보다 훨씬 적었다. queryKeys·`entities/{account,stats}/api` 테스트는 앞 묶음에서 이미 사라졌다. 분기 커버리지 87.89% → 87.89%.
+- 태스크 8 끝: `it.each`로 묶은 것은 `shared/lib/format`(12케이스), `entities/finance/lib/period`(5), `entities/strategy/model/dcaFormat`(4). 케이스 수는 그대로다. 단언이 여럿이거나 setup이 다른 묶음(`normalizers`, `HousingBenchmarkComparison`)은 묶지 않았다. 문구 단언은 메타 라벨을 리터럴로 다시 적은 분명한 사례가 없어 바꾸지 않았다.
+- 순서 변경(사용자 결정 2026-12-06): 태스크 6은 03(S11)보다 먼저 해도 된다. `mockApi` 전환은 경로에 묶이지 않아 03의 이동과 덜 부딪힌다. S10 대상(KIS·증권사 스테퍼) 테스트는 V8대로 전환하지 않는다. 남은 것은 6과 7이며, 각각 새 세션에서 한다.

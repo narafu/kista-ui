@@ -21,16 +21,12 @@ describe('fmtUsd', () => {
 })
 
 describe('fmtSignedUsd', () => {
-  it('양수는 + 접두사를 붙인다', () => {
-    expect(fmtSignedUsd(1234.5)).toBe('+1,234.50')
-  })
-
-  it('0은 +0.00을 반환한다', () => {
-    expect(fmtSignedUsd(0)).toBe('+0.00')
-  })
-
-  it('음수는 - 부호를 그대로 유지한다', () => {
-    expect(fmtSignedUsd(-1234.5)).toBe('-1,234.50')
+  it.each([
+    ['양수는 + 접두사를 붙인다', 1234.5, '+1,234.50'],
+    ['0은 +0.00을 반환한다', 0, '+0.00'],
+    ['음수는 - 부호를 그대로 유지한다', -1234.5, '-1,234.50'],
+  ])('%s', (_title, value, expected) => {
+    expect(fmtSignedUsd(value)).toBe(expected)
   })
 
   it('symbol을 주면 부호와 숫자 사이에 삽입한다', () => {
@@ -94,20 +90,14 @@ describe('pnlTextClass', () => {
 })
 
 describe('fmtSignedPercent', () => {
-  it('0~1 비율을 부호 포함 %로 변환한다', () => {
-    expect(fmtSignedPercent(0.123)).toBe('+12.3%')
-  })
-
-  it('양수는 + 접두사를 붙인다', () => {
-    expect(fmtSignedPercent(0.456)).toBe('+45.6%')
-  })
-
-  it('음수는 - 부호를 유지한다', () => {
-    expect(fmtSignedPercent(-0.123)).toBe('-12.3%')
-  })
-
-  it('0은 +0.0%를 반환한다', () => {
-    expect(fmtSignedPercent(0)).toBe('+0.0%')
+  it.each([
+    ['0~1 비율을 부호 포함 %로 변환한다', 0.123, '+12.3%'],
+    ['양수는 + 접두사를 붙인다', 0.456, '+45.6%'],
+    ['음수는 - 부호를 유지한다', -0.123, '-12.3%'],
+    ['0은 +0.0%를 반환한다', 0, '+0.0%'],
+    ['기본 소수 자릿수는 1자리다', 0.1234, '+12.3%'],
+  ])('%s', (_title, value, expected) => {
+    expect(fmtSignedPercent(value)).toBe(expected)
   })
 
   it('null/undefined는 -를 반환한다', () => {
@@ -119,27 +109,16 @@ describe('fmtSignedPercent', () => {
     expect(fmtSignedPercent(0.12345, 2)).toBe('+12.35%')
     expect(fmtSignedPercent(0.12345, 0)).toBe('+12%')
   })
-
-  it('기본 소수 자릿수는 1자리다', () => {
-    expect(fmtSignedPercent(0.1234)).toBe('+12.3%')
-  })
 })
 
 describe('fmtSignedPercentPoint', () => {
-  it('0~1 비율을 부호 포함 %p로 변환한다', () => {
-    expect(fmtSignedPercentPoint(0.123)).toBe('+12.3%p')
-  })
-
-  it('양수는 + 접두사를 붙인다', () => {
-    expect(fmtSignedPercentPoint(0.456)).toBe('+45.6%p')
-  })
-
-  it('음수는 - 부호를 유지한다', () => {
-    expect(fmtSignedPercentPoint(-0.123)).toBe('-12.3%p')
-  })
-
-  it('0은 +0.0%p를 반환한다', () => {
-    expect(fmtSignedPercentPoint(0)).toBe('+0.0%p')
+  it.each([
+    ['0~1 비율을 부호 포함 %p로 변환한다', 0.123, '+12.3%p'],
+    ['양수는 + 접두사를 붙인다', 0.456, '+45.6%p'],
+    ['음수는 - 부호를 유지한다', -0.123, '-12.3%p'],
+    ['0은 +0.0%p를 반환한다', 0, '+0.0%p'],
+  ])('%s', (_title, value, expected) => {
+    expect(fmtSignedPercentPoint(value)).toBe(expected)
   })
 
   it('null/undefined는 -를 반환한다', () => {

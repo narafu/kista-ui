@@ -42,10 +42,4 @@ describe('RevealableValue', () => {
 
     expect(onAncestorClick).not.toHaveBeenCalled()
   })
-
-  it('falls back to the default masked placeholder when hiddenDisplay is not provided', () => {
-    render(<RevealableValue value="secret" />)
-
-    expect(screen.getByText('••••••••')).toBeInTheDocument()
-  })
 })

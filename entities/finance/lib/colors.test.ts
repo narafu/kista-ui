@@ -18,8 +18,4 @@ describe('assetClassColor', () => {
     const colors = new Set((['CASH', 'EQUITY', 'FIXED_INCOME', 'COMMODITY', 'CRYPTO', 'REAL_ESTATE'] as const).map(assetClassColor))
     expect(colors.size).toBe(6)
   })
-
-  it('같은 자산군은 항상 같은 색을 반환한다', () => {
-    expect(assetClassColor('EQUITY')).toBe(assetClassColor('EQUITY'))
-  })
 })
