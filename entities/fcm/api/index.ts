@@ -1,8 +1,8 @@
 import { getToken } from 'firebase/messaging'
 import { getFirebaseMessaging } from '@shared/lib/firebase'
 import { api } from '@shared/api/client'
+import { FIREBASE_VAPID_KEY } from '@shared/lib/env'
 
-const VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? ''
 const SW_PATH = '/firebase-messaging-sw.js'
 
 export type PushRegistration = 'registered' | 'denied' | 'unsupported' | 'token-failed' | 'register-failed'
@@ -43,7 +43,7 @@ export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Pro
 
   let token: string
   try {
-    token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration })
+    token = await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
   } catch (error) {
     console.error('FCM 토큰 발급 실패:', error)
     return 'token-failed'
@@ -70,7 +70,7 @@ export async function unregisterPush(): Promise<void> {
       if (!registration || !(await registration.pushManager.getSubscription())) return
       const messaging = getFirebaseMessaging()
       if (!messaging) return
-      token = await getToken(messaging, { vapidKey: VAPID_KEY, serviceWorkerRegistration: registration })
+      token = await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
     }
     if (!token) return
     await api.DELETE('/api/fcm/tokens/{token}', { params: { path: { token } } })

@@ -20,3 +20,11 @@ export const FIREBASE_CONFIG = {
   messagingSenderId: process.env.NEXT_PUBLIC_FIREBASE_MESSAGING_SENDER_ID ?? '',
   appId: process.env.NEXT_PUBLIC_FIREBASE_APP_ID ?? '',
 }
+
+// 카카오 로그인 REST API 키 — 테스트가 값을 바꾸므로 호출 시점에 읽는다(NEXT_PUBLIC_* 리터럴 접근이라 빌드 때 인라인된다)
+export function getKakaoClientId(): string | undefined {
+  return process.env.NEXT_PUBLIC_KAKAO_CLIENT_ID
+}
+
+// FCM 웹 푸시 인증서 키
+export const FIREBASE_VAPID_KEY = process.env.NEXT_PUBLIC_FIREBASE_VAPID_KEY ?? ''

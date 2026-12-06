@@ -6,6 +6,7 @@ import Image from 'next/image'
 import { GlassCard } from '@widgets/glass-card'
 import { Spinner } from '@shared/ui/Spinner'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
+import { getKakaoClientId } from '@shared/lib/env'
 import { ApprovalNotice } from './ApprovalNotice'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -29,7 +30,7 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
   function handleKakaoLogin() {
     if (isLoading) return
     setErrorMessage(null)
-    const clientId = process.env.NEXT_PUBLIC_KAKAO_CLIENT_ID
+    const clientId = getKakaoClientId()
     if (!clientId) {
       setErrorMessage('카카오 로그인 설정이 올바르지 않습니다.')
       return
