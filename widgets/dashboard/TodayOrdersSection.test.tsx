@@ -3,7 +3,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { Account } from '@entities/account'
 import type { NextOrderPreview } from '@entities/order'
 import type { Strategy } from '@entities/strategy'
-import { strategy } from '@entities/strategy/model/fixtures'
+import { dcaRule, strategy } from '@entities/strategy/model/fixtures'
 import { $api } from '@shared/api/client'
 import { fmtDate } from '@shared/lib/format'
 import { createQueryClient } from '@shared/lib/query'
@@ -61,6 +61,26 @@ describe('TodayOrdersSection', () => {
     expect(within(first).getByText('계좌 예수금 부족')).toBeInTheDocument()
     expect(within(first).getByText('계좌 예수금이 부족합니다')).toBeInTheDocument()
     expect(within(first).queryByText(/\$/)).not.toBeInTheDocument()
+  })
+
+  it('상태별 개수를 제목 옆에 요약하고 주문 없는 전략은 접어 둔다', () => {
+    renderSection(
+      [
+        strategy({ id: 's-1', ticker: 'TQQQ' }),
+        strategy({ id: 's-2', ticker: 'SOXL' }),
+        strategy({ id: 's-3', ticker: 'UPRO' }),
+        // DCA 다음 판정은 오늘이 아닐 수 있어 요약 '예정'에 세지 않는다
+        strategy({ id: 's-4', ticker: 'QQQ', type: 'DCA', dca: { rules: [dcaRule()] } as Strategy['dca'] }),
+      ],
+      { 's-1': preview({ orders: [order('BUY')] }), 's-2': preview({ todayOrders: [placed] }), 's-3': preview() },
+    )
+    expect(screen.getByText('접수 1')).toBeInTheDocument()
+    expect(screen.getByText('예정 1')).toBeInTheDocument()
+    expect(screen.queryByText(/^확인 필요/)).not.toBeInTheDocument()
+    const idle = screen.getByText('주문 없는 전략 1개').closest('details')!
+    expect(idle).not.toHaveAttribute('open')
+    expect(within(idle).getByText('UPRO')).toBeInTheDocument()
+    expect(rowOf('TQQQ').closest('details')).toBeNull()
   })
 
   it('휴장이면 예정 문구 앞에 주문일을 붙인다', () => {
