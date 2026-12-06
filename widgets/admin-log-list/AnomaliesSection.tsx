@@ -5,7 +5,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
-import type { AdminAnomalies } from '@entities/admin'
+import type { AdminAnomalies } from '@domains/admin'
 import { UrlRangeFilterBar } from '@domains/meta'
 import { AccountTable } from './AccountTable'
 

@@ -38,7 +38,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 일반 query mutation의 성공 처리에는 사용하지 않는다(캐시 동기화 대신 이동 전 `router.refresh()`를 호출하는 패턴 금지 — refresh는 현재 route만 갱신하고 목적지 Router Cache의 가변 상태를 보장하지 않는다). 현재 허용되는 예외는 다음 셋이다.
 
 - `shared/ui/pull-to-refresh/PullToRefresh.tsx`: 사용자가 명시적으로 요청한 화면 전체 재동기화다. 특정 mutation의 누락된 캐시 처리를 가리는 수단이 아니라 모바일의 수동 recovery 동작이므로 허용한다.
-- `features/admin/settings/ui/AdminSettingsForm.tsx` 저장 성공: 운영 설정은 React Query 캐시가 아니라 레이아웃 Server Component가 받는 meta(`getMetaBundle`)로 소비된다 — 현재 route의 레이아웃을 다시 받아 관리자 화면 meta를 갱신한다(다른 route는 진입할 때 no-store로 새로 받는다).
+- `domains/admin/settings/ui/AdminSettingsForm.tsx` 저장 성공: 운영 설정은 React Query 캐시가 아니라 레이아웃 Server Component가 받는 meta(`getMetaBundle`)로 소비된다 — 현재 route의 레이아웃을 다시 받아 관리자 화면 meta를 갱신한다(다른 route는 진입할 때 no-store로 새로 받는다).
 - 에러 바운더리(`app/**/error.tsx`·`global-error.tsx`)의 "다시 시도" — `unstable_retry`가 내부에서 refresh한다. 이미 깨진 화면의 사용자 요청 복구 동작이고, 네트워크 실패로 RSC payload를 못 받은 오류는 refresh 없이 복구되지 않는다.
 
 #### 체결 SSE는 refresh 없이 무효화만 한다

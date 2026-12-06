@@ -7,7 +7,7 @@ import { Badge } from '@shared/ui/Badge'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { cn } from '@shared/lib/utils'
-import type { AdminTrade } from '@entities/admin'
+import type { AdminTrade } from '@domains/admin'
 
 interface Props {
   trades: AdminTrade[]

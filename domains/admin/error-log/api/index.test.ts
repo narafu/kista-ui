@@ -2,7 +2,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { reportClientError } from './index'
 
-describe('entities/error-log/api reportClientError', () => {
+describe('domains/admin/error-log/api reportClientError', () => {
   it('keepalive로 보낸다 — 리포트 직후 새로고침돼도 요청이 끊기지 않게', async () => {
     mockApi({ 'POST /api/client-errors': undefined as never })
     const spy = vi.mocked(globalThis.fetch)

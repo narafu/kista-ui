@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { describe, expect, it } from 'vitest'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import type { AdminAccount, AdminStrategy, AdminTrade, AdminUser } from '@entities/admin'
+import type { AdminAccount, AdminStrategy, AdminTrade, AdminUser } from '@domains/admin'
 import { AdminTradesWorkbench } from './AdminTradesWorkbench'
 
 const trades: AdminTrade[] = [

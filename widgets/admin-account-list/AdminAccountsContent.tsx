@@ -3,7 +3,7 @@
 import { $api } from '@shared/api/client'
 import type { BrokerCode, StrategyType } from '@shared/lib/api-schema'
 import { PAGE_SIZE, type PeriodQuery } from '@shared/lib/date-range'
-import { useAdminAccountsQuery, userLabel } from '@entities/admin'
+import { useAdminAccountsQuery, userLabel } from '@domains/admin'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'

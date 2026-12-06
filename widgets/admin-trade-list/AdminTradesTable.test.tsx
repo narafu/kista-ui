@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import type { AdminTrade } from '@entities/admin'
+import type { AdminTrade } from '@domains/admin'
 import { AdminTradesTable } from './AdminTradesTable'
 
 const trade = {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { AdminPrivacyBase } from '@entities/privacy'
+import type { AdminPrivacyBase } from '@domains/admin/privacy'
 import type { Candle } from '@domains/market'
 import { buildPrivacyChartSeries, candleRangeFor, latestYearlyResetByTicker, sliceSeriesByRange } from './privacyChartSeries'
 

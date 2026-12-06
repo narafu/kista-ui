@@ -2,8 +2,8 @@
 
 import { Suspense } from 'react'
 
-import { useAdminErrorLogsQuery } from '@entities/admin'
-import { ErrorLogsSectionClient } from '@features/admin/error-logs'
+import { useAdminErrorLogsQuery } from '@domains/admin'
+import { ErrorLogsSectionClient } from '@domains/admin/error-logs'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'

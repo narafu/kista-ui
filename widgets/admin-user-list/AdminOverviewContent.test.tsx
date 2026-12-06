@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import type { AdminStats } from '@entities/admin'
+import type { AdminStats } from '@domains/admin'
 import { AdminOverviewContent } from './AdminOverviewContent'
 
 vi.mock('./AdminPendingList', () => ({

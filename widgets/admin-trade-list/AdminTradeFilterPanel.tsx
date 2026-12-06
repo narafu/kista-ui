@@ -1,6 +1,6 @@
 'use client'
 
-import type { AdminAccount, AdminStrategy } from '@entities/admin'
+import type { AdminAccount, AdminStrategy } from '@domains/admin'
 import { useMeta } from '@domains/meta'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'

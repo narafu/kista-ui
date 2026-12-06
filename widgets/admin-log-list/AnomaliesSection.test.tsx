@@ -1,7 +1,7 @@
 import { fireEvent, screen } from '@testing-library/react'
 import { renderApp as render } from '@testing/renderApp'
 import { describe, expect, it, vi } from 'vitest'
-import type { AdminAnomalies, AdminAnomalyAccount } from '@entities/admin'
+import type { AdminAnomalies, AdminAnomalyAccount } from '@domains/admin'
 import { AnomaliesSection } from './AnomaliesSection'
 
 vi.mock('next/navigation', () => ({

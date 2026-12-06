@@ -2,7 +2,7 @@
 
 import { useMeta } from '@domains/meta'
 import { strategyStatusAccent, strategyTypeShort } from '@domains/strategy'
-import type { AdminAccount, AdminStrategy } from '@entities/admin'
+import type { AdminAccount, AdminStrategy } from '@domains/admin'
 import { Badge } from '@shared/ui/Badge'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'

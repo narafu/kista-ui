@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { describe, expect, it } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import type { AppErrorLog } from '@entities/admin'
+import type { AppErrorLog } from '@domains/admin'
 import { ErrorLogsSectionClient } from './ErrorLogsSectionClient'
 
 const DELETE = 'DELETE /api/admin/logs/errors/{id}' as const

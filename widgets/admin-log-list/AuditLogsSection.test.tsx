@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import type { AdminAuditLog } from '@entities/admin'
+import type { AdminAuditLog } from '@domains/admin'
 import { AuditLogsSection } from './AuditLogsSection'
 
 vi.mock('next/navigation', () => ({

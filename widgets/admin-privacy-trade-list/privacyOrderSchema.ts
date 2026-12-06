@@ -1,6 +1,6 @@
 import { z } from 'zod'
-import { orderRequiresQuantity } from '@entities/privacy'
-import type { AdminPrivacyOrderRequest } from '@entities/privacy'
+import { orderRequiresQuantity } from '@domains/admin/privacy'
+import type { AdminPrivacyOrderRequest } from '@domains/admin/privacy'
 
 // 주문 한 행의 폼 값(숫자도 입력 문자열 그대로). BUY는 quantity 필수 — 서버가 400으로 거부하므로 선제 차단.
 export const privacyOrderSchema = z.object({

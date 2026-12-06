@@ -2,7 +2,7 @@ import { useWatch, type Control, type FieldValues } from 'react-hook-form'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormField } from '@shared/ui/form/FormField'
-import { orderRequiresQuantity } from '@entities/privacy'
+import { orderRequiresQuantity } from '@domains/admin/privacy'
 import { usePrivacyOrderSelectItems } from './orderSelectItems'
 
 interface Props {
