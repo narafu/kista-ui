@@ -1,31 +1,20 @@
 import { cloneElement, type ReactElement } from 'react'
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import type { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import type { Strategy } from '@entities/strategy'
 import { vrSummary } from '@entities/strategy/model/fixtures'
 import type { NextOrderPreview } from '@entities/order'
+import { orderPreview } from '@entities/order/model/fixtures'
+import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
-import { apiError, mockApi } from '@testing/mockApi'
+import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { StrategyDetail } from './StrategyDetail'
 
 const mockPush = vi.fn()
-const deleteMutate = vi.fn()
-const pauseMutate = vi.fn()
-const resumeMutate = vi.fn()
-let deleteSuccessHandler: (() => void) | undefined
-let archiveSuccessHandler: (() => void) | undefined
-const archiveMutate = vi.fn()
-let holidayQueryResult: { holidays: string[]; isError?: boolean; loading?: boolean } = { holidays: [] }
-let sessionQueryResult: { session?: { tradeDateKst?: string | null; tradingDay?: boolean }; loading?: boolean; isError?: boolean } = {}
-
-// 보유 그리드의 시세 조회 — 이 파일의 mockApi 대상이 아니다
-vi.mock('@entities/account', async (orig) => ({
-  ...(await orig<typeof import('@entities/account')>()),
-  useAccountPricesQuery: () => ({ data: undefined, isError: false, refetch: vi.fn() }),
-}))
 
 vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: mockPush }),
@@ -74,68 +63,6 @@ vi.mock('@widgets/cycle-history', () => ({
   StrategyTradesTab: () => <div>strategy-trades-tab</div>,
 }))
 
-vi.mock('@entities/strategy', async () => {
-  const actual = await vi.importActual<typeof import('@entities/strategy')>('@entities/strategy')
-  return {
-    ...actual,
-    seedBadgeClass: () => 'seed-badge',
-  }
-})
-
-vi.mock('@features/strategy/manage-strategy', async (orig) => ({
-  ...(await orig<typeof import('@features/strategy/manage-strategy')>()),
-  useManageStrategyMutations: ({ onDeleted, onArchived }: { onDeleted?: () => void; onArchived?: () => void }) => {
-    deleteSuccessHandler = onDeleted
-    archiveSuccessHandler = onArchived
-    return {
-      pause: pauseMutate,
-      resume: resumeMutate,
-      remove: deleteMutate,
-      archive: archiveMutate,
-      isArchiving: false,
-      isPausing: false,
-      isResuming: false,
-      isDeleting: false,
-    }
-  },
-}))
-
-const DEFAULT_PREVIEW = { todayOrders: [], position: null, orders: [], skipReason: 'NO_CYCLE_HISTORY', otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null } as Partial<NextOrderPreview>
-let previewData: Partial<NextOrderPreview> | undefined = DEFAULT_PREVIEW
-
-// 이 테스트가 보는 미리보기 응답을 정한다(렌더 때 단건 미리보기 캐시에 심는다)
-function seedPreview({ data }: { data?: Partial<NextOrderPreview> }) {
-  previewData = data
-}
-
-afterEach(() => { previewData = DEFAULT_PREVIEW })
-
-// 신선한 캐시라 네트워크를 타지 않는다. previewData가 없으면 비워 둬 mockApi 응답을 받게 한다
-function renderDetail(ui: ReactElement<{ strategy: Strategy }>) {
-  const queryClient = createQueryClient()
-  if (previewData) {
-    const { queryKey } = $api.queryOptions('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: ui.props.strategy.id } } })
-    queryClient.setQueryData(queryKey, previewData)
-  }
-  return renderApp(ui, { queryClient })
-}
-
-vi.mock('@entities/market', () => ({
-  useMonthlyHolidaysQuery: () => holidayQueryResult,
-  useMarketSessionQuery: () => sessionQueryResult,
-}))
-
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({
-    labelOf: testLabelOf,
-    findStrategyType: (code: string) => {
-      if (code === 'INFINITE') return { divisionCounts: [20, 30, 40] }
-      return { divisionCounts: [] }
-    },
-  }) }
-})
-
 vi.mock('./OrderRows', () => ({
   OrderRows: ({ orders }: { orders: Array<{ ticker: string; direction: string }> }) => (
     <div data-testid="order-rows">{orders.map((o) => `${o.direction}-${o.ticker}`).join(',')}</div>
@@ -145,6 +72,42 @@ vi.mock('./OrderRows', () => ({
 vi.mock('./StrategyOrderHistory', () => ({
   StrategyOrderHistory: () => <div>strategy-order-history</div>,
 }))
+
+const DEFAULT_PREVIEW: Partial<NextOrderPreview> = orderPreview({ skipReason: 'NO_CYCLE_HISTORY' })
+let previewData: Partial<NextOrderPreview> | undefined = DEFAULT_PREVIEW
+
+// 이 테스트가 보는 미리보기 응답을 정한다(렌더 때 단건 미리보기 캐시에 심는다)
+function seedPreview({ data }: { data?: Partial<NextOrderPreview> }) {
+  previewData = data
+}
+
+afterEach(() => { previewData = DEFAULT_PREVIEW })
+
+// 분할 수를 쓰는 전략 타입(INFINITE)만 divisionCounts가 있다
+const DETAIL_META = { strategyTypes: [strategyTypeMeta({ code: 'INFINITE', divisionCounts: [20, 30, 40] })] }
+const SESSION = 'GET /api/market/session' as const
+const HOLIDAYS = 'GET /api/market/holidays' as const
+const never = () => new Promise<never>(() => {}) // 응답을 주지 않아 조회 중으로 남긴다
+
+// 미리보기는 신선한 캐시로 심어 네트워크를 타지 않는다(previewData가 없으면 비워 둬 mockApi 응답을 받는다).
+// 기본 응답: 보유 그리드 시세 없음, 서버 거래일(장 열림), 이달 휴장일 없음. 미리보기 GET은 mutation 뒤 재조회용이다.
+// 렌더 뒤 조회가 끝날 때까지 기다린다 — pending은 일부러 응답을 주지 않은 조회 수
+async function renderDetail(ui: ReactElement<{ strategy: Strategy }>, { api = {}, queryClient = createQueryClient(), pending = 0 }: { api?: ApiHandlers; queryClient?: QueryClient; pending?: number } = {}) {
+  if (previewData) {
+    const { queryKey } = $api.queryOptions('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: ui.props.strategy.id } } })
+    queryClient.setQueryData(queryKey, previewData)
+  }
+  const { requests } = mockApi({
+    'GET /api/trading-cycles/{id}/preview': orderPreview({ skipReason: 'NO_CYCLE_HISTORY' }),
+    'GET /api/accounts/{accountId}/prices': { prices: [] },
+    [SESSION]: { tradeDateKst: '2026-07-21', tradingDay: true },
+    [HOLIDAYS]: { items: [] },
+    ...api,
+  })
+  const view = renderApp(ui, { queryClient, meta: DETAIL_META })
+  await waitFor(() => expect(queryClient.isFetching()).toBe(pending))
+  return { ...view, requests }
+}
 
 const baseStrategy: Strategy = {
   id: 'strategy-1',
@@ -163,15 +126,10 @@ const baseStrategy: Strategy = {
 }
 
 describe('StrategyDetail header card', () => {
-  beforeEach(() => {
-    holidayQueryResult = { holidays: [] }
-    sessionQueryResult = {}
-    pauseMutate.mockReset()
-    resumeMutate.mockReset()
-  })
+  beforeEach(() => mockPush.mockClear())
 
-  it('shows strategy type and next cycle in the header metadata cards', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+  it('shows strategy type and next cycle in the header metadata cards', async () => {
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText('123-45')).not.toBeInTheDocument()
     expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('전략타입')
@@ -183,24 +141,24 @@ describe('StrategyDetail header card', () => {
     expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument()
   })
 
-  it('shows the "시작예정" badge when startDate is in the future', () => {
+  it('shows the "시작예정" badge when startDate is in the future', async () => {
     const future = new Date()
     future.setDate(future.getDate() + 7)
     const futureDate = future.toISOString().slice(0, 10)
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, startDate: futureDate }} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, startDate: futureDate }} />)
 
     expect(screen.getByTestId('strategy-status-group')).toHaveTextContent('시작예정')
   })
 
-  it('hides the "시작예정" badge when startDate is today or absent', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+  it('hides the "시작예정" badge when startDate is today or absent', async () => {
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByTestId('strategy-status-group')).not.toHaveTextContent('시작예정')
   })
 
-  it('shows the localized paused badge and keeps reverse mode as a badge near status', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED', isReverseMode: true }} />)
+  it('shows the localized paused badge and keeps reverse mode as a badge near status', async () => {
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED', isReverseMode: true }} />)
 
     expect(screen.getByTestId('strategy-status-group')).toHaveTextContent('일시중지')
     expect(screen.queryByText('PAUSED')).not.toBeInTheDocument()
@@ -208,25 +166,27 @@ describe('StrategyDetail header card', () => {
     expect(screen.getByText('리버스모드')).toBeInTheDocument()
   })
 
-  it('switches to the synchronized paused status and resume action from its query-owned parent', () => {
+  it('switches to the synchronized paused status and resume action from its query-owned parent', async () => {
     const paused = { ...baseStrategy, status: 'PAUSED' }
-    const { rerender } = renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    const { rerender, requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: { 'PATCH /api/trading-cycles/{id}/pause': undefined, 'PATCH /api/trading-cycles/{id}/resume': undefined },
+    })
 
     fireEvent.click(screen.getByRole('button', { name: '일시중지' }))
-    expect(pauseMutate).toHaveBeenCalledWith(baseStrategy)
+    await waitFor(() => expect(requests.find((r) => r.method === 'PATCH')?.path).toBe('/api/trading-cycles/strategy-1/pause'))
     rerender(<StrategyDetail accountId="account-1" strategy={paused} />)
 
     expect(screen.getByText('일시중지')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '재개' }))
-    expect(resumeMutate).toHaveBeenCalledWith(paused)
+    await waitFor(() => expect(requests.filter((r) => r.method === 'PATCH').at(-1)?.path).toBe('/api/trading-cycles/strategy-1/resume'))
   })
 
   describe('주문이 없는 사유 안내 위치', () => {
-    it('일시중지 + 사이클 종료 사유는 다음 주문 카드에만 보이고 전략 정보에는 없다', () => {
+    it('일시중지 + 사이클 종료 사유는 다음 주문 카드에만 보이고 전략 정보에는 없다', async () => {
       seedPreview({
         data: { todayOrders: [], position: null, orders: [], skipReason: 'CYCLE_ENDED', otherStrategiesPlannedBuyUsd: 0, ledgerCheck: null } as Partial<NextOrderPreview>,
       })
-      renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED' }} />)
+      await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED' }} />)
 
       expect(screen.getAllByText(/사이클이 종료되었습니다/)).toHaveLength(1)
       expect(screen.getByText(/재개하면 새 사이클이 시작됩니다/)).toBeInTheDocument()
@@ -236,63 +196,52 @@ describe('StrategyDetail header card', () => {
 
     it('미리보기 오류 문구는 화면에 한 번만 나온다', async () => {
       previewData = undefined
-      mockApi({ 'GET /api/trading-cycles/{id}/preview': apiError(500) })
-      renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+      await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, { api: { 'GET /api/trading-cycles/{id}/preview': apiError(500) } })
 
       expect(await screen.findAllByText('주문 미리보기를 불러오는 중 오류가 발생했습니다.')).toHaveLength(1)
     })
   })
 
-  it('shows an alternate operating mode label when the strategy type has no division count', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, type: 'PRIVACY', divisionCount: undefined }} />)
+  it('shows an alternate operating mode label when the strategy type has no division count', async () => {
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, type: 'PRIVACY', divisionCount: undefined }} />)
 
     expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('운용 방식')
     expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('매매표')
     expect(screen.getByTestId('strategy-summary-grid')).not.toHaveTextContent('분할')
   })
 
-  it('redirects to the strategies list after deleting a strategy', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
-
-    deleteSuccessHandler?.()
-
-    expect(mockPush).toHaveBeenCalledWith('/accounts/account-1')
-  })
-
-  it('redirects to the account page after archiving a strategy', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
-
-    archiveSuccessHandler?.()
-
-    expect(mockPush).toHaveBeenCalledWith('/accounts/account-1')
-  })
-
-  it('보유 수량이 없으면 기본 선택이 기록 남기고 종료이고 확인 시 archive를 호출한다', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />)
+  it('보유 수량이 없으면 기본 선택이 기록 남기고 종료이고 확인 시 보관 요청 뒤 계좌 화면으로 이동한다', async () => {
+    const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />, {
+      api: { 'PATCH /api/trading-cycles/{id}/archive': undefined },
+    })
 
     expect(screen.getByRole('radio', { name: /^기록 남기고 종료/ })).toBeChecked()
     fireEvent.click(screen.getByRole('button', { name: '종료' })) // 모킹된 다이얼로그는 항상 열려 있다
-    expect(archiveMutate).toHaveBeenCalled()
+    await waitFor(() => expect(requests.find((r) => r.method === 'PATCH')?.path).toBe('/api/trading-cycles/strategy-1/archive'))
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/accounts/account-1'))
   })
 
-  it('삭제를 고르고 확인하면 remove를 호출한다', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />)
+  it('삭제를 고르고 확인하면 삭제 요청 뒤 계좌 화면으로 이동한다', async () => {
+    const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />, {
+      api: { 'DELETE /api/trading-cycles/{id}': undefined },
+    })
 
     fireEvent.click(screen.getByRole('radio', { name: /^삭제/ }))
     fireEvent.click(screen.getByRole('button', { name: '삭제' }))
-    expect(deleteMutate).toHaveBeenCalled()
+    await waitFor(() => expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/trading-cycles/strategy-1'))
+    await waitFor(() => expect(mockPush).toHaveBeenCalledWith('/accounts/account-1'))
   })
 
-  it('보유 수량이 있으면 종료 선택지를 막고 삭제가 선택된다', () => {
-    renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 5 }} />)
+  it('보유 수량이 있으면 종료 선택지를 막고 삭제가 선택된다', async () => {
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 5 }} />)
 
     expect(screen.getByText('보유 수량이 남아 있으면 기록을 남기고 종료할 수 없습니다.')).toBeInTheDocument()
     expect(screen.getByRole('radio', { name: /^기록 남기고 종료/ })).toHaveAttribute('aria-disabled', 'true')
     expect(screen.getByRole('radio', { name: /^삭제/ })).toBeChecked()
   })
 
-  it('shows recurring withdrawal mode in the operating-mode card without duplicating the strategy type', () => {
-    renderDetail(<StrategyDetail
+  it('shows recurring withdrawal mode in the operating-mode card without duplicating the strategy type', async () => {
+    await renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -348,8 +297,8 @@ describe('StrategyDetail header card', () => {
     expect(screen.queryByText('매매표')).not.toBeInTheDocument()
   })
 
-  it('shows the VR start date and next rollover date when startDate is set', () => {
-    renderDetail(<StrategyDetail
+  it('shows the VR start date and next rollover date when startDate is set', async () => {
+    await renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -386,8 +335,8 @@ describe('StrategyDetail header card', () => {
     expect(vrGrid).toHaveTextContent('2026. 8. 29.')
   })
 
-  it('shows a dash for the next rollover when the server gives none but startDate is set', () => {
-    renderDetail(<StrategyDetail
+  it('shows a dash for the next rollover when the server gives none but startDate is set', async () => {
+    await renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{ ...baseStrategy, type: 'VR', ticker: 'TQQQ', divisionCount: undefined, initialDeposit: 2000, startDate: '2026-08-01', vr: vrSummary() }}
     />)
@@ -395,8 +344,8 @@ describe('StrategyDetail header card', () => {
     expect(screen.getByTestId('strategy-vr-grid')).toHaveTextContent(/다음 사이클 시작-/)
   })
 
-  it('shows the saving mode amount when recurringAmount is positive', () => {
-    renderDetail(<StrategyDetail
+  it('shows the saving mode amount when recurringAmount is positive', async () => {
+    await renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -427,8 +376,8 @@ describe('StrategyDetail header card', () => {
     expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('적립식($200.00)')
   })
 
-  it('shows the hold mode label when recurringAmount is zero', () => {
-    renderDetail(<StrategyDetail
+  it('shows the hold mode label when recurringAmount is zero', async () => {
+    await renderDetail(<StrategyDetail
       accountId="account-1"
       strategy={{
         ...baseStrategy,
@@ -474,39 +423,37 @@ describe('StrategyDetail server trading day (KST 토요일 새벽 = 미국 금�
   }
 
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] }) // 조회 응답은 실제 타이머로 흐르게 날짜만 고정
     vi.setSystemTime(new Date('2026-11-07T00:50:00+09:00')) // KST 토요일
     vi.mocked(toast.info).mockClear()
   })
 
   afterEach(() => {
     vi.useRealTimers()
-    sessionQueryResult = {}
   })
 
-  it('KST 주말이어도 서버가 거래일이라 하면 휴장 배너를 띄우지 않는다', () => {
-    sessionQueryResult = { session: { tradeDateKst: '2026-11-07', tradingDay: true } }
+  it('KST 주말이어도 서버가 거래일이라 하면 휴장 배너를 띄우지 않는다', async () => {
     seedPreview(previewWithOrder)
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, { api: { [SESSION]: { tradeDateKst: '2026-11-07', tradingDay: true } } })
 
     expect(screen.queryByText('오늘은 휴장일입니다')).not.toBeInTheDocument()
   })
 
-  it('서버가 거래일이 아니라고 하면 휴장 배너를 띄운다', () => {
-    sessionQueryResult = { session: { tradeDateKst: '2026-11-07', tradingDay: false } }
+  it('서버가 거래일이 아니라고 하면 휴장 배너를 띄운다', async () => {
     seedPreview(previewWithOrder)
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, { api: { [SESSION]: { tradeDateKst: '2026-11-07', tradingDay: false } } })
 
     expect(screen.getByText('오늘은 휴장일입니다')).toBeInTheDocument()
   })
 
-  it('서버 거래일이 null이면 KST 날짜 판정으로 폴백한다', () => {
-    sessionQueryResult = { session: { tradeDateKst: null, tradingDay: false } }
+  it('서버 거래일이 null이면 KST 날짜 판정으로 폴백한다', async () => {
     seedPreview(previewWithOrder)
+    // 구버전 서버 응답 — 스펙(tradeDateKst: string) 밖의 null이라 원문 JSON으로 준다
+    const legacySession = JSON.parse('{"tradeDateKst":null,"tradingDay":false}')
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, { api: { [SESSION]: legacySession } })
 
     expect(screen.getByText('오늘은 휴장일입니다')).toBeInTheDocument()
   })
@@ -514,18 +461,19 @@ describe('StrategyDetail server trading day (KST 토요일 새벽 = 미국 금�
 
 describe('StrategyDetail market-holiday failure', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] }) // 조회 응답은 실제 타이머로 흐르게 날짜만 고정
     vi.setSystemTime(new Date('2026-07-21T10:00:00+09:00'))
-    holidayQueryResult = { holidays: [], isError: true }
     vi.mocked(toast.info).mockClear()
   })
 
   afterEach(() => {
     vi.useRealTimers()
-    holidayQueryResult = { holidays: [] }
   })
 
-  it('does not classify an unknown weekday market status as a confirmed trading day', () => {
+  // 서버 거래일을 못 받아 KST 날짜(평일) + 월간 휴장일 조회로 판정하는 경로
+  const NO_SESSION = { [SESSION]: apiError(500) }
+
+  it('does not classify an unknown weekday market status as a confirmed trading day', async () => {
     seedPreview({
       data: {
         todayOrders: [],
@@ -538,13 +486,12 @@ describe('StrategyDetail market-holiday failure', () => {
       },
     })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, { api: { ...NO_SESSION, [HOLIDAYS]: apiError(500) } })
 
     expect(screen.getByText('미국 증시 휴장 여부를 확인하지 못했습니다')).toBeInTheDocument()
   })
 
-  it('shows the loading reason while weekday holiday status is still loading', () => {
-    holidayQueryResult = { holidays: [], loading: true }
+  it('shows the loading reason while weekday holiday status is still loading', async () => {
     seedPreview({
       data: {
         todayOrders: [],
@@ -557,13 +504,12 @@ describe('StrategyDetail market-holiday failure', () => {
       },
     })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, { api: { ...NO_SESSION, [HOLIDAYS]: never }, pending: 1 })
 
     expect(screen.getByText('미국 증시 휴장 여부를 확인하는 중입니다')).toBeInTheDocument()
   })
 
-  it('keeps the loading reason when a refetch retains today as a cached holiday', () => {
-    holidayQueryResult = { holidays: ['2026-07-21'], loading: true }
+  it('keeps the loading reason when a refetch retains today as a cached holiday', async () => {
     seedPreview({
       data: {
         todayOrders: [],
@@ -576,14 +522,18 @@ describe('StrategyDetail market-holiday failure', () => {
       },
     })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    // 오늘이 휴장일로 캐시돼 있지만 오래돼 다시 받는 중이다
+    const queryClient = createQueryClient()
+    const { queryKey } = $api.queryOptions('get', '/api/market/holidays', { params: { query: { year: 2026, month: 7 } } })
+    queryClient.setQueryData(queryKey, { items: ['2026-07-21'] }, { updatedAt: 0 })
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, { api: { ...NO_SESSION, [HOLIDAYS]: never }, queryClient, pending: 1 })
 
     expect(screen.getByText('미국 증시 휴장 여부를 확인하는 중입니다')).toBeInTheDocument()
   })
 })
 
 describe('StrategyDetail unplaced order banner', () => {
-  it('lists an AT_CLOSE buy as pending (not unplaced) while only the AT_OPEN sell is pre-placed', () => {
+  it('lists an AT_CLOSE buy as pending (not unplaced) while only the AT_OPEN sell is pre-placed', async () => {
     seedPreview({
       data: {
         todayOrders: [
@@ -601,7 +551,7 @@ describe('StrategyDetail unplaced order banner', () => {
       },
     })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/미접수/)).not.toBeInTheDocument()
     expect(screen.getByText('장마감 30분 전 접수 예정')).toBeInTheDocument()
@@ -611,7 +561,7 @@ describe('StrategyDetail unplaced order banner', () => {
     expect(orderTables[1]).toHaveTextContent('BUY-TQQQ')
   })
 
-  it('shows a buy-unplaced banner when today plan has BUY but no BUY was placed', () => {
+  it('shows a buy-unplaced banner when today plan has BUY but no BUY was placed', async () => {
     seedPreview({
       data: {
         todayOrders: [
@@ -632,7 +582,7 @@ describe('StrategyDetail unplaced order banner', () => {
       },
     })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('전략 원장 예수금 부족으로 매수 미접수')).toBeInTheDocument()
     // 배너는 서버 문장 그대로
@@ -645,7 +595,7 @@ describe('StrategyDetail unplaced order banner', () => {
     expect(orderTables[1]).toHaveTextContent('BUY-TQQQ')
   })
 
-  it('does not show a banner when every planned direction was placed', () => {
+  it('does not show a banner when every planned direction was placed', async () => {
     seedPreview({
       data: {
         todayOrders: [
@@ -664,12 +614,12 @@ describe('StrategyDetail unplaced order banner', () => {
       },
     })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/미접수/)).not.toBeInTheDocument()
   })
 
-  it('does not show a banner in preview mode even if the plan has a BUY order', () => {
+  it('does not show a banner in preview mode even if the plan has a BUY order', async () => {
     // 오늘 아무것도 접수되지 않은 상태(preview) — "아직 시도 안 함"과 "전량 거절"을 구분 못하므로 숨긴다
     seedPreview({
       data: {
@@ -683,7 +633,7 @@ describe('StrategyDetail unplaced order banner', () => {
       },
     })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/미접수/)).not.toBeInTheDocument()
   })
@@ -691,25 +641,15 @@ describe('StrategyDetail unplaced order banner', () => {
 
 describe('StrategyDetail cancel-all toast', () => {
   it('전체 취소 성공 시 로컬 상태 없이도 성공 토스트를 보여준다', async () => {
-    seedPreview({
-      data: {
-        todayOrders: [
-          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' },
-        ],
-        position: null,
-        orders: [],
-        skipReason: null,
-        otherStrategiesPlannedBuyUsd: 0,
-        ledgerCheck: null,
-        warnings: [],
+    const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' }] })
+    seedPreview({ data })
+
+    const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: {
+        'GET /api/trading-cycles/{id}/preview': data, // 취소 뒤 미리보기를 다시 받는다
+        'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
       },
     })
-
-    const { requests } = mockApi({
-      'GET /api/trading-cycles/{id}/preview': previewData as never,
-      'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
-    })
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
     fireEvent.click(screen.getByText('전체 취소'))
 
     await waitFor(() => expect(vi.mocked(toast.success)).toHaveBeenCalledWith('1건을 모두 취소했습니다'))
@@ -717,50 +657,30 @@ describe('StrategyDetail cancel-all toast', () => {
   })
 
   it('증권사 키 만료로 취소 실패하면 키 재등록을 안내한다', async () => {
-    seedPreview({
-      data: {
-        todayOrders: [
-          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
-        ],
-        position: null,
-        orders: [],
-        skipReason: null,
-        otherStrategiesPlannedBuyUsd: 0,
-        ledgerCheck: null,
-        warnings: [],
+    const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' }] })
+    seedPreview({ data })
+
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: {
+        'GET /api/trading-cycles/{id}/preview': data, // 취소 뒤 미리보기를 다시 받는다
+        'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 1 },
       },
     })
-
-    mockApi({
-      'GET /api/trading-cycles/{id}/preview': previewData as never,
-      'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 1 },
-    })
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
     fireEvent.click(screen.getByText('전체 취소'))
 
     await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('계좌 키를 다시 등록하세요')))
   })
 
   it.each([[undefined, '증권사에서 직접 확인하세요'], ['TOSS', '토스증권에서 직접 확인하세요']])('broker=%s로 일반 취소 실패하면 "%s"로 안내한다', async (broker, text) => {
-    seedPreview({
-      data: {
-        todayOrders: [
-          { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
-        ],
-        position: null,
-        orders: [],
-        skipReason: null,
-        otherStrategiesPlannedBuyUsd: 0,
-        ledgerCheck: null,
-        warnings: [],
+    const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' }] })
+    seedPreview({ data })
+
+    await renderDetail(<StrategyDetail accountId="account-1" broker={broker} strategy={baseStrategy} />, {
+      api: {
+        'GET /api/trading-cycles/{id}/preview': data, // 취소 뒤 미리보기를 다시 받는다
+        'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 0 },
       },
     })
-
-    mockApi({
-      'GET /api/trading-cycles/{id}/preview': previewData as never,
-      'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 0 },
-    })
-    renderDetail(<StrategyDetail accountId="account-1" broker={broker} strategy={baseStrategy} />)
     fireEvent.click(screen.getByText('전체 취소'))
 
     await waitFor(() => expect(vi.mocked(toast.warning)).toHaveBeenCalledWith(expect.stringContaining(text)))
@@ -769,7 +689,7 @@ describe('StrategyDetail cancel-all toast', () => {
 
 describe('StrategyDetail ledger check', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
+    vi.useFakeTimers({ toFake: ['Date'] }) // 조회 응답은 실제 타이머로 흐르게 날짜만 고정
     vi.setSystemTime(new Date('2026-07-21T10:00:00+09:00')) // 화요일 — 휴장일 배지에 가려지지 않도록 평일 고정
     vi.mocked(toast.info).mockClear()
   })
@@ -792,44 +712,44 @@ describe('StrategyDetail ledger check', () => {
     })
   }
 
-  it('preview 모드에서 원장 부족 배너에 남은 원장과 필요 금액을 보여준다', () => {
+  it('preview 모드에서 원장 부족 배너에 남은 원장과 필요 금액을 보여준다', async () => {
     mockPreview({ ledgerCheck: SHORT, warnings: [LEDGER_WARNING] })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText(LEDGER_WARNING.detail)).toBeInTheDocument()
   })
 
-  it('warnings가 없는 구버전 응답이면 부족 배너 없이 그려진다', () => {
+  it('warnings가 없는 구버전 응답이면 부족 배너 없이 그려진다', async () => {
     mockPreview({ ledgerCheck: SHORT, warnings: undefined })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/전략 원장 예수금/)).not.toBeInTheDocument()
   })
 
-  it('원장이 충분하면 배너와 안내 문구를 보이지 않는다', () => {
+  it('원장이 충분하면 배너와 안내 문구를 보이지 않는다', async () => {
     mockPreview({ ledgerCheck: { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false } })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.queryByText(/전략 원장 예수금 부족/)).not.toBeInTheDocument()
     expect(screen.queryByText('전략 원장에 맞춰 매수 주문을 줄여 접수합니다.')).not.toBeInTheDocument()
   })
 
-  it('trimmed이면 부족 배너 없이 정보성 안내 한 줄만 보여준다', () => {
+  it('trimmed이면 부족 배너 없이 정보성 안내 한 줄만 보여준다', async () => {
     mockPreview({ ledgerCheck: { remainingLedger: 80, requiredBuyUsd: 100, sufficient: true, trimmed: true } })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('전략 원장에 맞춰 매수 주문을 줄여 접수합니다.')).toBeInTheDocument()
     expect(screen.queryByText(/전략 원장 예수금 부족/)).not.toBeInTheDocument()
   })
 
-  it('executed 모드에서 BUY가 원장 부족으로 미접수면 약속 문구 없이 배너와 사유를 보여준다', () => {
+  it('executed 모드에서 BUY가 원장 부족으로 미접수면 약속 문구 없이 배너와 사유를 보여준다', async () => {
     mockPreview({ todayOrders: [PLACED_SELL], orders: [BUY, SELL], ledgerCheck: SHORT, warnings: [LEDGER_WARNING, BUY_UNPLACED_WARNING] })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText(LEDGER_WARNING.detail)).toBeInTheDocument()
     expect(screen.getByText('전략 원장 예수금 부족으로 매수 미접수')).toBeInTheDocument()
@@ -841,19 +761,19 @@ describe('StrategyDetail ledger check', () => {
     expect(orderTables[1]).toHaveTextContent('BUY-TQQQ')
   })
 
-  it('executed 모드에서 원장이 충분한 미접수 BUY는 장 마감 시 매수 예정으로 안내한다', () => {
+  it('executed 모드에서 원장이 충분한 미접수 BUY는 장 마감 시 매수 예정으로 안내한다', async () => {
     mockPreview({ todayOrders: [PLACED_SELL], orders: [BUY, SELL], ledgerCheck: { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false }, warnings: [BUY_UNPLACED_WARNING] })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('장 마감 시 매수 예정')).toBeInTheDocument()
     expect(screen.queryByText(/전략 원장 예수금 부족/)).not.toBeInTheDocument()
   })
 
-  it('executed 모드에서 미접수 SELL은 장 마감 시 매도 재시도 예정으로 안내한다', () => {
+  it('executed 모드에서 미접수 SELL은 장 마감 시 매도 재시도 예정으로 안내한다', async () => {
     mockPreview({ todayOrders: [{ ...PLACED_SELL, direction: 'BUY' }], orders: [BUY, SELL], warnings: [{ code: 'SELL_UNPLACED', detail: '접수 시점이 지난 매도 주문이 오늘 접수되지 않았습니다.' }] })
 
-    renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
     expect(screen.getByText('장 마감 시 매도 재시도 예정')).toBeInTheDocument()
   })
@@ -863,20 +783,15 @@ describe('StrategyDetail ledger check', () => {
     const DEFAULT_SUBTITLE = '매 거래일 개장 시 자동실행'
     const BANNER = '오늘은 휴장일입니다'
 
-    beforeEach(() => {
-      sessionQueryResult = { session: { tradeDateKst: '2026-07-21', tradingDay: false } }
-    })
-    afterEach(() => {
-      sessionQueryResult = {}
-    })
-
-    function renderClosed(overrides: Record<string, unknown>, status = 'ACTIVE') {
+    async function renderClosed(overrides: Record<string, unknown>, status = 'ACTIVE') {
       mockPreview({ tradeDate: '2026-12-01', marketClosedToday: true, ...overrides })
-      renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status }} />)
+      await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status }} />, {
+        api: { [SESSION]: { tradeDateKst: '2026-07-21', tradingDay: false } },
+      })
     }
 
-    it('휴장이면 배지·거래일 부제·점선 예상 주문을 보이고 휴장 배너는 겹치지 않는다', () => {
-      renderClosed({ warnings: [LEDGER_WARNING], position: { currentRound: 3, unitAmount: 100, referencePrice: 24.1, targetPrice: 26 } })
+    it('휴장이면 배지·거래일 부제·점선 예상 주문을 보이고 휴장 배너는 겹치지 않는다', async () => {
+      await renderClosed({ warnings: [LEDGER_WARNING], position: { currentRound: 3, unitAmount: 100, referencePrice: 24.1, targetPrice: 26 } })
 
       expect(screen.getByText('휴장')).toBeInTheDocument()
       expect(screen.getByText(SUBTITLE)).toBeInTheDocument()
@@ -887,8 +802,8 @@ describe('StrategyDetail ledger check', () => {
       expect(screen.getByText(/3\.0회차/)).toBeInTheDocument()
     })
 
-    it('거래일(false)이면 클라 판정이 휴장이어도 지금 모습 그대로다', () => {
-      renderClosed({ marketClosedToday: false })
+    it('거래일(false)이면 클라 판정이 휴장이어도 지금 모습 그대로다', async () => {
+      await renderClosed({ marketClosedToday: false })
 
       expect(screen.queryByText('휴장')).not.toBeInTheDocument()
       expect(screen.queryByText(BANNER)).not.toBeInTheDocument()
@@ -896,8 +811,8 @@ describe('StrategyDetail ledger check', () => {
       expect(screen.queryByTestId('estimated-orders')).not.toBeInTheDocument()
     })
 
-    it('필드가 없는 구서버 응답이면 기존 휴장 배너만 보인다', () => {
-      renderClosed({ marketClosedToday: undefined })
+    it('필드가 없는 구서버 응답이면 기존 휴장 배너만 보인다', async () => {
+      await renderClosed({ marketClosedToday: undefined })
 
       expect(screen.getByText(BANNER)).toBeInTheDocument()
       expect(screen.queryByText('휴장')).not.toBeInTheDocument()
@@ -905,43 +820,43 @@ describe('StrategyDetail ledger check', () => {
       expect(screen.queryByTestId('estimated-orders')).not.toBeInTheDocument()
     })
 
-    it('NO_PRIVACY_BASE면 매매표 발행 안내를 보인다', () => {
-      renderClosed({ orders: [], skipReason: 'NO_PRIVACY_BASE' })
+    it('NO_PRIVACY_BASE면 매매표 발행 안내를 보인다', async () => {
+      await renderClosed({ orders: [], skipReason: 'NO_PRIVACY_BASE' })
 
       expect(screen.getByText(/거래일 P 매매표가 아직 없습니다/)).toHaveTextContent('거래일 전날 발행되면 예상 주문이 보입니다.')
       expect(screen.getByText('휴장')).toBeInTheDocument()
     })
 
-    it('주문이 없고 사유도 없으면 기존 빈 상태 문구다', () => {
-      renderClosed({ orders: [] })
+    it('주문이 없고 사유도 없으면 기존 빈 상태 문구다', async () => {
+      await renderClosed({ orders: [] })
 
       expect(screen.getByText('예정된 주문이 없습니다.')).toBeInTheDocument()
       expect(screen.queryByTestId('estimated-orders')).not.toBeInTheDocument()
     })
 
-    it('개장일을 못 찾은 MARKET_CLOSED는 기존 문구이고 예상 주문 부제를 쓰지 않는다', () => {
-      renderClosed({ orders: [], skipReason: 'MARKET_CLOSED' })
+    it('개장일을 못 찾은 MARKET_CLOSED는 기존 문구이고 예상 주문 부제를 쓰지 않는다', async () => {
+      await renderClosed({ orders: [], skipReason: 'MARKET_CLOSED' })
 
       expect(screen.getByText(/다음 거래일이 미국 증시 휴장일입니다/)).toBeInTheDocument()
       expect(screen.getByText(DEFAULT_SUBTITLE)).toBeInTheDocument()
       expect(screen.queryByText(SUBTITLE)).not.toBeInTheDocument()
     })
 
-    it('일시중지 + PRIVACY_BASE_BLOCKED는 "오늘은"이라 하지 않는다', () => {
-      renderClosed({ orders: [], skipReason: 'PRIVACY_BASE_BLOCKED' }, 'PAUSED')
+    it('일시중지 + PRIVACY_BASE_BLOCKED는 "오늘은"이라 하지 않는다', async () => {
+      await renderClosed({ orders: [], skipReason: 'PRIVACY_BASE_BLOCKED' }, 'PAUSED')
 
       expect(screen.getByText('P 매매표 점검 이슈로 해당 거래일은 주문하지 않습니다.')).toBeInTheDocument()
     })
 
-    it('사이클 종료는 거래일 예상 주문 부제를 쓰지 않는다', () => {
-      renderClosed({ orders: [], skipReason: 'CYCLE_ENDED' })
+    it('사이클 종료는 거래일 예상 주문 부제를 쓰지 않는다', async () => {
+      await renderClosed({ orders: [], skipReason: 'CYCLE_ENDED' })
 
       expect(screen.getByText(DEFAULT_SUBTITLE)).toBeInTheDocument()
       expect(screen.queryByText(SUBTITLE)).not.toBeInTheDocument()
     })
 
-    it('일시중지면 주문을 숨기고 일시중지 부제를 쓴다', () => {
-      renderClosed({}, 'PAUSED')
+    it('일시중지면 주문을 숨기고 일시중지 부제를 쓴다', async () => {
+      await renderClosed({}, 'PAUSED')
 
       expect(screen.getByText('휴장')).toBeInTheDocument()
       expect(screen.getByText('일시중지 중, 자동실행 되지 않음')).toBeInTheDocument()

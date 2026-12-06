@@ -22,14 +22,6 @@ vi.mock('sonner', () => ({
   toast: { error: toastErrorMock, success: toastSuccessMock },
 }))
 
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf, testMeta } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({
-    meta: { strategyTypes: [], etfBenchmarkSymbols: testMeta.etfBenchmarkSymbols },
-    labelOf: testLabelOf,
-  }) }
-})
-
 const settings: RuntimeConfig = {
   auth: { approvalRequired: true },
   brokers: { TOSS: { enabled: true }, MOCK: { enabled: true }, MERITZ: { enabled: true } },

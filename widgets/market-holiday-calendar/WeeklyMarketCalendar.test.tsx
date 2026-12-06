@@ -1,52 +1,49 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { MetaProvider } from '@entities/meta'
-import { testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { screen } from '@testing-library/react'
+import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
+import type { Schema } from '@shared/lib/api-schema'
+import { account } from '@entities/account/model/fixtures'
+import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { WeeklyMarketCalendar } from './WeeklyMarketCalendar'
 
-const wrapper = ({ children }: { children: React.ReactNode }) => <MetaProvider meta={testMeta}>{children}</MetaProvider>
+type Day = Schema<'DayDto'>
+const day = (date: string, ...byCurrency: Day['byCurrency']): Day => ({ date, tradeCount: byCurrency.length, byCurrency })
+const krw = (over: Partial<Day['byCurrency'][number]>): Day['byCurrency'][number] => ({ currency: 'KRW', buyAmount: 0, sellAmount: 0, buyCount: 0, sellCount: 0, ...over })
+const usd = (over: Partial<Day['byCurrency'][number]>) => krw({ currency: 'USD', ...over })
 
-const { useMonthlyHolidaysQueryMock, useAccountsQueryMock } = vi.hoisted(() => ({
-  useMonthlyHolidaysQueryMock: vi.fn(),
-  useAccountsQueryMock: vi.fn(),
-}))
+// 기본: 7월 1일만 휴장, 계좌 없음. 계좌 ID는 WeeklyMarketCalendar가 계좌 목록 캐시에서 직접 파생한다
+function calendarApi(over: ApiHandlers = {}) {
+  return mockApi({
+    'GET /api/market/holidays': (req) => ({ items: req.query.get('year') === '2026' && req.query.get('month') === '7' ? ['2026-07-01'] : [] }),
+    'GET /api/accounts': { items: [] },
+    'GET /api/daily-trades': { items: [], byDate: [] },
+    ...over,
+  })
+}
+const withTrades = (...byDate: Day[]): ApiHandlers => ({
+  'GET /api/accounts': { items: [account({ id: 'a1' })] },
+  'GET /api/daily-trades': { items: [], byDate },
+})
 
-vi.mock('@entities/market', () => ({
-  useMonthlyHolidaysQuery: (year: number, month: number) => useMonthlyHolidaysQueryMock(year, month),
-}))
-
-vi.mock('@entities/account', () => ({
-  useAccountsQuery: (options?: { enabled?: boolean }) => useAccountsQueryMock(options),
-}))
-
-const { useDailyTradesRangeQueryMock } = vi.hoisted(() => ({ useDailyTradesRangeQueryMock: vi.fn() }))
-
-vi.mock('@entities/trade', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@entities/trade')>()),
-  useDailyTradesRangeQuery: (...args: unknown[]) => useDailyTradesRangeQueryMock(...args),
-}))
+const renderCalendar = (isAuthenticated = true) =>
+  renderApp(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated={isAuthenticated} />)
 
 describe('WeeklyMarketCalendar', () => {
   beforeEach(() => {
-    vi.useFakeTimers()
+    // Date만 고정한다 — 전체 fake timers는 react-query·findBy의 대기를 멈춘다
+    vi.useFakeTimers({ toFake: ['Date'] })
     vi.setSystemTime(new Date('2026-07-02T12:00:00+09:00'))
-    useMonthlyHolidaysQueryMock.mockImplementation((year: number, month: number) => ({
-      holidays: year === 2026 && month === 7 ? ['2026-07-01'] : [],
-      isError: false,
-    }))
-    // 계좌 ID는 이제 WeeklyMarketCalendar가 useAccountsQuery() 캐시에서 직접 파생한다 (prop 아님)
-    useAccountsQueryMock.mockReturnValue({ data: [] })
-    useDailyTradesRangeQueryMock.mockReturnValue({ data: new Map(), isFetching: false, isError: false })
   })
 
   afterEach(() => {
     vi.useRealTimers()
   })
 
-  it('keeps only the holiday badge under the date without highlighting the whole cell', () => {
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
+  it('keeps only the holiday badge under the date without highlighting the whole cell', async () => {
+    calendarApi()
+    renderCalendar()
 
-    const holidayText = screen.getAllByText('휴장').find((node) => node.className.includes('text-xs'))
+    const holidayText = (await screen.findAllByText('휴장')).find((node) => node.className.includes('text-xs'))
     const holidayCell = holidayText?.parentElement
 
     expect(holidayText).toHaveClass('text-gold')
@@ -55,8 +52,10 @@ describe('WeeklyMarketCalendar', () => {
     expect(holidayCell).not.toHaveClass('bg-gold/15')
   })
 
-  it('uses a more visible today container style for dark theme contrast', () => {
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
+  it('uses a more visible today container style for dark theme contrast', async () => {
+    calendarApi()
+    renderCalendar()
+    await screen.findAllByText('휴장')
 
     const todayNumber = screen.getAllByText('2').find((node) => node.className.includes('bg-rose-500'))
     const todayContainer = todayNumber?.parentElement
@@ -67,88 +66,71 @@ describe('WeeklyMarketCalendar', () => {
     expect(todayContainer).toHaveClass('dark:border-rose-400/35')
   })
 
-  it('shows a holiday-data error instead of treating every weekday as open', () => {
-    useMonthlyHolidaysQueryMock.mockReturnValue({ holidays: [], isError: true })
+  it('shows a holiday-data error instead of treating every weekday as open', async () => {
+    calendarApi({ 'GET /api/market/holidays': apiError(500) })
+    renderCalendar()
 
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
-
-    expect(screen.getByText('휴장일 정보를 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('휴장일 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     expect(screen.queryByText('다음 휴장일')).not.toBeInTheDocument()
   })
 
-  it('derives account ids from the accounts query cache instead of a prop', () => {
-    useAccountsQueryMock.mockReturnValue({ data: [{ id: 'account-1' }] })
-
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
+  it('derives account ids from the accounts query cache instead of a prop', async () => {
+    const { requests } = calendarApi(withTrades())
+    renderCalendar()
 
     // accountIds.length > 0일 때만 매도/매수/대기 범례가 표시된다
     // (오늘 셀도 대기 배지를 표시할 수 있어 '대기'는 getAllByText로 확인)
-    expect(screen.getByText('매도')).toBeInTheDocument()
+    expect(await screen.findByText('매도')).toBeInTheDocument()
     expect(screen.getByText('매수')).toBeInTheDocument()
     expect(screen.getAllByText('대기').length).toBeGreaterThan(0)
+    expect(requests.some((r) => r.path === '/api/daily-trades')).toBe(true)
   })
 
-  it('disables the accounts query when unauthenticated (게스트 401 루프 방지)', () => {
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated={false} />, { wrapper })
+  it('비회원이면 계좌·체결 요청이 나가지 않는다 (게스트 401 루프 방지)', async () => {
+    const { requests } = calendarApi(withTrades())
+    renderCalendar(false)
 
-    expect(useAccountsQueryMock).toHaveBeenCalledWith({ enabled: false })
+    // 공개 엔드포인트(휴장일)가 끝난 뒤에도 인증 전용 요청은 없다
+    await screen.findAllByText('휴장')
+    expect(requests.some((r) => r.path === '/api/market/holidays')).toBe(true)
+    expect(requests.filter((r) => r.path === '/api/accounts' || r.path === '/api/daily-trades')).toEqual([])
   })
 
-  it('shows a trade-data error instead of rendering failed days as no trades', () => {
-    useDailyTradesRangeQueryMock.mockReturnValue({ data: undefined, isFetching: false, isError: true })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
+  it('shows a trade-data error instead of rendering failed days as no trades', async () => {
+    calendarApi({ 'GET /api/accounts': { items: [account({ id: 'a1' })] }, 'GET /api/daily-trades': apiError(500) })
+    renderCalendar()
 
-    expect(screen.getByText('거래 내역을 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('거래 내역을 불러오지 못했습니다.')).toBeInTheDocument()
   })
 
-  it('stacks label and amount on narrow cells and keeps one line from sm up', () => {
-    useAccountsQueryMock.mockReturnValue({ data: [{ id: 'a1' }] })
-    useDailyTradesRangeQueryMock.mockReturnValue({
-      data: new Map([['2026-06-30', { tradeCount: 1, byCurrency: [{ currency: 'USD', buyAmount: 12345, sellAmount: 0, buyCount: 1, sellCount: 0 }] }]]),
-      isFetching: false,
-      isError: false,
-    })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
+  it('stacks label and amount on narrow cells and keeps one line from sm up', async () => {
+    calendarApi(withTrades(day('2026-06-30', usd({ buyAmount: 12345, buyCount: 1 }))))
+    renderCalendar()
 
-    const badge = screen.getByTitle('매수 $12,345.00')
+    const badge = await screen.findByTitle('매수 $12,345.00')
     expect(badge).toHaveTextContent('매수 $12K')
     expect(badge).toHaveClass('sm:whitespace-nowrap')
     expect(badge.querySelector('br')).toHaveClass('sm:hidden')
   })
 
-  it('앞뒤 주 칸도 라벨·금액 배지를 같은 규칙으로 그린다', () => {
-    useAccountsQueryMock.mockReturnValue({ data: [{ id: 'a1' }] })
-    useDailyTradesRangeQueryMock.mockReturnValue({
-      data: new Map([['2026-06-23', { tradeCount: 1, byCurrency: [{ currency: 'USD', buyAmount: 0, sellAmount: 2700, buyCount: 0, sellCount: 1 }] }]]),
-      isFetching: false,
-      isError: false,
-    })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
+  it('앞뒤 주 칸도 라벨·금액 배지를 같은 규칙으로 그린다', async () => {
+    calendarApi(withTrades(day('2026-06-23', usd({ sellAmount: 2700, sellCount: 1 }))))
+    renderCalendar()
 
-    const badge = screen.getByTitle('매도 $2,700.00')
+    const badge = await screen.findByTitle('매도 $2,700.00')
     expect(badge).toHaveTextContent('매도 $2.7K')
   })
 
-  it('주말·휴장일 칸에도 체결 배지를 통화별로 따로 그린다', () => {
-    useAccountsQueryMock.mockReturnValue({ data: [{ id: 'a2', broker: 'TOSS' }] })
-    useDailyTradesRangeQueryMock.mockReturnValue({
-      data: new Map([
-        // 2026-07-04(토), 2026-07-01(휴장일), 2026-06-27(앞 주 토)
-        ['2026-07-04', { tradeCount: 1, byCurrency: [{ currency: 'KRW', buyAmount: 123456, sellAmount: 0, buyCount: 1, sellCount: 0 }] }],
-        ['2026-07-01', {
-          tradeCount: 2,
-          byCurrency: [
-            { currency: 'KRW', buyAmount: 50000, sellAmount: 0, buyCount: 1, sellCount: 0 },
-          ],
-        }],
-        ['2026-06-27', { tradeCount: 1, byCurrency: [{ currency: 'KRW', buyAmount: 0, sellAmount: 5000, buyCount: 0, sellCount: 1 }] }],
-      ]),
-      isFetching: false,
-      isError: false,
-    })
-    render(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated />, { wrapper })
+  it('주말·휴장일 칸에도 체결 배지를 통화별로 따로 그린다', async () => {
+    calendarApi(withTrades(
+      // 2026-07-04(토), 2026-07-01(휴장일), 2026-06-27(앞 주 토)
+      day('2026-07-04', krw({ buyAmount: 123456, buyCount: 1 })),
+      day('2026-07-01', krw({ buyAmount: 50000, buyCount: 1 })),
+      day('2026-06-27', krw({ sellAmount: 5000, sellCount: 1 })),
+    ))
+    renderCalendar()
 
-    expect(screen.getByTitle('매수 123,456원')).toHaveTextContent('매수 12만원')
+    expect(await screen.findByTitle('매수 123,456원')).toHaveTextContent('매수 12만원')
     expect(screen.getByTitle('매수 50,000원')).toHaveTextContent('매수 5만원')
     expect(screen.getByTitle('매도 5,000원')).toHaveTextContent('매도 5천원')
   })

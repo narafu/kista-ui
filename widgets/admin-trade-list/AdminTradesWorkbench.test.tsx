@@ -1,23 +1,11 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { toast } from 'sonner'
+import { describe, expect, it } from 'vitest'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import type { AdminAccount, AdminStrategy, AdminTrade, AdminUser } from '@entities/admin'
 import { AdminTradesWorkbench } from './AdminTradesWorkbench'
-
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({ labelOf: testLabelOf, findTicker: () => undefined }) }
-})
-
-const toastError = vi.hoisted(() => vi.fn())
-vi.mock('sonner', () => ({ toast: { error: toastError, success: vi.fn() } }))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ push: vi.fn() }),
-  useSearchParams: () => new URLSearchParams(),
-}))
 
 const trades: AdminTrade[] = [
   {
@@ -231,7 +219,7 @@ describe('AdminTradesWorkbench', () => {
     await pick(user, '전략 선택', 'INFINITE · TSLA')
     await user.click(screen.getByRole('button', { name: '전략 일시중지' }))
 
-    await waitFor(() => expect(toastError).toHaveBeenCalledWith('toggle failed'))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('toggle failed'))
     expect(screen.queryByLabelText('조회 오류')).not.toBeInTheDocument()
   })
 

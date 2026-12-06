@@ -1,4 +1,4 @@
-import type { DcaRule, Strategy, StrategyVrSummary } from './types'
+import type { DcaExecution, DcaRule, Strategy, StrategyVrSummary } from './types'
 import type { VrRampDefaults, VrRecurringMode } from './vrRamp'
 
 // 테스트 전용 — 서버 VrRampInput.withDefaults 표와 같은 값. 운영 코드의 기본값은 메타 vrRampDefaults만 쓴다
@@ -24,5 +24,10 @@ export const dcaRule = (over: Partial<DcaRule> = {}): DcaRule => ({
 export const strategy = (over: Partial<Strategy> = {}): Strategy => ({
   id: 's1', accountId: 'a1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TQQQ', cycleSeedType: 'NONE', isReverseMode: false, cycleInProgress: false,
   allowedActions: [], blockedActions: [],
+  ...over,
+})
+
+export const dcaExecution = (over: Partial<DcaExecution> = {}): DcaExecution => ({
+  ruleKey: 'a', direction: 'BUY', kstTradeDate: '2026-09-30', usSessionDate: '2026-09-29', status: 'ORDERED', skipReason: null, detail: null, quantity: 3, order: null,
   ...over,
 })

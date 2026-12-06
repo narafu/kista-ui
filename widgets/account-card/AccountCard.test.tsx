@@ -4,25 +4,13 @@ import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
 import type { Account } from '@entities/account'
 import type { Strategy } from '@entities/strategy'
 import { AccountCard } from './AccountCard'
 
-vi.mock('next/link', () => ({
-  default: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={href} {...props}>{children}</a>,
-}))
-
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({
-    findBroker: () => ({
-      label: '토스증권',
-      description: 'TOSS',
-    }),
-    findStrategyType: (code: string) => (code === 'INFINITE' ? { divisionCounts: [20, 40] } : { divisionCounts: [] }),
-    labelOf: testLabelOf,
-  }) }
-})
+// 분할 전략(INFINITE)만 분할 횟수를 가진다 — 회차 표시 여부가 메타 capability로 갈린다
+const meta = { strategyTypes: [strategyTypeMeta({ code: 'INFINITE', divisionCounts: [20, 40] })] }
 
 // 전략 목록 캐시를 미리 채운다(없으면 조회가 나간다)
 function renderCard(account: Account, strategies?: Strategy[]) {
@@ -33,7 +21,7 @@ function renderCard(account: Account, strategies?: Strategy[]) {
       { items: strategies },
     )
   }
-  return renderApp(<AccountCard account={account} />, { queryClient })
+  return renderApp(<AccountCard account={account} />, { queryClient, meta })
 }
 
 const baseAccount: Account = {

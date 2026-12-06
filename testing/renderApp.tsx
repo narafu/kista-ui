@@ -1,6 +1,6 @@
-import { render, type RenderOptions } from '@testing-library/react'
+import { render, renderHook, type RenderOptions } from '@testing-library/react'
 import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
-import type { ReactElement } from 'react'
+import type { ReactElement, ReactNode } from 'react'
 import { onTestFinished } from 'vitest'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { MetaProvider } from '@entities/meta/providers/MetaProvider'
@@ -14,17 +14,22 @@ interface RenderAppOptions extends Omit<RenderOptions, 'wrapper'> {
   queryClient?: QueryClient
 }
 
-export function renderApp(ui: ReactElement, { meta, queryClient = createQueryClient(), ...options }: RenderAppOptions = {}) {
+function appWrapper(meta: Partial<MetaBundle> | undefined, queryClient: QueryClient) {
   const bundle = { ...testMeta, ...meta } as MetaBundle
-  const result = render(ui, {
-    ...options,
-    wrapper: ({ children }) => (
-      <QueryClientProvider client={queryClient}>
-        <MetaProvider meta={bundle}>{children}</MetaProvider>
-      </QueryClientProvider>
-    ),
-  })
   // 끝난 테스트의 지연 refetch·gc 타이머가 다음 테스트의 fetch(또는 실제 fetch)로 새지 않게 비운다
   onTestFinished(() => queryClient.clear())
-  return { ...result, queryClient }
+  return ({ children }: { children: ReactNode }) => (
+    <QueryClientProvider client={queryClient}>
+      <MetaProvider meta={bundle}>{children}</MetaProvider>
+    </QueryClientProvider>
+  )
+}
+
+export function renderApp(ui: ReactElement, { meta, queryClient = createQueryClient(), ...options }: RenderAppOptions = {}) {
+  return { ...render(ui, { ...options, wrapper: appWrapper(meta, queryClient) }), queryClient }
+}
+
+/** hook 테스트용 — renderApp과 같은 감싸개(QueryClient + MetaProvider(testMeta)) */
+export function renderAppHook<R>(hook: () => R, { meta, queryClient = createQueryClient() }: Pick<RenderAppOptions, 'meta' | 'queryClient'> = {}) {
+  return { ...renderHook(hook, { wrapper: appWrapper(meta, queryClient) }), queryClient }
 }

@@ -1,31 +1,24 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { mockApi, type ApiRequest } from '@testing/mockApi'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
+import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
 import type { RuntimeConfig } from '../model/runtimeSettings'
 import type { MetaBundle } from '@entities/meta'
 import { AdminSettingsForm } from './AdminSettingsForm'
 
-const { tickerState } = vi.hoisted(() => ({
-  tickerState: { INFINITE: [] as string[], DCA: [] as string[], ETF: [] as string[] },
-}))
-
-vi.mock('sonner', () => ({ toast: { success: vi.fn() } }))
-vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh: vi.fn() }) }))
-
-// testMeta.strategyTypes는 비어 있어 전략 유형 이름만 로컬로 둔다
-const STRATEGY_TYPE_LABELS: Record<string, string> = { DCA: '적립식 분할매매', VR: '밸류리밸런싱' }
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf, strategyTypeMeta } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({
-    meta: {
-      strategyTypes: (['INFINITE', 'DCA'] as const).map((code) => strategyTypeMeta({ code, availableTickers: tickerState[code] })),
-      etfBenchmarkSymbols: tickerState.ETF.map((code) => ({ code, label: code })),
-    },
-    labelOf: (g: string, code: string) => (g === 'strategyTypes' ? STRATEGY_TYPE_LABELS[code] ?? code : testLabelOf(g as keyof MetaBundle, code)),
-  }) }
+// 메타(전략별 availableTickers·ETF 벤치마크)를 테스트마다 바꾼다 — renderForm이 renderApp meta로 넘긴다
+const tickerState = { INFINITE: [] as string[], DCA: [] as string[], ETF: [] as string[] }
+// testMeta.strategyTypes는 비어 있어 이름이 필요한 전략 유형만 라벨을 준다
+const metaOverride = (): Partial<MetaBundle> => ({
+  strategyTypes: [
+    strategyTypeMeta({ code: 'INFINITE', availableTickers: tickerState.INFINITE }),
+    strategyTypeMeta({ code: 'DCA', label: '적립식 분할매매', availableTickers: tickerState.DCA }),
+    strategyTypeMeta({ code: 'VR', label: '밸류리밸런싱' }),
+  ],
+  etfBenchmarkSymbols: tickerState.ETF.map((code) => ({ code, label: code })),
 })
 
 const settings: RuntimeConfig = {
@@ -67,7 +60,7 @@ function renderForm(data: RuntimeConfig = settings) {
   })
   const queryClient = createQueryClient()
   queryClient.setQueryData(SETTINGS_KEY, data)
-  lastRender = { ...renderApp(<AdminSettingsForm />, { queryClient }), requests: api.requests }
+  lastRender = { ...renderApp(<AdminSettingsForm />, { queryClient, meta: metaOverride() }), requests: api.requests }
   return lastRender
 }
 

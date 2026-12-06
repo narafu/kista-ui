@@ -1,16 +1,11 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { describe, it, expect, vi } from 'vitest'
+import { describe, it, expect } from 'vitest'
 import { useRouter } from 'next/navigation'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { BulkRegisterForm } from './BulkRegisterForm'
-
-vi.mock('@entities/meta', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@entities/meta')>()),
-  useMeta: () => ({ meta: { assetClasses: [], markets: [] }, labelOf: (_category: string, code: string) => code }),
-}))
 
 // 서버 미리보기 트리 — 대분류(월급, 하위 카테고리 있음) > 소분류(기본급, 리프) 2단. 대분류는 전체 토글을
 // 갖고 소분류(리프)는 갖지 않는다는 규칙을 함께 검증하기 위해 일부러 중첩 구조로 둔다.
@@ -91,7 +86,7 @@ describe('BulkRegisterForm', () => {
 
     const accountLine = (await screen.findByText('미래에셋 종합위탁')).closest('p') as HTMLElement
     expect(accountLine).toHaveTextContent('미래에셋 종합위탁 · 미래에셋증권 · 홍길동')
-    expect(screen.getByText('GLOBAL · EQUITY · VR')).toBeInTheDocument()
+    expect(screen.getByText('해외 · 주식 · VR')).toBeInTheDocument()
   })
 
   it('행의 포함 토글을 끄면 확정 시 해당 항목이 요청에서 빠진다', async () => {

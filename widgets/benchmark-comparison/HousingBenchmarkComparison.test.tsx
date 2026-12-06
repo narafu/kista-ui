@@ -7,12 +7,10 @@ import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { MetaProvider, type MetaBundle } from '@entities/meta'
+import { testMeta } from '@entities/meta/__fixtures__/testMeta'
 import type { HousingBenchmark, HousingBenchmarkComparison as HousingBenchmarkComparisonData } from '@entities/stats'
 import { HousingBenchmarkComparison } from './HousingBenchmarkComparison'
-
-const { metaState } = vi.hoisted(() => ({
-  metaState: { benchmarkEtf: { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'SPY' } },
-}))
 
 const API_QUALITY_NOTICE =
   '전략 운용 기록 기반 근사치입니다. 투자 성과는 USD, 아파트 매매가격지수는 KRW 현지 통화 기준이며 현재 환율은 성과 계산에 반영하지 않습니다. 벤치마크 시점은 KB Land 주간 조사일(매주 월요일) 기준입니다.'
@@ -21,20 +19,6 @@ const MOCK_REGIONS = [
   { code: '1100000000', name: '서울' },
   { code: '11680', name: '강남구' },
 ]
-
-// 전략 타입 라벨은 메타(description)가 SSOT — 테스트에선 코드를 그대로 돌려주고, 기간 프리셋만 메타 라벨을 흉내 낸다
-const PRESET_LABELS: Record<string, string> = {
-  LAST_3_MONTHS: '3개월',
-  LAST_1_YEAR: '1년',
-  LAST_5_YEARS: '5년',
-  ALL: '전체',
-}
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({
-    meta: { benchmarkEtf: metaState.benchmarkEtf },
-    labelOf: (category: string, code: string) => (category === 'dateRangePresets' ? PRESET_LABELS[code] ?? code : code),
-  }),
-}))
 
 vi.mock('recharts', async (importOriginal) => ({
   ...(await importOriginal<typeof import('recharts')>()),
@@ -204,11 +188,16 @@ const indexSeriesKey = (query: { range: 'LAST_1_YEAR'; regionCode: string }) =>
 const etfSeriesKey = (query: { range: 'LAST_3_MONTHS'; symbol: 'SPY' }) =>
   $api.queryOptions('get', '/api/stats/housing-benchmark/etf-series', { params: { query } }).queryKey
 
-function render(ui: ReactElement, seed?: (queryClient: QueryClient) => void, { regions = true } = {}) {
+// 메타는 testMeta(benchmarkEtf SPY 기본, strategyTypes 비어 있어 전략 유형은 코드 그대로 표시) — ETF 설정만 테스트가 바꾼다
+function render(
+  ui: ReactElement,
+  seed?: (queryClient: QueryClient) => void,
+  { regions = true, benchmarkEtf }: { regions?: boolean; benchmarkEtf?: MetaBundle['benchmarkEtf'] } = {},
+) {
   const queryClient = createQueryClient()
   if (regions) queryClient.setQueryData(REGIONS_KEY, { regions: MOCK_REGIONS })
   seed?.(queryClient)
-  return renderApp(ui, { queryClient })
+  return renderApp(ui, { queryClient, meta: benchmarkEtf && { benchmarkEtf } })
 }
 
 async function pick(user: ReturnType<typeof userEvent.setup>, name: string, option: string) {
@@ -231,7 +220,6 @@ describe('HousingBenchmarkComparison', () => {
       'GET /api/accounts': () => respond(net.accounts === PENDING || net.accounts === 'error' ? net.accounts : { items: net.accounts }) as never,
       'GET /api/stats/summary': () => ({ availableCurrencies: net.currencies }) as never,
     }))
-    metaState.benchmarkEtf = { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'SPY' }
   })
 
   it('기본 렌더링은 ETF 탭·3개월 기간이 활성화된다', async () => {
@@ -333,9 +321,9 @@ describe('HousingBenchmarkComparison', () => {
 
   it('meta의 ETF 기본값과 목록으로 벤치마크 자산을 렌더링한다', async () => {
     const user = userEvent.setup()
-    metaState.benchmarkEtf = { allowedValues: ['QQQ', 'IBIT'], defaultValue: 'IBIT' }
-
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
+      benchmarkEtf: { allowedValues: ['QQQ', 'IBIT'], defaultValue: 'IBIT' },
+    })
 
     await expectBenchmark({
       scope: 'PORTFOLIO',
@@ -358,19 +346,24 @@ describe('HousingBenchmarkComparison', () => {
   })
 
   it('meta가 갱신돼(router.refresh) 새 ETF 기본값이 오면 아직 직접 선택하지 않은 선택값을 갱신한다', () => {
-    const { rerender } = render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    // 레이아웃이 새 meta로 MetaProvider를 다시 그리는 상황 — 같은 트리 모양으로 감싸 위젯 상태를 유지한 채 meta만 바꾼다
+    const withEtf = (benchmarkEtf: MetaBundle['benchmarkEtf']) => (
+      <MetaProvider meta={{ ...testMeta, benchmarkEtf }}>
+        <HousingBenchmarkComparison enabled defaultTo="2026-07-17" />
+      </MetaProvider>
+    )
+    const { rerender } = render(withEtf(testMeta.benchmarkEtf))
     expect(screen.getByRole('combobox', { name: '벤치마크 자산' })).toHaveTextContent('SPY')
 
-    metaState.benchmarkEtf = { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'QQQ' }
-    rerender(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    rerender(withEtf({ allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'QQQ' }))
 
     expect(screen.getByRole('combobox', { name: '벤치마크 자산' })).toHaveTextContent('QQQ')
   })
 
   it('meta에만 있는 ETF 심볼도 일반 ETF 옵션으로 표시한다', async () => {
-    metaState.benchmarkEtf = { allowedValues: ['VOO'], defaultValue: 'VOO' }
-
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
+      benchmarkEtf: { allowedValues: ['VOO'], defaultValue: 'VOO' },
+    })
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '벤치마크 자산' }))
     expect(await screen.findByRole('option', { name: 'VOO (사용자 설정 ETF)' })).toBeInTheDocument()

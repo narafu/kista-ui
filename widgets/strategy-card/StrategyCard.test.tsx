@@ -1,12 +1,13 @@
 import { screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it } from 'vitest'
 import { fmtDate, todayKst } from '@shared/lib/format'
 import type { Strategy } from '@entities/strategy'
 import { dcaRule, strategy as buildStrategy } from '@entities/strategy/model/fixtures'
 import type { LedgerCheck, OrderWarning } from '@entities/order'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
+import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { StrategyCard } from './StrategyCard'
@@ -25,12 +26,15 @@ const SHORT: LedgerCheck = { remainingLedger: 50, requiredBuyUsd: 100, sufficien
 const w = (code: OrderWarning['code']): OrderWarning => ({ code, detail: `${code} 서버 문장` })
 const OK: LedgerCheck = { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false }
 
+// 분할 수를 쓰는 전략 타입(INFINITE)만 divisionCounts가 있다
+const CARD_META = { strategyTypes: [strategyTypeMeta({ code: 'INFINITE', divisionCounts: [20, 30, 40] })] }
+
 // 카드가 읽는 단건 미리보기 캐시를 심어 둔다(신선한 캐시라 네트워크를 타지 않는다)
 function renderCard(ui: ReactElement<{ strategy: Strategy }>) {
   const queryClient = createQueryClient()
   const { queryKey } = $api.queryOptions('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: ui.props.strategy.id } } })
   queryClient.setQueryData(queryKey, previewState.data)
-  return renderApp(ui, { queryClient })
+  return renderApp(ui, { queryClient, meta: CARD_META })
 }
 
 let previewState = {
@@ -44,33 +48,6 @@ let previewState = {
     warnings: [] as OrderWarning[],
   },
 }
-
-vi.mock('next/link', () => ({
-  default: ({ children, href, ...props }: React.ComponentProps<'a'>) => <a href={href} {...props}>{children}</a>,
-}))
-
-
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return {
-    useMeta: () => ({
-      findStrategyType: (code: string) => {
-        if (code === 'INFINITE') return { divisionCounts: [20, 30, 40] }
-        return { divisionCounts: [] }
-      },
-      labelOf: testLabelOf,
-      findTicker: () => undefined,
-    }),
-  }
-})
-
-vi.mock('@entities/strategy', async () => {
-  const actual = await vi.importActual<typeof import('@entities/strategy')>('@entities/strategy')
-  return {
-    ...actual,
-    seedBadgeClass: () => 'seed-badge',
-  }
-})
 
 const strategy: Strategy = {
   id: 'strategy-1',

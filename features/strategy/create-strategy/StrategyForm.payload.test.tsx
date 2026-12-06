@@ -1,34 +1,20 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { QueryClientProvider, type QueryClient } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MetaProvider, type MetaBundle, type StrategyTypeMeta } from '@entities/meta'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { type MetaBundle, type StrategyTypeMeta } from '@entities/meta'
 import { strategyTypeMeta, testMeta } from '@entities/meta/__fixtures__/testMeta'
 import type { DcaRule, Strategy } from '@entities/strategy'
-import { createQueryClient } from '@shared/lib/query/createQueryClient'
-import { mockApi } from '@testing/mockApi'
+import { strategy } from '@entities/strategy/model/fixtures'
+import { mockApi, type ApiRequest } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { StrategyForm } from './StrategyForm'
 
-// 렌더 수준 제출 바디 고정 — 폼 구조를 바꾸는 리팩토링이 요청 바디를 바꾸지 못하게 한다
-const createMutate = vi.fn()
-const updateMutate = vi.fn()
-const reconfigureMutate = vi.fn()
-
-vi.mock('@entities/account', async (orig) => ({
-  ...(await orig<typeof import('@entities/account')>()),
-  useAccountPricesQuery: () => ({ data: undefined, isError: false }),
-}))
-
-vi.mock('@entities/strategy', async (orig) => ({
-  ...(await orig<typeof import('@entities/strategy')>()),
-  useCreateStrategyMutation: () => ({ mutate: createMutate, isPending: false }),
-  useUpdateStrategyMutation: () => ({ mutate: updateMutate, isPending: false }),
-  useReconfigureDcaMutation: () => ({ mutate: reconfigureMutate, isPending: false }),
-  useStrategyValidationQuery: (_target: unknown, body: { type: string } | null) => {
-    const derived = { basePrice: 100, minSeed: body?.type === 'VR' ? null : 500, skipReason: null, availableCash: 1000.5 }
-    const data = { fieldErrors: [], warnings: [], derived }
-    return { data, current: data, isLoading: false, isError: false, refetch: vi.fn() }
-  },
-}))
+// 렌더 수준 제출 바디 고정 — 폼 구조를 바꾸는 리팩토링이 요청 바디를 바꾸지 못하게 한다.
+// 네트워크 경계만 대역한다: 검증은 VR이면 최소 시드 없음, 그 밖은 500. 저장 성공 뒤 목록 채우기 GET도 받는다
+let requests: ApiRequest[]
+const validation = (req: ApiRequest) => {
+  const sent = req.body as { type: string } | null
+  return { fieldErrors: [], warnings: [], derived: { basePrice: 100, minSeed: sent?.type === 'VR' ? null : 500, skipReason: null, availableCash: 1000.5 } }
+}
 
 const type = (code: string, fields: Partial<StrategyTypeMeta['fields']> = {}, over: Partial<StrategyTypeMeta> = {}) => strategyTypeMeta({
   code, availableTickers: ['TQQQ'],
@@ -62,20 +48,20 @@ const meta = {
   ],
 }
 
-let queryClient: QueryClient
-
-function renderForm(initial?: Strategy) {
-  return render(
-    <QueryClientProvider client={queryClient}><MetaProvider meta={meta}>
-      <StrategyForm accountId="a1" initial={initial} />
-    </MetaProvider></QueryClientProvider>,
-  )
+// 첫 검증 응답 전에는 스켈레톤이다 — 제출 버튼이 보일 때까지 기다린다
+async function renderForm(initial?: Strategy) {
+  renderApp(<StrategyForm accountId="a1" initial={initial} />, { meta })
+  await screen.findByRole('button', { name: initial ? '수정' : '등록' })
 }
 
 const seed = () => screen.getByLabelText('예수금 (USD)')
 const selectType = (code: string) => fireEvent.click(screen.getByRole('button', { name: code }))
 const clickSubmit = (name: string) => fireEvent.click(screen.getByRole('button', { name }))
-const body = (m: typeof createMutate) => m.mock.calls[0][0].body
+const CREATE = 'POST /api/accounts/a1/trading-cycles'
+const UPDATE = 'PUT /api/trading-cycles/s1'
+const RECONFIGURE = 'PUT /api/trading-cycles/s1/dca-config'
+const sent = (key: string) => requests.find((r) => `${r.method} ${r.path}` === key)
+const body = (key: string) => sent(key)!.body as Record<string, unknown> & { dca: { rules: object[] } }
 
 const baseStrategy = {
   id: 's1', accountId: 'a1', status: 'ACTIVE', ticker: 'TQQQ', isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
@@ -83,44 +69,51 @@ const baseStrategy = {
 
 describe('전략 폼 제출 바디 고정', () => {
   beforeEach(() => {
-    createMutate.mockClear()
-    updateMutate.mockClear()
-    reconfigureMutate.mockClear()
-    queryClient = createQueryClient()
-    mockApi({})
+    ;({ requests } = mockApi({
+      'GET /api/accounts/{accountId}/prices': { prices: [] },
+      'GET /api/accounts/{accountId}/strategy-seed-preview': { ticker: 'TQQQ', availableCash: null },
+      'POST /api/accounts/{accountId}/trading-cycle-validations': validation,
+      'POST /api/trading-cycles/{id}/update-validations': validation,
+      'POST /api/accounts/{accountId}/trading-cycles': strategy(),
+      'PUT /api/trading-cycles/{id}': strategy(),
+      'PUT /api/trading-cycles/{id}/dca-config': strategy({ type: 'DCA' }),
+      'GET /api/trading-cycles': { items: [] },
+      'GET /api/accounts/{accountId}/trading-cycles': { items: [] },
+    }))
   })
 
   it('INFINITE 등록: 기본값 + 예수금 입력 → 바디 고정', async () => {
-    renderForm()
+    await renderForm()
     fireEvent.change(seed(), { target: { value: '600' } })
     clickSubmit('등록')
-    await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    expect(createMutate.mock.calls[0][0].params).toEqual({ path: { accountId: 'a1' } })
-    expect(body(createMutate)).toEqual({
+    await waitFor(() => expect(sent(CREATE)).toBeDefined())
+    expect(sent(CREATE)!.params).toEqual({ accountId: 'a1' })
+    expect(body(CREATE)).toEqual({
       type: 'INFINITE', ticker: 'TQQQ', cycleSeedType: 'MAX', initialDeposit: 600, scheduledStartDate: DATE,
     })
   })
 
   it('PRIVACY 등록: 예수금 입력(검증 derived minSeed 충족 stub) → 바디 고정', async () => {
-    renderForm()
+    await renderForm()
     selectType('PRIVACY')
+    await screen.findByText('최소 $500.00', {}, { timeout: 3000 }) // 최소 시드는 검증 파생값이 와야 판정한다(그 전 제출은 막힌다)
     fireEvent.change(seed(), { target: { value: '700' } })
     clickSubmit('등록')
-    await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    expect(body(createMutate)).toEqual({
+    await waitFor(() => expect(sent(CREATE)).toBeDefined())
+    expect(body(CREATE)).toEqual({
       type: 'PRIVACY', ticker: 'TQQQ', cycleSeedType: 'MAX', initialDeposit: 700, scheduledStartDate: DATE,
     })
   })
 
   it('VR 등록: 적립 DEPOSIT·적립금·램프 빈 칸 → 바디의 램프 4필드는 메타 vrRampDefaults.DEPOSIT 값', async () => {
-    renderForm()
+    await renderForm()
     selectType('VR')
     fireEvent.change(seed(), { target: { value: '1000' } })
     fireEvent.click(screen.getByRole('button', { name: '+ 적립' }))
     fireEvent.change(screen.getByLabelText('적립금(+)/인출금(-)'), { target: { value: '100' } })
     clickSubmit('등록')
-    await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    expect(body(createMutate)).toEqual({
+    await waitFor(() => expect(sent(CREATE)).toBeDefined())
+    expect(body(CREATE)).toEqual({
       type: 'VR', ticker: 'TQQQ', cycleSeedType: 'NONE', initialDeposit: 1000, scheduledStartDate: DATE,
       intervalWeeks: 2, bandWidth: 15, recurringAmount: 100,
       initialGradient: 7, gMax: 33, initialPoolLimitRate: 0.9, poolLimitFloor: 0.4,
@@ -128,33 +121,33 @@ describe('전략 폼 제출 바디 고정', () => {
   })
 
   it('INFINITE 수정: 자동 시작 끄기 → update 바디 고정', async () => {
-    renderForm({ ...baseStrategy, type: 'INFINITE', cycleSeedType: 'MAX', divisionCount: 40 } as Strategy)
+    await renderForm({ ...baseStrategy, type: 'INFINITE', cycleSeedType: 'MAX', divisionCount: 40 } as Strategy)
     fireEvent.click(screen.getByRole('switch', { name: '다음 사이클 자동 시작' }))
     clickSubmit('수정')
-    await waitFor(() => expect(updateMutate).toHaveBeenCalled())
-    expect(updateMutate.mock.calls[0][0].params).toEqual({ path: { id: 's1' } })
-    expect(body(updateMutate)).toEqual({ type: 'INFINITE', ticker: 'TQQQ', cycleSeedType: 'NONE' })
-    expect(createMutate).not.toHaveBeenCalled()
+    await waitFor(() => expect(sent(UPDATE)).toBeDefined())
+    expect(sent(UPDATE)!.params).toEqual({ id: 's1' })
+    expect(body(UPDATE)).toEqual({ type: 'INFINITE', ticker: 'TQQQ', cycleSeedType: 'NONE' })
+    expect(sent(CREATE)).toBeUndefined()
   })
 
   it('DCA 등록: 규칙 1개(매수·매일·금액) → 바디 고정 (ruleKey 키 없음)', async () => {
-    renderForm()
+    await renderForm()
     selectType('DCA')
     fireEvent.click(screen.getByRole('button', { name: '매수 규칙 추가' }))
     fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '300' } })
     fireEvent.click(screen.getByRole('button', { name: '완료' }))
     await screen.findByText('규칙 (1/10)')
     clickSubmit('등록')
-    await waitFor(() => expect(createMutate).toHaveBeenCalled())
-    const sent = body(createMutate)
-    expect(sent).toEqual({
+    await waitFor(() => expect(sent(CREATE)).toBeDefined())
+    const payload = body(CREATE)
+    expect(payload).toEqual({
       type: 'DCA', ticker: 'TQQQ', cycleSeedType: 'NONE', scheduledStartDate: DATE,
       dca: { rules: [{
         direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOC', shortfall: 'PARTIAL',
         sizing: { type: 'AMOUNT', amount: 300, percent: null }, conditions: [],
       }] },
     })
-    expect(sent.dca.rules[0]).not.toHaveProperty('ruleKey')
+    expect(payload.dca.rules[0]).not.toHaveProperty('ruleKey')
   })
 
   it('DCA 수정: 기존 규칙 금액 변경 → reconfigure-dca 바디 고정 (ruleKey 재전송)', async () => {
@@ -162,19 +155,19 @@ describe('전략 폼 제출 바디 고정', () => {
       ruleKey: 'k1', direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOO',
       sizing: { type: 'AMOUNT', amount: 100, percent: null }, shortfall: 'PARTIAL', conditions: [], nextExecution: null, lastExecution: null,
     }
-    renderForm({ ...baseStrategy, type: 'DCA', cycleSeedType: 'NONE', dca: { rules: [rule], currentHoldings: null, avgPrice: null } } as Strategy)
+    await renderForm({ ...baseStrategy, type: 'DCA', cycleSeedType: 'NONE', dca: { rules: [rule], currentHoldings: null, avgPrice: null } } as Strategy)
     fireEvent.click(screen.getByRole('button', { name: /\$100/ }))
     fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '250' } })
     fireEvent.click(screen.getByRole('button', { name: '완료' }))
     await screen.findByRole('button', { name: /\$250/ })
     clickSubmit('수정')
-    await waitFor(() => expect(reconfigureMutate).toHaveBeenCalled())
-    expect(body(reconfigureMutate)).toEqual({
+    await waitFor(() => expect(sent(RECONFIGURE)).toBeDefined())
+    expect(body(RECONFIGURE)).toEqual({
       rules: [{
         ruleKey: 'k1', direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOO', shortfall: 'PARTIAL',
         sizing: { type: 'AMOUNT', amount: 250, percent: null }, conditions: [],
       }],
     })
-    expect(createMutate).not.toHaveBeenCalled()
+    expect(sent(CREATE)).toBeUndefined()
   })
 })

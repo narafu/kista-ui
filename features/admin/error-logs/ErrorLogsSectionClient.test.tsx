@@ -1,42 +1,14 @@
-import { render, screen, waitFor } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi, beforeEach } from 'vitest'
+import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
+import { describe, expect, it } from 'vitest'
+import { apiError, mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import type { AppErrorLog } from '@entities/admin'
 import { ErrorLogsSectionClient } from './ErrorLogsSectionClient'
 
-const {
-  refreshMock,
-  successMock,
-  errorMock,
-  warningMock,
-  mutateAsyncMock,
-} = vi.hoisted(() => ({
-  refreshMock: vi.fn(),
-  successMock: vi.fn(),
-  errorMock: vi.fn(),
-  warningMock: vi.fn(),
-  mutateAsyncMock: vi.fn(),
-}))
-
-vi.mock('next/navigation', () => ({
-  useRouter: () => ({ refresh: refreshMock }),
-}))
-
-vi.mock('sonner', () => ({
-  toast: {
-    success: successMock,
-    error: errorMock,
-    warning: warningMock,
-  },
-}))
-
-vi.mock('@/components/ui/button-variants', () => ({
-  buttonVariants: () => '',
-}))
-
-vi.mock('@entities/admin', () => ({
-  useDeleteAdminErrorLogsMutation: () => ({ mutateAsync: mutateAsyncMock, isPending: false }),
-}))
+const DELETE = 'DELETE /api/admin/logs/errors/{id}' as const
 
 const logs: AppErrorLog[] = [
   {
@@ -58,18 +30,10 @@ const logs: AppErrorLog[] = [
 ]
 
 describe('ErrorLogsSectionClient', () => {
-  beforeEach(() => {
-    refreshMock.mockReset()
-    successMock.mockReset()
-    errorMock.mockReset()
-    warningMock.mockReset()
-    mutateAsyncMock.mockReset()
-  })
-
   it('selects all loaded logs with the master checkbox', async () => {
     const user = userEvent.setup()
 
-    render(<ErrorLogsSectionClient logs={logs} />)
+    renderApp(<ErrorLogsSectionClient logs={logs} />)
 
     await user.click(screen.getByRole('checkbox', { name: '불러온 오류 로그 전체 선택' }))
 
@@ -81,7 +45,7 @@ describe('ErrorLogsSectionClient', () => {
   it('toggles the stack trace of a log', async () => {
     const user = userEvent.setup()
 
-    render(<ErrorLogsSectionClient logs={logs} />)
+    renderApp(<ErrorLogsSectionClient logs={logs} />)
 
     const summary = screen.getAllByText('스택트레이스', { selector: 'summary', exact: false })[0]
     expect(summary.closest('details')).not.toHaveAttribute('open')
@@ -93,7 +57,7 @@ describe('ErrorLogsSectionClient', () => {
   })
 
   it('shows a placeholder instead of the toggle when the stack trace is empty', () => {
-    render(<ErrorLogsSectionClient logs={[{ ...logs[0], stackTrace: null }]} />)
+    renderApp(<ErrorLogsSectionClient logs={[{ ...logs[0], stackTrace: null }]} />)
 
     expect(screen.queryByText('스택트레이스', { selector: 'summary', exact: false })).not.toBeInTheDocument()
     expect(screen.getByText('스택트레이스 없음')).toBeInTheDocument()
@@ -101,9 +65,9 @@ describe('ErrorLogsSectionClient', () => {
 
   it('soft deletes selected logs without refreshing the route', async () => {
     const user = userEvent.setup()
-    mutateAsyncMock.mockResolvedValue([{ status: 'fulfilled' }])
+    const { requests } = mockApi({ [DELETE]: undefined })
 
-    render(<ErrorLogsSectionClient logs={logs} />)
+    renderApp(<ErrorLogsSectionClient logs={logs} />)
 
     await user.click(screen.getByRole('checkbox', { name: /오류 로그 선택 API/ }))
     // 일부만 선택하면 전체 선택은 indeterminate(mixed)
@@ -112,25 +76,25 @@ describe('ErrorLogsSectionClient', () => {
     await user.click(screen.getByRole('button', { name: '삭제' }))
 
     await waitFor(() => {
-      expect(mutateAsyncMock).toHaveBeenCalledWith(['log-1'])
-      expect(refreshMock).not.toHaveBeenCalled()
-      expect(successMock).toHaveBeenCalledWith('1건을 삭제했습니다')
+      expect(toast.success).toHaveBeenCalledWith('1건을 삭제했습니다')
     })
+    expect(requests.map((r) => r.path)).toEqual(['/api/admin/logs/errors/log-1'])
+    expect(useRouter().refresh).not.toHaveBeenCalled()
   })
 
   it('reports partial failures without refreshing the route', async () => {
     const user = userEvent.setup()
-    mutateAsyncMock.mockResolvedValue([{ status: 'fulfilled' }, { status: 'rejected', reason: new Error('boom') }])
+    mockApi({ [DELETE]: (req) => (req.params.id === 'log-1' ? undefined : apiError(500)) })
 
-    render(<ErrorLogsSectionClient logs={logs} />)
+    renderApp(<ErrorLogsSectionClient logs={logs} />)
 
     await user.click(screen.getByRole('checkbox', { name: '불러온 오류 로그 전체 선택' }))
     await user.click(screen.getByRole('button', { name: '선택 2건 삭제' }))
     await user.click(screen.getByRole('button', { name: '삭제' }))
 
     await waitFor(() => {
-      expect(refreshMock).not.toHaveBeenCalled()
-      expect(warningMock).toHaveBeenCalledWith('1건 삭제, 1건 실패')
+      expect(toast.warning).toHaveBeenCalledWith('1건 삭제, 1건 실패')
     })
+    expect(useRouter().refresh).not.toHaveBeenCalled()
   })
 })

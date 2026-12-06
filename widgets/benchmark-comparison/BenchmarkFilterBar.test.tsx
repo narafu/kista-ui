@@ -1,12 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { renderApp } from '@testing/renderApp'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
-
-// 전략 타입 라벨은 메타(description)가 SSOT — 테스트에선 코드를 그대로 돌려준다
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({ labelOf: (_category: string, code: string) => code }),
-}))
 
 function makeProps(overrides: Partial<Parameters<typeof BenchmarkFilterBar>[0]> = {}) {
   return {
@@ -50,7 +46,7 @@ function makeProps(overrides: Partial<Parameters<typeof BenchmarkFilterBar>[0]> 
 
 describe('BenchmarkFilterBar 커스텀 기간(아파트)', () => {
   it('네이티브 month input 대신 YearMonthSelect 팝오버 트리거를 렌더한다', () => {
-    render(<BenchmarkFilterBar {...makeProps()} />)
+    renderApp(<BenchmarkFilterBar {...makeProps()} />)
 
     expect(document.querySelector('input[type="month"]')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: /시작월/ })).toHaveTextContent('2025년 6월')
@@ -60,7 +56,7 @@ describe('BenchmarkFilterBar 커스텀 기간(아파트)', () => {
   it('시작월을 종료월보다 뒤로 고르면 종료월로 clamp한다', async () => {
     const user = userEvent.setup()
     const setCustomFromMonth = vi.fn()
-    render(<BenchmarkFilterBar {...makeProps({ setCustomFromMonth })} />)
+    renderApp(<BenchmarkFilterBar {...makeProps({ setCustomFromMonth })} />)
 
     await user.click(screen.getByRole('button', { name: /시작월/ }))
     await user.click(screen.getByRole('button', { name: '다음 연도' })) // 2025 → 2026
@@ -72,7 +68,7 @@ describe('BenchmarkFilterBar 커스텀 기간(아파트)', () => {
   it('종료월을 시작월보다 앞으로 고르면 시작월로 clamp한다', async () => {
     const user = userEvent.setup()
     const setCustomToMonth = vi.fn()
-    render(<BenchmarkFilterBar {...makeProps({ setCustomToMonth })} />)
+    renderApp(<BenchmarkFilterBar {...makeProps({ setCustomToMonth })} />)
 
     await user.click(screen.getByRole('button', { name: /종료월/ }))
     await user.click(screen.getByRole('button', { name: '이전 연도' })) // 2026 → 2025
@@ -84,7 +80,7 @@ describe('BenchmarkFilterBar 커스텀 기간(아파트)', () => {
   it('종료월을 defaultTo 이후로 고르면 defaultTo 월로 clamp한다', async () => {
     const user = userEvent.setup()
     const setCustomToMonth = vi.fn()
-    render(<BenchmarkFilterBar {...makeProps({ setCustomToMonth, customToMonth: '2026-08' })} />)
+    renderApp(<BenchmarkFilterBar {...makeProps({ setCustomToMonth, customToMonth: '2026-08' })} />)
 
     await user.click(screen.getByRole('button', { name: /종료월/ }))
     await user.click(screen.getByRole('button', { name: '2026년 12월' }))

@@ -1,66 +1,59 @@
-import { describe, expect, it, vi, beforeEach } from 'vitest'
-import { act, renderHook } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { act, waitFor } from '@testing-library/react'
+import { mockApi } from '@testing/mockApi'
+import { renderAppHook } from '@testing/renderApp'
+import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
+import { useBacktestForm } from './useBacktestForm'
 
-const mutateMock = vi.fn()
-const resetMock = vi.fn()
+const META = {
+  strategyTypes: [
+    strategyTypeMeta({
+      code: 'INFINITE', availableTickers: ['MAGX', 'USD', 'TQQQ', 'SOXL'], divisionCounts: [20, 30, 40],
+      fields: {
+        ticker: { customizable: true, allowedValues: ['MAGX', 'TQQQ'], defaultValue: 'MAGX' },
+        divisionCount: { customizable: true, allowedValues: [20, 30, 40], defaultValue: 20 },
+      },
+    }),
+    strategyTypeMeta({
+      code: 'PRIVACY', availableTickers: ['SOXL'],
+      fields: { ticker: { customizable: false, allowedValues: ['SOXL'], defaultValue: 'SOXL' } },
+    }),
+    strategyTypeMeta({
+      code: 'VR', availableTickers: ['TQQQ'],
+      fields: {
+        ticker: { customizable: false, allowedValues: ['TQQQ'], defaultValue: 'TQQQ' },
+        recurringMode: { customizable: true, allowedValues: ['DEPOSIT', 'HOLD', 'WITHDRAW'], defaultValue: 'HOLD' },
+        bandWidth: { customizable: true, allowedValues: [10, 15, 20], defaultValue: 15 },
+        intervalWeeks: { customizable: true, allowedValues: [1, 2, 4], defaultValue: 2 },
+      },
+      vrRampDefaults: {
+        DEPOSIT: { initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20, initialPoolLimitRate: 1.0, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5 },
+        HOLD: { initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20, initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5 },
+        WITHDRAW: { initialGradient: 40, gGraceWeeks: 52, gStepWeeks: 26, gMax: 50, initialPoolLimitRate: 0.1, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.1 },
+      },
+    }),
+  ],
+}
 
-let mutationVariables: unknown = undefined
-
-vi.mock('@entities/backtest', () => ({
-  useBacktestMutation: () => ({
-    mutate: mutateMock, reset: resetMock, data: undefined, error: null, isPending: false, variables: mutationVariables,
-  }),
-}))
-
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({
-    meta: {
-      strategyTypes: [
-        {
-          code: 'INFINITE', availableTickers: ['MAGX', 'USD', 'TQQQ', 'SOXL'], divisionCounts: [20, 30, 40], enabled: true,
-          fields: {
-            ticker: { customizable: true, allowedValues: ['MAGX', 'TQQQ'], defaultValue: 'MAGX' },
-            divisionCount: { customizable: true, allowedValues: [20, 30, 40], defaultValue: 20 },
-          },
-        },
-        {
-          code: 'PRIVACY', availableTickers: ['SOXL'], divisionCounts: [], enabled: true,
-          fields: { ticker: { customizable: false, allowedValues: ['SOXL'], defaultValue: 'SOXL' } },
-        },
-        {
-          code: 'VR', availableTickers: ['TQQQ'], divisionCounts: [], enabled: true,
-          fields: {
-            ticker: { customizable: false, allowedValues: ['TQQQ'], defaultValue: 'TQQQ' },
-            recurringMode: { customizable: true, allowedValues: ['DEPOSIT', 'HOLD', 'WITHDRAW'], defaultValue: 'HOLD' },
-            bandWidth: { customizable: true, allowedValues: [10, 15, 20], defaultValue: 15 },
-            intervalWeeks: { customizable: true, allowedValues: [1, 2, 4], defaultValue: 2 },
-          },
-          vrRampDefaults: {
-            DEPOSIT: { initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20, initialPoolLimitRate: 1.0, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5 },
-            HOLD: { initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20, initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5 },
-            WITHDRAW: { initialGradient: 40, gGraceWeeks: 52, gStepWeeks: 26, gMax: 50, initialPoolLimitRate: 0.1, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.1 },
-          },
-        },
-      ],
-      cycleSeedTypes: [
-        { code: 'NONE', label: '연속 안 함' },
-        { code: 'MAINTAIN', label: '투자금 유지' },
-        { code: 'MAX', label: '투자금 MAX' },
-      ],
-    },
-  }),
-}))
+// 백테스트 실행은 GET /api/backtest(mutation) — 응답은 오지 않게 둔다(폼 hook은 보낸 입력·진행 상태만 다룬다).
+// mutate에 넘긴 입력은 hook이 내놓는 resultParams(mutation.variables)로 본다
+function setup() {
+  const { requests } = mockApi({ 'GET /api/backtest': () => new Promise<never>(() => {}) })
+  const { result } = renderAppHook(() => useBacktestForm(), { meta: META })
+  // n번째 실행 요청이 나간 뒤 hook이 기록한 마지막 실행 입력
+  const sent = async (n = 1) => {
+    await waitFor(() => {
+      expect(requests).toHaveLength(n)
+      expect(result.current.resultParams).toBeDefined()
+    })
+    return result.current.resultParams!
+  }
+  return { result, requests, sent }
+}
 
 describe('useBacktestForm', () => {
-  beforeEach(() => {
-    mutateMock.mockReset()
-    resetMock.mockReset()
-    mutationVariables = undefined
-  })
-
   it('전략 타입 전환 시 종목·VR 필드가 새 타입의 meta 기본값으로 초기화된다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result } = setup()
 
     act(() => {
       result.current.setType('VR')
@@ -82,8 +75,7 @@ describe('useBacktestForm', () => {
   })
 
   it('예수금과 평단가·수량이 모두 없으면 제출을 막는다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result } = setup()
 
     act(() => {
       result.current.setFrom('2026-01-01')
@@ -95,8 +87,7 @@ describe('useBacktestForm', () => {
   })
 
   it('수량만 입력하고 평단가를 비우면 제출을 막는다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result } = setup()
 
     act(() => {
       result.current.setFrom('2026-01-01')
@@ -109,8 +100,7 @@ describe('useBacktestForm', () => {
   })
 
   it('평단가·수량만으로도(예수금 0) 제출 가능하다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result, sent } = setup()
 
     act(() => {
       result.current.setFrom('2026-01-01')
@@ -125,14 +115,13 @@ describe('useBacktestForm', () => {
     act(() => {
       result.current.run()
     })
-    expect(mutateMock).toHaveBeenCalledWith(
+    expect(await sent()).toEqual(
       expect.objectContaining({ seed: 0, initialHoldings: 10, initialAvgPrice: 87.5 })
     )
   })
 
   it('시작일이 종료일보다 늦으면 제출을 막는다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result } = setup()
 
     act(() => {
       result.current.setSeed(10000)
@@ -145,8 +134,7 @@ describe('useBacktestForm', () => {
   })
 
   it('VR은 밴드폭·주기를 meta 기본값으로 채워 초기V값 없이도 제출 가능하다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result, sent } = setup()
 
     act(() => {
       result.current.setType('VR')
@@ -159,17 +147,17 @@ describe('useBacktestForm', () => {
     act(() => {
       result.current.run()
     })
-    expect(mutateMock.mock.calls[0][0].vrInitialValue).toBeUndefined()
+    expect((await sent()).vrInitialValue).toBeUndefined()
   })
 
   it('run()은 유효할 때만 mutate를 호출한다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result, sent, requests } = setup()
 
     act(() => {
       result.current.run()
     })
-    expect(mutateMock).not.toHaveBeenCalled()
+    expect(requests).toHaveLength(0)
+    expect(result.current.resultParams).toBeUndefined()
 
     act(() => {
       result.current.setSeed(10000)
@@ -180,7 +168,7 @@ describe('useBacktestForm', () => {
     act(() => {
       result.current.run()
     })
-    expect(mutateMock).toHaveBeenCalledWith({
+    expect(await sent()).toEqual({
       type: 'INFINITE',
       ticker: 'MAGX',
       from: '2026-01-01',
@@ -196,8 +184,7 @@ describe('useBacktestForm', () => {
   })
 
   it('VR 인출 모드는 vrRecurringAmount를 음수로 변환해 mutate에 전달한다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result, sent } = setup()
 
     act(() => {
       result.current.setType('VR')
@@ -212,14 +199,13 @@ describe('useBacktestForm', () => {
       result.current.run()
     })
 
-    expect(mutateMock).toHaveBeenCalledWith(
+    expect(await sent()).toEqual(
       expect.objectContaining({ vrRecurringAmount: -500 })
     )
   })
 
   it('reset()은 타입·기간·시드·VR 필드를 초기값으로 되돌리고 mutation 결과를 지운다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result, sent } = setup()
 
     act(() => {
       result.current.setType('VR')
@@ -228,6 +214,10 @@ describe('useBacktestForm', () => {
       result.current.setSeed(10000)
       result.current.setVrBandWidth(20)
     })
+    act(() => {
+      result.current.run()
+    })
+    await sent()
 
     act(() => {
       result.current.reset()
@@ -239,12 +229,13 @@ describe('useBacktestForm', () => {
     expect(result.current.to).toBe('')
     expect(result.current.seed).toBeNull()
     expect(result.current.vrBandWidth).toBeNull()
-    expect(resetMock).toHaveBeenCalled()
+    // mutation.reset() — 실행 입력·결과가 지워진다
+    await waitFor(() => expect(result.current.resultParams).toBeUndefined())
+    expect(result.current.result).toBeUndefined()
   })
 
   it('VR 램프 입력값은 vr 접두 파라미터로, 미입력은 생략해 전달한다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result, sent } = setup()
 
     act(() => {
       result.current.setType('VR')
@@ -259,14 +250,13 @@ describe('useBacktestForm', () => {
       result.current.run()
     })
 
-    const params = mutateMock.mock.calls[0][0]
+    const params = await sent()
     expect(params).toMatchObject({ vrBandWidth: 15, vrIntervalWeeks: 2, vrGMax: 25, vrInitialPoolLimitRate: 0.6 })
     expect(params.vrInitialGradient).toBeUndefined()
   })
 
   it('램프 값이 초기값과 모순되면 제출을 막는다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result } = setup()
 
     act(() => {
       result.current.setType('VR')
@@ -280,8 +270,7 @@ describe('useBacktestForm', () => {
   })
 
   it('마지막 실행 입력과 현재 입력이 다르면 결과를 낡음으로 표시한다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result, rerender } = renderHook(() => useBacktestForm())
+    const { result, sent } = setup()
 
     act(() => {
       result.current.setSeed(10000)
@@ -291,8 +280,7 @@ describe('useBacktestForm', () => {
     act(() => {
       result.current.run()
     })
-    mutationVariables = mutateMock.mock.calls[0][0]
-    rerender()
+    await sent()
     expect(result.current.isResultStale).toBe(false)
 
     act(() => {
@@ -302,8 +290,7 @@ describe('useBacktestForm', () => {
   })
 
   it('램프 정수 필드에 소수를 입력하면 제출을 막는다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result } = setup()
 
     act(() => {
       result.current.setType('VR')
@@ -316,8 +303,7 @@ describe('useBacktestForm', () => {
   })
 
   it('사이클 연속 정책은 INFINITE·PRIVACY에만 전달하고 VR에선 생략한다', async () => {
-    const { useBacktestForm } = await import('./useBacktestForm')
-    const { result } = renderHook(() => useBacktestForm())
+    const { result, sent } = setup()
 
     act(() => {
       result.current.setSeed(10000)
@@ -328,7 +314,7 @@ describe('useBacktestForm', () => {
     act(() => {
       result.current.run()
     })
-    expect(mutateMock.mock.calls[0][0].cycleSeedType).toBe('NONE')
+    expect((await sent()).cycleSeedType).toBe('NONE')
 
     act(() => {
       result.current.setType('VR')
@@ -337,6 +323,6 @@ describe('useBacktestForm', () => {
     act(() => {
       result.current.run()
     })
-    expect(mutateMock.mock.calls[1][0].cycleSeedType).toBeUndefined()
+    expect((await sent(2)).cycleSeedType).toBeUndefined()
   })
 })

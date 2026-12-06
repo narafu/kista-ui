@@ -1,9 +1,14 @@
-// 자산 L1 시스템 카테고리 고정 UUID → 이름. 훅(useAssetCategoryLabel)을 mock하는 위젯 테스트가 공유한다.
-const ASSET_CATEGORY_LABELS: Record<string, string> = {
-  'f1000000-0000-4000-8000-000000000401': '예적금',
-  'f1000000-0000-4000-8000-000000000402': '부동산',
-  'f1000000-0000-4000-8000-000000000403': '투자',
-  'f1000000-0000-4000-8000-000000000404': '대출',
-}
+import type { FinanceCategory } from '@entities/finance'
 
-export const assetCategoryLabel = (id: string): string => ASSET_CATEGORY_LABELS[id] ?? id
+// 자산 L1 시스템 카테고리 고정 UUID → 이름. 집계 위젯은 useAssetCategoryLabel이 GET /api/finance/categories?type=ASSET로 이름을 찾는다.
+const ASSET_CATEGORY_NAMES: [string, string][] = [
+  ['f1000000-0000-4000-8000-000000000401', '예적금'],
+  ['f1000000-0000-4000-8000-000000000402', '부동산'],
+  ['f1000000-0000-4000-8000-000000000403', '투자'],
+  ['f1000000-0000-4000-8000-000000000404', '대출'],
+]
+
+/** `GET /api/finance/categories`(type=ASSET) 응답 — L1 4개 */
+export const assetCategoriesReply = (): { items: FinanceCategory[] } => ({
+  items: ASSET_CATEGORY_NAMES.map(([id, name], sortOrder) => ({ id, type: 'ASSET', name, sortOrder, system: true, children: [] })),
+})

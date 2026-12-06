@@ -1,18 +1,14 @@
-import { render, screen, within } from '@testing-library/react'
+import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
+import { renderApp } from '@testing/renderApp'
 import { OrderRows } from './OrderRows'
-
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({ labelOf: testLabelOf }) }
-})
 
 describe('OrderRows', () => {
   it('shows cancel buttons for both planned and placed orders', () => {
     const onCancelOne = vi.fn()
 
-    render(
+    renderApp(
       <OrderRows
         orders={[
           { id: 'order-1', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 250, status: 'PLANNED' },
@@ -27,7 +23,7 @@ describe('OrderRows', () => {
   })
 
   it('shows timing only for LIMIT·LIMIT_VWAP orders not submitted at open', () => {
-    render(
+    renderApp(
       <OrderRows
         orders={[
           { ticker: 'SOXL', direction: 'SELL', orderType: 'LIMIT', timing: 'AT_OPEN', quantity: 1, price: 30 },
@@ -45,7 +41,7 @@ describe('OrderRows', () => {
   })
 
   it('모바일 카드에 유형 라벨과 "주" 수량을 표시한다', () => {
-    render(<OrderRows orders={[{ ticker: 'SOXL', direction: 'BUY', orderType: 'LIMIT', quantity: 12, price: 30 }]} />)
+    renderApp(<OrderRows orders={[{ ticker: 'SOXL', direction: 'BUY', orderType: 'LIMIT', quantity: 12, price: 30 }]} />)
     const card = screen.getByRole('listitem')
     expect(within(card).getByText('LIMIT')).toBeInTheDocument()
     expect(within(card).getByText('12주')).toBeInTheDocument()
@@ -53,7 +49,7 @@ describe('OrderRows', () => {
   })
 
   it('shows "-" instead of $0.00 for market orders (MOC·MOO)', () => {
-    render(
+    renderApp(
       <OrderRows
         orders={[
           { ticker: 'TQQQ', direction: 'SELL', orderType: 'MOC', quantity: 1, price: 0 },
@@ -70,7 +66,7 @@ describe('OrderRows', () => {
   })
 
   it('sorts by price when the header is clicked, keeping other rows intact', async () => {
-    render(
+    renderApp(
       <OrderRows
         orders={[
           { id: 'a', ticker: 'AAA', direction: 'BUY', orderType: 'LOC', quantity: 1, price: 10 },

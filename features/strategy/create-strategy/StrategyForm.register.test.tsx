@@ -1,29 +1,16 @@
-import { fireEvent, render, screen, waitFor } from '@testing-library/react'
-import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MetaProvider, type MetaBundle, type StrategyTypeMeta } from '@entities/meta'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it } from 'vitest'
+import { type MetaBundle, type StrategyTypeMeta } from '@entities/meta'
 import { strategyTypeMeta, testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { strategy } from '@entities/strategy/model/fixtures'
+import { mockApi, type ApiRequest } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { StrategyForm } from './StrategyForm'
 
-// 실제 useStrategyForm·섹션을 함께 렌더해 등록 화면의 경고 표시 시점과 가용 예수금을 본다
-const createMutate = vi.fn()
-const cash = vi.hoisted(() => ({ value: 1000.5 as number | null }))
-
-vi.mock('@entities/account', async (orig) => ({
-  ...(await orig<typeof import('@entities/account')>()),
-  useAccountPricesQuery: () => ({ data: undefined, isError: false }),
-}))
-
-vi.mock('@entities/strategy', async (orig) => ({
-  ...(await orig<typeof import('@entities/strategy')>()),
-  useCreateStrategyMutation: () => ({ mutate: createMutate, isPending: false }),
-  useUpdateStrategyMutation: () => ({ mutate: vi.fn(), isPending: false }),
-  useStrategyValidationQuery: (_target: unknown, body: { type: string } | null) => {
-    const derived = { basePrice: 100, minSeed: body?.type === 'VR' ? null : 500, skipReason: null, availableCash: cash.value }
-    const data = { fieldErrors: [], warnings: [], derived }
-    return { data, current: data, isLoading: false, isError: false, refetch: vi.fn() }
-  },
-}))
+// 실제 useStrategyForm·섹션을 함께 렌더해 등록 화면의 경고 표시 시점과 가용 예수금을 본다 — 네트워크 경계만 대역한다
+const cash = { value: 1000.5 as number | null }
+let requests: ApiRequest[]
+const created = () => requests.find((r) => r.method === 'POST' && r.path === '/api/accounts/a1/trading-cycles')
 
 const type = (code: string, fields: Partial<StrategyTypeMeta['fields']> = {}) => strategyTypeMeta({
   code, availableTickers: ['TQQQ'],
@@ -42,12 +29,10 @@ const meta = {
   ],
 }
 
-function renderForm(broker?: React.ComponentProps<typeof StrategyForm>['broker']) {
-  return render(
-    <QueryClientProvider client={new QueryClient()}><MetaProvider meta={meta}>
-      <StrategyForm accountId="a1" broker={broker} />
-    </MetaProvider></QueryClientProvider>,
-  )
+// 첫 검증 응답 전에는 스켈레톤이다 — 제출 버튼이 보일 때까지 기다린다
+async function renderForm(broker?: React.ComponentProps<typeof StrategyForm>['broker']) {
+  renderApp(<StrategyForm accountId="a1" broker={broker} />, { meta })
+  await screen.findByRole('button', { name: '등록' })
 }
 
 const seed = () => screen.getByLabelText('예수금 (USD)')
@@ -56,38 +41,50 @@ const selectType = (code: string) => fireEvent.click(screen.getByRole('button', 
 
 describe('전략 등록 화면의 입력값 경고', () => {
   beforeEach(() => {
-    createMutate.mockClear()
     cash.value = 1000.5
+    ;({ requests } = mockApi({
+      'GET /api/accounts/{accountId}/prices': { prices: [] },
+      'POST /api/accounts/{accountId}/trading-cycle-validations': (req) => {
+        const sent = req.body as { type: string } | null
+        return { fieldErrors: [], warnings: [], derived: { basePrice: 100, minSeed: sent?.type === 'VR' ? null : 500, skipReason: null, availableCash: cash.value } }
+      },
+      'POST /api/accounts/{accountId}/trading-cycles': strategy(),
+      'GET /api/trading-cycles': { items: [] },
+      'GET /api/accounts/{accountId}/trading-cycles': { items: [] },
+    }))
   })
 
   it('처음에는 경고가 없고, 제출하면 사유를 보이며 포커스를 옮기고, 유형을 바꾸면 다시 숨긴다', async () => {
-    renderForm()
+    await renderForm()
     expect(screen.queryByText(/이상이 필요합니다/)).not.toBeInTheDocument()
     expect(screen.queryByText('최소 투자금 미달')).not.toBeInTheDocument()
-    expect(screen.getByText('최소 $500.00')).toBeInTheDocument()
+    expect(await screen.findByText('최소 $500.00', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(submit()).toBeEnabled()
 
     fireEvent.click(submit())
     await waitFor(() => expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toHaveFocus())
     expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()
-    expect(createMutate).not.toHaveBeenCalled()
+    expect(created()).toBeUndefined()
 
     selectType('VR')
+    await screen.findByText('가용 예수금 $1,000.50', {}, { timeout: 3000 }) // VR 검증 응답 뒤에 본다
     expect(screen.queryByText(/0보다 커야 합니다/)).not.toBeInTheDocument()
     selectType('INFINITE')
+    await screen.findByText('최소 $500.00', {}, { timeout: 3000 })
     expect(screen.queryByText(/이상이 필요합니다/)).not.toBeInTheDocument()
     expect(screen.queryByText('최소 투자금 미달')).not.toBeInTheDocument()
   })
 
-  it('미달 금액을 입력하면 바로 보인다', () => {
-    renderForm()
+  it('미달 금액을 입력하면 바로 보인다', async () => {
+    await renderForm()
+    await screen.findByText('최소 $500.00', {}, { timeout: 3000 })
     fireEvent.change(seed(), { target: { value: '100' } })
     expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toBeInTheDocument()
     expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()
   })
 
-  it('VR 적립 금액을 입력하면 경고를 보인다 — 방식 선택만으로는 보이지 않는다', () => {
-    renderForm()
+  it('VR 적립 금액을 입력하면 경고를 보인다 — 방식 선택만으로는 보이지 않는다', async () => {
+    await renderForm()
     selectType('VR')
     fireEvent.click(screen.getByRole('button', { name: '거치' }))
     fireEvent.click(screen.getByRole('button', { name: '+ 적립' }))
@@ -99,29 +96,30 @@ describe('전략 등록 화면의 입력값 경고', () => {
     expect(screen.getByText('적립금을 0보다 크게 입력하세요.')).toBeInTheDocument()
   })
 
-  it('보유 수량이 남아 있으면 유형을 바꿔도 경고를 보인다', () => {
-    renderForm()
+  it('보유 수량이 남아 있으면 유형을 바꿔도 경고를 보인다', async () => {
+    await renderForm()
     selectType('VR')
     fireEvent.change(screen.getByLabelText('평단가'), { target: { value: '100' } })
     fireEvent.change(screen.getByLabelText('수량'), { target: { value: '1' } })
     selectType('INFINITE')
-    expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toBeInTheDocument()
+    expect(await screen.findByText('최소 투자금 $500.00 이상이 필요합니다.', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it.each([
     [undefined, true],
     ['MOCK', false],
-  ] as const)('VR 등록은 가용 예수금과 비율 버튼을, 모의계좌(%s)는 배지를 보인다', (broker, hasCash) => {
+  ] as const)('VR 등록은 가용 예수금과 비율 버튼을, 모의계좌(%s)는 배지를 보인다', async (broker, hasCash) => {
     cash.value = broker ? null : 1000.5
-    renderForm(broker)
+    await renderForm(broker)
     selectType('VR')
+    await waitFor(() => expect(requests.filter((r) => (r.body as { type?: string } | undefined)?.type === 'VR')).not.toHaveLength(0), { timeout: 3000 })
     expect(screen.queryByText(/0보다 커야 합니다/)).not.toBeInTheDocument()
     if (!hasCash) {
       expect(screen.getByText('모의계좌')).toBeInTheDocument()
       expect(screen.queryByRole('button', { name: '100%' })).not.toBeInTheDocument()
       return
     }
-    expect(screen.getByText('가용 예수금 $1,000.50')).toBeInTheDocument()
+    expect(await screen.findByText('가용 예수금 $1,000.50', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '25%' })).toBeInTheDocument()
     // 100%는 내림해 채운다
     fireEvent.click(screen.getByRole('button', { name: '100%' }))
@@ -129,7 +127,7 @@ describe('전략 등록 화면의 입력값 경고', () => {
   })
 
   it('스키마만 거르는 VR 고급 설정 값은 칸 오류를 붙이고, 접힌 설정을 펼쳐 그 칸으로 포커스한다', async () => {
-    renderForm()
+    await renderForm()
     selectType('VR')
     fireEvent.change(seed(), { target: { value: '1000' } })
     const gradient = screen.getByLabelText('초기 gradient(G)')
@@ -145,7 +143,7 @@ describe('전략 등록 화면의 입력값 경고', () => {
     expect(details).toHaveAttribute('open')
     expect(gradient).toHaveAccessibleDescription('0보다 크게 입력하세요.')
     expect(grace).toHaveAccessibleDescription(/0 이상으로 입력하세요\./)
-    expect(createMutate).not.toHaveBeenCalled()
+    expect(created()).toBeUndefined()
 
     // RHF가 칸에 먼저 포커스하므로, 막힌 제출 포커스(focusReason)의 다음 프레임 작업이 끝난 뒤에 접는다
     await new Promise((resolve) => requestAnimationFrame(resolve))
@@ -159,6 +157,6 @@ describe('전략 등록 화면의 입력값 경고', () => {
     selectType('INFINITE')
     fireEvent.change(seed(), { target: { value: '600' } })
     fireEvent.click(submit())
-    await waitFor(() => expect(createMutate).toHaveBeenCalled())
+    await waitFor(() => expect(created()).toBeDefined())
   })
 })

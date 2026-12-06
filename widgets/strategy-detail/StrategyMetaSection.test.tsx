@@ -1,12 +1,11 @@
-import { render, screen } from '@testing-library/react'
-import { describe, expect, it, vi } from 'vitest'
-import { MetaProvider } from '@entities/meta'
-import { strategyTypeMeta, testMeta } from '@entities/meta/__fixtures__/testMeta'
+import { screen } from '@testing-library/react'
+import { describe, expect, it } from 'vitest'
+import { strategyTypeMeta } from '@entities/meta/__fixtures__/testMeta'
 import type { NextOrderPreview } from '@entities/order'
 import { strategy as buildStrategy } from '@entities/strategy/model/fixtures'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { StrategyMetaSection } from './StrategyMetaSection'
-
-vi.mock('@entities/account', () => ({ useAccountPricesQuery: () => ({ data: undefined, isError: false, refetch: vi.fn() }) }))
 
 const strategy = buildStrategy({ cycleSeedType: 'MAX', divisionCount: 40 })
 const strategyType = strategyTypeMeta({ label: '무한매수', divisionCounts: [20, 40] })
@@ -15,15 +14,16 @@ const strategyType = strategyTypeMeta({ label: '무한매수', divisionCounts: [
 const tile = (label: string) => screen.getByText(label).parentElement!.parentElement!
 
 function renderSection(preview: Partial<NextOrderPreview> | undefined, o: { loading?: boolean; error?: boolean } = {}) {
-  return render(
-    <MetaProvider meta={{ ...testMeta, strategyTypes: [strategyType] }}>
-      <StrategyMetaSection
-        strategy={strategy}
-        preview={preview as NextOrderPreview | undefined}
-        isLoadingPreview={o.loading ?? false}
-        isPreviewError={o.error ?? false}
-      />
-    </MetaProvider>,
+  // 보유 그리드(HoldingGrid)가 현재가를 조회한다 — 이 파일은 보유 타일 값을 보지 않는다
+  mockApi({ 'GET /api/accounts/{accountId}/prices': { prices: [] } })
+  return renderApp(
+    <StrategyMetaSection
+      strategy={strategy}
+      preview={preview as NextOrderPreview | undefined}
+      isLoadingPreview={o.loading ?? false}
+      isPreviewError={o.error ?? false}
+    />,
+    { meta: { strategyTypes: [strategyType] } },
   )
 }
 

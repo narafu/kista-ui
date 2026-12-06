@@ -1,15 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { describe, expect, it } from 'vitest'
+import { renderApp } from '@testing/renderApp'
 import type { Account } from '@entities/account'
 import { AccountSummaryCard } from './AccountSummaryCard'
-
-vi.mock('@entities/meta', async () => {
-  const { testLabelOf } = await import('@entities/meta/__fixtures__/testMeta')
-  return { useMeta: () => ({
-    labelOf: testLabelOf,
-  }) }
-})
 
 const account: Account = {
   id: 'account-1',
@@ -23,7 +17,7 @@ const account: Account = {
 
 describe('AccountSummaryCard', () => {
   it('shows the masked account number by default', () => {
-    render(<AccountSummaryCard account={account} deposit={1000} posEvalUsd={2000} />)
+    renderApp(<AccountSummaryCard account={account} deposit={1000} posEvalUsd={2000} />)
 
     expect(screen.getByText('123-45****')).toBeInTheDocument()
     expect(screen.queryByText('123-45678901')).not.toBeInTheDocument()
@@ -31,7 +25,7 @@ describe('AccountSummaryCard', () => {
 
   it('reveals the real account number and flips the toggle label on click', async () => {
     const user = userEvent.setup()
-    render(<AccountSummaryCard account={account} deposit={1000} posEvalUsd={2000} />)
+    renderApp(<AccountSummaryCard account={account} deposit={1000} posEvalUsd={2000} />)
 
     await user.click(screen.getByRole('button', { name: '보기' }))
 
@@ -41,7 +35,7 @@ describe('AccountSummaryCard', () => {
 
   it('falls back to the masked number when revealed but accountNo is missing', async () => {
     const user = userEvent.setup()
-    render(
+    renderApp(
       <AccountSummaryCard
         account={{ ...account, accountNo: undefined }}
         deposit={1000}
@@ -55,7 +49,7 @@ describe('AccountSummaryCard', () => {
   })
 
   it('MOCK 계좌는 증권사 기준 없이 전략 합산만 보여준다', () => {
-    render(
+    renderApp(
       <AccountSummaryCard
         account={{ ...account, broker: 'MOCK' }}
         deposit={1000}
@@ -72,7 +66,7 @@ describe('AccountSummaryCard', () => {
   })
 
   it('주식 계좌는 전략 합산을 먼저, 증권사 기준을 보조로 보여준다', () => {
-    render(
+    renderApp(
       <AccountSummaryCard
         account={account}
         deposit={1000}
@@ -91,7 +85,7 @@ describe('AccountSummaryCard', () => {
   })
 
   it('평가금이 null이면 -로 보여준다', () => {
-    render(
+    renderApp(
       <AccountSummaryCard
         account={account}
         deposit={0}
@@ -103,7 +97,7 @@ describe('AccountSummaryCard', () => {
   })
 
   it('전략 합산 조회가 실패하면 -와 함께 불러오지 못했다는 안내를 보여준다', () => {
-    render(<AccountSummaryCard account={account} deposit={0} posEvalUsd={0} ledgerTotalsError />)
+    renderApp(<AccountSummaryCard account={account} deposit={0} posEvalUsd={0} ledgerTotalsError />)
     expect(screen.getAllByText('-')).toHaveLength(2)
     expect(screen.getByText('전략 기준 금액을 불러오지 못했습니다.')).toBeInTheDocument()
   })
@@ -112,12 +106,12 @@ describe('AccountSummaryCard', () => {
     ['EXPIRED', 'API 키 재등록 필요'],
     ['EXPIRING', 'API 키 만료 임박'],
   ] as const)('apiKeyExpiry.status가 %s면 배지를 보여준다', (status, label) => {
-    render(<AccountSummaryCard account={{ ...account, apiKeyExpiry: { status } }} deposit={0} posEvalUsd={0} />)
+    renderApp(<AccountSummaryCard account={{ ...account, apiKeyExpiry: { status } }} deposit={0} posEvalUsd={0} />)
     expect(screen.getByText(label)).toBeInTheDocument()
   })
 
   it.each([{ status: 'OK' }, { status: 'NONE' }] as const)('apiKeyExpiry가 %j면 만료 배지가 없다', (apiKeyExpiry) => {
-    render(<AccountSummaryCard account={{ ...account, apiKeyExpiry }} deposit={0} posEvalUsd={0} />)
+    renderApp(<AccountSummaryCard account={{ ...account, apiKeyExpiry }} deposit={0} posEvalUsd={0} />)
     expect(screen.queryByText(/API 키/)).not.toBeInTheDocument()
   })
 })

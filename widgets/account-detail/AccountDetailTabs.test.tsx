@@ -16,12 +16,6 @@ vi.mock('./TradesTab', () => ({
   TradesTab: ({ accountId }: { accountId: string }) => <div data-testid="trades-tab-stub">{accountId}</div>,
 }))
 
-vi.mock('@entities/meta', () => ({
-  useMeta: () => ({
-    labelOf: (_group: string, value: string) => value,
-  }),
-}))
-
 // 전략 목록 캐시를 채워 렌더한다
 function renderTabs() {
   const queryClient = createQueryClient()
