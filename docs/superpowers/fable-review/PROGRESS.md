@@ -1045,3 +1045,27 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
   - 레이어 루트 문서: `entities/CLAUDE.md` → `domains/CLAUDE.md`(임시, features.md도 import하게 고친다), `features/CLAUDE.md`·`features/{finance,asset}/CLAUDE.md` 삭제(3줄 중복), `widgets/CLAUDE.md` → `screens/CLAUDE.md`(임시). 정리는 08의 13.
 - 태스크 2: 이동 스크립트는 레포 밖 `/Users/phs/workspace/kista/s11-tools/`(knip이 문서 폴더의 mjs를 미사용 파일로 잡지 않게). `move.mjs <repo> <task…|all>`(CSV 기반 resolve 치환 — alias·상대·`import type`·`import()`·`vi.mock` 류 문자열, 문서·주석의 경로 문자열은 최장 접두 치환, `docs/superpowers/**`는 손대지 않음), `prep.mjs`(alias·glob 추가). 드라이런(스크래치 worktree, 전 태스크): 623 이동·3 삭제, typecheck·lint·knip 0, vitest 246/2064+1 그대로. 태스크별 순차 실행 결과가 `all`과 트리 동일(`git write-tree`).
 - prep 커밋: `@domains/*`·`@screens/*` alias를 `tsconfig.json`·`vitest.config.ts`에 추가(옛 alias 삭제는 태스크 7), `eslint.config.mjs` `runtimeFiles`에 `domains/**`·`screens/**`·`shared/ui/**`, entities hooks 규칙에 새 hooks 경로 12개를 정확히 추가. `shared/ui/**` 블록에 `cacheSelectors`를 더했다 — 위젯에서 `shared/ui`로 가는 6개가 잃던 규칙을 유지하려는 것(조임, 기존 코드 위반 0). `shared/**` 전체를 `runtimeFiles`에 넣으면 `shared/lib/query`의 `HydrationBoundary` 래퍼가 걸려 넣지 않았다.
+
+### 세션 2 — 태스크 3~5 (2026-12-06, main `7e5a1e3f` 그대로)
+
+- 방법: 태스크마다 `move.mjs <worktree> <task>` → 치환 로그 확인 → typecheck·lint·knip·`test:run`·build → 커밋. 이동 커밋은 import·경로 문자열 치환만 있다(스테이징 diff에서 변경 줄이 전부 옛·새 계층 경로 토큰을 담는지 확인). 표·스크립트 수정은 없었다(CSV 사본 그대로).
+- 결과: 태스크마다 전 명령 통과, knip 0, vitest 246파일 2064 통과 + 1 expected fail(2065) 불변. `.next/static/chunks` JS 총량은 5,743,419~5,743,482 bytes(기준선 5,743,482 대비 ±0.002%).
+
+| 태스크 | 커밋 |
+|---|---|
+| 3 shared 정리 | `99854d4b` |
+| 4-meta | `d099c6b5` (`features/CLAUDE.md` 삭제 — 표대로) |
+| 4-user | `9cb97ca5` |
+| 4-account | `83e1e99d` |
+| 4-strategy | `a858afad` |
+| 4-market | `87fa6b86` |
+| 4-stats | `8dec0163` |
+| 4-finance | `5cfa4fd6` (`testing/financeFixtures.ts` → `domains/finance/model/fixtures.ts`, `features/{asset,finance}/CLAUDE.md` 삭제) |
+| 4-admin | `ab584b83` (`instrumentation.ts`의 error-log import도 `@domains/admin/error-log/api/server`로 치환됨) |
+| 5 widgets 이동 | `4a50dfcc` |
+
+- 태스크 5 판정: git mv가 남긴 빈 디렉토리를 지운 뒤 `ls widgets features entities`는 셋 다 "No such file or directory". 옛 계층 폴더에 남은 파일이 없어 03 보정 절에 적을 것은 없다. 임시 레이어 문서는 새 자리에 있다: `domains/CLAUDE.md`·`screens/CLAUDE.md`(08의 13에서 정리).
+- 세션 3으로 넘기는 잔여(이번 이동 범위 밖, 코드 내용 수정이라 손대지 않음):
+  - `eslint.config.mjs:8,72`에 옛 glob(`widgets/**`·`features/**`·`entities/**`, `entities/**/hooks/**`)이 남아 있다 — 태스크 7에서 옛 alias와 함께 지운다.
+  - 문서·주석의 옛 계층 경로 문자열(`CLAUDE.md`, `docs/agents/{app,architecture,commands,constraints,entities,features,finance,widgets}.md`, `domains/CLAUDE.md`, `screens/CLAUDE.md`, `.claude/agents/next-component-boundary.md`, `.claude/skills/ui-audit/SKILL.md`, `domains/finance/ui/CascadingCategorySelect.tsx:14` 주석) — 매핑 없는 일반 서술이라 스크립트가 남겼다. 08의 13 대상.
+- e2e는 돌리지 않았다(세션 3 최종 검증에서 1회, push 전).
