@@ -38,9 +38,14 @@ const domainDeps = {
   finance: ['meta', 'user'],
   admin: ['meta', 'user', 'account', 'strategy', 'stats', 'market', 'finance'],
 }
+const domainNames = fs.readdirSync(new URL('./domains', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+const unlisted = domainNames.filter((d) => !(d in domainDeps))
+if (unlisted.length) throw new Error(`eslint.config.mjs domainDeps에 도메인 순서를 적는다: ${unlisted.join(', ')}`)
 const screenNames = fs.readdirSync(new URL('./screens', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
-// 별칭과, 루트까지 올라갔다 내려오는 상대 경로를 함께 막는다
+// 별칭과, 루트까지 올라갔다 내려오는 상대 경로를 함께 막는다(정적 import·export만 본다 — import()는 규칙 밖)
 const scopeBan = (scopes, message) => ({ regex: `^(@|(\\.\\./)+)(${scopes})(/|$)`, message })
+// 같은 범위 폴더 안의 형제(../../account/…)로 건너가는 짧은 상대 경로
+const siblingBan = (names, message) => (names.length ? [{ regex: `^(\\.\\./)+(${names.join('|')})(/|$)`, message }] : [])
 const testingOnly = scopeBan('testing', 'testing/은 테스트 파일과 vitest.setup.ts에서만 import한다.')
 const boundary = (...patterns) => ({ '@typescript-eslint/no-restricted-imports': ['error', { patterns }] })
 // 테스트 파일은 testing/을 import할 수 있다 — 테스트용 객체 뒤에 실행 코드용 객체가 덮는다
@@ -53,13 +58,19 @@ const boundaryConfigs = [
   ...scoped(['shared/**'], scopeBan('domains|screens|app', 'shared는 도메인·화면을 모른다. 두 도메인 이상이 쓰는 도메인 코드는 순서상 앞 도메인으로 내린다.')),
   // 테스트 공용 인프라(mockApi·renderApp)는 메타 번들만 안다
   { files: ['testing/**'], rules: boundary(scopeBan('domains/(?!meta(/|$))[^/]+|screens|app', 'testing/은 domains/meta와 shared만 import한다.')) },
-  ...Object.entries(domainDeps).flatMap(([domain, deps]) => scoped([`domains/${domain}/**`],
-    scopeBan('screens|app', '도메인은 화면·라우트를 import하지 않는다. 조합은 screens에서 한다.'),
-    scopeBan(`domains/(?!(${[domain, ...deps].join('|')})(/|$))[^/]+`, `domains/${domain}${deps.length ? `는 ${deps.join('·')}만 import한다` : '는 다른 도메인을 import하지 않는다'}(도메인 순서: eslint.config.mjs domainDeps).`),
-  )),
+  ...Object.entries(domainDeps).flatMap(([domain, deps]) => {
+    const allowed = [domain, ...deps]
+    const message = `domains/${domain}${deps.length ? `는 ${deps.join('·')}만 import한다` : '는 다른 도메인을 import하지 않는다'}(도메인 순서: eslint.config.mjs domainDeps).`
+    return scoped([`domains/${domain}/**`],
+      scopeBan('screens|app', '도메인은 화면·라우트를 import하지 않는다. 조합은 screens에서 한다.'),
+      scopeBan(`domains/(?!(${allowed.join('|')})(/|$))[^/]+`, message),
+      ...siblingBan(domainNames.filter((d) => !allowed.includes(d)), message),
+    )
+  }),
   ...screenNames.flatMap((screen) => scoped([`screens/${screen}/**`],
     scopeBan('app', '화면은 라우트를 import하지 않는다.'),
     scopeBan(`screens/(?!${screen}(/|$))[^/]+`, '화면끼리 import하지 않는다. 두 화면이 쓰는 조각은 도메인 UI나 shared/ui로 내린다.'),
+    ...siblingBan(screenNames.filter((s) => s !== screen), '화면끼리 import하지 않는다. 두 화면이 쓰는 조각은 도메인 UI나 shared/ui로 내린다.'),
   )),
 ]
 

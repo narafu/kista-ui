@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { useHousingBenchmarkQuery } from '@domains/stats/hooks/useStatsQueries'
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
+import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { toCurrency } from '@shared/lib/api-schema'
 import { HousingQuintileTrend } from '@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend'
@@ -13,13 +14,11 @@ import { BenchmarkResult } from './BenchmarkResult'
 import { EtfPriceChart } from './EtfPriceChart'
 import { HousingBenchmarkInfo } from './HousingBenchmarkInfo'
 import { HousingPriceIndexChart } from './HousingPriceIndexChart'
+import { getEtfBenchmarkContent } from './housingBenchmarkContent'
+import { uniqueSymbols } from './model/benchmarkPeriods'
 import { buildFallbackBenchmark, resolveBenchmarkLabel, resolveInvestmentLabel } from './model/benchmarkView'
 import { useBenchmarkFilters } from './model/useBenchmarkFilters'
 import { useBenchmarkStrategyOptions } from './model/useBenchmarkStrategyOptions'
-import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
-import { useMemo } from 'react'
-import { getEtfBenchmarkContent } from './housingBenchmarkContent'
-import { uniqueSymbols } from './model/benchmarkPeriods'
 
 interface Props {
   enabled: boolean

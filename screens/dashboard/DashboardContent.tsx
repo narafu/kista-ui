@@ -27,7 +27,8 @@ export function DashboardContent({ initialWeekStartDate, isAuthenticated }: Prop
   if (!accounts && query.isError) {
     return (
       <DashboardOverview
-        initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated}
+        initialWeekStartDate={initialWeekStartDate}
+        isAuthenticated={isAuthenticated}
         notice={<p className="mb-4 text-sm text-warn">계좌 정보를 불러오지 못했습니다.</p>}
       />
     )

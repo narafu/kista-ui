@@ -1,9 +1,9 @@
+import { useMemo } from 'react'
 import { useWatch, type Control, type FieldValues } from 'react-hook-form'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { FormField } from '@shared/ui/form/FormField'
 import { orderRequiresQuantity } from '@domains/admin/privacy/model/types'
-import { useMemo } from 'react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { PRIVACY_ORDER_DIRECTIONS, PRIVACY_ORDER_TYPES } from '@domains/admin/privacy/model/options'
 
