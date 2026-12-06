@@ -6,10 +6,10 @@ import { createServerApi } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { GlassCard, BrandWordmark } from '@shared/ui/glass-card'
 import { Timeline } from '@shared/ui/timeline'
-import { PendingTelegramConnect } from '@features/settings/telegram-connect'
+import { PendingTelegramConnect } from '@domains/user/telegram-connect'
 import { PendingStatusWatcher } from './PendingStatusWatcher'
-import { ReapplyButton } from '@features/auth/reapply'
-import { LogoutButton } from '@features/auth/logout'
+import { ReapplyButton } from '@domains/user/reapply'
+import { LogoutButton } from '@domains/user/logout'
 
 const STEPS = [
   { label: '신청 완료', description: '카카오 로그인 및 회원가입 완료', done: true },
@@ -28,7 +28,7 @@ export default async function PendingPage() {
 
   let hasTelegram = false
   let reapplyAvailableAt: string | null | undefined
-  let currentChannel: import('@entities/user').NotificationChannel = 'NONE'
+  let currentChannel: import('@domains/user').NotificationChannel = 'NONE'
   if (token) {
     const user = await createQueryClient().fetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me')).catch(() => null)
     hasTelegram = user?.hasTelegram ?? false

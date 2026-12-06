@@ -12,7 +12,7 @@ vi.mock('next/navigation', () => ({
   useRouter: () => ({ push: routerPushMock }),
 }))
 
-vi.mock('@entities/user', () => ({
+vi.mock('@domains/user', () => ({
   reapply: () => reapplyMock(),
 }))
 

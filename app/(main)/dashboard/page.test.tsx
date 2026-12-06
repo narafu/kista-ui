@@ -33,7 +33,7 @@ vi.mock('@widgets/dashboard/DashboardContent', () => ({
   DashboardContent: ({ marketPanels }: { marketPanels: React.ReactNode }) => <div>{marketPanels}</div>,
 }))
 
-vi.mock('@features/auth/logout', () => ({
+vi.mock('@domains/user/logout', () => ({
   DashboardLogoutErrorToast: () => null,
 }))
 

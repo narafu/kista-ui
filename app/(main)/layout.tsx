@@ -10,7 +10,7 @@ import { getAuthToken } from '@shared/lib/auth/token'
 import { hasValidToken, isAdminToken } from '@shared/lib/auth/jwt'
 import Link from 'next/link'
 import { ShieldCheck, LogOut, LogIn } from 'lucide-react'
-import { LogoutButton } from '@features/auth/logout'
+import { LogoutButton } from '@domains/user/logout'
 import { BASE_CLASS, ICON_LINK_GHOST_CLASS } from '@shared/ui/iconButtonStyles'
 import { cn } from '@shared/lib/utils'
 

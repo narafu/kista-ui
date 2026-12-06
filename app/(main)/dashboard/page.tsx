@@ -9,7 +9,7 @@ import { kstWeekStartDate } from '@shared/lib/date-range'
 import { DashboardContent } from '@widgets/dashboard/DashboardContent'
 import { WeeklyMarketCalendar } from '@widgets/market-holiday-calendar'
 import { FearGreedSection } from '@widgets/fear-greed-card'
-import { DashboardLogoutErrorToast } from '@features/auth/logout'
+import { DashboardLogoutErrorToast } from '@domains/user/logout'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 import { seedOrderPreviews } from '@entities/order'
 

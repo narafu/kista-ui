@@ -1,9 +1,9 @@
 'use client'
 
 import { toast } from 'sonner'
-import { useUpdateNotificationPrefMutation } from '@entities/user'
+import { useUpdateNotificationPrefMutation } from '@domains/user'
 import { $api } from '@shared/api/client'
-import type { NotificationChannel } from '@entities/user'
+import type { NotificationChannel } from '@domains/user'
 import { Switch } from '@/components/ui/switch'
 
 interface Props {

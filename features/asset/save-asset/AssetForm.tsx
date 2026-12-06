@@ -20,7 +20,7 @@ import {
   useCategoryPathState,
 } from '@entities/finance'
 import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, FinanceCategory, MonthlyClosing } from '@entities/finance'
-import { DEFAULT_STRATEGY_SUGGESTIONS } from '@entities/user'
+import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user'
 import { AccountField, ComboField, MarketAssetClassFields } from './AssetFormFields'
 import { FIXED_ASSET_META, MODE_LABEL, MODE_PENDING_LABEL, assetFormSchema, buildAssetPayload, categoryChangeEffect, initialFormValues, isEntryLocked } from './model/assetFormHelpers'
 import type { AssetFormMode } from './model/assetFormHelpers'

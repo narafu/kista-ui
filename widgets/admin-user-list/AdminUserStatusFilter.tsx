@@ -2,7 +2,7 @@
 
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { useMeta } from '@domains/meta'
-import type { UserStatus } from '@entities/user'
+import type { UserStatus } from '@domains/user'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 
 const ALL = 'ALL'

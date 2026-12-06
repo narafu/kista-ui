@@ -22,7 +22,7 @@ const ALL: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
 // 앞에서부터 첫 일치
 const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/accounts', methods: ALL },
-  // 승인 재신청(대기·반려 화면). 성공 뒤 상태 클레임이 바뀌므로 호출부(entities/user reapply)가 AT를 갱신한다
+  // 승인 재신청(대기·반려 화면). 성공 뒤 상태 클레임이 바뀌므로 호출부(domains/user reapply)가 AT를 갱신한다
   { prefix: '/api/auth/approval-requests', methods: ['POST'], exact: true },
   { prefix: '/api/admin', methods: ALL, noStore: true },
   { prefix: '/api/backtest', methods: ['GET'], exact: true },

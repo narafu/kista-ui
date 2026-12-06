@@ -14,7 +14,7 @@ import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { Badge } from '@shared/ui/Badge'
-import { USER_STATUS_TONE } from '@entities/user'
+import { USER_STATUS_TONE } from '@domains/user'
 import { useMeta } from '@domains/meta'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 

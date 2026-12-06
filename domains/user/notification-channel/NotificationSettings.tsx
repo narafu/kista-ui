@@ -3,9 +3,9 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
-import { ensurePushRegistered, unregisterPush } from '@entities/fcm'
-import type { PushRegistration } from '@entities/fcm'
-import type { NotificationChannel } from '@entities/user'
+import { ensurePushRegistered, unregisterPush } from '@domains/user/fcm'
+import type { PushRegistration } from '@domains/user/fcm'
+import type { NotificationChannel } from '@domains/user'
 import { Spinner } from '@shared/ui/Spinner'
 import { SelectionCard } from '@shared/ui/selection-card'
 

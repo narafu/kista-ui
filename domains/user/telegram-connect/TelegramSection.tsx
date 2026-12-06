@@ -10,7 +10,7 @@ import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { $api } from '@shared/api/client'
-import type { NotificationChannel } from '@entities/user'
+import type { NotificationChannel } from '@domains/user'
 import { useTelegramConnectForm } from './useTelegramConnectForm'
 
 interface Props {

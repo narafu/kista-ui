@@ -4,12 +4,12 @@ import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { SettingsPageContent } from './SettingsPageContent'
 
-vi.mock('@features/settings/delete-user-account', () => ({ DeleteAccountButton: () => null }))
-vi.mock('@features/settings/telegram-connect', () => ({ TelegramSection: () => null }))
-vi.mock('@features/settings/notification-channel', () => ({ NotificationSettings: () => null }))
-vi.mock('@features/settings/theme-select', () => ({ ThemeCards: () => null }))
-vi.mock('@features/settings/edit-nickname', () => ({ NicknameEditor: () => null }))
-vi.mock('@features/settings/notification-prefs', () => ({
+vi.mock('@domains/user/delete-user-account', () => ({ DeleteAccountButton: () => null }))
+vi.mock('@domains/user/telegram-connect', () => ({ TelegramSection: () => null }))
+vi.mock('@domains/user/notification-channel', () => ({ NotificationSettings: () => null }))
+vi.mock('@domains/user/theme-select', () => ({ ThemeCards: () => null }))
+vi.mock('@domains/user/edit-nickname', () => ({ NicknameEditor: () => null }))
+vi.mock('@domains/user/notification-prefs', () => ({
   TradingAlertToggle: ({ type }: { type: string }) => <span>toggle:{type}</span>,
 }))
 

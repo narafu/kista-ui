@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { $api } from '@shared/api/client'
 import { FcmBridge } from './FcmBridge'
 
-vi.mock('@entities/fcm', () => ({
+vi.mock('@domains/user/fcm', () => ({
   FcmAutoRegister: () => <div data-testid="fcm-auto-register" />,
   FcmForegroundListener: () => <div data-testid="fcm-foreground-listener" />,
 }))

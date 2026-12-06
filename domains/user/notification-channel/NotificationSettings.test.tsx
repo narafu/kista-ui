@@ -20,7 +20,7 @@ vi.mock('sonner', () => ({
   toast: toastMock,
 }))
 
-vi.mock('@entities/fcm', () => ({
+vi.mock('@domains/user/fcm', () => ({
   ensurePushRegistered: ensurePushRegisteredMock,
   unregisterPush: unregisterPushMock,
 }))

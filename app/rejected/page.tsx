@@ -4,8 +4,8 @@ import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { GlassCard, BrandWordmark } from '@shared/ui/glass-card'
-import { LogoutButton } from '@features/auth/logout'
-import { RejectedReapplyButton } from '@features/auth/reapply'
+import { LogoutButton } from '@domains/user/logout'
+import { RejectedReapplyButton } from '@domains/user/reapply'
 import { PendingStatusWatcher } from '../pending/PendingStatusWatcher'
 
 export default async function RejectedPage() {

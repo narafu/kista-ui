@@ -3,7 +3,7 @@
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
 import { LayoutDashboard, Users, LogOut, Wallet, ArrowLeftRight, ClipboardList, ArrowLeft, Table2, Settings } from 'lucide-react'
-import { LogoutButton } from '@features/auth/logout'
+import { LogoutButton } from '@domains/user/logout'
 import { Badge } from '@shared/ui/Badge'
 import { SidebarNavItem } from './SidebarNavItem'
 

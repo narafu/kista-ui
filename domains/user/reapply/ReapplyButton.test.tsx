@@ -18,7 +18,7 @@ vi.mock('sonner', () => ({
   toast: { error: toastErrorMock, success: toastSuccessMock },
 }))
 
-vi.mock('@entities/user', () => ({
+vi.mock('@domains/user', () => ({
   reapply: reapplyMock,
 }))
 

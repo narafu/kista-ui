@@ -112,7 +112,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
   - 열기 버튼은 `trigger={<button aria-disabled onClick={blockTriggerWhile(처리중)}>}`로 넘긴다(포커스 복귀·`aria-expanded`는 Base UI 트리거가 맡고, 처리 중 열기만 막는다). 성공 뒤 이동하는 화면은 호출부가 `leaving` 상태를 `pending`과 트리거 차단에 합친다(`EditAccountForm`, `DeleteAccountButton`).
 - `data-list/DataList` + `useDataListSort` — 컬럼 정의 하나로 lg 이상 표와 lg 미만 카드, 로딩·실패·빈 상태, 날짜 그룹(`groupBy`), 더 보기(`loadMore`, 마크업은 같은 디렉토리의 `LoadMoreButton`이고 가계부 거래 목록도 이것을 쓴다)를 그린다. 모바일 카드는 컬럼의 `mobile` 역할(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`, 날짜 그룹 카드는 라벨과 값을 한 줄에 둔다)으로 정해지고 카드 마크업을 따로 쓰는 탈출구는 없다. `isError`에는 호출부나 훅이 계산한 `isError && !data`를 넘긴다. 정렬 상태는 `useDataListSort`로 꺼내 `MobileSortControl`과 공유한다. 필터·각주는 DataList 밖에 둔다
 - `AsyncSection` + `asyncFallback` — 한 구역의 로딩·실패·빈 상태 판정의 단일 구현이고 `DataList`도 이것을 쓴다. `isError`는 데이터가 없을 때만 실패로 그린다. 로딩 프리셋은 `text`·`chart`이고, 카드 안에서 자리를 유지할 때 `fallbackClassName`에 높이를 준다(실패 표시의 자체 테두리가 빠진다). 제목은 받지 않는다(호출부가 `SectionTitle`을 둔다)
-- `Amount` — 사용자 자신의 금액(예수금·평가금·손익·원금·시드·VR V/pool·적립·인출액)은 이것으로 그린다. 계정 설정의 "금액 감추기"(`features/settings/hide-amounts`, localStorage)가 켜져 있으면 숫자를 ●로 가리고, 가린 값을 누르면 그 값만 보인다. 주당 가격(평단가·주문가·기준가)·시장 시세·퍼센트·백테스트 결과는 가리지 않는다.
+- `Amount` — 사용자 자신의 금액(예수금·평가금·손익·원금·시드·VR V/pool·적립·인출액)은 이것으로 그린다. 계정 설정의 "금액 감추기"(`domains/user/hide-amounts`, localStorage)가 켜져 있으면 숫자를 ●로 가리고, 가린 값을 누르면 그 값만 보인다. 주당 가격(평단가·주문가·기준가)·시장 시세·퍼센트·백테스트 결과는 가리지 않는다.
   - 링크·버튼 안과 차트 툴팁에서는 `revealable={false}`(버튼 중첩 불가, 툴팁은 포인터가 떠나면 사라짐).
   - `Amount`가 그리지 못하는 축약 표기·`title` 문자열(주간 캘린더 체결 배지)만 `useAmountHiddenPreference().masked` + `maskAmount`로 가린다.
   - 서버 렌더·hydration 첫 렌더는 설정을 읽기 전이라 가린 채 그린다(실제 금액이 HTML·첫 화면에 나오지 않게). 설정이 꺼진 사용자도 첫 페인트에 ●가 잠깐 보인다.
