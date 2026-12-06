@@ -1,0 +1,51 @@
+Route (app)
+┌ ○ /
+├ ○ /_not-found
+├ ƒ /accounts
+├ ƒ /accounts/[id]
+├ ƒ /accounts/[id]/edit
+├ ƒ /accounts/[id]/strategies/[sid]
+├ ƒ /accounts/[id]/strategies/[sid]/edit
+├ ƒ /accounts/[id]/strategies/[sid]/reconfigure-vr
+├ ƒ /accounts/[id]/strategies/new
+├ ƒ /accounts/new
+├ ƒ /admin
+├ ƒ /admin/accounts
+├ ƒ /admin/logs
+├ ƒ /admin/privacy-trades
+├ ƒ /admin/settings
+├ ƒ /admin/trades
+├ ƒ /admin/users
+├ ƒ /api/[[...path]]
+├ ƒ /api/auth/logout
+├ ƒ /api/auth/me
+├ ƒ /api/auth/refresh
+├ ƒ /api/health
+├ ƒ /api/trades/stream
+├ ƒ /auth/callback
+├ ƒ /dashboard
+├ ƒ /finance
+├ ƒ /finance/[id]/edit
+├ ƒ /finance/budgets/[type]
+├ ƒ /finance/bulk-register
+├ ƒ /finance/expense
+├ ƒ /finance/income
+├ ƒ /finance/new
+├ ƒ /finance/saving
+├ ƒ /finance/settings
+├ ƒ /firebase-messaging-sw.js
+├ ƒ /login
+├ ○ /manifest.webmanifest
+├ ƒ /pending
+├ ƒ /rejected
+├ ƒ /settings
+├ ƒ /stats
+├ ƒ /stats/backtest
+└ ƒ /stats/benchmark
+
+
+ƒ Proxy (Middleware)
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+

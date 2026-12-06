@@ -1,0 +1,766 @@
+old_path,new_path,task,kind,note
+widgets/glass-card/BrandWordmark.tsx,shared/ui/glass-card/BrandWordmark.tsx,3,move,
+widgets/glass-card/GlassCard.tsx,shared/ui/glass-card/GlassCard.tsx,3,move,
+widgets/glass-card/index.ts,shared/ui/glass-card/index.ts,3,move,
+widgets/kpi-card/index.ts,shared/ui/kpi-card/index.ts,3,move,
+widgets/kpi-card/KpiCard.tsx,shared/ui/kpi-card/KpiCard.tsx,3,move,
+widgets/page-header/index.ts,shared/ui/page-header/index.ts,3,move,
+widgets/page-header/PageHeader.tsx,shared/ui/page-header/PageHeader.tsx,3,move,
+widgets/pull-to-refresh/index.ts,shared/ui/pull-to-refresh/index.ts,3,move,
+widgets/pull-to-refresh/PullToRefresh.test.tsx,shared/ui/pull-to-refresh/PullToRefresh.test.tsx,3,move,
+widgets/pull-to-refresh/PullToRefresh.tsx,shared/ui/pull-to-refresh/PullToRefresh.tsx,3,move,
+widgets/theme-toggle/index.ts,shared/ui/theme-toggle/index.ts,3,move,
+widgets/theme-toggle/ThemeToggle.tsx,shared/ui/theme-toggle/ThemeToggle.tsx,3,move,
+widgets/timeline/index.ts,shared/ui/timeline/index.ts,3,move,
+widgets/timeline/Timeline.tsx,shared/ui/timeline/Timeline.tsx,3,move,
+entities/CLAUDE.md,domains/CLAUDE.md,4-meta,doc-interim,after move edit @imports to also include features.md
+entities/meta/__fixtures__/testMeta.ts,domains/meta/__fixtures__/testMeta.ts,4-meta,move,
+entities/meta/api/index.test.ts,domains/meta/api/index.test.ts,4-meta,move,
+entities/meta/api/index.ts,domains/meta/api/index.ts,4-meta,move,
+entities/meta/index.ts,domains/meta/index.ts,4-meta,move,
+entities/meta/model/types.ts,domains/meta/model/types.ts,4-meta,move,
+entities/meta/providers/MetaProvider.test.tsx,domains/meta/providers/MetaProvider.test.tsx,4-meta,move,
+entities/meta/providers/MetaProvider.tsx,domains/meta/providers/MetaProvider.tsx,4-meta,move,
+entities/meta/ui/RangeFilterControls.test.tsx,domains/meta/ui/RangeFilterControls.test.tsx,4-meta,move,
+entities/meta/ui/RangeFilterControls.tsx,domains/meta/ui/RangeFilterControls.tsx,4-meta,move,
+entities/meta/ui/UrlRangeFilterBar.test.tsx,domains/meta/ui/UrlRangeFilterBar.test.tsx,4-meta,move,
+entities/meta/ui/UrlRangeFilterBar.tsx,domains/meta/ui/UrlRangeFilterBar.tsx,4-meta,move,
+features/CLAUDE.md,(delete),4-meta,doc-interim,merged into domains/CLAUDE.md
+entities/fcm/api/index.test.ts,domains/user/fcm/api/index.test.ts,4-user,move,
+entities/fcm/api/index.ts,domains/user/fcm/api/index.ts,4-user,move,
+entities/fcm/index.ts,domains/user/fcm/index.ts,4-user,move,
+entities/fcm/providers/FcmAutoRegister.test.tsx,domains/user/fcm/providers/FcmAutoRegister.test.tsx,4-user,move,
+entities/fcm/providers/FcmAutoRegister.tsx,domains/user/fcm/providers/FcmAutoRegister.tsx,4-user,move,
+entities/fcm/providers/FcmForegroundListener.test.tsx,domains/user/fcm/providers/FcmForegroundListener.test.tsx,4-user,move,
+entities/fcm/providers/FcmForegroundListener.tsx,domains/user/fcm/providers/FcmForegroundListener.tsx,4-user,move,
+entities/user/api/index.test.ts,domains/user/api/index.test.ts,4-user,move,
+entities/user/api/index.ts,domains/user/api/index.ts,4-user,move,
+entities/user/hooks/useUpdateNotificationPrefMutation.test.tsx,domains/user/hooks/useUpdateNotificationPrefMutation.test.tsx,4-user,move,
+entities/user/hooks/useUpdateNotificationPrefMutation.ts,domains/user/hooks/useUpdateNotificationPrefMutation.ts,4-user,move,
+entities/user/index.ts,domains/user/index.ts,4-user,move,
+entities/user/model/status.ts,domains/user/model/status.ts,4-user,move,
+entities/user/model/types.ts,domains/user/model/types.ts,4-user,move,
+features/auth/logout/DashboardLogoutErrorToast.test.tsx,domains/user/logout/DashboardLogoutErrorToast.test.tsx,4-user,move,
+features/auth/logout/DashboardLogoutErrorToast.tsx,domains/user/logout/DashboardLogoutErrorToast.tsx,4-user,move,
+features/auth/logout/index.ts,domains/user/logout/index.ts,4-user,move,
+features/auth/logout/LogoutButton.tsx,domains/user/logout/LogoutButton.tsx,4-user,move,
+features/auth/reapply/cooldown.ts,domains/user/reapply/cooldown.ts,4-user,move,
+features/auth/reapply/index.ts,domains/user/reapply/index.ts,4-user,move,
+features/auth/reapply/ReapplyButton.test.tsx,domains/user/reapply/ReapplyButton.test.tsx,4-user,move,
+features/auth/reapply/ReapplyButton.tsx,domains/user/reapply/ReapplyButton.tsx,4-user,move,
+features/auth/reapply/RejectedReapplyButton.test.tsx,domains/user/reapply/RejectedReapplyButton.test.tsx,4-user,move,
+features/auth/reapply/RejectedReapplyButton.tsx,domains/user/reapply/RejectedReapplyButton.tsx,4-user,move,
+features/settings/delete-user-account/DeleteAccountButton.test.tsx,domains/user/delete-user-account/DeleteAccountButton.test.tsx,4-user,move,
+features/settings/delete-user-account/DeleteAccountButton.tsx,domains/user/delete-user-account/DeleteAccountButton.tsx,4-user,move,
+features/settings/delete-user-account/index.ts,domains/user/delete-user-account/index.ts,4-user,move,
+features/settings/edit-nickname/index.ts,domains/user/edit-nickname/index.ts,4-user,move,
+features/settings/edit-nickname/NicknameEditor.test.tsx,domains/user/edit-nickname/NicknameEditor.test.tsx,4-user,move,
+features/settings/edit-nickname/NicknameEditor.tsx,domains/user/edit-nickname/NicknameEditor.tsx,4-user,move,
+features/settings/hide-amounts/HideAmountsToggle.tsx,domains/user/hide-amounts/HideAmountsToggle.tsx,4-user,move,
+features/settings/hide-amounts/index.ts,domains/user/hide-amounts/index.ts,4-user,move,
+features/settings/notification-channel/index.ts,domains/user/notification-channel/index.ts,4-user,move,
+features/settings/notification-channel/NotificationSettings.test.tsx,domains/user/notification-channel/NotificationSettings.test.tsx,4-user,move,
+features/settings/notification-channel/NotificationSettings.tsx,domains/user/notification-channel/NotificationSettings.tsx,4-user,move,
+features/settings/notification-prefs/index.ts,domains/user/notification-prefs/index.ts,4-user,move,
+features/settings/notification-prefs/TradingAlertToggle.test.tsx,domains/user/notification-prefs/TradingAlertToggle.test.tsx,4-user,move,
+features/settings/notification-prefs/TradingAlertToggle.tsx,domains/user/notification-prefs/TradingAlertToggle.tsx,4-user,move,
+features/settings/telegram-connect/index.ts,domains/user/telegram-connect/index.ts,4-user,move,
+features/settings/telegram-connect/PendingTelegramConnect.tsx,domains/user/telegram-connect/PendingTelegramConnect.tsx,4-user,move,
+features/settings/telegram-connect/TelegramSection.test.tsx,domains/user/telegram-connect/TelegramSection.test.tsx,4-user,move,
+features/settings/telegram-connect/TelegramSection.tsx,domains/user/telegram-connect/TelegramSection.tsx,4-user,move,
+features/settings/telegram-connect/useTelegramConnectForm.ts,domains/user/telegram-connect/useTelegramConnectForm.ts,4-user,move,
+features/settings/theme-select/index.ts,domains/user/theme-select/index.ts,4-user,move,
+features/settings/theme-select/ThemeCards.test.tsx,domains/user/theme-select/ThemeCards.test.tsx,4-user,move,
+features/settings/theme-select/ThemeCards.tsx,domains/user/theme-select/ThemeCards.tsx,4-user,move,
+entities/account/hooks/useAccountLiveQueries.test.tsx,domains/account/hooks/useAccountLiveQueries.test.tsx,4-account,move,
+entities/account/hooks/useAccountMutations.test.tsx,domains/account/hooks/useAccountMutations.test.tsx,4-account,move,
+entities/account/hooks/useAccountMutations.ts,domains/account/hooks/useAccountMutations.ts,4-account,move,
+entities/account/hooks/useAccountQueries.test.tsx,domains/account/hooks/useAccountQueries.test.tsx,4-account,move,
+entities/account/hooks/useAccountQueries.ts,domains/account/hooks/useAccountQueries.ts,4-account,move,
+entities/account/index.ts,domains/account/index.ts,4-account,move,
+entities/account/model/apiKeyExpiry.test.ts,domains/account/model/apiKeyExpiry.test.ts,4-account,move,
+entities/account/model/apiKeyExpiry.ts,domains/account/model/apiKeyExpiry.ts,4-account,move,
+entities/account/model/brokerCredentials.test.ts,domains/account/model/brokerCredentials.test.ts,4-account,move,
+entities/account/model/brokerCredentials.ts,domains/account/model/brokerCredentials.ts,4-account,move,
+entities/account/model/fixtures.ts,domains/account/model/fixtures.ts,4-account,move,
+entities/account/model/sortAccounts.test.ts,domains/account/model/sortAccounts.test.ts,4-account,move,
+entities/account/model/sortAccounts.ts,domains/account/model/sortAccounts.ts,4-account,move,
+entities/account/model/types.ts,domains/account/model/types.ts,4-account,move,
+features/account/create-account/CreateAccountStepper.test.tsx,domains/account/create-account/CreateAccountStepper.test.tsx,4-account,move,
+features/account/create-account/CreateAccountStepper.tsx,domains/account/create-account/CreateAccountStepper.tsx,4-account,move,
+features/account/create-account/index.ts,domains/account/create-account/index.ts,4-account,move,
+features/account/create-account/NewAccountButton.tsx,domains/account/create-account/NewAccountButton.tsx,4-account,move,
+features/account/create-account/steps/AccountInfoStep.tsx,domains/account/create-account/steps/AccountInfoStep.tsx,4-account,move,
+features/account/create-account/steps/ApiStep.tsx,domains/account/create-account/steps/ApiStep.tsx,4-account,move,
+features/account/create-account/steps/ApiStepParts.tsx,domains/account/create-account/steps/ApiStepParts.tsx,4-account,move,
+features/account/create-account/steps/BrokerStep.test.tsx,domains/account/create-account/steps/BrokerStep.test.tsx,4-account,move,
+features/account/create-account/steps/BrokerStep.tsx,domains/account/create-account/steps/BrokerStep.tsx,4-account,move,
+features/account/create-account/steps/ConfirmStep.tsx,domains/account/create-account/steps/ConfirmStep.tsx,4-account,move,
+features/account/edit-account/CredentialsCard.tsx,domains/account/edit-account/CredentialsCard.tsx,4-account,move,
+features/account/edit-account/EditAccountForm.test.tsx,domains/account/edit-account/EditAccountForm.test.tsx,4-account,move,
+features/account/edit-account/EditAccountForm.tsx,domains/account/edit-account/EditAccountForm.tsx,4-account,move,
+features/account/edit-account/index.ts,domains/account/edit-account/index.ts,4-account,move,
+entities/backtest/hooks/useBacktestMutation.ts,domains/strategy/backtest/hooks/useBacktestMutation.ts,4-strategy,move,
+entities/backtest/index.ts,domains/strategy/backtest/index.ts,4-strategy,move,
+entities/backtest/model/types.ts,domains/strategy/backtest/model/types.ts,4-strategy,move,
+entities/order/hooks/useStrategyOrdersQuery.test.tsx,domains/strategy/order/hooks/useStrategyOrdersQuery.test.tsx,4-strategy,move,
+entities/order/hooks/useStrategyOrdersQuery.ts,domains/strategy/order/hooks/useStrategyOrdersQuery.ts,4-strategy,move,
+entities/order/index.ts,domains/strategy/order/index.ts,4-strategy,move,
+entities/order/model/executedLabel.test.ts,domains/strategy/order/model/executedLabel.test.ts,4-strategy,move,
+entities/order/model/executedLabel.ts,domains/strategy/order/model/executedLabel.ts,4-strategy,move,
+entities/order/model/fixtures.ts,domains/strategy/order/model/fixtures.ts,4-strategy,move,
+entities/order/model/seedOrderPreviews.ts,domains/strategy/order/model/seedOrderPreviews.ts,4-strategy,move,
+entities/order/model/signal.test.ts,domains/strategy/order/model/signal.test.ts,4-strategy,move,
+entities/order/model/signal.ts,domains/strategy/order/model/signal.ts,4-strategy,move,
+entities/order/model/skipReason.ts,domains/strategy/order/model/skipReason.ts,4-strategy,move,
+entities/order/model/status-badge.test.ts,domains/strategy/order/model/status-badge.test.ts,4-strategy,move,
+entities/order/model/status-badge.ts,domains/strategy/order/model/status-badge.ts,4-strategy,move,
+entities/order/model/types.ts,domains/strategy/order/model/types.ts,4-strategy,move,
+entities/order/model/warnings.test.ts,domains/strategy/order/model/warnings.test.ts,4-strategy,move,
+entities/order/model/warnings.ts,domains/strategy/order/model/warnings.ts,4-strategy,move,
+entities/strategy/hooks/useStrategyMutations.ts,domains/strategy/hooks/useStrategyMutations.ts,4-strategy,move,
+entities/strategy/hooks/useStrategyQueries.test.tsx,domains/strategy/hooks/useStrategyQueries.test.tsx,4-strategy,move,
+entities/strategy/hooks/useStrategyQueries.ts,domains/strategy/hooks/useStrategyQueries.ts,4-strategy,move,
+entities/strategy/hooks/useStrategyValidationQuery.test.tsx,domains/strategy/hooks/useStrategyValidationQuery.test.tsx,4-strategy,move,
+entities/strategy/index.ts,domains/strategy/index.ts,4-strategy,move,
+entities/strategy/model/actionState.test.ts,domains/strategy/model/actionState.test.ts,4-strategy,move,
+entities/strategy/model/actionState.ts,domains/strategy/model/actionState.ts,4-strategy,move,
+entities/strategy/model/badges.ts,domains/strategy/model/badges.ts,4-strategy,move,
+entities/strategy/model/dcaFormat.test.ts,domains/strategy/model/dcaFormat.test.ts,4-strategy,move,
+entities/strategy/model/dcaFormat.ts,domains/strategy/model/dcaFormat.ts,4-strategy,move,
+entities/strategy/model/fixtures.ts,domains/strategy/model/fixtures.ts,4-strategy,move,
+entities/strategy/model/poolLimitRamp.ts,domains/strategy/model/poolLimitRamp.ts,4-strategy,move,
+entities/strategy/model/scheduled-start.test.ts,domains/strategy/model/scheduled-start.test.ts,4-strategy,move,
+entities/strategy/model/scheduled-start.ts,domains/strategy/model/scheduled-start.ts,4-strategy,move,
+entities/strategy/model/serverLookup.ts,domains/strategy/model/serverLookup.ts,4-strategy,move,
+entities/strategy/model/types.ts,domains/strategy/model/types.ts,4-strategy,move,
+entities/strategy/model/vrFieldMessages.ts,domains/strategy/model/vrFieldMessages.ts,4-strategy,move,
+entities/strategy/model/vrRamp.ts,domains/strategy/model/vrRamp.ts,4-strategy,move,
+entities/strategy/model/vrRampSchema.test.ts,domains/strategy/model/vrRampSchema.test.ts,4-strategy,move,
+entities/strategy/model/vrRampSchema.ts,domains/strategy/model/vrRampSchema.ts,4-strategy,move,
+entities/strategy/ui/DcaRuleSummaryLabel.tsx,domains/strategy/ui/DcaRuleSummaryLabel.tsx,4-strategy,move,
+entities/strategy/ui/StrategyValidationWarnings.tsx,domains/strategy/ui/StrategyValidationWarnings.tsx,4-strategy,move,
+entities/strategy/ui/VrFieldControls.test.tsx,domains/strategy/ui/VrFieldControls.test.tsx,4-strategy,move,
+entities/strategy/ui/VrFieldControls.tsx,domains/strategy/ui/VrFieldControls.tsx,4-strategy,move,
+entities/trade/hooks/useCycleHistory.test.tsx,domains/strategy/trade/hooks/useCycleHistory.test.tsx,4-strategy,move,
+entities/trade/hooks/useCycleHistory.ts,domains/strategy/trade/hooks/useCycleHistory.ts,4-strategy,move,
+entities/trade/hooks/useDailyTradesRangeQuery.ts,domains/strategy/trade/hooks/useDailyTradesRangeQuery.ts,4-strategy,move,
+entities/trade/hooks/useTradeQueries.test.tsx,domains/strategy/trade/hooks/useTradeQueries.test.tsx,4-strategy,move,
+entities/trade/index.ts,domains/strategy/trade/index.ts,4-strategy,move,
+entities/trade/model/direction.ts,domains/strategy/trade/model/direction.ts,4-strategy,move,
+entities/trade/model/types.ts,domains/strategy/trade/model/types.ts,4-strategy,move,
+entities/trade/providers/TradeNotificationProvider.test.tsx,domains/strategy/trade/providers/TradeNotificationProvider.test.tsx,4-strategy,move,
+entities/trade/providers/TradeNotificationProvider.tsx,domains/strategy/trade/providers/TradeNotificationProvider.tsx,4-strategy,move,
+entities/trade/providers/TradeToast.tsx,domains/strategy/trade/providers/TradeToast.tsx,4-strategy,move,
+features/backtest/run-backtest/BacktestForm.test.tsx,domains/strategy/run-backtest/BacktestForm.test.tsx,4-strategy,move,
+features/backtest/run-backtest/BacktestForm.tsx,domains/strategy/run-backtest/BacktestForm.tsx,4-strategy,move,
+features/backtest/run-backtest/index.ts,domains/strategy/run-backtest/index.ts,4-strategy,move,
+features/backtest/run-backtest/model/useBacktestForm.test.ts,domains/strategy/run-backtest/model/useBacktestForm.test.ts,4-strategy,move,
+features/backtest/run-backtest/model/useBacktestForm.ts,domains/strategy/run-backtest/model/useBacktestForm.ts,4-strategy,move,
+features/strategy/adjust-capital/CapitalForm.test.tsx,domains/strategy/adjust-capital/CapitalForm.test.tsx,4-strategy,move,
+features/strategy/adjust-capital/CapitalForm.tsx,domains/strategy/adjust-capital/CapitalForm.tsx,4-strategy,move,
+features/strategy/adjust-capital/index.ts,domains/strategy/adjust-capital/index.ts,4-strategy,move,
+features/strategy/adjust-capital/model/injectCapitalFormSchema.test.ts,domains/strategy/adjust-capital/model/injectCapitalFormSchema.test.ts,4-strategy,move,
+features/strategy/adjust-capital/model/injectCapitalFormSchema.ts,domains/strategy/adjust-capital/model/injectCapitalFormSchema.ts,4-strategy,move,
+features/strategy/adjust-capital/model/vrCapitalFormSchema.ts,domains/strategy/adjust-capital/model/vrCapitalFormSchema.ts,4-strategy,move,
+features/strategy/adjust-capital/model/withdrawCapitalFormSchema.test.ts,domains/strategy/adjust-capital/model/withdrawCapitalFormSchema.test.ts,4-strategy,move,
+features/strategy/adjust-capital/model/withdrawCapitalFormSchema.ts,domains/strategy/adjust-capital/model/withdrawCapitalFormSchema.ts,4-strategy,move,
+features/strategy/create-strategy/AddStrategyButton.test.tsx,domains/strategy/create-strategy/AddStrategyButton.test.tsx,4-strategy,move,
+features/strategy/create-strategy/AddStrategyButton.tsx,domains/strategy/create-strategy/AddStrategyButton.tsx,4-strategy,move,
+features/strategy/create-strategy/index.ts,domains/strategy/create-strategy/index.ts,4-strategy,move,
+features/strategy/create-strategy/model/buildDcaPayload.test.ts,domains/strategy/create-strategy/model/buildDcaPayload.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/buildDcaPayload.ts,domains/strategy/create-strategy/model/buildDcaPayload.ts,4-strategy,move,
+features/strategy/create-strategy/model/buildStrategyPayload.test.ts,domains/strategy/create-strategy/model/buildStrategyPayload.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/buildStrategyPayload.ts,domains/strategy/create-strategy/model/buildStrategyPayload.ts,4-strategy,move,
+features/strategy/create-strategy/model/dcaRuleSchema.test.ts,domains/strategy/create-strategy/model/dcaRuleSchema.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/dcaRuleSchema.ts,domains/strategy/create-strategy/model/dcaRuleSchema.ts,4-strategy,move,
+features/strategy/create-strategy/model/loadStrategyFormContext.test.ts,domains/strategy/create-strategy/model/loadStrategyFormContext.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/loadStrategyFormContext.ts,domains/strategy/create-strategy/model/loadStrategyFormContext.ts,4-strategy,move,
+features/strategy/create-strategy/model/strategyFormGuards.test.ts,domains/strategy/create-strategy/model/strategyFormGuards.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/strategyFormGuards.ts,domains/strategy/create-strategy/model/strategyFormGuards.ts,4-strategy,move,
+features/strategy/create-strategy/model/strategyFormSchema.test.ts,domains/strategy/create-strategy/model/strategyFormSchema.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/strategyFormSchema.ts,domains/strategy/create-strategy/model/strategyFormSchema.ts,4-strategy,move,
+features/strategy/create-strategy/model/strategySubmission.test.ts,domains/strategy/create-strategy/model/strategySubmission.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/strategySubmission.ts,domains/strategy/create-strategy/model/strategySubmission.ts,4-strategy,move,
+features/strategy/create-strategy/model/useStrategyForm.test.ts,domains/strategy/create-strategy/model/useStrategyForm.test.ts,4-strategy,move,
+features/strategy/create-strategy/model/useStrategyForm.ts,domains/strategy/create-strategy/model/useStrategyForm.ts,4-strategy,move,
+features/strategy/create-strategy/model/vrFields.ts,domains/strategy/create-strategy/model/vrFields.ts,4-strategy,move,
+features/strategy/create-strategy/NewStrategyButton.tsx,domains/strategy/create-strategy/NewStrategyButton.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/CycleSeedSection.test.tsx,domains/strategy/create-strategy/sections/CycleSeedSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/CycleSeedSection.tsx,domains/strategy/create-strategy/sections/CycleSeedSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaConditionsSection.test.tsx,domains/strategy/create-strategy/sections/DcaConditionsSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaConditionsSection.tsx,domains/strategy/create-strategy/sections/DcaConditionsSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaRuleEditor.test.tsx,domains/strategy/create-strategy/sections/DcaRuleEditor.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaRuleEditor.tsx,domains/strategy/create-strategy/sections/DcaRuleEditor.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaRuleList.tsx,domains/strategy/create-strategy/sections/DcaRuleList.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaSection.tsx,domains/strategy/create-strategy/sections/DcaSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaSettingsSection.test.tsx,domains/strategy/create-strategy/sections/DcaSettingsSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DcaSettingsSection.tsx,domains/strategy/create-strategy/sections/DcaSettingsSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DivisionCountSection.test.tsx,domains/strategy/create-strategy/sections/DivisionCountSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/DivisionCountSection.tsx,domains/strategy/create-strategy/sections/DivisionCountSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/InitialHoldingsSection.test.tsx,domains/strategy/create-strategy/sections/InitialHoldingsSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/InitialHoldingsSection.tsx,domains/strategy/create-strategy/sections/InitialHoldingsSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/ReadOnlySeedSection.tsx,domains/strategy/create-strategy/sections/ReadOnlySeedSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/ScheduledStartSection.test.tsx,domains/strategy/create-strategy/sections/ScheduledStartSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/ScheduledStartSection.tsx,domains/strategy/create-strategy/sections/ScheduledStartSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/SeedAmountInput.test.tsx,domains/strategy/create-strategy/sections/SeedAmountInput.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/SeedAmountInput.tsx,domains/strategy/create-strategy/sections/SeedAmountInput.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/SeedInputSection.test.tsx,domains/strategy/create-strategy/sections/SeedInputSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/SeedInputSection.tsx,domains/strategy/create-strategy/sections/SeedInputSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/StrategyTickerSection.test.tsx,domains/strategy/create-strategy/sections/StrategyTickerSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/StrategyTickerSection.tsx,domains/strategy/create-strategy/sections/StrategyTickerSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/StrategyTypeSection.test.tsx,domains/strategy/create-strategy/sections/StrategyTypeSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/StrategyTypeSection.tsx,domains/strategy/create-strategy/sections/StrategyTypeSection.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/VrSettingsSection.test.tsx,domains/strategy/create-strategy/sections/VrSettingsSection.test.tsx,4-strategy,move,
+features/strategy/create-strategy/sections/VrSettingsSection.tsx,domains/strategy/create-strategy/sections/VrSettingsSection.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyFieldLabel.tsx,domains/strategy/create-strategy/StrategyFieldLabel.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyForm.dca.test.tsx,domains/strategy/create-strategy/StrategyForm.dca.test.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyForm.dca.validation.test.tsx,domains/strategy/create-strategy/StrategyForm.dca.validation.test.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyForm.payload.test.tsx,domains/strategy/create-strategy/StrategyForm.payload.test.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyForm.register.test.tsx,domains/strategy/create-strategy/StrategyForm.register.test.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyForm.test.tsx,domains/strategy/create-strategy/StrategyForm.test.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyForm.tsx,domains/strategy/create-strategy/StrategyForm.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyFormPage.test.tsx,domains/strategy/create-strategy/StrategyFormPage.test.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyFormPage.tsx,domains/strategy/create-strategy/StrategyFormPage.tsx,4-strategy,move,
+features/strategy/create-strategy/StrategyFormSkeleton.tsx,domains/strategy/create-strategy/StrategyFormSkeleton.tsx,4-strategy,move,
+features/strategy/manage-strategy/DeleteStrategyDialog.test.tsx,domains/strategy/manage-strategy/DeleteStrategyDialog.test.tsx,4-strategy,move,
+features/strategy/manage-strategy/DeleteStrategyDialog.tsx,domains/strategy/manage-strategy/DeleteStrategyDialog.tsx,4-strategy,move,
+features/strategy/manage-strategy/index.ts,domains/strategy/manage-strategy/index.ts,4-strategy,move,
+features/strategy/manage-strategy/useManageStrategyMutations.test.tsx,domains/strategy/manage-strategy/useManageStrategyMutations.test.tsx,4-strategy,move,
+features/strategy/manage-strategy/useManageStrategyMutations.ts,domains/strategy/manage-strategy/useManageStrategyMutations.ts,4-strategy,move,
+features/strategy/reconfigure-vr/index.ts,domains/strategy/reconfigure-vr/index.ts,4-strategy,move,
+features/strategy/reconfigure-vr/model/reconfigureVrFormSchema.test.ts,domains/strategy/reconfigure-vr/model/reconfigureVrFormSchema.test.ts,4-strategy,move,
+features/strategy/reconfigure-vr/model/reconfigureVrFormSchema.ts,domains/strategy/reconfigure-vr/model/reconfigureVrFormSchema.ts,4-strategy,move,
+features/strategy/reconfigure-vr/model/reconfigureVrStrategy.ts,domains/strategy/reconfigure-vr/model/reconfigureVrStrategy.ts,4-strategy,move,
+features/strategy/reconfigure-vr/ReconfigureVrForm.test.tsx,domains/strategy/reconfigure-vr/ReconfigureVrForm.test.tsx,4-strategy,move,
+features/strategy/reconfigure-vr/ReconfigureVrForm.tsx,domains/strategy/reconfigure-vr/ReconfigureVrForm.tsx,4-strategy,move,
+features/strategy/reconfigure-vr/ReconfigureVrSections.tsx,domains/strategy/reconfigure-vr/ReconfigureVrSections.tsx,4-strategy,move,
+entities/market/hooks/useMarketQueries.ts,domains/market/hooks/useMarketQueries.ts,4-market,move,
+entities/market/index.ts,domains/market/index.ts,4-market,move,
+entities/market/model/constants.ts,domains/market/model/constants.ts,4-market,move,
+entities/market/model/types.ts,domains/market/model/types.ts,4-market,move,
+entities/stats/hooks/useHousingBenchmarkQuery.test.tsx,domains/stats/hooks/useHousingBenchmarkQuery.test.tsx,4-stats,move,
+entities/stats/hooks/useStatsCurrency.test.ts,domains/stats/hooks/useStatsCurrency.test.ts,4-stats,move,
+entities/stats/hooks/useStatsCurrency.ts,domains/stats/hooks/useStatsCurrency.ts,4-stats,move,
+entities/stats/hooks/useStatsQueries.ts,domains/stats/hooks/useStatsQueries.ts,4-stats,move,
+entities/stats/index.ts,domains/stats/index.ts,4-stats,move,
+entities/stats/lib/housingBenchmarkChartFormatters.test.ts,domains/stats/lib/housingBenchmarkChartFormatters.test.ts,4-stats,move,
+entities/stats/lib/housingBenchmarkChartFormatters.ts,domains/stats/lib/housingBenchmarkChartFormatters.ts,4-stats,move,
+entities/stats/lib/housingRegionDefaults.ts,domains/stats/lib/housingRegionDefaults.ts,4-stats,move,
+entities/stats/model/types.ts,domains/stats/model/types.ts,4-stats,move,
+entities/finance/CLAUDE.md,domains/finance/CLAUDE.md,4-finance,move,
+entities/finance/hooks/useCategoryPathState.ts,domains/finance/hooks/useCategoryPathState.ts,4-finance,move,
+entities/finance/hooks/useFinanceMutations.ts,domains/finance/hooks/useFinanceMutations.ts,4-finance,move,
+entities/finance/hooks/useFinanceQueries.ts,domains/finance/hooks/useFinanceQueries.ts,4-finance,move,
+entities/finance/hooks/useFinanceTransactionsInfiniteQuery.ts,domains/finance/hooks/useFinanceTransactionsInfiniteQuery.ts,4-finance,move,
+entities/finance/index.ts,domains/finance/index.ts,4-finance,move,
+entities/finance/lib/aggregate.test.ts,domains/finance/lib/aggregate.test.ts,4-finance,move,
+entities/finance/lib/aggregate.ts,domains/finance/lib/aggregate.ts,4-finance,move,
+entities/finance/lib/assetSort.test.ts,domains/finance/lib/assetSort.test.ts,4-finance,move,
+entities/finance/lib/assetSort.ts,domains/finance/lib/assetSort.ts,4-finance,move,
+entities/finance/lib/budgetRoutes.test.ts,domains/finance/lib/budgetRoutes.test.ts,4-finance,move,
+entities/finance/lib/budgetRoutes.ts,domains/finance/lib/budgetRoutes.ts,4-finance,move,
+entities/finance/lib/categoryIndex.ts,domains/finance/lib/categoryIndex.ts,4-finance,move,
+entities/finance/lib/categoryTree.test.ts,domains/finance/lib/categoryTree.test.ts,4-finance,move,
+entities/finance/lib/categoryTree.ts,domains/finance/lib/categoryTree.ts,4-finance,move,
+entities/finance/lib/colors.test.ts,domains/finance/lib/colors.test.ts,4-finance,move,
+entities/finance/lib/colors.ts,domains/finance/lib/colors.ts,4-finance,move,
+entities/finance/lib/period.test.ts,domains/finance/lib/period.test.ts,4-finance,move,
+entities/finance/lib/period.ts,domains/finance/lib/period.ts,4-finance,move,
+entities/finance/model/aggregateQueries.test.ts,domains/finance/model/aggregateQueries.test.ts,4-finance,move,
+entities/finance/model/aggregateQueries.ts,domains/finance/model/aggregateQueries.ts,4-finance,move,
+entities/finance/model/types.ts,domains/finance/model/types.ts,4-finance,move,
+features/asset/CLAUDE.md,(delete),4-finance,doc-interim,group-level CLAUDE.md duplicates import of domains/finance/CLAUDE.md (merged)
+features/asset/save-asset/AssetForm.test.tsx,domains/finance/save-asset/AssetForm.test.tsx,4-finance,move,
+features/asset/save-asset/AssetForm.tsx,domains/finance/save-asset/AssetForm.tsx,4-finance,move,
+features/asset/save-asset/AssetFormFields.tsx,domains/finance/save-asset/AssetFormFields.tsx,4-finance,move,
+features/asset/save-asset/AssetFormPage.tsx,domains/finance/save-asset/AssetFormPage.tsx,4-finance,move,
+features/asset/save-asset/CLAUDE.md,domains/finance/save-asset/CLAUDE.md,4-finance,move,
+features/asset/save-asset/index.ts,domains/finance/save-asset/index.ts,4-finance,move,
+features/asset/save-asset/model/assetFormHelpers.ts,domains/finance/save-asset/model/assetFormHelpers.ts,4-finance,move,
+features/asset/save-asset/model/loadAssetFormContext.ts,domains/finance/save-asset/model/loadAssetFormContext.ts,4-finance,move,
+features/asset/save-asset/NewAssetButton.tsx,domains/finance/save-asset/NewAssetButton.tsx,4-finance,move,
+features/asset/toggle-monthly-check/index.ts,domains/finance/toggle-monthly-check/index.ts,4-finance,move,
+features/asset/toggle-monthly-check/ToggleMonthlyCheckButton.test.tsx,domains/finance/toggle-monthly-check/ToggleMonthlyCheckButton.test.tsx,4-finance,move,
+features/asset/toggle-monthly-check/ToggleMonthlyCheckButton.tsx,domains/finance/toggle-monthly-check/ToggleMonthlyCheckButton.tsx,4-finance,move,
+features/finance/CLAUDE.md,(delete),4-finance,doc-interim,group-level CLAUDE.md duplicates import of domains/finance/CLAUDE.md (merged)
+features/finance/manage-accounts/AccountFormDialog.test.tsx,domains/finance/manage-accounts/AccountFormDialog.test.tsx,4-finance,move,
+features/finance/manage-accounts/AccountFormDialog.tsx,domains/finance/manage-accounts/AccountFormDialog.tsx,4-finance,move,
+features/finance/manage-accounts/AccountManager.test.tsx,domains/finance/manage-accounts/AccountManager.test.tsx,4-finance,move,
+features/finance/manage-accounts/AccountManager.tsx,domains/finance/manage-accounts/AccountManager.tsx,4-finance,move,
+features/finance/manage-accounts/CLAUDE.md,domains/finance/manage-accounts/CLAUDE.md,4-finance,move,
+features/finance/manage-accounts/index.ts,domains/finance/manage-accounts/index.ts,4-finance,move,
+features/finance/manage-budgets/BudgetForm.test.tsx,domains/finance/manage-budgets/BudgetForm.test.tsx,4-finance,move,
+features/finance/manage-budgets/BudgetForm.tsx,domains/finance/manage-budgets/BudgetForm.tsx,4-finance,move,
+features/finance/manage-budgets/BudgetFormDialog.tsx,domains/finance/manage-budgets/BudgetFormDialog.tsx,4-finance,move,
+features/finance/manage-budgets/BudgetManager.test.tsx,domains/finance/manage-budgets/BudgetManager.test.tsx,4-finance,move,
+features/finance/manage-budgets/BudgetManager.tsx,domains/finance/manage-budgets/BudgetManager.tsx,4-finance,move,
+features/finance/manage-budgets/CLAUDE.md,domains/finance/manage-budgets/CLAUDE.md,4-finance,move,
+features/finance/manage-budgets/index.ts,domains/finance/manage-budgets/index.ts,4-finance,move,
+features/finance/manage-categories/CategoryFormDialog.test.tsx,domains/finance/manage-categories/CategoryFormDialog.test.tsx,4-finance,move,
+features/finance/manage-categories/CategoryFormDialog.tsx,domains/finance/manage-categories/CategoryFormDialog.tsx,4-finance,move,
+features/finance/manage-categories/categoryFormHelpers.ts,domains/finance/manage-categories/categoryFormHelpers.ts,4-finance,move,
+features/finance/manage-categories/CategoryManager.test.tsx,domains/finance/manage-categories/CategoryManager.test.tsx,4-finance,move,
+features/finance/manage-categories/CategoryManager.tsx,domains/finance/manage-categories/CategoryManager.tsx,4-finance,move,
+features/finance/manage-categories/CategoryParentField.tsx,domains/finance/manage-categories/CategoryParentField.tsx,4-finance,move,
+features/finance/manage-categories/CategoryRow.tsx,domains/finance/manage-categories/CategoryRow.tsx,4-finance,move,
+features/finance/manage-categories/CLAUDE.md,domains/finance/manage-categories/CLAUDE.md,4-finance,move,
+features/finance/manage-categories/DeleteCategoryDialog.tsx,domains/finance/manage-categories/DeleteCategoryDialog.tsx,4-finance,move,
+features/finance/manage-categories/index.ts,domains/finance/manage-categories/index.ts,4-finance,move,
+features/finance/manage-categories/SystemCategoryManager.test.tsx,domains/finance/manage-categories/SystemCategoryManager.test.tsx,4-finance,move,
+features/finance/manage-categories/SystemCategoryManager.tsx,domains/finance/manage-categories/SystemCategoryManager.tsx,4-finance,move,
+features/finance/manage-group/AcceptInvitationForm.test.tsx,domains/finance/manage-group/AcceptInvitationForm.test.tsx,4-finance,move,
+features/finance/manage-group/AcceptInvitationForm.tsx,domains/finance/manage-group/AcceptInvitationForm.tsx,4-finance,move,
+features/finance/manage-group/CLAUDE.md,domains/finance/manage-group/CLAUDE.md,4-finance,move,
+features/finance/manage-group/GroupManager.test.tsx,domains/finance/manage-group/GroupManager.test.tsx,4-finance,move,
+features/finance/manage-group/GroupManager.tsx,domains/finance/manage-group/GroupManager.tsx,4-finance,move,
+features/finance/manage-group/GroupMemberList.tsx,domains/finance/manage-group/GroupMemberList.tsx,4-finance,move,
+features/finance/manage-group/index.ts,domains/finance/manage-group/index.ts,4-finance,move,
+features/finance/manage-group/InviteDialog.tsx,domains/finance/manage-group/InviteDialog.tsx,4-finance,move,
+features/finance/manage-group/LeaveGroupDialog.tsx,domains/finance/manage-group/LeaveGroupDialog.tsx,4-finance,move,
+features/finance/manage-strategy-suggestions/CLAUDE.md,domains/finance/manage-strategy-suggestions/CLAUDE.md,4-finance,move,
+features/finance/manage-strategy-suggestions/index.ts,domains/finance/manage-strategy-suggestions/index.ts,4-finance,move,
+features/finance/manage-strategy-suggestions/StrategySuggestionManager.test.tsx,domains/finance/manage-strategy-suggestions/StrategySuggestionManager.test.tsx,4-finance,move,
+features/finance/manage-strategy-suggestions/StrategySuggestionManager.tsx,domains/finance/manage-strategy-suggestions/StrategySuggestionManager.tsx,4-finance,move,
+features/finance/save-transaction/CLAUDE.md,domains/finance/save-transaction/CLAUDE.md,4-finance,move,
+features/finance/save-transaction/index.ts,domains/finance/save-transaction/index.ts,4-finance,move,
+features/finance/save-transaction/NewTransactionButton.tsx,domains/finance/save-transaction/NewTransactionButton.tsx,4-finance,move,
+features/finance/save-transaction/TransactionFormDialog.test.tsx,domains/finance/save-transaction/TransactionFormDialog.test.tsx,4-finance,move,
+features/finance/save-transaction/TransactionFormDialog.tsx,domains/finance/save-transaction/TransactionFormDialog.tsx,4-finance,move,
+features/finance/save-transaction/transactionFormHelpers.ts,domains/finance/save-transaction/transactionFormHelpers.ts,4-finance,move,
+shared/ui/CascadingCategorySelect.tsx,domains/finance/ui/CascadingCategorySelect.tsx,4-finance,move,demoted from shared (decided)
+shared/ui/GroupSharedBadge.tsx,domains/finance/ui/GroupSharedBadge.tsx,4-finance,move,demoted from shared (decided)
+shared/ui/MonthClosedNotice.tsx,domains/finance/ui/MonthClosedNotice.tsx,4-finance,move,demoted from shared (decided)
+shared/ui/ShareableRowActions.test.tsx,domains/finance/ui/ShareableRowActions.test.tsx,4-finance,move,demoted from shared (decided)
+shared/ui/ShareableRowActions.tsx,domains/finance/ui/ShareableRowActions.tsx,4-finance,move,demoted from shared (decided)
+shared/ui/ShareToGroupSwitch.tsx,domains/finance/ui/ShareToGroupSwitch.tsx,4-finance,move,demoted from shared (decided)
+shared/ui/SuggestionListEditor.test.tsx,domains/finance/ui/SuggestionListEditor.test.tsx,4-finance,move,demoted from shared (decided)
+shared/ui/SuggestionListEditor.tsx,domains/finance/ui/SuggestionListEditor.tsx,4-finance,move,demoted from shared (decided)
+testing/financeFixtures.ts,domains/finance/model/fixtures.ts,4-finance,move,fix: testing may not import finance; domain fixtures live in model/fixtures.ts
+entities/admin/hooks/useAdminErrorLogs.test.tsx,domains/admin/hooks/useAdminErrorLogs.test.tsx,4-admin,move,
+entities/admin/hooks/useAdminErrorLogs.ts,domains/admin/hooks/useAdminErrorLogs.ts,4-admin,move,
+entities/admin/hooks/useAdminQueries.ts,domains/admin/hooks/useAdminQueries.ts,4-admin,move,
+entities/admin/index.ts,domains/admin/index.ts,4-admin,move,
+entities/admin/model/types.ts,domains/admin/model/types.ts,4-admin,move,
+entities/admin/model/userLabel.test.ts,domains/admin/model/userLabel.test.ts,4-admin,move,
+entities/admin/model/userLabel.ts,domains/admin/model/userLabel.ts,4-admin,move,
+entities/error-log/api/index.test.ts,domains/admin/error-log/api/index.test.ts,4-admin,move,
+entities/error-log/api/index.ts,domains/admin/error-log/api/index.ts,4-admin,move,
+entities/error-log/api/server.test.ts,domains/admin/error-log/api/server.test.ts,4-admin,move,
+entities/error-log/api/server.ts,domains/admin/error-log/api/server.ts,4-admin,move,
+entities/error-log/hooks/useReportClientError.test.ts,domains/admin/error-log/hooks/useReportClientError.test.ts,4-admin,move,
+entities/error-log/hooks/useReportClientError.ts,domains/admin/error-log/hooks/useReportClientError.ts,4-admin,move,
+entities/error-log/index.ts,domains/admin/error-log/index.ts,4-admin,move,
+entities/error-log/model/toClientErrorInput.ts,domains/admin/error-log/model/toClientErrorInput.ts,4-admin,move,
+entities/error-log/model/types.ts,domains/admin/error-log/model/types.ts,4-admin,move,
+entities/error-log/ui/GlobalErrorReporter.test.tsx,domains/admin/error-log/ui/GlobalErrorReporter.test.tsx,4-admin,move,
+entities/error-log/ui/GlobalErrorReporter.tsx,domains/admin/error-log/ui/GlobalErrorReporter.tsx,4-admin,move,
+entities/privacy/hooks/useAdminPrivacyBasesQuery.ts,domains/admin/privacy/hooks/useAdminPrivacyBasesQuery.ts,4-admin,move,
+entities/privacy/index.ts,domains/admin/privacy/index.ts,4-admin,move,
+entities/privacy/model/options.ts,domains/admin/privacy/model/options.ts,4-admin,move,
+entities/privacy/model/range.test.ts,domains/admin/privacy/model/range.test.ts,4-admin,move,
+entities/privacy/model/range.ts,domains/admin/privacy/model/range.ts,4-admin,move,
+entities/privacy/model/types.ts,domains/admin/privacy/model/types.ts,4-admin,move,
+features/admin/approve-reject/ApproveRejectButtons.test.tsx,domains/admin/approve-reject/ApproveRejectButtons.test.tsx,4-admin,move,
+features/admin/approve-reject/ApproveRejectButtons.tsx,domains/admin/approve-reject/ApproveRejectButtons.tsx,4-admin,move,
+features/admin/approve-reject/index.ts,domains/admin/approve-reject/index.ts,4-admin,move,
+features/admin/change-role/ChangeRoleButton.test.tsx,domains/admin/change-role/ChangeRoleButton.test.tsx,4-admin,move,
+features/admin/change-role/ChangeRoleButton.tsx,domains/admin/change-role/ChangeRoleButton.tsx,4-admin,move,
+features/admin/change-role/index.ts,domains/admin/change-role/index.ts,4-admin,move,
+features/admin/error-logs/ErrorLogItem.tsx,domains/admin/error-logs/ErrorLogItem.tsx,4-admin,move,
+features/admin/error-logs/ErrorLogsSectionClient.test.tsx,domains/admin/error-logs/ErrorLogsSectionClient.test.tsx,4-admin,move,
+features/admin/error-logs/ErrorLogsSectionClient.tsx,domains/admin/error-logs/ErrorLogsSectionClient.tsx,4-admin,move,
+features/admin/error-logs/index.ts,domains/admin/error-logs/index.ts,4-admin,move,
+features/admin/logs/index.ts,domains/admin/logs/index.ts,4-admin,move,
+features/admin/logs/LogsFilterChips.test.tsx,domains/admin/logs/LogsFilterChips.test.tsx,4-admin,move,
+features/admin/logs/LogsFilterChips.tsx,domains/admin/logs/LogsFilterChips.tsx,4-admin,move,
+features/admin/settings/index.ts,domains/admin/settings/index.ts,4-admin,move,
+features/admin/settings/model/normalizers.test.ts,domains/admin/settings/model/normalizers.test.ts,4-admin,move,
+features/admin/settings/model/normalizers.ts,domains/admin/settings/model/normalizers.ts,4-admin,move,
+features/admin/settings/model/runtimeSettings.ts,domains/admin/settings/model/runtimeSettings.ts,4-admin,move,
+features/admin/settings/model/validateAdminSettings.test.ts,domains/admin/settings/model/validateAdminSettings.test.ts,4-admin,move,
+features/admin/settings/model/validateAdminSettings.ts,domains/admin/settings/model/validateAdminSettings.ts,4-admin,move,
+features/admin/settings/ui/AdminSettingsForm.lifecycle.test.tsx,domains/admin/settings/ui/AdminSettingsForm.lifecycle.test.tsx,4-admin,move,
+features/admin/settings/ui/AdminSettingsForm.test.tsx,domains/admin/settings/ui/AdminSettingsForm.test.tsx,4-admin,move,
+features/admin/settings/ui/AdminSettingsForm.tsx,domains/admin/settings/ui/AdminSettingsForm.tsx,4-admin,move,
+features/admin/settings/ui/FieldEditor.tsx,domains/admin/settings/ui/FieldEditor.tsx,4-admin,move,
+features/admin/settings/ui/RecurringModeEditor.tsx,domains/admin/settings/ui/RecurringModeEditor.tsx,4-admin,move,
+features/admin/settings/ui/recurringModeOptions.ts,domains/admin/settings/ui/recurringModeOptions.ts,4-admin,move,
+features/admin/settings/ui/ToggleRow.tsx,domains/admin/settings/ui/ToggleRow.tsx,4-admin,move,
+features/admin/settings/ui/ValueListEditor.tsx,domains/admin/settings/ui/ValueListEditor.tsx,4-admin,move,
+features/admin/withdraw-user/index.ts,domains/admin/withdraw-user/index.ts,4-admin,move,
+features/admin/withdraw-user/WithdrawUserButton.test.tsx,domains/admin/withdraw-user/WithdrawUserButton.test.tsx,4-admin,move,
+features/admin/withdraw-user/WithdrawUserButton.tsx,domains/admin/withdraw-user/WithdrawUserButton.tsx,4-admin,move,
+widgets/account-card/AccountCard.test.tsx,screens/accounts/account-card/AccountCard.test.tsx,5,move,"screen accounts (fix: imports a higher-rank/other domain, sole consumer is the accounts screen)"
+widgets/account-card/AccountCard.tsx,screens/accounts/account-card/AccountCard.tsx,5,move,"screen accounts (fix: imports a higher-rank/other domain, sole consumer is the accounts screen)"
+widgets/account-card/index.ts,screens/accounts/account-card/index.ts,5,move,"screen accounts (fix: imports a higher-rank/other domain, sole consumer is the accounts screen)"
+widgets/account-detail/AccountDetailContent.test.tsx,screens/account-detail/AccountDetailContent.test.tsx,5,move,screen account-detail
+widgets/account-detail/AccountDetailContent.tsx,screens/account-detail/AccountDetailContent.tsx,5,move,screen account-detail
+widgets/account-detail/AccountDetailTabs.test.tsx,screens/account-detail/AccountDetailTabs.test.tsx,5,move,screen account-detail
+widgets/account-detail/AccountDetailTabs.tsx,screens/account-detail/AccountDetailTabs.tsx,5,move,screen account-detail
+widgets/account-detail/AccountSummaryCard.test.tsx,screens/account-detail/AccountSummaryCard.test.tsx,5,move,screen account-detail
+widgets/account-detail/AccountSummaryCard.tsx,screens/account-detail/AccountSummaryCard.tsx,5,move,screen account-detail
+widgets/account-detail/index.ts,screens/account-detail/index.ts,5,move,screen account-detail
+widgets/account-detail/TradesTab.tsx,screens/account-detail/TradesTab.tsx,5,move,screen account-detail
+widgets/accounts-grid/AccountsGrid.tsx,screens/accounts/accounts-grid/AccountsGrid.tsx,5,move,screen accounts
+widgets/accounts-grid/AccountsPageContent.test.tsx,screens/accounts/accounts-grid/AccountsPageContent.test.tsx,5,move,screen accounts
+widgets/accounts-grid/AccountsPageContent.tsx,screens/accounts/accounts-grid/AccountsPageContent.tsx,5,move,screen accounts
+widgets/accounts-grid/CLAUDE.md,screens/accounts/accounts-grid/CLAUDE.md,5,move,screen accounts
+widgets/admin-account-list/AdminAccountsContent.tsx,screens/admin-accounts/admin-account-list/AdminAccountsContent.tsx,5,move,screen admin-accounts
+widgets/admin-account-list/AdminAccountsFilterBar.tsx,screens/admin-accounts/admin-account-list/AdminAccountsFilterBar.tsx,5,move,screen admin-accounts
+widgets/admin-account-list/AdminAccountsTable.tsx,screens/admin-accounts/admin-account-list/AdminAccountsTable.tsx,5,move,screen admin-accounts
+widgets/admin-account-list/index.ts,screens/admin-accounts/admin-account-list/index.ts,5,move,screen admin-accounts
+widgets/admin-log-list/AccountTable.tsx,screens/admin-logs/admin-log-list/AccountTable.tsx,5,move,screen admin-logs
+widgets/admin-log-list/AnomaliesSection.test.tsx,screens/admin-logs/admin-log-list/AnomaliesSection.test.tsx,5,move,screen admin-logs
+widgets/admin-log-list/AnomaliesSection.tsx,screens/admin-logs/admin-log-list/AnomaliesSection.tsx,5,move,screen admin-logs
+widgets/admin-log-list/AuditLogsSection.test.tsx,screens/admin-logs/admin-log-list/AuditLogsSection.test.tsx,5,move,screen admin-logs
+widgets/admin-log-list/AuditLogsSection.tsx,screens/admin-logs/admin-log-list/AuditLogsSection.tsx,5,move,screen admin-logs
+widgets/admin-log-list/ErrorLogsSectionContent.test.tsx,screens/admin-logs/admin-log-list/ErrorLogsSectionContent.test.tsx,5,move,screen admin-logs
+widgets/admin-log-list/ErrorLogsSectionContent.tsx,screens/admin-logs/admin-log-list/ErrorLogsSectionContent.tsx,5,move,screen admin-logs
+widgets/admin-log-list/index.ts,screens/admin-logs/admin-log-list/index.ts,5,move,screen admin-logs
+widgets/admin-privacy-trade-list/AdminPrivacyBaseTable.test.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/AdminPrivacyBaseTable.test.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/AdminPrivacyBaseTable.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/AdminPrivacyBaseTable.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/index.ts,screens/admin-privacy-trades/admin-privacy-trade-list/index.ts,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/model/privacyChartSeries.test.ts,screens/admin-privacy-trades/admin-privacy-trade-list/model/privacyChartSeries.test.ts,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/model/privacyChartSeries.ts,screens/admin-privacy-trades/admin-privacy-trade-list/model/privacyChartSeries.ts,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/orderSelectItems.ts,screens/admin-privacy-trades/admin-privacy-trade-list/orderSelectItems.ts,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/PrivacyBaseChart.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/PrivacyBaseChart.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/PrivacyBaseChartInner.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/PrivacyBaseChartInner.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/PrivacyBaseFormDialog.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/PrivacyBaseFormDialog.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/privacyChartParts.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/privacyChartParts.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/PrivacyOrderFields.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/PrivacyOrderFields.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/PrivacyOrderFormDialog.tsx,screens/admin-privacy-trades/admin-privacy-trade-list/PrivacyOrderFormDialog.tsx,5,move,screen admin-privacy-trades
+widgets/admin-privacy-trade-list/privacyOrderSchema.ts,screens/admin-privacy-trades/admin-privacy-trade-list/privacyOrderSchema.ts,5,move,screen admin-privacy-trades
+widgets/admin-trade-list/AdminTradeFilterPanel.tsx,screens/admin-trades/admin-trade-list/AdminTradeFilterPanel.tsx,5,move,screen admin-trades
+widgets/admin-trade-list/AdminTradesFeedback.tsx,screens/admin-trades/admin-trade-list/AdminTradesFeedback.tsx,5,move,screen admin-trades
+widgets/admin-trade-list/AdminTradesTable.test.tsx,screens/admin-trades/admin-trade-list/AdminTradesTable.test.tsx,5,move,screen admin-trades
+widgets/admin-trade-list/AdminTradesTable.tsx,screens/admin-trades/admin-trade-list/AdminTradesTable.tsx,5,move,screen admin-trades
+widgets/admin-trade-list/AdminTradesWorkbench.test.tsx,screens/admin-trades/admin-trade-list/AdminTradesWorkbench.test.tsx,5,move,screen admin-trades
+widgets/admin-trade-list/AdminTradesWorkbench.tsx,screens/admin-trades/admin-trade-list/AdminTradesWorkbench.tsx,5,move,screen admin-trades
+widgets/admin-trade-list/index.ts,screens/admin-trades/admin-trade-list/index.ts,5,move,screen admin-trades
+widgets/admin-user-list/AdminOverviewContent.test.tsx,screens/admin-users/admin-user-list/AdminOverviewContent.test.tsx,5,move,screen admin-users
+widgets/admin-user-list/AdminOverviewContent.tsx,screens/admin-users/admin-user-list/AdminOverviewContent.tsx,5,move,screen admin-users
+widgets/admin-user-list/AdminPendingList.tsx,screens/admin-users/admin-user-list/AdminPendingList.tsx,5,move,screen admin-users
+widgets/admin-user-list/AdminUsersContent.test.tsx,screens/admin-users/admin-user-list/AdminUsersContent.test.tsx,5,move,screen admin-users
+widgets/admin-user-list/AdminUsersContent.tsx,screens/admin-users/admin-user-list/AdminUsersContent.tsx,5,move,screen admin-users
+widgets/admin-user-list/AdminUsersTable.tsx,screens/admin-users/admin-user-list/AdminUsersTable.tsx,5,move,screen admin-users
+widgets/admin-user-list/AdminUserStatusFilter.tsx,screens/admin-users/admin-user-list/AdminUserStatusFilter.tsx,5,move,screen admin-users
+widgets/admin-user-list/index.ts,screens/admin-users/admin-user-list/index.ts,5,move,screen admin-users
+widgets/asset-composition/AssetComposition.test.tsx,screens/finance-assets/asset-composition/AssetComposition.test.tsx,5,move,screen finance-assets
+widgets/asset-composition/AssetComposition.tsx,screens/finance-assets/asset-composition/AssetComposition.tsx,5,move,screen finance-assets
+widgets/asset-composition/AssetCompositionInner.tsx,screens/finance-assets/asset-composition/AssetCompositionInner.tsx,5,move,screen finance-assets
+widgets/asset-composition/index.ts,screens/finance-assets/asset-composition/index.ts,5,move,screen finance-assets
+widgets/asset-overview/AssetOverview.test.tsx,screens/finance-assets/asset-overview/AssetOverview.test.tsx,5,move,screen finance-assets
+widgets/asset-overview/AssetOverview.tsx,screens/finance-assets/asset-overview/AssetOverview.tsx,5,move,screen finance-assets
+widgets/asset-overview/AssetOverviewParts.tsx,screens/finance-assets/asset-overview/AssetOverviewParts.tsx,5,move,screen finance-assets
+widgets/asset-overview/index.ts,screens/finance-assets/asset-overview/index.ts,5,move,screen finance-assets
+widgets/asset-record-check/AssetRecordCheck.test.tsx,screens/finance-assets/asset-record-check/AssetRecordCheck.test.tsx,5,move,screen finance-assets
+widgets/asset-record-check/AssetRecordCheck.tsx,screens/finance-assets/asset-record-check/AssetRecordCheck.tsx,5,move,screen finance-assets
+widgets/asset-record-check/index.ts,screens/finance-assets/asset-record-check/index.ts,5,move,screen finance-assets
+widgets/asset-record-list/AssetRecordFilters.tsx,screens/finance-assets/asset-record-list/AssetRecordFilters.tsx,5,move,screen finance-assets
+widgets/asset-record-list/AssetRecordList.test.tsx,screens/finance-assets/asset-record-list/AssetRecordList.test.tsx,5,move,screen finance-assets
+widgets/asset-record-list/AssetRecordList.tsx,screens/finance-assets/asset-record-list/AssetRecordList.tsx,5,move,screen finance-assets
+widgets/asset-record-list/AssetRecordRows.tsx,screens/finance-assets/asset-record-list/AssetRecordRows.tsx,5,move,screen finance-assets
+widgets/asset-record-list/index.ts,screens/finance-assets/asset-record-list/index.ts,5,move,screen finance-assets
+widgets/asset-settings/AssetSettingsPanel.test.tsx,screens/finance-settings/asset-settings/AssetSettingsPanel.test.tsx,5,move,screen finance-settings
+widgets/asset-settings/AssetSettingsPanel.tsx,screens/finance-settings/asset-settings/AssetSettingsPanel.tsx,5,move,screen finance-settings
+widgets/asset-trend/AssetTrend.test.tsx,screens/finance-assets/asset-trend/AssetTrend.test.tsx,5,move,screen finance-assets
+widgets/asset-trend/AssetTrend.tsx,screens/finance-assets/asset-trend/AssetTrend.tsx,5,move,screen finance-assets
+widgets/asset-trend/AssetTrendInner.tsx,screens/finance-assets/asset-trend/AssetTrendInner.tsx,5,move,screen finance-assets
+widgets/asset-trend/index.ts,screens/finance-assets/asset-trend/index.ts,5,move,screen finance-assets
+widgets/backtest/BacktestPageContent.tsx,screens/stats-backtest/backtest/BacktestPageContent.tsx,5,move,screen stats-backtest
+widgets/backtest/BacktestSummaryCards.tsx,screens/stats-backtest/backtest/BacktestSummaryCards.tsx,5,move,screen stats-backtest
+widgets/backtest/BacktestWarnings.tsx,screens/stats-backtest/backtest/BacktestWarnings.tsx,5,move,screen stats-backtest
+widgets/backtest/index.ts,screens/stats-backtest/backtest/index.ts,5,move,screen stats-backtest
+widgets/benchmark-comparison/BenchmarkFilterBar.test.tsx,screens/stats-benchmark/benchmark-comparison/BenchmarkFilterBar.test.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/BenchmarkFilterBar.tsx,screens/stats-benchmark/benchmark-comparison/BenchmarkFilterBar.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/BenchmarkFilterFields.tsx,screens/stats-benchmark/benchmark-comparison/BenchmarkFilterFields.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/BenchmarkResult.tsx,screens/stats-benchmark/benchmark-comparison/BenchmarkResult.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/BenchmarkStates.tsx,screens/stats-benchmark/benchmark-comparison/BenchmarkStates.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/CLAUDE.md,screens/stats-benchmark/benchmark-comparison/CLAUDE.md,5,move,screen stats-benchmark
+widgets/benchmark-comparison/EtfPriceChart.tsx,screens/stats-benchmark/benchmark-comparison/EtfPriceChart.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingBenchmarkChart.tsx,screens/stats-benchmark/benchmark-comparison/HousingBenchmarkChart.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingBenchmarkComparison.test.tsx,screens/stats-benchmark/benchmark-comparison/HousingBenchmarkComparison.test.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingBenchmarkComparison.tsx,screens/stats-benchmark/benchmark-comparison/HousingBenchmarkComparison.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/housingBenchmarkContent.ts,screens/stats-benchmark/benchmark-comparison/housingBenchmarkContent.ts,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingBenchmarkInfo.test.tsx,screens/stats-benchmark/benchmark-comparison/HousingBenchmarkInfo.test.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingBenchmarkInfo.tsx,screens/stats-benchmark/benchmark-comparison/HousingBenchmarkInfo.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingBenchmarkSummary.test.tsx,screens/stats-benchmark/benchmark-comparison/HousingBenchmarkSummary.test.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingBenchmarkSummary.tsx,screens/stats-benchmark/benchmark-comparison/HousingBenchmarkSummary.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/HousingPriceIndexChart.tsx,screens/stats-benchmark/benchmark-comparison/HousingPriceIndexChart.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/index.ts,screens/stats-benchmark/benchmark-comparison/index.ts,5,move,screen stats-benchmark
+widgets/benchmark-comparison/model/benchmarkPeriods.test.ts,screens/stats-benchmark/benchmark-comparison/model/benchmarkPeriods.test.ts,5,move,screen stats-benchmark
+widgets/benchmark-comparison/model/benchmarkPeriods.ts,screens/stats-benchmark/benchmark-comparison/model/benchmarkPeriods.ts,5,move,screen stats-benchmark
+widgets/benchmark-comparison/model/benchmarkView.ts,screens/stats-benchmark/benchmark-comparison/model/benchmarkView.ts,5,move,screen stats-benchmark
+widgets/benchmark-comparison/model/useBenchmarkFilters.ts,screens/stats-benchmark/benchmark-comparison/model/useBenchmarkFilters.ts,5,move,screen stats-benchmark
+widgets/benchmark-comparison/model/useBenchmarkStrategyOptions.test.tsx,screens/stats-benchmark/benchmark-comparison/model/useBenchmarkStrategyOptions.test.tsx,5,move,screen stats-benchmark
+widgets/benchmark-comparison/model/useBenchmarkStrategyOptions.ts,screens/stats-benchmark/benchmark-comparison/model/useBenchmarkStrategyOptions.ts,5,move,screen stats-benchmark
+widgets/benchmark-comparison/model/useEtfBenchmarkOptions.ts,screens/stats-benchmark/benchmark-comparison/model/useEtfBenchmarkOptions.ts,5,move,screen stats-benchmark
+widgets/CLAUDE.md,screens/CLAUDE.md,5,doc-interim,layer-root doc
+widgets/cycle-history/CLAUDE.md,domains/strategy/cycle-history/CLAUDE.md,5,move,
+widgets/cycle-history/CycleHistoryTable.test.tsx,domains/strategy/cycle-history/CycleHistoryTable.test.tsx,5,move,
+widgets/cycle-history/CycleHistoryTable.tsx,domains/strategy/cycle-history/CycleHistoryTable.tsx,5,move,
+widgets/cycle-history/index.ts,domains/strategy/cycle-history/index.ts,5,move,
+widgets/cycle-history/StrategyTradesTab.tsx,domains/strategy/cycle-history/StrategyTradesTab.tsx,5,move,
+widgets/dashboard/CLAUDE.md,screens/dashboard/CLAUDE.md,5,move,screen dashboard
+widgets/dashboard/DashboardContent.test.tsx,screens/dashboard/DashboardContent.test.tsx,5,move,screen dashboard
+widgets/dashboard/DashboardContent.tsx,screens/dashboard/DashboardContent.tsx,5,move,screen dashboard
+widgets/dashboard/DashboardEmpty.tsx,screens/dashboard/DashboardEmpty.tsx,5,move,screen dashboard
+widgets/dashboard/DashboardMarkets.tsx,screens/dashboard/DashboardMarkets.tsx,5,move,screen dashboard
+widgets/dashboard/DashboardOverview.tsx,screens/dashboard/DashboardOverview.tsx,5,move,screen dashboard
+widgets/dashboard/DashboardSkeleton.tsx,screens/dashboard/DashboardSkeleton.tsx,5,move,screen dashboard
+widgets/dashboard/MarketChartCard.tsx,screens/dashboard/MarketChartCard.tsx,5,move,screen dashboard
+widgets/dashboard/MarketChartCardInner.test.tsx,screens/dashboard/MarketChartCardInner.test.tsx,5,move,screen dashboard
+widgets/dashboard/MarketChartCardInner.tsx,screens/dashboard/MarketChartCardInner.tsx,5,move,screen dashboard
+widgets/dashboard/marketChartCategories.ts,screens/dashboard/marketChartCategories.ts,5,move,screen dashboard
+widgets/dashboard/model/todayOrders.test.ts,screens/dashboard/model/todayOrders.test.ts,5,move,screen dashboard
+widgets/dashboard/model/todayOrders.ts,screens/dashboard/model/todayOrders.ts,5,move,screen dashboard
+widgets/dashboard/TodayOrdersSection.test.tsx,screens/dashboard/TodayOrdersSection.test.tsx,5,move,screen dashboard
+widgets/dashboard/TodayOrdersSection.tsx,screens/dashboard/TodayOrdersSection.tsx,5,move,screen dashboard
+widgets/error-display/ErrorBoundary.test.tsx,screens/error/ErrorBoundary.test.tsx,5,move,screen error
+widgets/error-display/ErrorBoundary.tsx,screens/error/ErrorBoundary.tsx,5,move,screen error
+widgets/error-display/ErrorDisplay.tsx,screens/error/ErrorDisplay.tsx,5,move,screen error
+widgets/error-display/index.ts,screens/error/index.ts,5,move,screen error
+widgets/fear-greed-card/FearGreedCard.test.tsx,domains/market/fear-greed-card/FearGreedCard.test.tsx,5,move,
+widgets/fear-greed-card/FearGreedCard.tsx,domains/market/fear-greed-card/FearGreedCard.tsx,5,move,
+widgets/fear-greed-card/FearGreedCardInner.test.tsx,domains/market/fear-greed-card/FearGreedCardInner.test.tsx,5,move,
+widgets/fear-greed-card/FearGreedCardInner.tsx,domains/market/fear-greed-card/FearGreedCardInner.tsx,5,move,
+widgets/fear-greed-card/FearGreedGauge.test.tsx,domains/market/fear-greed-card/FearGreedGauge.test.tsx,5,move,
+widgets/fear-greed-card/FearGreedGauge.tsx,domains/market/fear-greed-card/FearGreedGauge.tsx,5,move,
+widgets/fear-greed-card/FearGreedSection.test.tsx,domains/market/fear-greed-card/FearGreedSection.test.tsx,5,move,
+widgets/fear-greed-card/FearGreedSection.tsx,domains/market/fear-greed-card/FearGreedSection.tsx,5,move,
+widgets/fear-greed-card/FearGreedTrend.tsx,domains/market/fear-greed-card/FearGreedTrend.tsx,5,move,
+widgets/fear-greed-card/fearGreedZones.ts,domains/market/fear-greed-card/fearGreedZones.ts,5,move,
+widgets/fear-greed-card/index.ts,domains/market/fear-greed-card/index.ts,5,move,
+widgets/finance-budget-progress/FinanceBudgetProgress.test.tsx,screens/finance-flow/finance-budget-progress/FinanceBudgetProgress.test.tsx,5,move,screen finance-flow
+widgets/finance-budget-progress/FinanceBudgetProgress.tsx,screens/finance-flow/finance-budget-progress/FinanceBudgetProgress.tsx,5,move,screen finance-flow
+widgets/finance-budget-progress/index.ts,screens/finance-flow/finance-budget-progress/index.ts,5,move,screen finance-flow
+widgets/finance-bulk-register/BulkRegisterForm.test.tsx,screens/finance-bulk-register/BulkRegisterForm.test.tsx,5,move,screen finance-bulk-register
+widgets/finance-bulk-register/BulkRegisterForm.tsx,screens/finance-bulk-register/BulkRegisterForm.tsx,5,move,screen finance-bulk-register
+widgets/finance-bulk-register/index.ts,screens/finance-bulk-register/index.ts,5,move,screen finance-bulk-register
+widgets/finance-record-list/FinanceRecordList.test.tsx,screens/finance-flow/finance-record-list/FinanceRecordList.test.tsx,5,move,screen finance-flow
+widgets/finance-record-list/FinanceRecordList.tsx,screens/finance-flow/finance-record-list/FinanceRecordList.tsx,5,move,screen finance-flow
+widgets/finance-record-list/index.ts,screens/finance-flow/finance-record-list/index.ts,5,move,screen finance-flow
+widgets/finance-summary/FinanceSummary.test.tsx,screens/finance-flow/finance-summary/FinanceSummary.test.tsx,5,move,screen finance-flow
+widgets/finance-summary/FinanceSummary.tsx,screens/finance-flow/finance-summary/FinanceSummary.tsx,5,move,screen finance-flow
+widgets/finance-summary/FinanceSummaryParts.tsx,screens/finance-flow/finance-summary/FinanceSummaryParts.tsx,5,move,screen finance-flow
+widgets/finance-summary/index.ts,screens/finance-flow/finance-summary/index.ts,5,move,screen finance-flow
+widgets/finance-trend/FinanceTrend.tsx,screens/finance-flow/finance-trend/FinanceTrend.tsx,5,move,screen finance-flow
+widgets/finance-trend/FinanceTrendInner.tsx,screens/finance-flow/finance-trend/FinanceTrendInner.tsx,5,move,screen finance-flow
+widgets/finance-trend/index.ts,screens/finance-flow/finance-trend/index.ts,5,move,screen finance-flow
+widgets/housing-quintile-trend/CLAUDE.md,screens/stats-benchmark/housing-quintile-trend/CLAUDE.md,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/HousingBenchmarkQuintileTrendChart.test.tsx,screens/stats-benchmark/housing-quintile-trend/HousingBenchmarkQuintileTrendChart.test.tsx,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/HousingBenchmarkQuintileTrendChart.tsx,screens/stats-benchmark/housing-quintile-trend/HousingBenchmarkQuintileTrendChart.tsx,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/HousingBenchmarkRegionQuintileInfo.test.tsx,screens/stats-benchmark/housing-quintile-trend/HousingBenchmarkRegionQuintileInfo.test.tsx,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/HousingBenchmarkRegionQuintileInfo.tsx,screens/stats-benchmark/housing-quintile-trend/HousingBenchmarkRegionQuintileInfo.tsx,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/housingQuintileContent.ts,screens/stats-benchmark/housing-quintile-trend/housingQuintileContent.ts,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/HousingQuintileTrend.test.tsx,screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend.test.tsx,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/HousingQuintileTrend.tsx,screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend.tsx,5,move,screen stats-benchmark
+widgets/housing-quintile-trend/index.ts,screens/stats-benchmark/housing-quintile-trend/index.ts,5,move,screen stats-benchmark
+widgets/layout/AdminSidebar.tsx,screens/shell/layout/AdminSidebar.tsx,5,move,screen shell
+widgets/layout/AdminTopBar.tsx,screens/shell/layout/AdminTopBar.tsx,5,move,screen shell
+widgets/layout/DesktopSidebar.tsx,screens/shell/layout/DesktopSidebar.tsx,5,move,screen shell
+widgets/layout/FcmBridge.test.tsx,screens/shell/layout/FcmBridge.test.tsx,5,move,screen shell
+widgets/layout/FcmBridge.tsx,screens/shell/layout/FcmBridge.tsx,5,move,screen shell
+widgets/layout/MobileBottomNav.tsx,screens/shell/layout/MobileBottomNav.tsx,5,move,screen shell
+widgets/layout/MobileHeader.tsx,screens/shell/layout/MobileHeader.tsx,5,move,screen shell
+widgets/layout/nav-items.ts,screens/shell/layout/nav-items.ts,5,move,screen shell
+widgets/layout/nav.test.tsx,screens/shell/layout/nav.test.tsx,5,move,screen shell
+widgets/layout/SidebarNavItem.tsx,screens/shell/layout/SidebarNavItem.tsx,5,move,screen shell
+widgets/layout/TradeNotificationBridge.test.tsx,screens/shell/layout/TradeNotificationBridge.test.tsx,5,move,screen shell
+widgets/layout/TradeNotificationBridge.tsx,screens/shell/layout/TradeNotificationBridge.tsx,5,move,screen shell
+widgets/market-holiday-calendar/index.ts,screens/dashboard/market-holiday-calendar/index.ts,5,move,"screen dashboard (fix: imports a higher-rank/other domain, sole consumer is the dashboard screen)"
+widgets/market-holiday-calendar/WeeklyMarketCalendar.test.tsx,screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar.test.tsx,5,move,"screen dashboard (fix: imports a higher-rank/other domain, sole consumer is the dashboard screen)"
+widgets/market-holiday-calendar/WeeklyMarketCalendar.tsx,screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar.tsx,5,move,"screen dashboard (fix: imports a higher-rank/other domain, sole consumer is the dashboard screen)"
+widgets/settings/SettingsPageContent.test.tsx,screens/settings/SettingsPageContent.test.tsx,5,move,screen settings
+widgets/settings/SettingsPageContent.tsx,screens/settings/SettingsPageContent.tsx,5,move,screen settings
+widgets/stats-overview/ArchivedStrategies.tsx,screens/stats/stats-overview/ArchivedStrategies.tsx,5,move,screen stats
+widgets/stats-overview/CLAUDE.md,screens/stats/stats-overview/CLAUDE.md,5,move,screen stats
+widgets/stats-overview/CyclePerformanceList.test.tsx,screens/stats/stats-overview/CyclePerformanceList.test.tsx,5,move,screen stats
+widgets/stats-overview/CyclePerformanceList.tsx,screens/stats/stats-overview/CyclePerformanceList.tsx,5,move,screen stats
+widgets/stats-overview/CycleRows.tsx,screens/stats/stats-overview/CycleRows.tsx,5,move,screen stats
+widgets/stats-overview/EquityCurveChart.tsx,screens/stats/stats-overview/EquityCurveChart.tsx,5,move,screen stats
+widgets/stats-overview/index.ts,screens/stats/stats-overview/index.ts,5,move,screen stats
+widgets/stats-overview/lib/normalizeEquityCurve.test.ts,screens/stats/stats-overview/lib/normalizeEquityCurve.test.ts,5,move,screen stats
+widgets/stats-overview/lib/normalizeEquityCurve.ts,screens/stats/stats-overview/lib/normalizeEquityCurve.ts,5,move,screen stats
+widgets/stats-overview/StatsKpiRow.test.tsx,screens/stats/stats-overview/StatsKpiRow.test.tsx,5,move,screen stats
+widgets/stats-overview/StatsKpiRow.tsx,screens/stats/stats-overview/StatsKpiRow.tsx,5,move,screen stats
+widgets/stats-overview/StatsOverview.test.tsx,screens/stats/stats-overview/StatsOverview.test.tsx,5,move,screen stats
+widgets/stats-overview/StatsOverview.tsx,screens/stats/stats-overview/StatsOverview.tsx,5,move,screen stats
+widgets/stats-overview/StatsSections.tsx,screens/stats/stats-overview/StatsSections.tsx,5,move,screen stats
+widgets/stats-overview/StrategyTypeComparison.tsx,screens/stats/stats-overview/StrategyTypeComparison.tsx,5,move,screen stats
+widgets/stats-overview/StrategyTypeFilterToggle.tsx,screens/stats/stats-overview/StrategyTypeFilterToggle.tsx,5,move,screen stats
+widgets/strategy-card/DcaStrategyCard.test.tsx,domains/strategy/strategy-card/DcaStrategyCard.test.tsx,5,move,
+widgets/strategy-card/DcaStrategyCard.tsx,domains/strategy/strategy-card/DcaStrategyCard.tsx,5,move,
+widgets/strategy-card/index.ts,domains/strategy/strategy-card/index.ts,5,move,
+widgets/strategy-card/StrategyCard.test.tsx,domains/strategy/strategy-card/StrategyCard.test.tsx,5,move,
+widgets/strategy-card/StrategyCard.tsx,domains/strategy/strategy-card/StrategyCard.tsx,5,move,
+widgets/strategy-card/StrategyCardFooterRow.tsx,domains/strategy/strategy-card/StrategyCardFooterRow.tsx,5,move,
+widgets/strategy-detail/CloseStrategyDialog.test.tsx,screens/strategy-detail/CloseStrategyDialog.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/CloseStrategyDialog.tsx,screens/strategy-detail/CloseStrategyDialog.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/DcaExecutionFilters.tsx,screens/strategy-detail/DcaExecutionFilters.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/DcaExecutionHistory.test.tsx,screens/strategy-detail/DcaExecutionHistory.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/DcaExecutionHistory.tsx,screens/strategy-detail/DcaExecutionHistory.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/DcaStrategyDetail.test.tsx,screens/strategy-detail/DcaStrategyDetail.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/DcaStrategyDetail.tsx,screens/strategy-detail/DcaStrategyDetail.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/HoldingGrid.test.tsx,screens/strategy-detail/HoldingGrid.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/HoldingGrid.tsx,screens/strategy-detail/HoldingGrid.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/index.ts,screens/strategy-detail/index.ts,5,move,screen strategy-detail
+widgets/strategy-detail/NextOrderCard.region.test.tsx,screens/strategy-detail/NextOrderCard.region.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/NextOrderCard.tsx,screens/strategy-detail/NextOrderCard.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/orderBannerCopy.test.ts,screens/strategy-detail/orderBannerCopy.test.ts,5,move,screen strategy-detail
+widgets/strategy-detail/orderBannerCopy.ts,screens/strategy-detail/orderBannerCopy.ts,5,move,screen strategy-detail
+widgets/strategy-detail/OrderHistoryFilters.tsx,screens/strategy-detail/OrderHistoryFilters.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/OrderRows.test.tsx,screens/strategy-detail/OrderRows.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/OrderRows.tsx,screens/strategy-detail/OrderRows.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyDetail.test.tsx,screens/strategy-detail/StrategyDetail.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyDetail.tsx,screens/strategy-detail/StrategyDetail.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyDetailContent.test.tsx,screens/strategy-detail/StrategyDetailContent.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyDetailContent.tsx,screens/strategy-detail/StrategyDetailContent.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyMetaSection.test.tsx,screens/strategy-detail/StrategyMetaSection.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyMetaSection.tsx,screens/strategy-detail/StrategyMetaSection.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyOrderHistory.test.tsx,screens/strategy-detail/StrategyOrderHistory.test.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyOrderHistory.tsx,screens/strategy-detail/StrategyOrderHistory.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/StrategyToggleButton.tsx,screens/strategy-detail/StrategyToggleButton.tsx,5,move,screen strategy-detail
+widgets/strategy-detail/useTodayMarketStatus.ts,screens/strategy-detail/useTodayMarketStatus.ts,5,move,screen strategy-detail
+widgets/strategy-list/index.ts,domains/strategy/strategy-list/index.ts,5,move,
+widgets/strategy-list/StrategyList.tsx,domains/strategy/strategy-list/StrategyList.tsx,5,move,
+shared/api/cachePolicy.test.ts,shared/api/cachePolicy.test.ts,stay,stay,
+shared/api/cachePolicy.ts,shared/api/cachePolicy.ts,stay,stay,
+shared/api/client.test.ts,shared/api/client.test.ts,stay,stay,
+shared/api/client.ts,shared/api/client.ts,stay,stay,
+shared/api/errors.test.ts,shared/api/errors.test.ts,stay,stay,
+shared/api/errors.ts,shared/api/errors.ts,stay,stay,
+shared/CLAUDE.md,shared/CLAUDE.md,stay,stay,
+shared/lib/api-schema.test.ts,shared/lib/api-schema.test.ts,stay,stay,
+shared/lib/api-schema.ts,shared/lib/api-schema.ts,stay,stay,
+shared/lib/api-types.ts,shared/lib/api-types.ts,stay,stay,
+shared/lib/auth/browserSession.ts,shared/lib/auth/browserSession.ts,stay,stay,
+shared/lib/auth/cookies.test.ts,shared/lib/auth/cookies.test.ts,stay,stay,
+shared/lib/auth/cookies.ts,shared/lib/auth/cookies.ts,stay,stay,
+shared/lib/auth/jwt.test.ts,shared/lib/auth/jwt.test.ts,stay,stay,
+shared/lib/auth/jwt.ts,shared/lib/auth/jwt.ts,stay,stay,
+shared/lib/auth/redirectPath.test.ts,shared/lib/auth/redirectPath.test.ts,stay,stay,
+shared/lib/auth/redirectPath.ts,shared/lib/auth/redirectPath.ts,stay,stay,
+shared/lib/auth/refresh.test.ts,shared/lib/auth/refresh.test.ts,stay,stay,
+shared/lib/auth/refresh.ts,shared/lib/auth/refresh.ts,stay,stay,
+shared/lib/auth/session.test.ts,shared/lib/auth/session.test.ts,stay,stay,
+shared/lib/auth/session.ts,shared/lib/auth/session.ts,stay,stay,
+shared/lib/auth/token.ts,shared/lib/auth/token.ts,stay,stay,
+shared/lib/breakpoints.ts,shared/lib/breakpoints.ts,stay,stay,
+shared/lib/date-range.test.ts,shared/lib/date-range.test.ts,stay,stay,
+shared/lib/date-range.ts,shared/lib/date-range.ts,stay,stay,
+shared/lib/env.test.ts,shared/lib/env.test.ts,stay,stay,
+shared/lib/env.ts,shared/lib/env.ts,stay,stay,
+shared/lib/firebase.ts,shared/lib/firebase.ts,stay,stay,
+shared/lib/font-files/bricolage-grotesque-latin.woff2,shared/lib/font-files/bricolage-grotesque-latin.woff2,stay,stay,
+shared/lib/font-files/OFL.txt,shared/lib/font-files/OFL.txt,stay,stay,
+shared/lib/fonts.ts,shared/lib/fonts.ts,stay,stay,
+shared/lib/format/index.test.ts,shared/lib/format/index.test.ts,stay,stay,
+shared/lib/format/index.ts,shared/lib/format/index.ts,stay,stay,
+shared/lib/format/pnl.ts,shared/lib/format/pnl.ts,stay,stay,
+shared/lib/hooks/use-amount-hidden.test.ts,shared/lib/hooks/use-amount-hidden.test.ts,stay,stay,
+shared/lib/hooks/use-amount-hidden.ts,shared/lib/hooks/use-amount-hidden.ts,stay,stay,
+shared/lib/hooks/use-confirm-dialog.test.ts,shared/lib/hooks/use-confirm-dialog.test.ts,stay,stay,
+shared/lib/hooks/use-confirm-dialog.ts,shared/lib/hooks/use-confirm-dialog.ts,stay,stay,
+shared/lib/hooks/use-debounced-value.ts,shared/lib/hooks/use-debounced-value.ts,stay,stay,
+shared/lib/hooks/use-decimal-amount-text.ts,shared/lib/hooks/use-decimal-amount-text.ts,stay,stay,
+shared/lib/hooks/use-media-query.test.ts,shared/lib/hooks/use-media-query.test.ts,stay,stay,
+shared/lib/hooks/use-media-query.ts,shared/lib/hooks/use-media-query.ts,stay,stay,
+shared/lib/hooks/use-reload-on-chunk-error.test.ts,shared/lib/hooks/use-reload-on-chunk-error.test.ts,stay,stay,
+shared/lib/hooks/use-reload-on-chunk-error.ts,shared/lib/hooks/use-reload-on-chunk-error.ts,stay,stay,
+shared/lib/hooks/use-scrolled-to-end.test.ts,shared/lib/hooks/use-scrolled-to-end.test.ts,stay,stay,
+shared/lib/hooks/use-scrolled-to-end.ts,shared/lib/hooks/use-scrolled-to-end.ts,stay,stay,
+shared/lib/hooks/use-table-sort.test.ts,shared/lib/hooks/use-table-sort.test.ts,stay,stay,
+shared/lib/hooks/use-table-sort.ts,shared/lib/hooks/use-table-sort.ts,stay,stay,
+shared/lib/hooks/use-url-state.test.ts,shared/lib/hooks/use-url-state.test.ts,stay,stay,
+shared/lib/hooks/use-url-state.ts,shared/lib/hooks/use-url-state.ts,stay,stay,
+shared/lib/metadata.ts,shared/lib/metadata.ts,stay,stay,
+shared/lib/proxy/apiProxy.test.ts,shared/lib/proxy/apiProxy.test.ts,stay,stay,
+shared/lib/proxy/apiProxy.ts,shared/lib/proxy/apiProxy.ts,stay,stay,
+shared/lib/proxy/routeHelpers.test.ts,shared/lib/proxy/routeHelpers.test.ts,stay,stay,
+shared/lib/proxy/routeHelpers.ts,shared/lib/proxy/routeHelpers.ts,stay,stay,
+shared/lib/proxy/upstream.ts,shared/lib/proxy/upstream.ts,stay,stay,
+shared/lib/query-string.test.ts,shared/lib/query-string.test.ts,stay,stay,
+shared/lib/query-string.ts,shared/lib/query-string.ts,stay,stay,
+shared/lib/query/createQueryClient.ts,shared/lib/query/createQueryClient.ts,stay,stay,
+shared/lib/query/HydrationBoundary.test.tsx,shared/lib/query/HydrationBoundary.test.tsx,stay,stay,
+shared/lib/query/HydrationBoundary.tsx,shared/lib/query/HydrationBoundary.tsx,stay,stay,
+shared/lib/query/index.ts,shared/lib/query/index.ts,stay,stay,
+shared/lib/query/listCacheSync.ts,shared/lib/query/listCacheSync.ts,stay,stay,
+shared/lib/query/useCursorInfiniteQuery.test.tsx,shared/lib/query/useCursorInfiniteQuery.test.tsx,stay,stay,
+shared/lib/query/useCursorInfiniteQuery.ts,shared/lib/query/useCursorInfiniteQuery.ts,stay,stay,
+shared/lib/subviewHistory.test.ts,shared/lib/subviewHistory.test.ts,stay,stay,
+shared/lib/subviewHistory.ts,shared/lib/subviewHistory.ts,stay,stay,
+shared/lib/utils.test.ts,shared/lib/utils.test.ts,stay,stay,
+shared/lib/utils.ts,shared/lib/utils.ts,stay,stay,
+shared/providers/Providers.tsx,shared/providers/Providers.tsx,stay,stay,
+shared/providers/QueryProvider.tsx,shared/providers/QueryProvider.tsx,stay,stay,
+shared/ui/Amount.test.tsx,shared/ui/Amount.test.tsx,stay,stay,
+shared/ui/Amount.tsx,shared/ui/Amount.tsx,stay,stay,
+shared/ui/AmountInput.test.tsx,shared/ui/AmountInput.test.tsx,stay,stay,
+shared/ui/AmountInput.tsx,shared/ui/AmountInput.tsx,stay,stay,
+shared/ui/AsyncSection.test.tsx,shared/ui/AsyncSection.test.tsx,stay,stay,
+shared/ui/AsyncSection.tsx,shared/ui/AsyncSection.tsx,stay,stay,
+shared/ui/Badge.tsx,shared/ui/Badge.tsx,stay,stay,
+shared/ui/blockTriggerWhile.ts,shared/ui/blockTriggerWhile.ts,stay,stay,
+shared/ui/CardSkeleton.tsx,shared/ui/CardSkeleton.tsx,stay,stay,
+shared/ui/chart/ChartFrame.tsx,shared/ui/chart/ChartFrame.tsx,stay,stay,
+shared/ui/chart/EquityLineChart.test.tsx,shared/ui/chart/EquityLineChart.test.tsx,stay,stay,
+shared/ui/chart/EquityLineChart.tsx,shared/ui/chart/EquityLineChart.tsx,stay,stay,
+shared/ui/chart/index.ts,shared/ui/chart/index.ts,stay,stay,
+shared/ui/chart/styles.ts,shared/ui/chart/styles.ts,stay,stay,
+shared/ui/ConfirmDialog.test.tsx,shared/ui/ConfirmDialog.test.tsx,stay,stay,
+shared/ui/ConfirmDialog.tsx,shared/ui/ConfirmDialog.tsx,stay,stay,
+shared/ui/CsvExportLink.test.tsx,shared/ui/CsvExportLink.test.tsx,stay,stay,(weak: only the finance screen imports it; code itself is generic) - stays in shared (decided)
+shared/ui/CsvExportLink.tsx,shared/ui/CsvExportLink.tsx,stay,stay,(weak: only the finance screen imports it; code itself is generic) - stays in shared (decided)
+shared/ui/CurrencyToggle.tsx,shared/ui/CurrencyToggle.tsx,stay,stay,
+shared/ui/data-list/DataList.test.tsx,shared/ui/data-list/DataList.test.tsx,stay,stay,
+shared/ui/data-list/DataList.tsx,shared/ui/data-list/DataList.tsx,stay,stay,
+shared/ui/data-list/LoadMoreButton.tsx,shared/ui/data-list/LoadMoreButton.tsx,stay,stay,
+shared/ui/dateGroup.ts,shared/ui/dateGroup.ts,stay,stay,
+shared/ui/EmptyState.tsx,shared/ui/EmptyState.tsx,stay,stay,
+shared/ui/form/FormField.tsx,shared/ui/form/FormField.tsx,stay,stay,
+shared/ui/form/FormServerError.tsx,shared/ui/form/FormServerError.tsx,stay,stay,
+shared/ui/form/useAppForm.test.tsx,shared/ui/form/useAppForm.test.tsx,stay,stay,
+shared/ui/form/useAppForm.ts,shared/ui/form/useAppForm.ts,stay,stay,
+shared/ui/form/useFieldRef.ts,shared/ui/form/useFieldRef.ts,stay,stay,
+shared/ui/FormActions.tsx,shared/ui/FormActions.tsx,stay,stay,
+shared/ui/FormDialog.test.tsx,shared/ui/FormDialog.test.tsx,stay,stay,
+shared/ui/FormDialog.tsx,shared/ui/FormDialog.tsx,stay,stay,
+shared/ui/IconButton.tsx,shared/ui/IconButton.tsx,stay,stay,
+shared/ui/iconButtonStyles.ts,shared/ui/iconButtonStyles.ts,stay,stay,
+shared/ui/InputUnitSuffix.tsx,shared/ui/InputUnitSuffix.tsx,stay,stay,
+shared/ui/LoadingRow.tsx,shared/ui/LoadingRow.tsx,stay,stay,
+shared/ui/MobileSortControl.tsx,shared/ui/MobileSortControl.tsx,stay,stay,
+shared/ui/RefreshingStatus.tsx,shared/ui/RefreshingStatus.tsx,stay,stay,
+shared/ui/RevealableValue.test.tsx,shared/ui/RevealableValue.test.tsx,stay,stay,
+shared/ui/RevealableValue.tsx,shared/ui/RevealableValue.tsx,stay,stay,
+shared/ui/SectionError.test.tsx,shared/ui/SectionError.test.tsx,stay,stay,
+shared/ui/SectionError.tsx,shared/ui/SectionError.tsx,stay,stay,
+shared/ui/SectionTabBar.tsx,shared/ui/SectionTabBar.tsx,stay,stay,
+shared/ui/SectionTitle.tsx,shared/ui/SectionTitle.tsx,stay,stay,
+shared/ui/segmentedStyles.ts,shared/ui/segmentedStyles.ts,stay,stay,
+shared/ui/SegmentedTabs.tsx,shared/ui/SegmentedTabs.tsx,stay,stay,
+shared/ui/SegmentedToggle.tsx,shared/ui/SegmentedToggle.tsx,stay,stay,
+shared/ui/select-all-on-focus.ts,shared/ui/select-all-on-focus.ts,stay,stay,
+shared/ui/selection-card/index.ts,shared/ui/selection-card/index.ts,stay,stay,
+shared/ui/selection-card/SelectionCard.test.tsx,shared/ui/selection-card/SelectionCard.test.tsx,stay,stay,
+shared/ui/selection-card/SelectionCard.tsx,shared/ui/selection-card/SelectionCard.tsx,stay,stay,
+shared/ui/skeletons.tsx,shared/ui/skeletons.tsx,stay,stay,
+shared/ui/SortableHeadCell.tsx,shared/ui/SortableHeadCell.tsx,stay,stay,
+shared/ui/Spinner.tsx,shared/ui/Spinner.tsx,stay,stay,
+shared/ui/stepper/index.ts,shared/ui/stepper/index.ts,stay,stay,
+shared/ui/stepper/Stepper.tsx,shared/ui/stepper/Stepper.tsx,stay,stay,
+shared/ui/Surface.tsx,shared/ui/Surface.tsx,stay,stay,
+shared/ui/TableDataCell.tsx,shared/ui/TableDataCell.tsx,stay,stay,
+shared/ui/TableHeadCell.tsx,shared/ui/TableHeadCell.tsx,stay,stay,
+shared/ui/undoableDelete.test.ts,shared/ui/undoableDelete.test.ts,stay,stay,
+shared/ui/undoableDelete.ts,shared/ui/undoableDelete.ts,stay,stay,
+shared/ui/YearMonthSelect.test.tsx,shared/ui/YearMonthSelect.test.tsx,stay,stay,
+shared/ui/YearMonthSelect.tsx,shared/ui/YearMonthSelect.tsx,stay,stay,
+shared/ui/YearSelect.test.tsx,shared/ui/YearSelect.test.tsx,stay,stay,
+shared/ui/YearSelect.tsx,shared/ui/YearSelect.tsx,stay,stay,
+testing/mockApi.test.ts,testing/mockApi.test.ts,stay,stay,
+testing/mockApi.ts,testing/mockApi.ts,stay,stay,
+testing/renderApp.tsx,testing/renderApp.tsx,stay,stay,

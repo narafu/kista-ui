@@ -1,0 +1,3 @@
+static chunks KB: 5964
+js files:      105
+js bytes:  5743482

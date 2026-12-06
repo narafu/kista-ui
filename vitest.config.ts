@@ -16,6 +16,8 @@ export default defineConfig({
   resolve: {
     alias: {
       '@app': path.resolve(__dirname, './app'),
+      '@domains': path.resolve(__dirname, './domains'),
+      '@screens': path.resolve(__dirname, './screens'),
       '@widgets': path.resolve(__dirname, './widgets'),
       '@features': path.resolve(__dirname, './features'),
       '@entities': path.resolve(__dirname, './entities'),

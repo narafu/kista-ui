@@ -1029,3 +1029,19 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 검증: typecheck·lint·knip 0, `features/account`·`entities/account` vitest 9파일 64건, e2e 18/18(로컬 api :8080). 전후 스크린샷(TOSS 2~4단계 + 오류 상태, PC·390px)은 세션 scratchpad에만 있다 — 칸 오류 모양은 같고, Label이 `FormField` 기본(굵기 일반)으로 바뀌었다.
 - `/code-review medium`: important 2(확인 단계에 남는 옛 등록 실패, 확인 단계 재검사 실패 시 무반응)·nit 2(같은 증권사 재선택 시 남는 연결 안내, 이동 테스트의 mock 미초기화) 반영, 각 수정을 변이로 확인. 반영하지 않은 것: "연결 테스트" 빠른 더블클릭 시 `trigger` 대기 동안 요청 2건 가능(nit, zod 검사는 마이크로태스크라 실사용 영향 작음), 등록 성공 뒤 이동 전 "계좌 연결" 재클릭(pre_existing, 전에도 같음).
 - a11y-check는 돌리지 않았다. 위저드 선택자(`#api-key`·`#api-secret`·`#account-nickname`·`#account-no`)는 `FormField` id로 유지했고 스크린샷 스크립트가 같은 선택자로 4단계까지 진행했다.
+
+## S11 실행 기록 — 03 계층 이동 (2026-12-06, worktree `kista-ui-s11`, 브랜치 `s11-layer-move`, 기준 main `7e5a1e3f`)
+
+### 세션 1 — 태스크 1·2
+
+- 기준선(이동 전, worktree): typecheck·lint 통과, knip 0, vitest 246파일 2064 통과 + 1 expected fail(2065), build 통과. Next 16 build 출력에 라우트별 First Load JS가 없어 번들 기준은 `.next/static/chunks` JS 총량 5,743,482 bytes로 잡았다(`findings/l-move/baseline-*.txt`).
+- 태스크 1: `findings/l-move-map.csv` 765행(추적 파일 전부), `new_path` 중복 0, 규칙 위반 0(`findings/l-move/violations.md`). 표에서 정한 것(지침서 도메인 표와 다른 것):
+  - `widgets/account-card` → `screens/accounts/account-card`(account 도메인 아님 — strategy를 import해서 도메인 순서 위반. 소비처는 accounts-grid 하나).
+  - `widgets/market-holiday-calendar` → `screens/dashboard/…`(market 아님 — 계좌 쿼리·trade를 import. 대시보드만 쓴다).
+  - `widgets/error-display` → `screens/error`(shared/ui 아님 — `entities/error-log`(admin)의 `useReportClientError`를 import. 소비처는 app의 error·not-found 라우트).
+  - `testing/financeFixtures.ts` → `domains/finance/model/fixtures.ts`(testing이 finance를 import하던 것. 픽스처는 도메인 `model/fixtures.ts` 규칙).
+  - shared에서 finance로 내린 것 6개(+테스트): `ShareToGroupSwitch`·`GroupSharedBadge`·`ShareableRowActions`·`MonthClosedNotice`·`CascadingCategorySelect`·`SuggestionListEditor` → `domains/finance/ui/`. `CsvExportLink`는 범용이라 shared에 남긴다. `shared/model/placed-order.ts`는 이미 없다.
+  - 가계부 화면은 라우트대로 `finance-assets`(/finance)와 `finance-flow`(/finance/{expense,income,saving})로 나눴다.
+  - 레이어 루트 문서: `entities/CLAUDE.md` → `domains/CLAUDE.md`(임시, features.md도 import하게 고친다), `features/CLAUDE.md`·`features/{finance,asset}/CLAUDE.md` 삭제(3줄 중복), `widgets/CLAUDE.md` → `screens/CLAUDE.md`(임시). 정리는 08의 13.
+- 태스크 2: 이동 스크립트는 레포 밖 `/Users/phs/workspace/kista/s11-tools/`(knip이 문서 폴더의 mjs를 미사용 파일로 잡지 않게). `move.mjs <repo> <task…|all>`(CSV 기반 resolve 치환 — alias·상대·`import type`·`import()`·`vi.mock` 류 문자열, 문서·주석의 경로 문자열은 최장 접두 치환, `docs/superpowers/**`는 손대지 않음), `prep.mjs`(alias·glob 추가). 드라이런(스크래치 worktree, 전 태스크): 623 이동·3 삭제, typecheck·lint·knip 0, vitest 246/2064+1 그대로. 태스크별 순차 실행 결과가 `all`과 트리 동일(`git write-tree`).
+- prep 커밋: `@domains/*`·`@screens/*` alias를 `tsconfig.json`·`vitest.config.ts`에 추가(옛 alias 삭제는 태스크 7), `eslint.config.mjs` `runtimeFiles`에 `domains/**`·`screens/**`·`shared/ui/**`, entities hooks 규칙에 새 hooks 경로 12개를 정확히 추가. `shared/ui/**` 블록에 `cacheSelectors`를 더했다 — 위젯에서 `shared/ui`로 가는 6개가 잃던 규칙을 유지하려는 것(조임, 기존 코드 위반 0). `shared/**` 전체를 `runtimeFiles`에 넣으면 `shared/lib/query`의 `HydrationBoundary` 래퍼가 걸려 넣지 않았다.
