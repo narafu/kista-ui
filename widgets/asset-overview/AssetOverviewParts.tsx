@@ -10,7 +10,7 @@ import {
   useAssetCategoryLabel,
 } from '@entities/finance'
 import type { AssetMonthlySummary } from '@entities/finance'
-import { KpiCard } from '@widgets/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card'
 
 type Summary = AssetMonthlySummary
 type CategoryBreakdown = AssetMonthlySummary['categoryBreakdown']

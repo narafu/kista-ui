@@ -3,7 +3,7 @@ import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { $api } from '@shared/api/client'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { StrategyFormPage, loadAccountAndStrategyForEdit } from '@features/strategy/create-strategy'
 import { requirePageToken } from '@shared/lib/auth/token'
 

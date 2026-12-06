@@ -1,6 +1,6 @@
 import { AdminSidebar } from '@widgets/layout/AdminSidebar'
 import { AdminTopBar } from '@widgets/layout/AdminTopBar'
-import { PullToRefresh } from '@widgets/pull-to-refresh'
+import { PullToRefresh } from '@shared/ui/pull-to-refresh'
 import { MetaProvider, getMetaBundle } from '@entities/meta'
 
 // 관리자 화면은 사용자별 인증 콘텐츠 — 정적 프리렌더 금지 (빌드 타임 /api/meta fetch 방지).

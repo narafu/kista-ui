@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { AdminPrivacyBaseTable, PrivacyBaseChart } from '@widgets/admin-privacy-trade-list'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { getMetaBundle, UrlRangeFilterBar } from '@entities/meta'
 import { parseRangePreset } from '@shared/lib/date-range'
 import type { RangePreset } from '@shared/lib/date-range'

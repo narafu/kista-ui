@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { BulkRegisterForm } from '@widgets/finance-bulk-register'
 
 export const metadata: Metadata = {

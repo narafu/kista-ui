@@ -5,7 +5,7 @@ import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
 import type { Account } from '@entities/account'
 import { EditAccountForm } from '@features/account/edit-account'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { createQueryClient } from '@shared/lib/query'
 
 export const metadata: Metadata = {

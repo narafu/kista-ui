@@ -2,7 +2,7 @@
 
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { KpiCard } from '@widgets/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { Badge } from '@shared/ui/Badge'
 import { RevealableValue } from '@shared/ui/RevealableValue'

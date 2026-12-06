@@ -1,7 +1,7 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { SectionTabBar } from '@shared/ui/SectionTabBar'
 import { isSectionTabActive } from '@shared/lib/utils'
 

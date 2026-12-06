@@ -8,7 +8,7 @@ import { pnlTextClass, ratioToPercent } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import type { FinanceCategoryType, Period, PeriodMode } from '@entities/finance'
-import { KpiCard } from '@widgets/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card'
 
 
 const MODE_OPTIONS: { value: PeriodMode; label: string }[] = [

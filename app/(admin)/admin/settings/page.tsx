@@ -5,7 +5,7 @@ import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { AdminSettingsForm } from '@features/admin/settings'
 import { SystemCategoryManager } from '@features/finance/manage-categories'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 

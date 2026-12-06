@@ -2,7 +2,7 @@
 
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { KpiCard } from '@widgets/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card'
 import { seedBadgeClass, isScheduledStart, scheduledStartBadgeLabel } from '@entities/strategy'
 import { useMeta } from '@entities/meta'
 import { cn } from '@shared/lib/utils'

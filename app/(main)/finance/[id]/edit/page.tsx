@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { AssetFormPage, loadAssetSnapshotById } from '@features/asset/save-asset'
 import { getAuthToken } from '@shared/lib/auth/token'
 

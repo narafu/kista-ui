@@ -9,7 +9,7 @@ vi.mock('next/navigation', () => ({
   useSearchParams: () => new URLSearchParams(),
 }))
 vi.mock('next/image', () => ({ default: () => null }))
-vi.mock('@widgets/theme-toggle', () => ({ ThemeToggle: () => null }))
+vi.mock('@shared/ui/theme-toggle', () => ({ ThemeToggle: () => null }))
 vi.mock('@features/auth/logout', () => ({ LogoutButton: ({ children }: { children: React.ReactNode }) => <button>{children}</button> }))
 
 const linkNames = (nav: HTMLElement) => within(nav).getAllByRole('link').map((a) => a.textContent)

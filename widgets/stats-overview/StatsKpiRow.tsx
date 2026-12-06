@@ -1,4 +1,4 @@
-import { KpiCard } from '@widgets/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card'
 import { pnlTextClass, roundMoney } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import type { Currency } from '@shared/lib/api-schema'

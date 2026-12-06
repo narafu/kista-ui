@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
-import { GlassCard } from '@widgets/glass-card'
+import { GlassCard } from '@shared/ui/glass-card'
 import { Spinner } from '@shared/ui/Spinner'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { getKakaoClientId } from '@shared/lib/env'

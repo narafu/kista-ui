@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { UrlRangeFilterBar } from '@entities/meta'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { AdminTradesWorkbench } from '@widgets/admin-trade-list'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
 

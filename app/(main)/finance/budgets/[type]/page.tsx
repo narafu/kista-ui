@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { dehydrate } from '@tanstack/react-query'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { BudgetManager } from '@features/finance/manage-budgets'
 import { flowTypeFromSlug } from '@entities/finance'
 import { getMetaBundle } from '@entities/meta'

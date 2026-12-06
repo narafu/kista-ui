@@ -1,7 +1,7 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { KpiCard } from '@widgets/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card'
 import { useAccountPricesQuery } from '@entities/account'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'

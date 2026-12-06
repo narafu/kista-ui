@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { AdminAccountsContent } from '@widgets/admin-account-list'
 import { UrlRangeFilterBar } from '@entities/meta'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
 
 export const metadata: Metadata = {

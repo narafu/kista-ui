@@ -19,7 +19,7 @@ vi.mock('@shared/lib/auth/token', () => ({
 }))
 vi.mock('next/navigation', () => ({ notFound: notFoundMock }))
 vi.mock('@features/account/edit-account', () => ({ EditAccountForm: () => null }))
-vi.mock('@widgets/page-header', () => ({ PageHeader: () => null }))
+vi.mock('@shared/ui/page-header', () => ({ PageHeader: () => null }))
 
 import AccountEditPage from './page'
 

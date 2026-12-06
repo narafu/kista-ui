@@ -22,7 +22,7 @@ vi.mock('@widgets/account-detail', () => ({
   AccountDetailTabs: () => null,
   AccountDetailContent: () => null,
 }))
-vi.mock('@widgets/page-header', () => ({ PageHeader: () => null }))
+vi.mock('@shared/ui/page-header', () => ({ PageHeader: () => null }))
 
 import AccountDetailPage from './page'
 

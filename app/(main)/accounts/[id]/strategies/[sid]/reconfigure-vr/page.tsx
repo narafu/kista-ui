@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { actionState } from '@entities/strategy'
 import { loadStrategyForAccount } from '@features/strategy/create-strategy'
 import { ReconfigureVrForm, hasVr } from '@features/strategy/reconfigure-vr'

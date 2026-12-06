@@ -49,7 +49,7 @@ vi.mock('@/components/ui/alert-dialog', () => ({
   AlertDialogAction: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
 }))
 
-vi.mock('@widgets/kpi-card', () => ({
+vi.mock('@shared/ui/kpi-card', () => ({
   KpiCard: ({ label, value, sub }: { label: string; value?: React.ReactNode; sub?: React.ReactNode }) => (
     <div>
       {label}

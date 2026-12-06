@@ -1,4 +1,4 @@
-import { KpiCard } from '@widgets/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card'
 import { fmtUsd, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import type { BacktestSummary } from '@entities/backtest'

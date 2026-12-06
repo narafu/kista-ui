@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { NewAccountButton } from '@features/account/create-account'
 import { DashboardMarkets } from '@widgets/dashboard/DashboardMarkets'
 import { TodayOrdersSection } from './TodayOrdersSection'

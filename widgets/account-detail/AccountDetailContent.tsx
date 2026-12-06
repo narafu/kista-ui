@@ -4,7 +4,7 @@ import Link from 'next/link'
 
 import { $api } from '@shared/api/client'
 import { isMockBroker } from '@shared/lib/api-schema'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 import type { AccountLedgerTotals } from '@entities/account'

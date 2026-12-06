@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { PageHeader } from '@widgets/page-header'
+import { PageHeader } from '@shared/ui/page-header'
 import { CreateAccountStepper } from '@features/account/create-account'
 
 export const metadata: Metadata = {
