@@ -3,11 +3,11 @@
 import { useRef, useState } from 'react'
 import { useAssetSummaryQuery } from '@domains/finance'
 import { todayKst } from '@shared/lib/format'
-import { AssetOverview } from '@widgets/asset-overview'
-import { AssetTrend } from '@widgets/asset-trend'
-import { AssetComposition } from '@widgets/asset-composition'
-import { AssetRecordCheck } from '@widgets/asset-record-check'
-import { AssetRecordList } from '@widgets/asset-record-list'
+import { AssetOverview } from '@screens/finance-assets/asset-overview'
+import { AssetTrend } from '@screens/finance-assets/asset-trend'
+import { AssetComposition } from '@screens/finance-assets/asset-composition'
+import { AssetRecordCheck } from '@screens/finance-assets/asset-record-check'
+import { AssetRecordList } from '@screens/finance-assets/asset-record-list'
 import { useFinancePeriod } from './FinancePeriodProvider'
 
 // 자산 탭 본문 — page.tsx(Server)가 기본 월 요약을 프리페치해 감싼다.

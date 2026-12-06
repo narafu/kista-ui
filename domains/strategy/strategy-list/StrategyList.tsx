@@ -1,0 +1,43 @@
+import { Surface } from '@shared/ui/Surface'
+import { SectionTitle } from '@shared/ui/SectionTitle'
+import { StrategyCard } from '@domains/strategy/strategy-card'
+import { NewStrategyButton } from '@domains/strategy/create-strategy'
+import { EmptyState } from '@shared/ui/EmptyState'
+import { LoadingRow } from '@shared/ui/LoadingRow'
+import type { Strategy } from '@domains/strategy'
+import { SectionError } from '@shared/ui/SectionError'
+
+interface Props {
+  accountId: string
+  /** undefined면 아직 조회 전(또는 실패) — 빈 목록 안내와 구분한다 */
+  strategies: Strategy[] | undefined
+  isError?: boolean
+}
+
+export function StrategyList({ accountId, strategies, isError = false }: Props) {
+  return (
+    <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
+      <div className="px-4 pb-3">
+        <div className="flex items-center justify-between">
+          <SectionTitle>전략</SectionTitle>
+          <NewStrategyButton accountId={accountId} />
+        </div>
+      </div>
+      <div className="px-6 pb-6">
+        {!strategies && isError ? (
+          <SectionError message="전략 목록을 불러오지 못했습니다." />
+        ) : !strategies ? (
+          <LoadingRow />
+        ) : strategies.length === 0 ? (
+          <EmptyState variant="text" message={`등록된 전략이 없습니다.\n종목당 1개씩, 여러 전략을 추가할 수 있습니다.`} />
+        ) : (
+          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
+            {strategies.map((s) => (
+              <StrategyCard key={s.id} accountId={accountId} strategy={s} />
+            ))}
+          </div>
+        )}
+      </div>
+    </Surface>
+  )
+}

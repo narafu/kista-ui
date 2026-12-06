@@ -1,0 +1,118 @@
+'use client'
+
+import { useState } from 'react'
+import { useRouter } from 'next/navigation'
+import { Surface } from '@shared/ui/Surface'
+import { StrategyTradesTab } from '@domains/strategy/cycle-history'
+import { useManageStrategyMutations } from '@domains/strategy/manage-strategy'
+import { $api } from '@shared/api/client'
+import type { Strategy } from '@domains/strategy'
+import { nextOrderBannerText } from './orderBannerCopy'
+import { useTodayMarketStatus } from './useTodayMarketStatus'
+import { StrategyMetaSection } from './StrategyMetaSection'
+import { NextOrderCard } from './NextOrderCard'
+import { CloseStrategyDialog } from './CloseStrategyDialog'
+import { StrategyToggleButton } from './StrategyToggleButton'
+import { StrategyOrderHistory } from './StrategyOrderHistory'
+
+interface Props {
+  accountId: string
+  broker?: string
+  strategy: Strategy
+}
+
+export function StrategyDetail({ accountId, broker, strategy }: Props) {
+  const { push } = useRouter()
+  const [closeOpen, setCloseOpen] = useState(false)
+
+  const { data: preview, isLoading: isLoadingPreview, isError, error: previewError } = $api.useQuery('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: strategy.id } } })
+  // 재조회 실패는 이미 받은 미리보기를 덮지 않는다 — 데이터가 없을 때만 오류로 본다
+  const isPreviewError = isError && !preview
+
+  const placedOrders = preview?.todayOrders ?? []
+  const mode: 'preview' | 'executed' = placedOrders.length > 0 ? 'executed' : 'preview'
+
+  const { marketStatusMessage, isConfirmedHoliday } = useTodayMarketStatus()
+  const canExecute = strategy.status === 'ACTIVE'
+  // 로딩 중에는 구서버인지 알 수 없어 클라 휴장 배너를 띄우지 않는다
+  const bannerText = isLoadingPreview
+    ? null
+    : nextOrderBannerText(canExecute, mode, isConfirmedHoliday, marketStatusMessage, preview?.warnings ?? [], preview?.marketClosedToday)
+
+  const { pause, resume, remove, archive, isPausing, isResuming, isDeleting, isArchiving } = useManageStrategyMutations({
+    onDeleted: () => push(`/accounts/${accountId}`),
+    onArchived: () => push(`/accounts/${accountId}`),
+  })
+  const toggleLoading = isPausing || isResuming
+  const loading = toggleLoading || isDeleting || isArchiving
+
+  function handleToggle() {
+    if (strategy.status === 'ACTIVE') {
+      pause(strategy)
+    } else {
+      resume(strategy)
+    }
+  }
+
+  const toggleLabel = toggleLoading ? '처리 중…' : strategy.status === 'ACTIVE' ? '일시중지' : '재개'
+
+  return (
+    <div className="space-y-4">
+      {/* PC: 전략 정보 / 다음 주문 2단 — 행 높이는 왼쪽이 정하고, 더 긴 다음 주문은 카드 안에서 스크롤한다. 왼쪽이 짧아도 목록이 너무 줄지 않게 최소 높이를 둔다 */}
+      <div className="space-y-4 xl:grid xl:grid-cols-2 xl:gap-4 xl:space-y-0">
+        <div className="space-y-4">
+          <StrategyMetaSection
+            strategy={strategy}
+            preview={preview}
+            isLoadingPreview={isLoadingPreview}
+            isPreviewError={isPreviewError}
+          />
+        </div>
+
+        <div className="xl:relative xl:min-h-96">
+          <NextOrderCard
+            strategy={strategy}
+            broker={broker}
+            preview={preview}
+            isLoadingPreview={isLoadingPreview}
+            isPreviewError={isPreviewError}
+            previewError={previewError}
+            mode={mode}
+            canExecute={canExecute}
+            bannerText={bannerText}
+          />
+        </div>
+      </div>
+
+      <div className="space-y-4 xl:grid xl:grid-cols-2 xl:items-start xl:gap-4 xl:space-y-0">
+        {/* 모바일은 주문 내역이 먼저, PC 2단은 잔고 이력이 왼쪽 */}
+        <div className="xl:order-2">
+          <StrategyOrderHistory strategyId={strategy.id} />
+        </div>
+
+        <div className="xl:order-1">
+          <StrategyTradesTab strategyId={strategy.id} />
+        </div>
+      </div>
+
+      <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
+        <div className="p-5 grid grid-cols-2 items-start gap-x-3 gap-y-1">
+          <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel} onClick={handleToggle} />
+
+          <CloseStrategyDialog
+            open={closeOpen}
+            onOpenChange={setCloseOpen}
+            ticker={strategy.ticker}
+            broker={broker}
+            hasHoldings={!!strategy.currentHoldings}
+            onArchive={() => archive(strategy)}
+            onDelete={() => remove(strategy)}
+            disabled={loading}
+            isArchiving={isArchiving}
+            isDeleting={isDeleting}
+          />
+        </div>
+      </Surface>
+    </div>
+  )
+}

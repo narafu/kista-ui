@@ -1,7 +1,7 @@
 'use client'
 
-import { HousingBenchmarkComparison } from '@widgets/benchmark-comparison'
-import { HousingQuintileTrend } from '@widgets/housing-quintile-trend'
+import { HousingBenchmarkComparison } from '@screens/stats-benchmark/benchmark-comparison'
+import { HousingQuintileTrend } from '@screens/stats-benchmark/housing-quintile-trend'
 
 interface Props {
   enabled: boolean

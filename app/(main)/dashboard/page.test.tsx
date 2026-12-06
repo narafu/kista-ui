@@ -21,15 +21,15 @@ vi.mock('@shared/lib/query', async (importOriginal) => ({
   },
 }))
 
-vi.mock('@widgets/market-holiday-calendar', () => ({
+vi.mock('@screens/dashboard/market-holiday-calendar', () => ({
   WeeklyMarketCalendar: () => <div data-testid="weekly-market-calendar" />,
 }))
 
-vi.mock('@widgets/fear-greed-card', () => ({
+vi.mock('@domains/market/fear-greed-card', () => ({
   FearGreedSection: () => <div data-testid="fear-greed-section" />,
 }))
 
-vi.mock('@widgets/dashboard/DashboardContent', () => ({
+vi.mock('@screens/dashboard/DashboardContent', () => ({
   DashboardContent: ({ marketPanels }: { marketPanels: React.ReactNode }) => <div>{marketPanels}</div>,
 }))
 

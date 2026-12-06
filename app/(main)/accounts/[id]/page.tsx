@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { notFound } from 'next/navigation'
-import { AccountDetailContent } from '@widgets/account-detail'
+import { AccountDetailContent } from '@screens/account-detail'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { createServerApi } from '@shared/api/client'

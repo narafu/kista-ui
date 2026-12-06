@@ -18,7 +18,7 @@ vi.mock('@shared/lib/auth/token', () => ({
   },
 }))
 vi.mock('next/navigation', () => ({ notFound: notFoundMock }))
-vi.mock('@widgets/account-detail', () => ({
+vi.mock('@screens/account-detail', () => ({
   AccountDetailTabs: () => null,
   AccountDetailContent: () => null,
 }))

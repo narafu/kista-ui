@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { AdminOverviewContent } from '@widgets/admin-user-list'
+import { AdminOverviewContent } from '@screens/admin-users/admin-user-list'
 import { PageHeader } from '@shared/ui/page-header'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 

@@ -9,8 +9,8 @@
 - **5탭이 각각 실제 라우트**: `/finance`(자산, 첫 탭)·`/finance/income`·`/finance/expense`·`/finance/saving`·`/finance/settings`, 전부 `app/(main)/finance/(dashboard)/` 라우트 그룹(URL엔 드러나지 않음) 아래에 있다
   - `(dashboard)/layout.tsx`(Server)가 `monthlyClosing`/`financeGroupList` 공통 prefetch + `HydrationBoundary`와 `FinanceHeader`(client, 탭바+`PageHeader`, 활성 탭에 따라 actions 분기)를 소유한다. 자산 기록 목록은 월 필수라 자산 탭 `page.tsx`가 summary의 month로 따로 prefetch한다
   - `/finance/new`·`/finance/bulk-register`·`/finance/[id]/edit`는 이 그룹 밖 형제 라우트라 탭 UI 영향을 받지 않는다(통계 메뉴와 동일 패턴, `docs/agents/architecture.md` 참고)
-  - `(dashboard)/page.tsx`(Server, 기본 월 요약 프리페치)+`AssetTabView.tsx`(client)가 자산 탭(5개 자산 위젯, `NewAssetButton`)을 담당하고, `settings/page.tsx`는 `widgets/asset-settings/AssetSettingsPanel`만 렌더한다
-- **수입/소비/저축 3탭**(`(dashboard)/(flow)/income|expense|saving/page.tsx`): `widgets/finance-summary`·`widgets/finance-budget-progress`(INCOME/EXPENSE/SAVING 전부 허용, 셋 다 예산 대비 렌더)·`widgets/finance-trend`·`widgets/finance-record-list`를 이 순서로, `type: FinanceCategoryType` prop 하나로 재사용한다(탭별 전용 위젯을 만들지 않는다)
+  - `(dashboard)/page.tsx`(Server, 기본 월 요약 프리페치)+`AssetTabView.tsx`(client)가 자산 탭(5개 자산 위젯, `NewAssetButton`)을 담당하고, `settings/page.tsx`는 `screens/finance-settings/asset-settings/AssetSettingsPanel`만 렌더한다
+- **수입/소비/저축 3탭**(`(dashboard)/(flow)/income|expense|saving/page.tsx`): `screens/finance-flow/finance-summary`·`screens/finance-flow/finance-budget-progress`(INCOME/EXPENSE/SAVING 전부 허용, 셋 다 예산 대비 렌더)·`screens/finance-flow/finance-trend`·`screens/finance-flow/finance-record-list`를 이 순서로, `type: FinanceCategoryType` prop 하나로 재사용한다(탭별 전용 위젯을 만들지 않는다)
   - 세부 데이터 흐름(서버 집계 쿼리·커서 거래 목록·카테고리 인덱스)은 `finance.md`의 `## entities`의 거래내역·예산 항목 참고
 - **기간 상태**(`Period = {month, mode}`): `(flow)/useFinanceFlowData.ts` 공유 client 훅이 URL 쿼리(`?month=&mode=`)에 실어 관리한다
   - 이유: 서브라우트 전환으로 세 탭이 한 컴포넌트가 아니라 React state 공유가 불가능하다. React Query 캐시는 전역이라 쿼리 결과는 동일 키로 자동 공유되므로 탭 간 진짜로 이어줘야 하는 값은 이 period뿐이다

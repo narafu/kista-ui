@@ -18,7 +18,7 @@ interface Props {
 }
 
 /**
- * 섹션 단위 에러 폴백 — 풀페이지형 `@widgets/error-display`의 `ErrorDisplay`는 h1·배지·내비 버튼을
+ * 섹션 단위 에러 폴백 — 풀페이지형 `@screens/error`의 `ErrorDisplay`는 h1·배지·내비 버튼을
  * 포함해 카드 하나짜리 섹션 대체용으로는 과하다. 주변 위젯과 동일한 카드 토큰만 사용하는 경량 버전.
  *
  * "다시 시도"는 화면에 마운트된(active) 쿼리 중 실패 상태인 것만 다시 조회한다 — 실패 원인 쿼리가

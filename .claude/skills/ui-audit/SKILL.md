@@ -1,12 +1,12 @@
 ---
 name: ui-audit
-description: 화면(라우트) 또는 디렉토리 단위로 UI 미흡점을 고정 체크리스트로 점검하고 file:line 표로 보고한다. 기본은 조사만(수정 없음). 예: /ui-audit /accounts/[id]/strategies/[sid], /ui-audit widgets/strategy-detail --focus 상태표현,카피
+description: 화면(라우트) 또는 디렉토리 단위로 UI 미흡점을 고정 체크리스트로 점검하고 file:line 표로 보고한다. 기본은 조사만(수정 없음). 예: /ui-audit /accounts/[id]/strategies/[sid], /ui-audit screens/strategy-detail --focus 상태표현,카피
 user-invocable: true
 ---
 
 인자: `<대상> [--focus <관점,...>] [--fix]`
 
-- `<대상>`: 라우트(`/accounts`), 디렉토리(`widgets/strategy-detail`), 파일 중 하나. 생략 시 사용자에게 물어본다.
+- `<대상>`: 라우트(`/accounts`), 디렉토리(`screens/strategy-detail`), 파일 중 하나. 생략 시 사용자에게 물어본다.
 - `--focus`: 아래 관점 번호 또는 이름(예: `상태표현,접근성`). 생략 시 전 관점.
 - `--fix`: 지정 시에만 보고 후 수정까지 진행. 기본은 **조사만 하고 코드는 수정하지 않는다**.
 

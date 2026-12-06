@@ -1,3 +1,3 @@
 'use client'
 
-export { SegmentErrorBoundary as default } from '@widgets/error-display'
+export { SegmentErrorBoundary as default } from '@screens/error'

@@ -12,7 +12,7 @@
 
 - `app/(auth)/`: 비인증 전용
 - `app/pending/`, `app/rejected/`: `(main)` 밖, Sidebar 미적용
-- `app/(main)/`: `DesktopSidebar` + `MobileBottomNav`. `/dashboard`만 비회원도 접근 가능(비보호 경로) — 그 외 경로는 ACTIVE 전용. 비회원 접근을 다루는 Client Component는 서버에서 계산한 `isAuthenticated` prop을 받아 계좌 등 인증 전용 쿼리를 `enabled: isAuthenticated`로 게이팅한다(`widgets/dashboard/DashboardContent`, `widgets/market-holiday-calendar/WeeklyMarketCalendar` 참고 — 게이팅 없이 게스트가 401을 맞으면 `$api`의 전역 401 처리가 로그아웃 후 리로드를 반복하는 루프에 빠진다)
+- `app/(main)/`: `DesktopSidebar` + `MobileBottomNav`. `/dashboard`만 비회원도 접근 가능(비보호 경로) — 그 외 경로는 ACTIVE 전용. 비회원 접근을 다루는 Client Component는 서버에서 계산한 `isAuthenticated` prop을 받아 계좌 등 인증 전용 쿼리를 `enabled: isAuthenticated`로 게이팅한다(`screens/dashboard/DashboardContent`, `screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar` 참고 — 게이팅 없이 게스트가 401을 맞으면 `$api`의 전역 401 처리가 로그아웃 후 리로드를 반복하는 루프에 빠진다)
 - `app/(admin)/`: ADMIN role 전용
 
 ## FSD 계층 구조

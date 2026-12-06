@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { StatsOverview } from '@widgets/stats-overview'
+import { StatsOverview } from '@screens/stats/stats-overview'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
 export const metadata: Metadata = {

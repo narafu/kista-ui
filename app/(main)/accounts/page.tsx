@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 
 import { PageHeader } from '@shared/ui/page-header'
-import { AccountsPageContent } from '@widgets/accounts-grid/AccountsPageContent'
+import { AccountsPageContent } from '@screens/accounts/accounts-grid/AccountsPageContent'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { NewAccountButton } from '@domains/account/create-account'
 import { AddStrategyButton } from '@domains/strategy/create-strategy'

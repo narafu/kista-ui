@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { PageHeader } from '@shared/ui/page-header'
-import { BulkRegisterForm } from '@widgets/finance-bulk-register'
+import { BulkRegisterForm } from '@screens/finance-bulk-register'
 
 export const metadata: Metadata = {
   title: '가계부 일괄 등록',

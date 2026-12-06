@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { notFound } from 'next/navigation'
-import { StrategyDetailContent } from '@widgets/strategy-detail'
+import { StrategyDetailContent } from '@screens/strategy-detail'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'

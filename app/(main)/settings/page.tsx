@@ -3,7 +3,7 @@ import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { PageHeader } from '@shared/ui/page-header'
-import { SettingsPageContent } from '@widgets/settings/SettingsPageContent'
+import { SettingsPageContent } from '@screens/settings/SettingsPageContent'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
 export const metadata: Metadata = {

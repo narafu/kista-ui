@@ -49,7 +49,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
   - `/accounts/[id]`의 예수금·평가금: `GET /api/accounts/{accountId}/portfolio`
   - 전략 수정 폼의 `currentHoldings`·`vr.value`: `StrategyFormPage`가 `GET /api/trading-cycles/{id}` 캐시를 읽는다
 - **새 화면 규칙**: 체결 민감 값을 Server Component에서 직접 계산해 prop으로 넘기지 않는다. refresh가 없으므로 체결 후에도 갱신되지 않는다. `createServerApi(token).queryOptions`로 prefetch+hydrate하고, 그 경로를 아래 대상에 포함시킨다.
-- **대상·제외 경로**: 무효화는 `widgets/layout/TradeNotificationBridge.tsx`의 `TRADE_DEPENDENT_PATHS`(경로 접두)이고 대상·제외는 `TradeNotificationBridge.test.tsx`가 고정한다. 이유만 남긴다.
+- **대상·제외 경로**: 무효화는 `screens/shell/layout/TradeNotificationBridge.tsx`의 `TRADE_DEPENDENT_PATHS`(경로 접두)이고 대상·제외는 `TradeNotificationBridge.test.tsx`가 고정한다. 이유만 남긴다.
   - 전략 단건이 `GET /api/trading-cycles/{id}`라 목록·단건 무효화 순서에 의존하지 않는다.
   - 시드 미리보기·원장 합산·시세·계좌 목록·단건은 대상이 아니다(원장 합산은 전략 mutation이 다시 받는다).
   - housing-comparison은 내 투자 수익률을 포함하므로 대상이다. housing·etf 시장 시계열·regions는 체결과 무관하다 — stats는 `/api/stats` 접두 전체가 아니라 summary·equity-curve·cycles는 접두, housing-benchmark는 정확 경로(`{ exact: true }`)로 무효화한다(`invalidateApiPaths`).

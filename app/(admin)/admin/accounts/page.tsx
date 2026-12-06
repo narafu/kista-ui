@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { AdminAccountsContent } from '@widgets/admin-account-list'
+import { AdminAccountsContent } from '@screens/admin-accounts/admin-account-list'
 import { UrlRangeFilterBar } from '@domains/meta'
 import { PageHeader } from '@shared/ui/page-header'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'

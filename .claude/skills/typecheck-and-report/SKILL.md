@@ -25,7 +25,7 @@ description: TypeScript 타입 검사 실행 후 오류를 파일별로 분류�
 
 예시 출력 형식:
 ```
-[파일] widgets/account-detail/AccountSummaryCard.tsx (2건)
+[파일] screens/account-detail/AccountSummaryCard.tsx (2건)
   TS2322 [TYPE_MISMATCH] → avgPrice: string | null을 number로 변환 시 toNum() 사용
   TS2531 [NULL_GUARD] → currentPrice가 null일 수 있음 → ?. 연산자 추가
 

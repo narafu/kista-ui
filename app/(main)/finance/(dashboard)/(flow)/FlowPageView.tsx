@@ -2,10 +2,10 @@
 
 import { useRef, useState } from 'react'
 import { getCategoryPath } from '@domains/finance'
-import { FinanceSummary } from '@widgets/finance-summary'
-import { FinanceBudgetProgress } from '@widgets/finance-budget-progress'
-import { FinanceTrend } from '@widgets/finance-trend'
-import { FinanceRecordList } from '@widgets/finance-record-list'
+import { FinanceSummary } from '@screens/finance-flow/finance-summary'
+import { FinanceBudgetProgress } from '@screens/finance-flow/finance-budget-progress'
+import { FinanceTrend } from '@screens/finance-flow/finance-trend'
+import { FinanceRecordList } from '@screens/finance-flow/finance-record-list'
 import { useFinanceFlowData, type FlowCategoryType } from './useFinanceFlowData'
 
 // income/expense/saving 3개 라우트가 type만 다르고 완전히 동일한 위젯 조합을 쓴다 — 이 컴포넌트 하나를 공유한다.

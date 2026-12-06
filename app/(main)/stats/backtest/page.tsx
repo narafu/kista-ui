@@ -1,5 +1,5 @@
 import type { Metadata } from 'next'
-import { BacktestPageContent } from '@widgets/backtest'
+import { BacktestPageContent } from '@screens/stats-backtest/backtest'
 
 export const metadata: Metadata = {
   title: '백테스트',

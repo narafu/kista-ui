@@ -4,11 +4,11 @@ import { mockApi } from '@testing/mockApi'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import AdminLayout from './layout'
 
-vi.mock('@widgets/layout/AdminSidebar', () => ({
+vi.mock('@screens/shell/layout/AdminSidebar', () => ({
   AdminSidebar: () => <aside data-testid='admin-sidebar' />,
 }))
 
-vi.mock('@widgets/layout/AdminTopBar', () => ({
+vi.mock('@screens/shell/layout/AdminTopBar', () => ({
   AdminTopBar: () => <header data-testid='admin-top-bar' />,
 }))
 

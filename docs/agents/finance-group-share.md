@@ -6,7 +6,7 @@
 - **귀속(unshare)**: 역방향 `PATCH .../{id}/unshare`(`.../{id}/unshare`를 같은 방식으로 `$api.useMutation`)도 있다
   - 소유자 한정이 아니라 같은 그룹 멤버면 누구든 개인 소유로 되돌릴 수 있다. 되돌린 뒤 `userId`는 실행자가 아니라 기존 소유자 그대로이고, 이미 개인 소유면 멱등 200이다
 - **자산 스냅샷**도 동일 패턴이다(`/api/finance/asset-snapshots/{id}/share`·`/unshare`, `AssetSnapshotResponse.groupId`). account는 `domains/finance/manage-accounts/CLAUDE.md` 참고
-- **버튼 노출**: `widgets/finance-record-list`·`widgets/asset-record-list`의 복제 버튼 옆, `manage-budgets/BudgetManager`의 수정 버튼 옆에 그룹 소속(`useCanShareToGroup()` — 그룹 목록 `items.length > 0`) 상태에서 소유 형태에 따라 "공유"(`!item.groupId`) 또는 "귀속"(`item.groupId` 있음) 버튼 하나만 노출한다. 무그룹 상태에서는 둘 다 없다
+- **버튼 노출**: `screens/finance-flow/finance-record-list`·`screens/finance-assets/asset-record-list`의 복제 버튼 옆, `manage-budgets/BudgetManager`의 수정 버튼 옆에 그룹 소속(`useCanShareToGroup()` — 그룹 목록 `items.length > 0`) 상태에서 소유 형태에 따라 "공유"(`!item.groupId`) 또는 "귀속"(`item.groupId` 있음) 버튼 하나만 노출한다. 무그룹 상태에서는 둘 다 없다
 
 ## 카테고리 전환
 
@@ -22,4 +22,4 @@
   - `useCanShareToGroup()`으로 게이팅하고 기본값은 켜짐이다. 체크 시 `$api.useMutation('post', …)` 변수의 `params.query`에 `{ shareToGroup: true }`를 얹으면 단일 호출로 끝난다(부분 실패 상태 없음)
 - **예산 겹침**: 그룹 기간 겹침(EXCLUDE 409)은 create 자체가 실패로 반환한다(전역 `MutationCache` 실패 토스트가 서버 `detail`을 띄운다). 개인 스코프 겹침은 서버가 규칙대로 자동 트림/삭제한다
 - **카테고리는 계층이라 부모가 개인 소유면 서버가 400**: `CategoryFormDialog`가 선택된 부모의 `groupId` 유무(`getCategoryPath(l1Categories, parentId).at(-1)`)로 토글을 게이팅해, 개인 부모 아래에서는 토글을 숨기고 "개인 카테고리 하위에는 그룹 공유 카테고리를 만들 수 없습니다" 안내를 띄운다
-- **일괄 등록**: `widgets/finance-bulk-register`도 같은 `?shareToGroup=true`로 서버가 각 항목을 그룹 소유로 생성하며(항목별 실패는 응답 `failures[]`), 기본값도 단건 폼과 동일하게 그룹 소속이면 켜짐(`useState(true)`)이다
+- **일괄 등록**: `screens/finance-bulk-register`도 같은 `?shareToGroup=true`로 서버가 각 항목을 그룹 소유로 생성하며(항목별 실패는 응답 `failures[]`), 기본값도 단건 폼과 동일하게 그룹 소속이면 켜짐(`useState(true)`)이다

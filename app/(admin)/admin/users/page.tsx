@@ -3,7 +3,7 @@ import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { parseUserStatus } from '@domains/user'
-import { AdminUsersContent } from '@widgets/admin-user-list'
+import { AdminUsersContent } from '@screens/admin-users/admin-user-list'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 

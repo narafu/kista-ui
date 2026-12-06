@@ -1,5 +1,5 @@
-import { AdminSidebar } from '@widgets/layout/AdminSidebar'
-import { AdminTopBar } from '@widgets/layout/AdminTopBar'
+import { AdminSidebar } from '@screens/shell/layout/AdminSidebar'
+import { AdminTopBar } from '@screens/shell/layout/AdminTopBar'
 import { PullToRefresh } from '@shared/ui/pull-to-refresh'
 import { MetaProvider, getMetaBundle } from '@domains/meta'
 
