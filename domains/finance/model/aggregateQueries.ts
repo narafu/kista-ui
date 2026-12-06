@@ -5,7 +5,7 @@ import type { AssetCompositionBasis, FinanceCategoryType } from './types'
 
 // 서버 집계 쿼리 옵션 — 서버 prefetch(createServerApi(token))와 브라우저($api)가 이 함수 하나로 같은 키를 만든다.
 // 여기 남는 이유는 실제 로직이 있어서다: 기간 정규화(연간 month → YYYY-01, TrendRange 'all' → 생략)와
-// 키(월·모드·기간)가 바뀌는 동안 이전 응답을 유지하는 placeholderData(카드가 로딩으로 깜빡이지 않게 — 위젯의
+// 키(월·모드·기간)가 바뀌는 동안 이전 응답을 유지하는 placeholderData(카드가 로딩으로 깜빡이지 않게 — 카드의
 // isLoading은 placeholder가 있으면 false). 무효화는 전역 규칙이 /api/finance 아래 GET을 전부 덮는다(cachePolicy R1b).
 
 // TrendRange 'all'은 range·months를 생략해 서버가 전체 기간을 쓰게 한다

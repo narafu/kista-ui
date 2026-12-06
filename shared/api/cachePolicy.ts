@@ -1,7 +1,7 @@
 import type { Mutation, Query, QueryClient } from '@tanstack/react-query'
 
 // 경로 키 캐시 정책(지침서 02 3절). $api가 만든 키만 대상이다 — 쿼리 [method, 템플릿 경로, init], mutation [method, 템플릿 경로].
-// 옛 entities 키(['accounts', …])와 그 mutation hook은 건드리지 않는다(도메인 단위로 옮기는 동안 두 방식이 함께 산다).
+// 경로 키 모양이 아닌 키는 건드리지 않는다.
 
 declare module '@tanstack/react-query' {
   interface Register {

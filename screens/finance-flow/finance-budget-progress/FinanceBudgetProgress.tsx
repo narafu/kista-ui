@@ -47,8 +47,7 @@ interface BreakdownBarProps {
 }
 
 // screens/finance-assets/asset-overview/AssetOverview.tsx의 로컬 BreakdownBar를 정본으로 복제하되
-// 시맨틱을 예산 대비용(우측: 실적/할당, 잔여·초과)으로 바꿨다 — widget 간 import 금지 규칙에 따라
-// 각 위젯이 각자 복제한다.
+// 시맨틱을 예산 대비용(우측: 실적/할당, 잔여·초과)으로 바꿨다.
 function BreakdownBar({ label, actual, allocated, remaining, percent, color, isGroup = false, overIsGood }: BreakdownBarProps) {
   const isOver = remaining < 0
   // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 금액 열이 폭을 다 써서 막대가 거의 사라진다.

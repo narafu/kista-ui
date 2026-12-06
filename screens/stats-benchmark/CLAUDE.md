@@ -1,5 +1,6 @@
-# screens/stats-benchmark/benchmark-comparison
+# screens/stats-benchmark — `/stats/benchmark`
 
 - **`benchmark-comparison`**: `/stats/benchmark` 페이지(통계 메뉴의 "벤치마크" 탭) 전용, 투자-벤치마크 "비교 축"만 담당한다(5분위 원본 축은 `housing-quintile-trend` 참고). 진입점은 `HousingBenchmarkComparison` — ETF/아파트(HOUSING) 두 자산 유형을 `benchmarkType` 판별 유니온으로 함께 처리하며, `Housing~` 접두사지만 ETF도 포괄한다. ETF 벤치마크 자산 선택지는 `useMeta().meta.benchmarkEtf`(관리자 운영 설정)를 사용하고, 콘텐츠 표에 없는 심볼은 사용자 설정 ETF로 표시한다
   - **규모 비교 축(investment vs. benchmark)**: `BenchmarkFilterBar.tsx` + `model/useBenchmarkFilters.ts`가 자산 탭(ETF/HOUSING)·전략 선택·기간·(HOUSING이면) `regionCode` 기반 지역 선택을 하나의 필터 상태로 통합 관리한다. 전략 선택은 3상태(전체/없음/개별 전략)이며 기본값은 "전체"(`useState('ALL')`)라 첫 진입 시에도 비교가 정상 수행된다 — 비교를 생략하는 조건은 "없음"(`NONE`)을 명시적으로 고른 경우뿐(`canQuery = !(selection === 'NONE')`). 이때는 `HousingPriceIndexChart.tsx`(아파트 주간 매매가격지수)/`EtfPriceChart.tsx`(ETF 일별 종가)가 CAGR 배지를 포함한 원본 시세만 보여준다. 그 외(전체/개별)에는 `HousingBenchmarkChart`/`HousingBenchmarkSummary`가 투자 대비 비교 결과를 표시한다
-  - **5분위 섹션**: HOUSING 탭에서 `housing-quintile-trend`의 `HousingQuintileTrend`를 `enabled`·`periodQuery`와 함께 직접 렌더한다
+  - **5분위 섹션**: HOUSING 탭에서 `housing-quintile-trend`의 `HousingQuintileTrend`를 `enabled`·`periodQuery`와 함께 직접 렌더한다(아래)
+- **`housing-quintile-trend`**: `benchmark-comparison`의 HOUSING 탭에서만 쓰이는 5분위(quintile) 원본 시계열 섹션 — 사용자 투자 데이터와 무관하게 항상 렌더링된다(투자-벤치마크 비교 축과 독립, 상단 "비교 기간" 필터의 기간 쿼리(`PeriodQuery`)만 공유). `HousingQuintileTrend`가 진입점이며 지역 선택 상태(차트에서 고른 지역 → 아래 안내 패널에 반영)를 안에 캡슐화한다

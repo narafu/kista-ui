@@ -23,7 +23,7 @@ export function AssetTabView() {
   // 최근 기록 월을 직접 골라도 월 없는 키(프리페치분)를 그대로 쓴다 — 같은 응답을 두 키로 두 번 받지 않게
   const summaryMonth = userMonth && userMonth !== latestSummary?.month ? userMonth : undefined
 
-  // 자산 요약의 카테고리 행 클릭 → 자산 기록 카테고리 필터. 두 위젯이 공유하는 상태라 여기(app)가 소유한다.
+  // 자산 요약의 카테고리 행 클릭 → 자산 기록 카테고리 필터. 두 카드가 공유하는 상태라 공통 부모인 여기가 소유한다.
   // 행이 최상위(L1) 카테고리라 경로는 그 id 하나다.
   const [categoryPath, setCategoryPath] = useState<string[]>([])
   // 클릭마다 목록을 다시 마운트해 이전에 걸어 둔 자산군·시장 필터를 초기화한다 — 남겨 두면 "투자 + 현금"처럼 빈 결과가 나온다.

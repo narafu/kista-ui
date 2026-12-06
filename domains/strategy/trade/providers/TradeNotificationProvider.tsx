@@ -16,7 +16,7 @@ const RESYNC_DELAY_MS = 1000
 const HIDDEN_CLOSE_MS = 30_000
 
 interface Props {
-  // 체결로 바뀌는 타 도메인 캐시 무효화 — 체결 도메인 밖이라 상위 계층(widgets)이 주입한다
+  // 체결로 바뀌는 타 도메인 캐시 무효화 — 체결 도메인 밖이라 앱 셸(screens/shell TradeNotificationBridge)이 주입한다
   onTrade?: (event: TradeEvent) => void
   // 끊겼다가 다시 연결됐을 때 한 번 — 끊긴 동안의 이벤트를 따로 받지 않고 체결 의존 조회를 다시 받는다
   onResync?: () => void
@@ -66,7 +66,7 @@ export function TradeNotificationProvider({ onTrade, onResync }: Props) {
             () => <TradeToast event={event} />,
             { duration: 6000 },
           )
-          // 체결로 바뀌는 값은 전부 React Query 키로 조회되므로 무효화만 한다(router.refresh() 불필요 — shared.md 참고)
+          // 체결로 바뀌는 값은 전부 React Query 키로 조회되므로 무효화만 한다(router.refresh() 불필요 — docs/agents/ui.md "캐시·체결 갱신")
           handleTrade(event)
         } catch {
           // parse 오류 무시

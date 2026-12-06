@@ -10,8 +10,8 @@ interface CategoryOption {
 }
 
 interface Props {
-  // domains/finance의 getCascadeLevels(categoryTree, path) 결과를 그대로 넘긴다 — 구조적 타입만
-  // 요구해(id/name) shared/ 계층이 entities/를 import하지 않고도 재사용할 수 있다.
+  // domains/finance의 getCascadeLevels(categoryTree, path) 결과를 그대로 넘긴다 — 구조적 타입(id/name)만
+  // 요구한다.
   levels: CategoryOption[][]
   path: string[]
   onPathChange: (path: string[]) => void

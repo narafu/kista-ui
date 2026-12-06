@@ -1,6 +1,6 @@
 # 전략·DCA·브로커 분기(strategy) — 필요시 Read
 
-## entities
+## 모델·API
 
 - **TradingCycleResponse 필드 추가 시**: `npm run gen:types`로 끝난다 — `Strategy`는 생성 스키마 별칭이고 api 함수는 응답을 그대로 반환한다(정규화 층 없음)
 - **`Strategy.startDate`**: `startDate > todayKst()`면 매매 시작 전이다
@@ -11,13 +11,13 @@
   - 최소 시드·기준가·가용 예수금은 서버 검증(`useStrategyValidationQuery`)의 `derived`를 쓰고 `seedBadgeClass()`를 재사용한다
 - **strategy DCA**: 타입은 `domains/strategy/model/types.ts`
   - 한 전략이 `rules[]`(규칙별 `ruleKey`·`direction`·`sizing`·`shortfall`)를 갖고, 보유 수량·평단은 원장 값 `currentHoldings`·`avgPrice`다(`StrategyDcaSummary`). 실행 이력 `DcaExecution`은 `ruleKey`·`direction`을 갖는다
-  - 라벨은 `entities.md`의 `labelOf` 규칙을 따른다. DCA 고유: 요일명만 로컬 상수(`WEEKDAY_LABEL`, java DayOfWeek), 주문 유형도 메타 `labelOf('orderTypes')`("MOC(종가시장가)" 형식), 금액 방식·부족 시 정책은 메타 키 `dcaSizingTypes`·`dcaShortfallPolicies`
+  - 라벨은 `domains/CLAUDE.md` meta의 `labelOf` 규칙을 따른다. DCA 고유: 요일명만 로컬 상수(`WEEKDAY_LABEL`, java DayOfWeek), 주문 유형도 메타 `labelOf('orderTypes')`("MOC(종가시장가)" 형식), 금액 방식·부족 시 정책은 메타 키 `dcaSizingTypes`·`dcaShortfallPolicies`
   - `MetaProvider.labelOf`는 누락된 메타 키를 가드한다. 이유: 1h 메타 캐시가 새 키보다 오래됐을 수 있다
   - 실행 이력(`DcaExecutionHistory`)은 기간·방향·규칙 필터와 건수(`size`)를 서버 파라미터(`from`·`to`·`direction`·`ruleKey`, `DcaExecutionFilters`)로 보내는 커서 목록이다. 같은 날 안의 규칙 카드 순서(삭제 규칙은 맨 뒤)도 서버 정렬이라 화면에서 다시 정렬하지 않는다
   - 런타임 설정 `strategies.DCA`는 기본 enabled=false이며 관리자 폼은 DCA 키 누락을 가드한다
 - **DCA 금액**: 규칙의 금액은 `sizing`(방식+값)이고 금액 계열 필드는 `amount`(계좌 통화)다. `amountUsd`는 요청·응답 모두 없다
 
-## features
+## 폼·실행
 
 - **`create-account/steps/BrokerStep`**: TOSS / MERITZ / MOCK 선택. `BrokerCode`는 `@shared/lib/api-schema`
   - `BROKER_UI`에 없는 코드는 카드가 렌더되지 않으므로(`return null`) 신규 브로커 추가 시 반드시 항목을 추가한다
@@ -42,7 +42,7 @@
   - 폼 값 이름 = 요청 바디 이름(`initialHoldings`·`initialAvgPrice`·`scheduledStartDate`·`initialVrValue` 등). 제출 400 `fieldErrors`는 마운트된 칸(보유·시작예정일·VR 숫자 칸(초기 V·적립금·램프) — `useController`)에 붙고 나머지는 버튼 위 한 줄(`root.server`, `FormActions`)이다. 칸·버튼 위 제출 400 문장은 입력이 바뀌어 새 검증 결과가 도착할 때 지운다(결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다 — VR 재설정도 같다). 검증이 실패·꺼짐이라 새 결과가 오지 않으면 다음 제출까지 남긴다 — 다른 `useAppForm` 폼과 같고, 그때 유일한 사유라 입력마다 지우지 않는다(2026-12-05 결정)
   - 제출·검증 바디는 같은 `toStrategySubmission(values, ctx)`(종류로 `buildStrategyPayload`·`buildDcaCreatePayload`·`buildDcaConfig` 선택, 결과 `kind`로 create/update/dca-config mutation 선택)
   - 가드(`strategyFormGuards`)는 zod와 별개로 유지한다(2026-11-25 사용자 결정) — 입력은 `toVrFields(values)`
-  - 섹션 예외: 시작예정일만 `FormField required`(`*`)다. 보유 쌍은 `AmountInput`이 `aria-describedby` 대신 `errorId`(주면 aria-invalid도 켬)를 받고 두 칸에 걸친 쌍 사유가 있어 `FormField` 밖에서 `useController`로 등록하고, 선택형 섹션(분할·종목·사이클·예수금)은 props 표시 컴포넌트를 유지해 골격이 `watch`/`setValue`로 연결한다. VR 숫자 칸은 `VrSection`이 칸별 `useController`로 마운트하고 그 ref를 `VrSettingsSection`→entities `inputRefs`/`inputRef`로 넘긴다(접힌 고급 설정은 오류가 붙으면 열린다). 선택형(분할·종목·사이클·예수금·VR 밴드 폭·리밸런싱 주기)의 제출 400은 `root.server`다. 보유 쌍을 `FormField`로 바꾸지 않는 이유: 이미 `useController`+ref로 마운트돼 있어 `FormField`는 라벨·오류 색만 바꾼다
+  - 섹션 예외: 시작예정일만 `FormField required`(`*`)다. 보유 쌍은 `AmountInput`이 `aria-describedby` 대신 `errorId`(주면 aria-invalid도 켬)를 받고 두 칸에 걸친 쌍 사유가 있어 `FormField` 밖에서 `useController`로 등록하고, 선택형 섹션(분할·종목·사이클·예수금)은 props 표시 컴포넌트를 유지해 골격이 `watch`/`setValue`로 연결한다. VR 숫자 칸은 `VrSection`이 칸별 `useController`로 마운트하고 그 ref를 `VrSettingsSection`→`VrFieldControls` `inputRefs`/`inputRef`로 넘긴다(접힌 고급 설정은 오류가 붙으면 열린다). 선택형(분할·종목·사이클·예수금·VR 밴드 폭·리밸런싱 주기)의 제출 400은 `root.server`다. 보유 쌍을 `FormField`로 바꾸지 않는 이유: 이미 `useController`+ref로 마운트돼 있어 `FormField`는 라벨·오류 색만 바꾼다
   - 유형을 바꾸면(`setType`) 그 유형 가지의 기본값으로 `reset`하되 옛 전환처럼 보유(평단가·수량)·시작예정일·사이클 설정(자동 시작·투자금 모드 — VR·DCA를 거쳐 돌아와도 마지막 값)은 남긴다 — 다른 유형의 값(종목·분할 수·VR 설정·DCA 규칙·예수금)이 바디로 새지 않는다. 전환 전에 뜬 보유 칸 오류는 다시 검사해 남긴다. 같은 유형을 다시 고르면 아무것도 하지 않는다. 저장 중에는 유형 선택을 `fieldset disabled`로 잠근다
   - 수정의 시드 첫 값은 저장값(`initialDeposit`) — 시드 수정 판정(`seedUsd !== initial.initialDeposit`)의 기준이다
 
@@ -84,7 +84,7 @@
 - **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount}`, `useWithdrawCapitalMutation`): 예수금을 계좌 통화로 인출한다. 실제 계좌 출금은 증권사에서 직접 해야 한다
   - 한도는 `Strategy.ledgerDeposit`(장부 예수금) 이하로 폼에서 검증한다. 서버가 미체결 매수 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐)
   - 폼 안내는 투자금 추가처럼 반영 시점 문장만 둔다
-- **캐시**: 성공 시 전략 mutation hook이 주문 미리보기·잔고 이력·성과·원장 합산을 다시 받는다(인출·reconfigure-vr도 같다, `entities.md` strategy)
+- **캐시**: 성공 시 전략 mutation hook이 주문 미리보기·잔고 이력·성과·원장 합산을 다시 받는다(인출·reconfigure-vr도 같다, `domains/strategy/CLAUDE.md`)
   - 이유: 잔고 이력은 staleTime 5분이라 빠뜨리면 추가 결과가 바로 안 보인다
 
 #### 중간부터 시작
@@ -174,7 +174,7 @@
   - 사이클 연속(`cycleSeedType`, 라벨은 `meta.cycleSeedTypes`)은 INFINITE·PRIVACY에만 전송하고 기본 `MAX`(서버 생략 시 기본값과 동일)
 - **결과**: 마지막 실행 입력(`mutation.variables`)과 현재 입력이 다르면 결과를 지우지 않고 `isResultStale` 안내만 띄운다. `summary.cagr`는 365일 미만 구간이면 null이다
 
-## widgets
+## 화면·카드
 
 - **`strategy-detail`**: 주문 미리보기는 `$api.useQuery('get', '/api/trading-cycles/{id}/preview', …)`, 분할/리버스모드 배지 규칙 고정
   - 헤더 버튼은 서버 행위 판정을 따른다 — "VR 재설정"은 `RESET_VR`, DCA "수정"은 `EDIT_DCA_CONFIG`, INFINITE·PRIVACY "수정"은 `blockedActions`에 `ARCHIVED` 사유가 있을 때만 차단하고, VR에는 "수정"이 없다

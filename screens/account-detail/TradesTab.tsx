@@ -8,7 +8,7 @@ interface Props {
   accountId: string
 }
 
-// accountId가 항상 정의된 이 위젯 전용 래퍼 — useHistoryQuery 타입(id: string | undefined)과 맞추기 위함
+// accountId가 항상 정의된 이 탭 전용 래퍼 — useHistoryQuery 타입(id: string | undefined)과 맞추기 위함
 function useAccountCycleHistory(id: string | undefined, params: PeriodParams) {
   return useAccountCycleHistoryQuery(id!, params)
 }

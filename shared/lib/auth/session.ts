@@ -2,7 +2,7 @@ import { KISTA_TOKEN_COOKIE, RT_COOKIE } from './cookies'
 
 // 세션 쿠키를 쓰고 지우는 유일한 곳(proxy·로그인 콜백·auth Route Handler 공용, 지침서 11의 1절).
 // 직렬화는 raw `Set-Cookie` append 하나로만 한다 — ResponseCookies.set()은 호출마다 헤더를 재직렬화해
-// 먼저 append한 RT relay를 덮어쓰므로 섞어 쓰지 않는 것이 유일하게 안전하다(docs/agents/app.md 쿠키 quirk).
+// 먼저 append한 RT relay를 덮어쓰므로 섞어 쓰지 않는 것이 유일하게 안전하다(app/CLAUDE.md "쿠키").
 
 export const SESSION_STATUSES: ReadonlySet<string> = new Set(['PENDING', 'REJECTED', 'ACTIVE'])
 

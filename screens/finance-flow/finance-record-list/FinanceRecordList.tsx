@@ -48,14 +48,14 @@ interface Props {
   categoryTree: FinanceCategory[]
   index: CategoryIndex
   period: Period
-  // 카테고리 트리 로딩·실패(+자동 월 보정 대기) — 거래 목록의 로딩·실패는 위젯이 직접 조회해 판정한다.
+  // 카테고리 트리 로딩·실패(+자동 월 보정 대기) — 거래 목록의 로딩·실패는 이 컴포넌트가 직접 조회해 판정한다.
   isLoading: boolean
   isError: boolean
   // 복제 시 새로 등록될 거래의 날짜 제약(하한 없음, 상한은 이번 달 말일 — "오늘 기준" 독립 창) —
   // useFinanceFlowData.ts의 registerWindow와 동일한 값. 수정용 window(조회 윈도우)와는 의도적으로 분리한다.
   registerWindowFrom?: string
   registerWindowTo?: string
-  // useFinanceFlowData.ts가 한 번만 계산해 내려주는 "오늘" — 위젯마다 todayKst()를 각자 호출하지 않는다.
+  // useFinanceFlowData.ts가 한 번만 계산해 내려주는 "오늘" — 카드마다 todayKst()를 각자 호출하지 않는다.
   today: string
   // 카테고리 필터 경로 — 예산 대비 카드의 행 클릭으로도 바뀌어 FlowPageView(app)가 소유한다.
   categoryPath: string[]

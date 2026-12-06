@@ -228,3 +228,12 @@ screens/<화면>/CLAUDE.md       그 화면의 quirk 본문(있는 화면만)
 - 태스크 14 끝: `commands.md`에 "테스트 작성" 절(5줄 + 하위 1줄). 07 3절 표를 옮기지 않고 지금 코드 기준으로 줄였다(`kistaFetch`는 없다 — 전송 규칙은 `shared/api`). 07 S12 실행 기록의 mock 판정 규칙(데이터 공급 mock은 `mockApi`, 자식 UI 스텁·fetch 밖 경계만 `vi.mock`)을 넣었다. 매 세션 로드라 위치를 고민했지만 목표 구조에서 검증을 맡는 문서가 `commands.md`다.
 - 수치(로드 줄 / 바이트, 루트 + 레이어 `CLAUDE.md`와 각 `@import`): root 138/12,899 → 146/14,116, app 229/30,474 → 280/38,572, entities 247/35,572 → 279/40,539, features 232/30,121 → 240/30,499, widgets 275/33,870 → 283/34,246, shared 312/46,288 → 366/55,481. app·entities·shared가 는 것은 전에 싣지 않던 규칙(app은 접근성·서버 상태, entities는 접근성·폼, shared는 카피·서버 상태)을 이제 싣기 때문이다. 목표 수치는 13(레이어 문서 폐지)이 맞춘다.
 - 판정: `git grep -n -E "copy\.md|a11y\.md|react-query\.md" -- . ':!docs/superpowers'` 0건, `docs/agents`에 세 파일 없음, 새 문서가 이름으로 든 식별자 29개 코드에 모두 있음, `npm run lint` 통과. 800 초과 줄은 글자 기준 0(S6 판정과 같음), 바이트 기준(`LC_ALL=C`)으로는 S6 이전부터 있던 5줄(`entities.md` 14·30·39, `shared.md` 17, `strategy.md` 45)이고 이번에 만든 줄은 없다.
+
+### S11 실행 기록 — 태스크 13 (2026-12-06, worktree `kista-ui-s11`)
+
+- 레이어 문서 5개(`app`·`entities`·`features`·`widgets`·`shared.md`)를 지웠다. 범위 `CLAUDE.md`(`app`·`screens`·`domains`·`shared`)가 본문을 직접 담고 `ui.md`만 import한다. 줄별 처리와 `findings/f` 대응표(138행, 빈 행 없음)는 `findings/w-08-task13-relocation.md`.
+- 소비처 규칙(공용 UI 사용, 캐시·체결 갱신, queryKey)은 `ui.md`로 모았다. 도메인 UI가 `domains/`로 와서 `widgets.md`·`shared.md`에만 있던 규칙이 소비처에서 안 읽히기 때문이다. `eslint.config.mjs` 메시지는 `ui.md` "캐시·체결 갱신"을 가리킨다.
+- `finance.md`·`finance-group-share.md`는 `domains/finance/CLAUDE.md` 본문으로 합쳤고, `finance-widgets.md`는 `finance-screens.md`(수동 Read)가 됐다. 새 도메인 문서는 `domains/{account,strategy}/CLAUDE.md`다. `strategy.md`는 28KB라 자동 로드로 바꾸지 않았다.
+- 수치(루트 + 범위 `CLAUDE.md`와 `@import`, 줄/바이트): root 146/14,125 → 155/14,966, app 280/38,617 → 337/52,823, screens 283/34,281 → 287/41,908, domains 279/40,580 → 341/51,207, shared 366/55,533 → 329/48,768. 가계부 슬라이스까지 이은 최대 체인은 411/59,622 → 464/69,581.
+  - 목표(200줄/20KB)를 못 맞췄다. `ui.md`(26.5KB)와 매 세션 문서(15KB)만으로 넘는다. 유효 규칙을 지우지 않았다(기본값).
+- `docs/agents` 14 → 7개, `CLAUDE.md` 19 → 19개(가계부 슬라이스 7개·화면 quirk 4개는 코드 옆에 남겼다). 800바이트 초과 줄은 `strategy.md:45` 하나(전부터 있던 것).

@@ -9,8 +9,8 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 
-// 자산 탭의 5번째 세그먼트("설정")를 구성하는 조합 위젯 — SettingsPageContent와 동일하게
-// features 슬라이스를 Surface 카드로 묶어 나열한다. 카테고리·계좌는 서로 다른 리소스라
+// 자산 탭의 5번째 세그먼트("설정")를 조립 — SettingsPageContent와 동일하게
+// 가계부 설정 컴포넌트(domains/finance/manage-*)를 Surface 카드로 묶어 나열한다. 카테고리·계좌는 서로 다른 리소스라
 // AccountManager가 자체 카드(bg-card 배경)를 갖고 있어 이 컴포넌트가 다시 Surface로
 // 감싸지 않는다 — CategoryManager/GroupManager는 카드 배경이 없어 Surface로 감싼다.
 // StrategySuggestionManager는 유저별 설정(구 admin/settings 폼의 전역 설정을 2026-08 이관)이라

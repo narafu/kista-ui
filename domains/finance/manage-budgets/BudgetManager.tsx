@@ -54,7 +54,7 @@ export function BudgetManager({ type }: Props) {
   const categories = categoriesQuery.data?.items ?? EMPTY_CATEGORIES
   const budgetsQuery = $api.useQuery('get', '/api/finance/budgets')
   const allBudgets = budgetsQuery.data?.items ?? EMPTY_BUDGETS
-  // 여러 하위 위젯이 공유하는 값이 아니라 이 컴포넌트 하나만 쓰므로 직접 호출한다.
+  // 여러 하위 컴포넌트가 공유하는 값이 아니라 이 컴포넌트 하나만 쓰므로 직접 호출한다.
   const today = todayKst()
 
   const budgets = allBudgets.filter((b) => getCategoryPath(categories, b.categoryId).length > 0)

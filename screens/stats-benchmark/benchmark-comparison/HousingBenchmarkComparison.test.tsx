@@ -353,7 +353,7 @@ describe('HousingBenchmarkComparison', () => {
   })
 
   it('meta가 갱신돼(router.refresh) 새 ETF 기본값이 오면 아직 직접 선택하지 않은 선택값을 갱신한다', () => {
-    // 레이아웃이 새 meta로 MetaProvider를 다시 그리는 상황 — 같은 트리 모양으로 감싸 위젯 상태를 유지한 채 meta만 바꾼다
+    // 레이아웃이 새 meta로 MetaProvider를 다시 그리는 상황 — 같은 트리 모양으로 감싸 컴포넌트 상태를 유지한 채 meta만 바꾼다
     const withEtf = (benchmarkEtf: MetaBundle['benchmarkEtf']) => (
       <MetaProvider meta={{ ...testMeta, benchmarkEtf }}>
         <HousingBenchmarkComparison enabled defaultTo="2026-07-17" />

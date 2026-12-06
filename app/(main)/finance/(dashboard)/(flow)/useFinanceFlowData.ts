@@ -16,7 +16,7 @@ export type FlowCategoryType = 'INCOME' | 'EXPENSE' | 'SAVING'
 // 수입/소비/저축 3개 서브라우트가 공유하는 조회 상태 — 월/모드(Period)는 FinancePeriodProvider가
 // (dashboard)/layout.tsx 레벨에서 들고 있어 탭(라우트) 전환 후에도 유지되고 새로고침엔 초기화된다.
 // React Query 캐시가 전역이라 쿼리 결과는 동일 키로 자동 공유되므로 이어줘야 할 건 이 period뿐이다.
-// 요약·추이·예산 대비 집계와 내역 리스트(커서 페이지)는 각 위젯이 서버 쿼리로 직접 받는다 — 여기는
+// 요약·추이·예산 대비 집계와 내역 리스트(커서 페이지)는 각 카드가 서버 쿼리로 직접 받는다 — 여기는
 // 카테고리 트리(색·이름·필터)와 기간 상태만 소유한다.
 export function useFinanceFlowData(flowType: FlowCategoryType) {
   const { userMonth, mode, setPeriod, trendMonths, trendYears, setTrendMonths, setTrendYears } = useFinancePeriod()
@@ -42,7 +42,7 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
   // 현재 선택월에 거래가 없으면, 오늘 기준 12개월 안의 가장 최근 거래 월로 옮긴다(autoMonth 로컬 상태로만).
   // 조회 범위를 period.month가 아닌 오늘 기준으로 잡는다 — autoMonth 반영 뒤 키가 바뀌어 재조회되는 일이 없다
   // (autoMonth 확정 전 period.month는 오늘 달이라 같은 12개월 창이다). 최신 거래 1건만 받는다.
-  // effect가 아니라 렌더 중 상태 조정으로 반영한다 — React가 자식을 그리기 전에 다시 렌더하므로 집계 위젯이
+  // effect가 아니라 렌더 중 상태 조정으로 반영한다 — React가 자식을 그리기 전에 다시 렌더하므로 집계 카드가
   // 보정 전 달(오늘 달)로 한 번 조회하는 일이 없다. autoMonth 반영 후 그 달엔 거래가 있어 autoAdjustedMonth가
   // null을 돌려 안정된다.
   const todayMonth = today.slice(0, 7)
@@ -70,18 +70,18 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
   const expenseCategories = useMemo(() => expenseCategoriesQuery.data?.items ?? [], [expenseCategoriesQuery.data])
   const savingCategories = useMemo(() => savingCategoriesQuery.data?.items ?? [], [savingCategoriesQuery.data])
 
-  // 위젯은 기본값([])이 채워진 배열만 받아 "미수신"과 "빈 목록"을 구분할 수 없다 — 여기서 데이터 유무로 판정한다.
+  // 카드는 기본값([])이 채워진 배열만 받아 "미수신"과 "빈 목록"을 구분할 수 없다 — 여기서 데이터 유무로 판정한다.
   // 재조회 실패는 이미 받은 데이터를 덮지 않도록, 데이터가 없을 때만 오류로 본다.
   const loadFailed = (query: { isError: boolean; data?: unknown }) => query.isError && !query.data
   const categoryQueries = [incomeCategoriesQuery, expenseCategoriesQuery, savingCategoriesQuery]
   // 카테고리 조회가 실패하면 거래가 카테고리 인덱스에 매칭되지 않아 "내역 없음"으로 보인다 — 실패로 묶어 오류를 띄운다.
-  // 예산 대비·추이 위젯도 카테고리 트리로 색·이름을 그리므로 카테고리 로딩·실패를 함께 받는다.
+  // 예산 대비·추이 카드도 카테고리 트리로 색·이름을 그리므로 카테고리 로딩·실패를 함께 받는다.
   const isCategoriesError = categoryQueries.some(loadFailed)
   const isCategoriesLoading = categoryQueries.some((query) => query.isLoading)
   // 거래 목록의 로딩·실패는 FinanceRecordList가 직접 조회해 판정한다 — 여기는 카테고리만 본다.
   const isFlowError = isCategoriesError
   const isFlowLoading = isCategoriesLoading
-  // 자동 월 보정 판정 전(사용자 미선택 월간 모드에서 최신 거래 조회 중)엔 기간이 확정되지 않았다 — 집계 위젯이
+  // 자동 월 보정 판정 전(사용자 미선택 월간 모드에서 최신 거래 조회 중)엔 기간이 확정되지 않았다 — 집계 카드가
   // 오늘 달로 먼저 조회했다가 보정된 달로 다시 조회하며 "내역 없음"을 잠깐 그리지 않도록 로딩으로 묶는다.
   // 로딩이 끝난 렌더에서 보정이 필요하면 위의 렌더 중 setAutoMonth가 자식 렌더 전에 다시 그리므로 여기선 로딩만 본다.
   const isPeriodPending = userMonth === null && autoMonth === null && period.mode === 'monthly' && (latestQuery.isLoading || adjustedMonth !== null)

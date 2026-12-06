@@ -122,7 +122,7 @@ describe('useFinanceFlowData 자동 월 조정', () => {
     setup()
     seed('2026-08-20')
 
-    // 위젯은 isPeriodPending이 false인 렌더에서만 집계를 조회한다 — 그런 렌더가 오늘 달(2026-09)이면 안 된다.
+    // 집계 카드는 isPeriodPending이 false인 렌더에서만 집계를 조회한다 — 그런 렌더가 오늘 달(2026-09)이면 안 된다.
     const settledMonths: string[] = []
     const queryClient = createQueryClient()
     onTestFinished(() => queryClient.clear())

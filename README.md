@@ -20,7 +20,7 @@ npm install
 npm run dev                  # http://localhost:3000
 ```
 
-검증·스크립트는 `package.json`과 `docs/agents/commands.md`, 작업 규칙은 `CLAUDE.md` · `docs/agents/`, 아키텍처(요청 경로·FSD·인증 흐름·SSE)는 `docs/agents/architecture.md` 참고.
+검증·스크립트는 `package.json`과 `docs/agents/commands.md`, 작업 규칙은 `CLAUDE.md` · `docs/agents/`, 아키텍처(범위 구조·인증 라우팅·요청 경로)는 `docs/agents/architecture.md` 참고.
 
 ## 배포
 

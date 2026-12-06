@@ -9,9 +9,9 @@ import { applyGStepWeeksChange, applyPStepWeeksChange } from '../model/poolLimit
 import { type VrRampDefaults, type VrRampValues, type VrRecurringMode } from '../model/vrRamp'
 import type { Schema } from '@shared/lib/api-schema'
 
-// VR 설정 입력 컨트롤 — 전략 등록 폼(domains/strategy/create-strategy)과 백테스트 폼(domains/strategy)이 공유한다
+// VR 설정 입력 컨트롤 — 전략 등록 폼(domains/strategy/create-strategy)과 백테스트 폼(domains/strategy/run-backtest)이 공유한다
 
-// 관리자 설정의 RuntimeFieldSettings와 구조 호환 — entities 간 cross-import 금지라 필요한 필드만 구조 타입으로 받는다
+// 관리자 설정의 RuntimeFieldSettings와 구조 호환 — strategy는 admin을 import할 수 없어(도메인 순서) 필요한 필드만 구조 타입으로 받는다
 interface ChoiceSetting<T> {
   customizable: boolean
   allowedValues: T[]

@@ -12,7 +12,7 @@ user-invocable: true
 
 ## 1. 대상 범위 확정
 
-라우트면 `app/` 아래 해당 `page.tsx`부터 렌더 트리를 따라 실제로 그려지는 widgets/features/entities 컴포넌트를 목록화한다(레이아웃·공용 셸은 제외). 목록을 먼저 짧게 보여주고 점검한다. 범위가 파일 15개를 넘으면 사용자에게 좁힐지 물어본다.
+라우트면 `app/` 아래 해당 `page.tsx`부터 렌더 트리를 따라 실제로 그려지는 screens/domains/shared 컴포넌트를 목록화한다(레이아웃·공용 셸은 제외). 목록을 먼저 짧게 보여주고 점검한다. 범위가 파일 15개를 넘으면 사용자에게 좁힐지 물어본다.
 
 ## 2. 체크리스트
 
@@ -25,8 +25,8 @@ user-invocable: true
 | 3 | 접근성 | `docs/agents/ui.md` 접근성 절. 런타임 확인이 필요하면 `npm run a11y-check -- --url <url>` 실행 여부를 사용자에게 묻는다 |
 | 4 | 상태관리 | `docs/agents/ui.md` — 서버 상태 `useState` 복사, `onError` 토스트 중복, 게스트 401 게이팅(`docs/agents/architecture.md`) |
 | 5 | 빈·로딩·에러 | 데이터 0건, 로딩, 실패 각각의 화면이 있는지·서로 구분되는지·다음 행동을 안내하는지 |
-| 6 | 모바일 | 가로 넘침, 고정 폭, 터치 영역(24px+/아이콘 버튼 `IconButton`), `docs/agents/widgets.md` 반응형 절 |
-| 7 | 레이어·구조 | FSD 위반·widget cross-import(`docs/agents/widgets.md` 화이트리스트), 같은 라벨/색 맵의 로컬 중복 정의 |
+| 6 | 모바일 | 가로 넘침, 고정 폭, 터치 영역(24px+/아이콘 버튼 `IconButton`), `docs/agents/ui.md` "공용 UI 사용 규칙" |
+| 7 | 구조 | `npm run lint` 경계 위반(범위·도메인 순서, `docs/agents/architecture.md`), 같은 라벨/색 맵의 로컬 중복 정의 |
 
 ## 3. 보고 형식
 
@@ -41,4 +41,4 @@ user-invocable: true
 
 ## 4. `--fix`일 때
 
-보고 후 상/중 항목만 수정한다(하는 목록만). 공용 `entities/`·`shared/` 헬퍼를 바꿔야 하면 먼저 그것부터 고치고 소비처를 맞춘다. 수정 후 관련 테스트만 좁혀 돌리고, 커밋 전 검토자 검수 규칙(전역 `~/.claude/CLAUDE.md`)을 따른다.
+보고 후 상/중 항목만 수정한다(하는 목록만). 공용 `domains/`·`shared/` 헬퍼를 바꿔야 하면 먼저 그것부터 고치고 소비처를 맞춘다. 수정 후 관련 테스트만 좁혀 돌리고, 커밋 전 검토자 검수 규칙(전역 `~/.claude/CLAUDE.md`)을 따른다.

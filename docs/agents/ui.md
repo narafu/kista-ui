@@ -1,4 +1,4 @@
-## 화면 공통 규칙 — 카피·접근성·서버 상태
+## 화면 공통 규칙 — 카피·접근성·폼·서버 상태·공용 UI
 
 도구(lint·프리미티브·전역 처리)가 잡지 못하는 것만 적는다. 실제로 발견된 드리프트만 규칙화한다 — 새 규칙은 실제 사례를 근거로 남긴다.
 
@@ -51,8 +51,11 @@
 - **폼은 `useAppForm`·`FormField`로 만든다**: 폼의 판정 기준은 입력값을 검증해 mutation 하나로 제출하는 것이다. 확인 단계·검증할 입력이 없는 실행·제어 편집기는 폼이 아니다.
 - **제출 버튼은 진행 중·잠금(`locked`)일 때만 비활성이다**: 빈 필수 값·형식 오류로 비활성화하지 않는다 — 제출하면 zod가 필드에 오류를 붙이고 첫 오류 필드로 포커스가 간다. 잠금이면 이유 문장을 폼에 보인다.
 - **필수는 `FormField`의 `required`(`*`)로만 표기한다**: 선택 필드에는 표기를 두지 않고 라벨에 "(선택)"·"(필수)"를 쓰지 않는다.
+- **zod 스키마는 형식만 검증한다**: 서버 한도·교차 규칙은 넣지 않는다(서버 검증이 정본). 생성·수정은 호출부가 mode로 hook 하나를 골라 `mutation`에 넘긴다. 성공 토스트는 `successMessage`(hook이 이미 띄우면 생략).
+- **서버 400은 폼마다 이름 대응표를 두지 않는다**: `useAppForm`이 `field`가 등록된 칸이면 그 칸에, 아니면 `root.server`로 모아 `FormActions`(쓰지 않는 폼은 `FormServerError`)가 그린다. `FormField` 밖에서 그리는 칸은 `useFieldRef(control, name)`로 이름을 마운트한다. `useAppForm` 밖에서 폼 안에 실패를 보일 때는 `apiInlineMsg`·`apiFieldMsg`를 쓰고 토스트에는 쓰지 않는다.
+- **잠금이면 Enter 제출도 막는다**: `<form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))}>`. 제출 전 확인 단계가 있으면 `form.handleSubmit(열기)` 뒤 확인 버튼에서 `form.submit()`.
 
-### 서버 상태(React Query)
+### 서버 상태
 
 - **서버 상태를 `useState`에 복사하지 않는다 — React Query가 서버 상태의 SSOT.** 예외 없이 적용한다.
   - 이유: 복사본은 등록·수정 후 자동 반영이 안 되고 화면 간 캐시가 어긋난다.
@@ -67,3 +70,55 @@
   - 예외: 금액 계산처럼 이전 값을 쓰면 위험한 곳은 재조회가 실패해도 "확인 불가"로 둔다.
 - **무한 쿼리는 "더 보기" 실패도 `isError`가 된다**: 목록 오류는 `isError && !data`로 막고, 다음 페이지 실패는 공용 `useCursorInfiniteQuery`(`@shared/lib/query`)가 기록해 목록 아래에 따로 안내한다(RQ의 `isFetchNextPageError`는 다른 재조회가 일어나면 꺼져서 직접 기록한다).
 - `Promise.all`의 독립 호출은 fail-fast 방지를 위해 각 항목에 `.catch(() => null)`을 붙인다
+- **서버 조회 실패를 빈 목록으로 위장하지 않는다**: fetch·파싱 오류를 빈 배열·빈 객체로 바꿔 반환하지 않는다(404가 도메인상 실제 빈 컬렉션인 경우만 예외).
+  - 이유: 실패는 dehydrate되지 않아 클라이언트가 다시 받는데, 오류를 삼키면 "데이터 없음"으로 캐시된다.
+- **queryKey는 `$api` 경로 키다**(`[method, 템플릿 경로, init]`, 커서 목록은 끝에 `'infinite'`): 손으로 적을 때(캐시 직접 쓰기)는 `$api.queryOptions(…).queryKey`로 만든다 — init이 없으면 원소 2개라 손으로 적은 키와 어긋나기 쉽다. 배열 파라미터는 정렬해 넣는다(`useAccountPricesQuery`의 tickers).
+
+### 캐시·체결 갱신
+
+- **persistent cache**: Next.js persistent cache(`unstable_cache`·`cacheTag`·`getCached*` 리더)는 가변 인증 데이터에 쓰지 않는다. 느리게 변하는 reference/public 데이터에만 명시적 TTL/tag로 허용한다. meta(`getMetaBundle`)도 관리자 운영 설정이 실려 `cache: 'no-store'`다.
+  - `unstable_cache`는 Next.js 16 legacy API이고, `cacheTag`는 `cacheComponents`와 `'use cache'` 도입이 전제다.
+- **router.refresh() 허용 범위**: mutation 성공 처리에 쓰지 않는다 — refresh는 현재 route만 갱신하고 목적지 Router Cache의 가변 상태를 보장하지 않는다. 예외는 셋이다. 새 예외는 여기에 목적과 종료 조건을 먼저 적는다.
+  - `shared/ui/pull-to-refresh/PullToRefresh.tsx`: 사용자가 요청한 화면 전체 재동기화(모바일 수동 복구).
+  - `domains/admin/settings/ui/AdminSettingsForm.tsx` 저장 성공: 운영 설정은 레이아웃 Server Component가 받는 meta로 소비돼 현재 route의 레이아웃을 다시 받는다.
+  - 에러 바운더리의 "다시 시도"(`unstable_retry`가 안에서 refresh): 네트워크 실패로 RSC payload를 못 받은 오류는 refresh 없이 복구되지 않는다.
+- **체결 SSE는 refresh 없이 무효화만 한다**: `TradeNotificationProvider`는 `trade` 이벤트에 토스트와 주입된 `onTrade`만 부른다(다시 연결될 때 `onResync`도 같은 목록). refresh를 같이 부르면 prefetch 키가 hydrate와 refetch로 두 번 조회된다.
+  - 새 화면 규칙: 체결로 바뀌는 값을 Server Component에서 계산해 prop으로 넘기지 않는다(체결 뒤 갱신되지 않는다). `createServerApi(token).queryOptions`로 prefetch+hydrate하고 그 경로를 무효화 대상에 넣는다(예: `/accounts/[id]`의 예수금·평가금은 `GET /api/accounts/{accountId}/portfolio`, 전략 수정 폼의 `currentHoldings`·`vr.value`는 `StrategyFormPage`가 `GET /api/trading-cycles/{id}` 캐시에서 읽는다).
+  - 대상은 `screens/shell/layout/TradeNotificationBridge.tsx`의 `TRADE_DEPENDENT_PATHS`(경로 접두)이고 `TradeNotificationBridge.test.tsx`가 고정한다. 대상이 체결 도메인 밖(전략·주문·통계)이라 `domains/strategy/trade`가 아니라 앱 셸이 정한다.
+  - 제외: 시드 미리보기·원장 합산·시세·계좌 목록·단건(원장 합산은 전략 mutation이 다시 받는다), housing·etf 시장 시계열·regions(체결과 무관). housing-comparison은 내 수익률을 담아 대상이고 정확 경로(`{ exact: true }`)로 무효화한다. 전략 폼 서버 검증은 POST 키라 닿지 않는다.
+  - payload의 `accountId`·`strategyId`로 좁히지 않는다: 즉시 다시 받는 활성 쿼리는 대부분 체결된 계좌·전략의 것이라 줄어드는 요청이 거의 없고, 경로 변수별 predicate·null 폴백을 하나 빠뜨리면 갱신 누락 버그가 다시 생긴다. 비활성 쿼리 재조회가 실제 부하로 측정되면 그때 전환한다.
+
+### 공용 UI 사용 규칙
+
+- **버튼**: 스타일 SSOT는 `components/ui/button-variants.ts`의 `buttonVariants`다. `asChild` 대신 `cn(buttonVariants({ variant, size }))`를 쓰고 raw `<button>`에 색·높이를 직접 주지 않는다.
+  - `brand`(그라데이션): 화면(탭)당 하나뿐인 최상위 등록·실행 진입점에만 쓴다(자산·거래·계좌·전략 등록). 남발하면 CTA 위계가 무너진다. PageHeader 우측 CTA는 `size: 'cta'`.
+  - `brand-soft`: 설정 화면 CRUD 목록의 "항목 추가"류 2단계 CTA(`size: 'sm'`)와 기간 필터 "적용" 같은 브랜드 톤 보조 액션. 한 화면에 여럿 있을 수 있어 그라데이션 대신 이 단계로 낮춘다.
+  - 폼 제출은 `default`, 하단 제출·취소 행은 `FormActions`. 그 밖의 단독 주요 버튼(위저드 이전·다음, 재신청)은 `size: 'form'`(h-12)으로 높이를 맞춘다. Input 옆 인라인 버튼은 Input 높이(`AcceptInvitationForm` h-11).
+  - 삭제·탈퇴·연결 해제 같은 파괴적 텍스트 트리거와 확인 다이얼로그 최종 버튼은 `destructive`로 통일한다 — outline·ghost+빨간 글씨·텍스트 링크를 섞지 않는다. 위계를 더 낮추는 예외는 그 파일에 근거를 주석으로 남긴다.
+- **아이콘 전용 버튼은 `IconButton`**(44px 히트영역, `aria-label` 필수). `<Link>` 아이콘 버튼은 `ICON_LINK_GHOST_CLASS`(`shared/ui/iconButtonStyles.ts`) 완성 문자열을 그대로 쓴다 — 손으로 이어 붙이면 스타일이 드리프트한다.
+- **Base UI Select**: `items` prop을 쓰면 각 항목에 `value`와 표시용 `label`을 함께 준다.
+- **AlertDialog**는 `open`/`onOpenChange`로 직접 제어한다. 확인 다이얼로그는 `ConfirmDialog` 틀을 쓰고(입력·선택이 든 `CloseStrategyDialog`만 직접 조립), 실패 토스트를 안에서 또 띄우지 않는다. 버튼 하나로 끝나는 확인은 `mutation`+`variables`, 호출부가 제출·닫기를 다루면 `onConfirm`+`pending`. `destructive`는 기본 true이고 승인·변경처럼 아닌 경우만 false. 성공 뒤 이동하는 화면은 호출부 `leaving` 상태를 `pending`과 트리거 차단에 합친다(`EditAccountForm`).
+- **disabled 버튼 툴팁**: wrapper `div` + `group-hover`.
+- **선택형 카드는 `SelectionCard`**(전략 등록·수정, 알림 수단, 테마, 백테스트 폼): 선택은 테두리로만 표시한다. 체크 배지는 시각적으로 과하다는 사용자 피드백으로 없앴다.
+- **세그먼트 셋은 의미로 고른다**: 값 선택 `SegmentedToggle`, 같은 화면 안 내용 전환 `SegmentedTabs`, 라우트 이동 `SectionTabBar`. 균등 분할은 `className="grid grid-cols-N"`, 버튼 크기는 `itemClassName`. 시각은 `segmentedStyles.ts` 상수를 공유하고 활성 클래스를 손으로 다시 쓰지 않는다. 화면마다 `ModeButton`류를 다시 만들지 않는다. "선택 없음"은 센티널 값으로 매핑한다(`StrategyTypeFilterToggle`). `SectionTabBar`는 페이지가 바뀌는 링크라 WAI-ARIA tabs가 아니다.
+- **구역**: 카드 셸은 `Surface`(`default` 설정·폼 / `compact` 목록·차트·요약 / `flush` 가장자리까지), 구역 제목은 `SectionTitle`(className에 크기·굵기·색을 덮지 않는다 — 손수 두는 예외는 상태색 "위험 구역", 계좌 등록 단계 제목, sr-only, ref·id로 포커스·연결하는 제목, 폼 안 하위 구역의 h3). 로딩·실패·빈 상태는 `AsyncSection`·`DataList`(카드 안에서 자리를 유지하려면 `AsyncSection`의 `fallbackClassName`에 높이를 준다).
+- **`SectionError` "다시 시도"는 마운트된 error 쿼리만 다시 받는다**: React Query 밖의 실패(서버 prop 등)에 쓰면 버튼이 아무것도 하지 않는다. mutation에는 쓰지 않는다.
+- **금액**: 사용자 자신의 금액(예수금·평가금·손익·원금·시드·VR V/pool·적립·인출액)은 `Amount`로 그린다. "금액 감추기" 설정을 따른다. 주당 가격·시세·퍼센트·백테스트 결과는 가리지 않는다.
+  - 링크·버튼 안과 차트 툴팁은 `revealable={false}`(버튼 중첩 불가, 툴팁은 포인터가 떠나면 사라진다). `Amount`가 못 그리는 축약·`title` 문자열만 `useAmountHiddenPreference().masked` + `maskAmount`로 가린다.
+  - 서버 렌더·첫 렌더는 설정을 읽기 전이라 가린 채 그린다(실제 금액이 HTML에 나오지 않게).
+  - 계좌번호처럼 서버가 가려 준 값은 `RevealableValue`다. 금액 설정에 묶으면 기본값(꺼짐) 때문에 계좌번호가 드러난다.
+- **숫자 입력**: 자체 단위 상자의 우측 정렬 입력은 `AmountInput`(`currency` 또는 `maxDecimals`), 공용 `Input` 스타일을 유지해야 하는 폼은 `InputWithUnit`(input의 `pr-8`·`aria-describedby={unitId}`는 호출부가 단다). `type="number"` 스피너·`min`이 필요한 폼은 공용 `Input`.
+- **월·연 선택**: 네이티브 `<input type="month">`는 데스크탑 사파리가 지원하지 않아 `YearMonthSelect`·`YearSelect`를 쓴다. 미래 월이 필요하면 `maxYear`를 넘긴다(일괄 등록 대상 월은 `currentYear + 1`). 월 단위 교차 제약(from ≤ to)은 소비자가 `onValueChange`에서 맞춘다(`BenchmarkFilterBar`).
+- **삭제 실행 취소**: 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 지우고 `deleteWithUndo`·`toastUndoableDelete`로 토스트에 "실행 취소"를 단다. 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 다건은 부분 실패여도 지운 건은 되돌린다.
+- **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.
+- **차트**: recharts는 `shared/ui/chart`만 import한다(`PrivacyBaseChartInner`·`FearGreedGauge` 제외). 차트 하나를 위한 prop을 `ChartFrame`에 넣지 않고 `xAxis`·`yAxis`·`tooltip` 덮어쓰기로 푼다 지연 로딩 차트는 `dynamic()` 안쪽 파일만 이 폴더를 import한다.
+- **목록 필터 상태는 URL에 둔다**: 키 하나는 `useUrlState`, 기간+커스텀 날짜는 `useUrlRange(prefix)`(한 화면에 목록이 여럿이면 prefix로 키를 나눈다). 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. JS 분기는 `shared/lib/breakpoints.ts` 상수(Tailwind `sm`·`lg`·`xl`과 같은 값)를 쓴다.
+- **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 필터·각주는 `DataList` 밖에 둔다.
+- **표**: `DataList`를 쓰는 표는 정렬·열 폭을 `DataList`가 한다. 아직 전환하지 않은 표는 `TableHeadCell`·`TableDataCell`을 짝으로 쓰고 다음을 따른다.
+  - 헤더·셀은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮지 않는다. 이유: 사용자 결정 — 열 간격을 고르게 하려고 자릿수 어긋남은 감수한다.
+  - 숫자 셀은 `tabular-nums whitespace-nowrap`. 열 폭은 `<table>`에 `evenColumnsClass(n)`으로 균등 분배한다(안 주면 남는 폭이 긴 한 열로 몰린다). 내용 폭만 쓸 열(아이콘·체크박스)은 헤더에 `w-px`를 주고 n에서 뺀다. 퍼센트로 고정한 `HousingBenchmarkSummary`는 예외.
+  - 정렬은 `SortableHeadCell` + `MobileSortControl` + `useTableSort`(`DataList`는 `useDataListSort`). 페이지네이션 이전 전량에 적용하고 null 행은 맨 아래다. 현재 페이지만 클라이언트 정렬하는 표와 날짜 그룹 표에는 쓰지 않는다(현재 페이지만 정렬돼 오해를 부른다). 서버가 정렬하는 커서 목록은 헤더가 서버 sort를 바꾼다. 정렬 안 된 기본 순서가 필요하면 헤더에 없는 `'default'` 키를 초기값으로 쓴다.
+- **표기**: 주식 수량은 `fmtShares`("12주")로 쓰고 `${n}주`를 손으로 잇지 않는다. 주문 유형은 `useMeta().labelOf('orderTypes', …)`가 괄호 설명을 뗀 코드형 이름("LOC")이라 다시 가공하지 않는다.
+- **색 토큰**: 대기·일반 정보는 `--info`/`--info-bg`, 관리자 액센트는 `--admin-fg`/`--admin-bg`, 실패는 `--status-error`/`--status-error-bg`. 상태색은 `--warn`·`--status-ok`·`--status-error` 계열(각 `*-bg` 짝)을 쓴다. `--gold`는 다크 오버라이드가 있어 라이트 전용 골드값을 다크에서 그대로 쓰지 않는다. 그라데이션·반응형 그리드는 `globals.css` 정의를 따른다.
+- **`.reveal-stagger`**(직계 자식 순차 페이드업, 5개 이하에서 효과적)는 페이지 첫 진입 같은 고임팩트 순간에만 쓴다.
+- **컴포넌트 설계**: 인터랙션은 Client Component로 떼고 페이지 전체를 `'use client'`로 바꾸지 않는다. JSX 안 IIFE를 쓰지 않는다. "방금 동작 결과"는 토스트, "현재 상태 경고"는 고정 텍스트로 둔다.

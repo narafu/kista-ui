@@ -20,16 +20,14 @@ KISTA V2 — 증권사 API 기반 해외주식 자동 분할매매 **초대제 �
 @docs/agents/architecture.md
 @docs/agents/constraints.md
 
-## 레이어별 상세 문서 (해당 디렉토리 작업 시 로드)
+## 범위별 문서 (해당 디렉토리 작업 시 로드)
 
-각 FSD 디렉토리(`app/`·`entities/`·`features/`·`widgets/`·`shared/`)의 `CLAUDE.md`가 `docs/agents/<layer>.md`를 import한다 — 그 디렉토리의 파일을 다루면 자동 로드된다. 디렉토리 밖에서 필요하면 직접 Read할 것.
-
-- 화면 공통 규칙(카피·접근성·폼·서버 상태) `ui.md`는 다섯 레이어 모두에서 로드된다.
+`app/`·`screens/`·`domains/`·`shared/`의 `CLAUDE.md`가 그 범위의 규칙을 담고 화면 공통 규칙 `docs/agents/ui.md`(카피·접근성·폼·서버 상태·공용 UI)를 import한다. 도메인·화면 quirk는 그 디렉토리의 `CLAUDE.md`(`domains/{account,strategy,finance}`, `domains/finance/<슬라이스>`, `screens/<화면>`)에 있다.
 
 ## 필요시 Read (자동 로드 아님)
 
-- `docs/agents/finance.md` — 가계부(finance) 도메인 공통 규칙(`domains/finance`·`domains/finance`·`domains/finance` 작업 시에는 그 디렉토리 CLAUDE.md가 import해 자동 로드). 하위: 각 `domains/finance/<slice>/CLAUDE.md`·`domains/finance/save-asset/CLAUDE.md`(해당 슬라이스 작업 시 자동 로드, 그룹 공유 전환 공통은 `finance-group-share.md`), `finance-widgets.md`(가계부 화면 작업 시 Read)
-- `docs/agents/strategy.md` — 전략·DCA·크립토·브로커 분기
+- `docs/agents/strategy.md` — 전략·DCA·VR·백테스트·브로커 분기
+- `docs/agents/finance-screens.md` — 가계부 화면(`screens/finance-*`)
 - `docs/agents/deployment.md` — 환경변수·CORS·Docker·OCI 배포. `Dockerfile`·`docker-compose.yml`·`.env*`·`deploy/`·`.github/workflows/`·CORS·`/api/meta` 계약 변경 작업 시 반드시 Read
 
 ## 운영 도구

@@ -48,7 +48,7 @@ function existing(rules: DcaRule[]): Strategy {
 
 let requests: ApiRequest[]
 
-// 검증 디바운스(STRATEGY_VALIDATION_DEBOUNCE_MS = 400, entities 공개 API 밖) 뒤 refetch까지 보는 대기
+// 검증 디바운스(STRATEGY_VALIDATION_DEBOUNCE_MS = 400) 뒤 refetch까지 보는 대기
 const pastValidationDebounce = () => act(() => new Promise<void>((r) => setTimeout(r, 500)))
 
 function renderForm(initial?: Strategy) {

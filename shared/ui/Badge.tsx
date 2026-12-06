@@ -14,7 +14,7 @@ const badgeVariants = cva(
         error: 'bg-status-error-bg text-status-error',
         brand: 'border border-rose-200 bg-rose-50 text-brand-fg-soft',
         admin: 'bg-admin-bg text-admin-fg',
-        // 색은 className으로 주입 — entities 배지 클래스(seedBadgeClass 등) 조합용
+        // 색은 className으로 주입 — 도메인 배지 클래스(seedBadgeClass 등) 조합용
         none: '',
       },
       size: {

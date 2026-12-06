@@ -27,8 +27,8 @@
 - 디자인 토큰은 이름 유틸리티로 쓴다(`text-status-error`, `rounded-xl`). `-[var(--…)]` 임의값은 lint가 막는다 — 없으면 `app/globals.css` `@theme`에 별칭을 더한다
 - 동적 클래스는 `cn()`을 우선 사용하고, 복잡한 변형은 `cva`로 정의한다
 
-카피·접근성·폼·서버 상태는 `ui.md` — 각 레이어 CLAUDE.md가 import한다.
+카피·접근성·폼·서버 상태·공용 UI는 `ui.md` — 범위별 `CLAUDE.md`가 import한다.
 
 ## 구현 quirk
 
-- Route Handler URL 변경 시 보통 `entities/{domain}/api/` 호출부만 수정한다
+- kista-api 경로가 바뀌면 `gen:types` 뒤 `shared/lib/proxy/upstream.ts` 표와 typecheck가 가리키는 `$api` 호출부를 고친다(호출부가 경로를 직접 쓴다)

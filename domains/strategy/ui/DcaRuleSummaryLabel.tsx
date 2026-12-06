@@ -5,7 +5,7 @@ import { formatDcaRuleWhen, formatDcaSizing } from '../model/dcaFormat'
 interface Props {
   rule: Parameters<typeof formatDcaRuleWhen>[0]
   labelOf: Parameters<typeof formatDcaRuleWhen>[1]
-  // entities 간 cross-import 금지라 방향 색(domains/strategy/trade directionBadgeClass)은 호출부가 넘긴다
+  // 방향 색(domains/strategy/trade directionBadgeClass)은 호출부가 넘긴다
   badgeClassName: string
 }
 

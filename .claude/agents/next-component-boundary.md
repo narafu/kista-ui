@@ -4,12 +4,12 @@ description: Next.js Server/Client 컴포넌트 경계 위반 감지. 코드 리
 model: haiku
 ---
 
-다음 위반 패턴을 순서대로 grep으로 검사하세요. 대상 디렉토리: `app/`, `widgets/`, `features/`, `entities/`.
+다음 위반 패턴을 순서대로 grep으로 검사하세요. 대상 디렉토리: `app/`, `screens/`, `domains/`, `shared/`.
 
 ## 1. 'use client' 없이 훅 사용
 
 ```bash
-grep -rln "useState\|useEffect\|useRef\|useCallback\|useReducer" app/ widgets/ features/ entities/ --include="*.tsx"
+grep -rln "useState\|useEffect\|useRef\|useCallback\|useReducer" app/ screens/ domains/ shared/ --include="*.tsx"
 ```
 
 각 파일에 대해 `grep -l "'use client'" <file>` 로 확인. 훅이 있는데 'use client'가 없으면 위반.

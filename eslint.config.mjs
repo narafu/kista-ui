@@ -4,15 +4,15 @@ import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
 import fs from 'node:fs'
 
-// 런타임 소스 구조 규칙(docs/agents/shared.md "cache"·"metadata"). no-restricted-syntax는 config 객체끼리 병합되지 않고
+// 런타임 소스 구조 규칙(docs/agents/ui.md "캐시·체결 갱신"·카피의 탭 제목). no-restricted-syntax는 config 객체끼리 병합되지 않고
 // 뒤 객체가 덮어쓰므로, 파일 묶음마다 해당 selector를 모두 합쳐 건다.
 const runtimeFiles = ['app/**', 'domains/**', 'screens/**', 'shared/api/**', 'shared/ui/**']
 const nonRuntimeFiles = ['**/*.{test,spec,docs,fixture}.*', '**/{__fixtures__,__tests__,docs,fixtures,test,tests}/**']
 const cacheSelectors = [
-  { selector: 'Identifier[name=/^getCached(Accounts|Strategies|User)$/]', message: '가변 인증 데이터에 Next Data Cache 리더를 쓰지 않는다(docs/agents/shared.md "cache").' },
+  { selector: 'Identifier[name=/^getCached(Accounts|Strategies|User)$/]', message: '가변 인증 데이터에 Next Data Cache 리더를 쓰지 않는다(docs/agents/ui.md "캐시·체결 갱신").' },
   { selector: "Property[key.name='initialDataUpdatedAt'][computed=false][value.value=0], Property[key.value='initialDataUpdatedAt'][value.value=0], Property[key.name='initialDataUpdatedAt'] > :matches(TSAsExpression, TSTypeAssertion).value > Literal.expression[value=0]", message: 'initialDataUpdatedAt: 0으로 hydration을 강제로 stale 처리하지 않는다.' },
 ]
-const hookRefreshSelector = { selector: "CallExpression[callee.object.name='router'][callee.property.name='refresh']", message: '도메인 hook에서 router.refresh()로 캐시 동기화를 대신하지 않는다(docs/agents/shared.md "router.refresh() 허용 범위").' }
+const hookRefreshSelector = { selector: "CallExpression[callee.object.name='router'][callee.property.name='refresh']", message: '도메인 hook에서 router.refresh()로 캐시 동기화를 대신하지 않는다(docs/agents/ui.md "캐시·체결 갱신").' }
 const titleSuffixSelectors = [
   { selector: 'Literal[value=/\\| KISTA/], TemplateElement[value.raw=/\\| KISTA/]', message: '접미사 " | KISTA"는 root layout의 title.template이 붙인다(docs/agents/ui.md).' },
 ]
@@ -102,7 +102,7 @@ export default tseslint.config(
     rules: {
       ...restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors),
       'no-restricted-imports': ['error', {
-        paths: [{ name: 'next/cache', importNames: ['unstable_cache', 'cacheTag'], message: '가변 인증 데이터에 persistent cache를 쓰지 않는다(docs/agents/shared.md "cache").' },
+        paths: [{ name: 'next/cache', importNames: ['unstable_cache', 'cacheTag'], message: '가변 인증 데이터에 persistent cache를 쓰지 않는다(docs/agents/ui.md "캐시·체결 갱신").' },
           { name: '@tanstack/react-query', importNames: ['HydrationBoundary'], message: '@shared/lib/query의 HydrationBoundary를 쓴다(레이아웃이 먼저 만든 쿼리의 hydration 불일치 방지).' }],
       }],
     },

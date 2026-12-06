@@ -17,7 +17,7 @@ interface Props {
   isLoading: boolean
   period: Period
   onPeriodChange: (period: Period) => void
-  // 부모 페이지(useFinanceFlowData 훅)가 한 번만 계산해 내려주는 "오늘"(period 상태와 동일한 소유 방식) — 위젯마다
+  // 부모 페이지(useFinanceFlowData 훅)가 한 번만 계산해 내려주는 "오늘"(period 상태와 동일한 소유 방식) — 카드마다
   // todayKst()를 각자 호출하지 않는다.
   today: string
 }
