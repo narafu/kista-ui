@@ -1,22 +1,23 @@
 'use client'
 
-import { useReducer, useState } from 'react'
 import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import { ApiKeyExpiryField, isEstimatedExpiry, kstTomorrow } from '@entities/account'
+import { Input } from '@/components/ui/input'
+import { isEstimatedExpiry, kstTomorrow } from '@entities/account'
 import type { CredentialBroker } from '@entities/account'
 import { useMeta } from '@entities/meta'
 import { $api } from '@shared/api/client'
-import type { StepData } from '../CreateAccountStepper'
-import { ApiKeyField, ApiSecretField, ConnectionTest } from './ApiStepParts'
+import { FormField } from '@shared/ui/form/FormField'
+import type { StepField, StepForm } from '../CreateAccountStepper'
+import { ConnectionTest, SecretInput } from './ApiStepParts'
 
 interface Props {
-  data: StepData
-  onNext: (payload: Partial<StepData>) => void
+  form: StepForm
+  onNext: (fields: StepField[]) => void
   onBack: () => void
 }
 
-const BROKER_CONFIG = {
+export const BROKER_CONFIG = {
   TOSS: {
     title: '토스증권 API 키 입력',
     desc: '토스증권 Open API 자격증명을 입력하세요.',
@@ -39,55 +40,38 @@ const BROKER_CONFIG = {
   },
 } as const
 
-type State = { apiKey: string; apiSecret: string; showSecret: boolean; touchedKey: boolean; touchedSecret: boolean }
-type Action =
-  | { type: 'key'; value: string }
-  | { type: 'secret'; value: string }
-  | { type: 'toggleSecret' }
-  | { type: 'touchKey' }
-  | { type: 'touchSecret' }
+const KEY_FIELDS: StepField[] = ['apiKey', 'apiSecret']
+const CONNECTION_REQUIRED = '연결 테스트를 먼저 통과하세요.'
 
-function stepReducer(state: State, action: Action): State {
-  switch (action.type) {
-    case 'key': return { ...state, apiKey: action.value }
-    case 'secret': return { ...state, apiSecret: action.value }
-    case 'toggleSecret': return { ...state, showSecret: !state.showSecret }
-    case 'touchKey': return { ...state, touchedKey: true }
-    case 'touchSecret': return { ...state, touchedSecret: true }
-  }
-}
-
-export function ApiStep({ data, onNext, onBack }: Props) {
-  const [{ apiKey, apiSecret, showSecret, touchedKey, touchedSecret }, dispatch] = useReducer(stepReducer, {
-    apiKey: data.apiKey,
-    apiSecret: data.apiSecret,
-    showSecret: false,
-    touchedKey: false,
-    touchedSecret: false,
-  })
+export function ApiStep({ form, onNext, onBack }: Props) {
   const testMutation = $api.useMutation('post', '/api/accounts/connection-tests', { meta: { invalidate: false, silent: true } })
   const { findBroker } = useMeta()
-  const [apiKeyExpiresOn, setApiKeyExpiresOn] = useState(data.apiKeyExpiresOn)
 
   // MOCK은 이 스텝을 렌더하지 않는다(CreateAccountStepper가 건너뜀)
-  const broker = data.broker as CredentialBroker
+  const broker = form.getValues('broker') as CredentialBroker
   const config = BROKER_CONFIG[broker]
   const showExpiry = isEstimatedExpiry(findBroker(broker)?.apiKeyExpirySource)
-  const keyValid = apiKey.length >= config.minLen
-  const secretValid = apiSecret.length >= config.minLen
-  const canTest = keyValid && secretValid
-  // 모든 broker가 연결 테스트 통과 후 다음 활성화
-  const canProceed = testMutation.isSuccess
+  const connectionError = form.formState.errors.root?.connection?.message
 
-  const showKeyError = touchedKey && apiKey.length > 0 && !keyValid
-  const showSecretError = touchedSecret && apiSecret.length > 0 && !secretValid
-
-  function handleFieldChange(type: 'key' | 'secret') {
-    return (e: React.ChangeEvent<HTMLInputElement>) => {
-      dispatch({ type, value: e.target.value })
-      testMutation.reset()
-    }
+  async function handleTest() {
+    if (!(await form.trigger(KEY_FIELDS, { shouldFocus: true }))) return
+    const { apiKey, apiSecret } = form.getValues()
+    testMutation.mutate({ body: { appKey: apiKey, appSecret: apiSecret, broker } }, { onSuccess: () => form.clearErrors('root.connection') })
   }
+
+  // 모든 broker가 연결 테스트를 통과해야 다음으로 간다 — 버튼은 막지 않고 누르면 이유를 보인다
+  async function handleNext() {
+    const fields: StepField[] = showExpiry ? [...KEY_FIELDS, 'apiKeyExpiresOn'] : KEY_FIELDS
+    if (!(await form.trigger(fields, { shouldFocus: true }))) return
+    if (!testMutation.isSuccess) {
+      form.setError('root.connection', { type: 'manual', message: CONNECTION_REQUIRED })
+      return
+    }
+    onNext(fields)
+  }
+
+  // 키를 고치면 앞선 연결 테스트 결과는 무효다
+  const resetTest = () => testMutation.reset()
 
   return (
     <div className="flex flex-col gap-6">
@@ -101,26 +85,18 @@ export function ApiStep({ data, onNext, onBack }: Props) {
       </div>
 
       <div className="flex flex-col gap-4">
-        <ApiKeyField
-          label={config.keyLabel}
-          value={apiKey}
-          showError={showKeyError}
-          onChange={handleFieldChange('key')}
-          onBlur={() => dispatch({ type: 'touchKey' })}
-        />
-        <ApiSecretField
-          label={config.secretLabel}
-          value={apiSecret}
-          showError={showSecretError}
-          onChange={handleFieldChange('secret')}
-          onBlur={() => dispatch({ type: 'touchSecret' })}
-          showSecret={showSecret}
-          onToggle={() => dispatch({ type: 'toggleSecret' })}
-        />
+        <FormField control={form.control} name="apiKey" id="api-key" label={config.keyLabel} required>
+          {(f) => <Input {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${config.keyLabel}`} maxLength={256} autoComplete="off" className="h-11" />}
+        </FormField>
+        <FormField control={form.control} name="apiSecret" id="api-secret" label={config.secretLabel} required>
+          {(f) => <SecretInput {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${config.secretLabel}`} />}
+        </FormField>
       </div>
 
       {showExpiry && (
-        <ApiKeyExpiryField id="api-key-expires-on" value={apiKeyExpiresOn} onChange={setApiKeyExpiresOn} hint="증권사에서 확인한 실제 만료일을 입력하세요. 비우면 오늘부터 1년으로 계산합니다" />
+        <FormField control={form.control} name="apiKeyExpiresOn" id="api-key-expires-on" label="API 키 만료일" hint="증권사에서 확인한 실제 만료일을 입력하세요. 비우면 오늘부터 1년으로 계산합니다">
+          {(f) => <Input {...f} type="date" min={kstTomorrow()} className="h-12" />}
+        </FormField>
       )}
 
       {broker === 'MERITZ' && (
@@ -132,25 +108,19 @@ export function ApiStep({ data, onNext, onBack }: Props) {
       <ConnectionTest
         keyLabel={config.keyLabel}
         secretLabel={config.secretLabel}
-        disabled={!canTest || testMutation.isPending}
         isPending={testMutation.isPending}
         isSuccess={testMutation.isSuccess}
         isError={testMutation.isError}
         error={testMutation.error}
-        onTest={() => testMutation.mutate({ body: { appKey: apiKey, appSecret: apiSecret, broker } })}
+        requiredMessage={testMutation.isSuccess ? undefined : connectionError}
+        onTest={handleTest}
       />
 
       <div className="flex gap-3">
         <Button type="button" variant="outline" size="form" className="flex-1" onClick={onBack}>
           이전
         </Button>
-        <Button
-          type="button"
-          size="form"
-          className="flex-1"
-          disabled={!canProceed || (showExpiry && apiKeyExpiresOn !== '' && apiKeyExpiresOn < kstTomorrow())}
-          onClick={() => onNext({ apiKey, apiSecret, apiKeyExpiresOn: showExpiry ? apiKeyExpiresOn : '' })}
-        >
+        <Button type="button" size="form" className="flex-1" onClick={handleNext}>
           다음
         </Button>
       </div>

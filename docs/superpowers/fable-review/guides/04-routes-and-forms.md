@@ -287,3 +287,19 @@ const form = useAppForm({
 - 5e 저장·되돌리기 버튼은 `!isDirty`·`!dca`에서 비활성을 유지했다. 빈 값·형식 조건이 아니고 둘 다 이유 문장이 있다. 바꾸면 결정 표에 없는 "버튼이 눌리는 조건" 변경이다.
 - 5e는 `keepDirtyValues`만으로 끝나지 않았다(RHF 7.79의 `_reset` 동작). 장치 셋을 더했다: `resetOptions`에 `keepIsSubmitted`·`keepErrors`, 서버 스냅샷의 모든 전략 필드를 렌더마다 `register`, `settings`가 바뀔 때 dirty를 다시 재는 effect. 렌더마다 `register`하지 않으면 접힌 전략 필드가 옛 값에 고정되고, 저장할 때 다른 관리자의 값을 덮어쓴다. 이 셋은 RHF 내부 동작에 기대므로, `react-hook-form`을 올릴 때 `features/admin/settings` 테스트를 다시 돌린다.
 - `useAppForm`이 지정 옵션 밖의 RHF 옵션(`values`, `resetOptions`)을 `useForm`에 그대로 넘긴다(본문 문장대로).
+
+### S10 실행 보정 (2026-12-06, 5f 완료)
+
+- 선행 조건: 05의 9(`b33118f1`)와 api KIS 삭제(2026-11-16 배포)가 끝나 있었다. 위 5f 보정의 "12와 05 태스크 9 뒤"는 충족됐다.
+- 판정 명령: `git grep -n -E "useReducer|touched" -- 'features/account/create-account/*' ':!*.test.*'` 0건. 선행 테스트는 스테퍼를 끝까지 채워 제출하는 4건(토스·메리츠·모의·증권사 변경)이고 전환 전 코드에서 통과시킨 뒤 기대값을 고치지 않았다.
+
+자체 결정:
+
+- 단계 컴포넌트는 `control`이 아니라 `form`을 받는 것이 있다(Api 단계 — `trigger`·`setError`가 필요하다). AccountInfo는 `control`, Confirm은 `form`(요약값·`submit`).
+- "다음"은 비활성 없이 `trigger`. Api 단계는 그 뒤 연결 테스트 성공을 요구하고, 없으면 "연결 테스트를 먼저 통과하세요." 한 줄을 보이고 머문다. "연결 테스트" 버튼도 같은 규칙으로 바꿨다(값 형식 비활성 → 진행 중만 비활성, 누르면 키 두 칸을 `trigger`). 한 묶음 안에서 두 방식을 섞지 않으려는 것이다(로드맵 4-2 V2).
+- 만료일이 오늘 이전이면 전에는 "다음"을 막았다. 지금은 "내일 이후 날짜를 입력하세요." 칸 오류다.
+- 비밀 키 보기/숨기기는 폼 값이 아니라 `SecretInput` 안의 `useState`로 남겼다(5e의 펼침 상태와 같은 판단).
+- 등록 뒤 이동은 응답 id가 필요해 `useAppForm`을 고치지 않고 `MutationLike` 어댑터로 감쌌다.
+- `<form>`을 두지 않았다. 모의계좌 별칭 단계에서 Enter가 확인 단계를 건너뛰어 등록하지 않게 하려는 것이다(테스트 1건).
+- 소비처가 사라진 `entities/account`의 `ApiKeyExpiryField`와 `steps/AccountInfoFields.tsx`를 지웠다. 단계별 테스트 3파일은 스테퍼 통합 테스트로 옮겼다.
+- 확인 단계 제출은 스키마 전체를 다시 검사한다. 실패하면(예: 화면을 띄운 채 자정을 넘겨 만료일이 지남) `onInvalid`가 그 칸의 단계로 돌려보낸다. 단계를 떠날 때 등록 실패(`create.reset()`)와 연결 테스트 안내를 지운다 — mutation이 스테퍼로 올라가 확인 단계보다 오래 살기 때문이다(리뷰 지적).

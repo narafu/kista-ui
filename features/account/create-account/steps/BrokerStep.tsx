@@ -4,10 +4,9 @@ import { FlaskConical, Landmark, TrendingUp } from 'lucide-react'
 import { useMeta } from '@entities/meta'
 import type { BrokerCode } from '@entities/account'
 import { isMockBroker } from '@shared/lib/api-schema'
-import type { StepData } from '../CreateAccountStepper'
 
 interface Props {
-  onNext: (payload: Partial<StepData>) => void
+  onSelect: (broker: BrokerCode) => void
 }
 
 // 아이콘·설명 문구는 UI 전용 — 순서·라벨은 API(meta.brokers)에서 수신하되 모의계좌는 항상 맨 뒤
@@ -17,7 +16,7 @@ const BROKER_UI: Record<string, { description: string; Icon: React.ComponentType
   MOCK: { description: '실제 자금 없이 매매를 체험합니다', Icon: FlaskConical },
 }
 
-export function BrokerStep({ onNext }: Props) {
+export function BrokerStep({ onSelect }: Props) {
   const { meta } = useMeta()
   const enabledBrokers = meta.brokers.filter(({ enabled }) => enabled)
     .sort((a, b) => Number(isMockBroker(a.code)) - Number(isMockBroker(b.code)))
@@ -44,7 +43,7 @@ export function BrokerStep({ onNext }: Props) {
             <button
               key={code}
               type="button"
-              onClick={() => onNext({ broker: code as BrokerCode })}
+              onClick={() => onSelect(code as BrokerCode)}
               className="flex items-center gap-4 w-full rounded-xl border border-border bg-card p-5 text-left hover:border-rose-300 hover:shadow-rose transition-[border-color,box-shadow]"
             >
               <div className="size-10 rounded-full bg-muted flex items-center justify-center shrink-0">

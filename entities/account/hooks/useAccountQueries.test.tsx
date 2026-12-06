@@ -12,7 +12,7 @@ const account = (id: string, broker: string) => ({ id, broker, nickname: id }) a
 describe('useAccountsQuery', () => {
   it('목록을 받아 모의계좌를 뒤로 정렬해 돌려준다', async () => {
     const { requests } = mockApi({
-      'GET /api/accounts': { items: [account('mock-1', 'MOCK'), account('real-1', 'KIS'), account('real-2', 'KIS')] } as never,
+      'GET /api/accounts': { items: [account('mock-1', 'MOCK'), account('real-1', 'TOSS'), account('real-2', 'TOSS')] } as never,
     })
     const queryClient = createQueryClient()
     const wrapper = ({ children }: PropsWithChildren) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>

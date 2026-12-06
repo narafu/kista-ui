@@ -8,7 +8,7 @@
 ## 주요 슬라이스 quirk
 
 - **`create-account`**: TOSS/MERITZ는 4-step 플로우 `BrokerStep` → `ApiStep` → `AccountInfoStep` → `ConfirmStep`. MOCK(모의계좌) 선택 시 `CreateAccountStepper`가 3-step으로 축약(`BrokerStep` → `AccountInfoStep`(별칭 전용) → `ConfirmStep`) — API 키·계좌번호 스텝을 건너뜀
-- **`create-account/steps/ConfirmStep`**: `useCreateAccountMutation` 사용. 생성 성공 후 entity 캐시 동기화가 끝난 뒤 `mutate(..., { onSuccess })`에서 `/accounts/{id}`로 이동한다. MOCK은 요청 바디에서 accountNo/appKey/secretKey를 생략(`{ nickname, broker }`)하고 요약 화면에서도 해당 행을 숨김
+- **`create-account` 폼**: `CreateAccountStepper`가 `useAppForm` 하나(스키마는 broker를 보는 `superRefine` 하나)와 단계 번호 `useState`만 갖는다. 단계 "다음"은 `form.trigger([그 단계 칸])`가 통과해야 넘어가고 버튼을 막지 않는다. Api 단계는 연결 테스트 성공도 요구한다(없으면 `root.connection` 안내). 요청 바디는 스테퍼의 `toPayload`가 만들고(MOCK은 `{ nickname, broker }`, MERITZ는 accountNo 생략), `useCreateAccountMutation`을 감싼 어댑터가 캐시 동기화 뒤 `/accounts/{id}`로 이동한다. `<form>`이 없어 Enter로 제출되지 않는다
 - **`edit-account`**: `EditAccountForm`이 수정/삭제 성공 toast와 라우팅을 담당한다. 삭제 성공 후 hook이 전략·통계·주문·거래를 다시 받은 다음(기다린다) `/accounts`로 이동한다. MOCK 외 broker는 API 키 재등록 섹션(`PUT /api/accounts/{id}/credentials`, `useUpdateCredentialsMutation`)을 갖고, 계좌번호가 없는 MERITZ는 계좌번호 행을 숨긴다
 - **`auth/reapply`**: 단일 프록시로 `/api/auth/approval-requests`를 POST한 뒤 `refreshSession()`으로 AT를 갱신한다(`entities/user/api`)
 - **`settings/telegram-connect`**: pending/settings 페이지에서 컴포넌트 공유

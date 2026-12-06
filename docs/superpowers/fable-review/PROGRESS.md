@@ -1018,3 +1018,14 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
   - `ASSET_L1_CATEGORY_LABEL`(`ef9baa48`): `useAssetCategoryLabel()`이 카테고리 목록(type=ASSET, 기존 AssetForm·AssetRecordList와 같은 키)에서 이름을 찾는다. 자산 탭 페이지가 이 키를 요약과 병렬로 프리페치한다. 못 찾으면 id를 보인다(기존 폴백과 같음). 05 예외 대장 행 삭제. `SYSTEM_*_CATEGORY_ID`·`ASSET_L1_CATEGORY_IDS`는 판정·색·정렬이 써서 남는다.
   - 검증: typecheck·lint·knip·관련 vitest 통과. 라벨 조회는 변이 확인(항상 id 반환)으로 테스트가 실패함을 확인했다. 화면 흐름·문구가 바뀌지 않아 e2e는 생략했다. 2026-12-06 배포(Server Deploy 성공, `3b8727ef`).
 - 다음 ui 일: 큰 묶음 S12 또는 S10(api 04 단계 A와 같은 날).
+
+## S10 — 04의 5f 계좌 등록 스테퍼를 폼 하나로, KIS 잔재 1줄 (2026-12-06)
+
+- 전제: 05의 9(KIS 제거)는 `b33118f1`, api KIS 삭제는 2026-11-16 배포. 로드맵의 "api 04 단계 A와 같은 날"은 낡은 조건이라 지웠다(api 세션 kista-api-07 확인). 서버 선행 조건 없음.
+- KIS: `entities/account/hooks/useAccountQueries.test.tsx` 픽스처 `'KIS'` → `'TOSS'`. 판정 `git grep -n -w "KIS" -- '*.ts' '*.tsx' '*.mjs' ':!shared/lib/api-types.ts'` 0건.
+- 5f: `CreateAccountStepper`가 `useAppForm` 하나와 단계 번호 `useState`만 갖는다. `useReducer`·단계별 `useState`·`touched*` 삭제, 판정 grep 0건. 자체 결정은 04 지침서 "S10 실행 보정" 절.
+- 조작 결과가 달라진 것(5f 본문, 사용자 승인 2026-11-13): "다음"·"연결 테스트" 버튼이 값으로 막히지 않고, 누르면 칸 오류·"연결 테스트를 먼저 통과하세요."를 보이고 머문다. 지난 만료일은 버튼 비활성 대신 칸 오류.
+- 선행 테스트: 스테퍼를 끝까지 채워 제출하는 요청 바디 4건(토스·메리츠·모의·증권사 변경)을 전환 전 코드에서 통과시키고 기대값을 고치지 않았다. 변이 확인: 별칭 trim을 빼면 토스 바디 테스트가 실패한다.
+- 검증: typecheck·lint·knip 0, `features/account`·`entities/account` vitest 9파일 64건, e2e 18/18(로컬 api :8080). 전후 스크린샷(TOSS 2~4단계 + 오류 상태, PC·390px)은 세션 scratchpad에만 있다 — 칸 오류 모양은 같고, Label이 `FormField` 기본(굵기 일반)으로 바뀌었다.
+- `/code-review medium`: important 2(확인 단계에 남는 옛 등록 실패, 확인 단계 재검사 실패 시 무반응)·nit 2(같은 증권사 재선택 시 남는 연결 안내, 이동 테스트의 mock 미초기화) 반영, 각 수정을 변이로 확인. 반영하지 않은 것: "연결 테스트" 빠른 더블클릭 시 `trigger` 대기 동안 요청 2건 가능(nit, zod 검사는 마이크로태스크라 실사용 영향 작음), 등록 성공 뒤 이동 전 "계좌 연결" 재클릭(pre_existing, 전에도 같음).
+- a11y-check는 돌리지 않았다. 위저드 선택자(`#api-key`·`#api-secret`·`#account-nickname`·`#account-no`)는 `FormField` id로 유지했고 스크린샷 스크립트가 같은 선택자로 4단계까지 진행했다.

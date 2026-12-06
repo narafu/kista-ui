@@ -1,20 +1,20 @@
 'use client'
 
-import { useState } from 'react'
+import { useWatch, type Control } from 'react-hook-form'
 import { Button } from '@/components/ui/button'
-import type { BrokerCode } from '@entities/account'
+import { Input } from '@/components/ui/input'
+import { FormField } from '@shared/ui/form/FormField'
 import { isMockBroker } from '@shared/lib/api-schema'
-import type { StepData } from '../CreateAccountStepper'
-import { NicknameField, AccountNoField } from './AccountInfoFields'
+import type { StepData, StepField } from '../CreateAccountStepper'
 
 interface Props {
-  data: StepData
-  onNext: (payload: Partial<StepData>) => void
+  control: Control<StepData>
+  onNext: (fields: StepField[]) => void
   onBack: () => void
 }
 
 // Toss: 131-01-001931 (XXX-XX-XXXXXX)
-const ACCOUNT_CONFIG = {
+export const ACCOUNT_CONFIG = {
   TOSS: {
     label: '계좌번호',
     maxLen: 13,
@@ -31,25 +31,11 @@ const ACCOUNT_CONFIG = {
   },
 } as const
 
-type AccountNoConfig = (typeof ACCOUNT_CONFIG)[keyof typeof ACCOUNT_CONFIG]
-
-export function AccountInfoStep({ data, onNext, onBack }: Props) {
-  const [nickname, setNickname] = useState(data.nickname)
-  const [accountNo, setAccountNo] = useState(data.accountNo)
-  const [touchedNickname, setTouchedNickname] = useState(false)
-  const [touchedAccountNo, setTouchedAccountNo] = useState(false)
-
-  const broker = data.broker as BrokerCode
+export function AccountInfoStep({ control, onNext, onBack }: Props) {
+  const broker = useWatch({ control, name: 'broker' })
   const isMock = isMockBroker(broker)
   // 계좌번호 설정이 없는 broker(MOCK, MERITZ)는 별칭만 받는다
-  const config: AccountNoConfig | null = (ACCOUNT_CONFIG as Partial<Record<BrokerCode, AccountNoConfig>>)[broker] ?? null
-
-  const nicknameValid = nickname.trim().length >= 1
-  const accountNoValid = !config || config.pattern.test(accountNo)
-  const valid = nicknameValid && accountNoValid
-
-  const showNicknameError = touchedNickname && !nicknameValid
-  const showAccountNoError = !!config && touchedAccountNo && accountNo.length > 0 && !accountNoValid
+  const config = ACCOUNT_CONFIG[broker as keyof typeof ACCOUNT_CONFIG] ?? null
 
   return (
     <div className="flex flex-col gap-6">
@@ -65,34 +51,20 @@ export function AccountInfoStep({ data, onNext, onBack }: Props) {
         </p>
       )}
       <div className="flex flex-col gap-4">
-        <NicknameField
-          value={nickname}
-          placeholder={isMock ? '예: 모의 계좌' : '예: 메인 계좌'}
-          showError={showNicknameError}
-          onChange={setNickname}
-          onBlur={() => setTouchedNickname(true)}
-        />
+        <FormField control={control} name="nickname" id="account-nickname" label="계좌 별칭" required>
+          {(f) => <Input {...f} placeholder={isMock ? '예: 모의 계좌' : '예: 메인 계좌'} maxLength={100} className="h-11" />}
+        </FormField>
         {config && (
-          <AccountNoField
-            config={config}
-            value={accountNo}
-            showError={showAccountNoError}
-            onChange={setAccountNo}
-            onBlur={() => setTouchedAccountNo(true)}
-          />
+          <FormField control={control} name="accountNo" id="account-no" label={config.label} required hint={config.hint}>
+            {(f) => <Input {...f} onChange={(e) => f.onChange(config.format(e.target.value))} placeholder={config.placeholder} maxLength={config.maxLen} className="h-11 font-mono" />}
+          </FormField>
         )}
       </div>
       <div className="flex gap-3">
         <Button type="button" variant="outline" size="form" className="flex-1" onClick={onBack}>
           이전
         </Button>
-        <Button
-          type="button"
-          size="form"
-          className="flex-1"
-          disabled={!valid}
-          onClick={() => onNext({ nickname: nickname.trim(), accountNo: config ? accountNo : '' })}
-        >
+        <Button type="button" size="form" className="flex-1" onClick={() => onNext(config ? ['nickname', 'accountNo'] : ['nickname'])}>
           다음
         </Button>
       </div>

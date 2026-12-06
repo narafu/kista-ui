@@ -1,48 +1,31 @@
 'use client'
 
-import { useRouter } from 'next/navigation'
-
-import { BROKER_CREDENTIAL, brokerErrorMessage, isEstimatedExpiry, useCreateAccountMutation } from '@entities/account'
+import { BROKER_CREDENTIAL, brokerErrorMessage, isEstimatedExpiry } from '@entities/account'
 import { useMeta } from '@entities/meta'
 import { apiInlineMsg } from '@shared/api/errors'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@shared/ui/Spinner'
 import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'
-import type { BrokerCode, AccountRequest, CredentialBroker } from '@entities/account'
-import type { StepData } from '../CreateAccountStepper'
+import type { BrokerCode, CredentialBroker } from '@entities/account'
+import type { StepForm } from '../CreateAccountStepper'
 
 interface Props {
-  data: StepData
+  form: StepForm
+  // 등록 요청의 실패(없으면 null)
+  error: unknown
   onBack: () => void
 }
 
-export function ConfirmStep({ data, onBack }: Props) {
-  const { mutate, isPending, isError, error } = useCreateAccountMutation()
+// 요청 바디는 CreateAccountStepper의 toPayload가 만든다. 여기는 요약과 제출 버튼, 실패 문구만 그린다
+export function ConfirmStep({ form, error, onBack }: Props) {
   const { labelOf, findBroker } = useMeta()
-  const router = useRouter()
+  const data = form.getValues()
+  const isPending = form.isPending
 
   const broker = data.broker as BrokerCode
   const isMock = isMockBroker(broker)
   const hasAccountNo = !isMock && !isKeyOnlyBroker(broker)
   const expiresOn = !isMock && isEstimatedExpiry(findBroker(broker)?.apiKeyExpirySource) ? data.apiKeyExpiresOn : ''
-
-  function handleSubmit() {
-    const req: AccountRequest = isMock
-      ? { nickname: data.nickname, broker }
-      : {
-        nickname: data.nickname,
-        appKey: data.apiKey,
-        secretKey: data.apiSecret,
-        ...(hasAccountNo ? { accountNo: data.accountNo } : {}),
-        ...(expiresOn ? { apiKeyExpiresOn: expiresOn } : {}),
-        broker,
-      }
-    mutate({ body: req }, {
-      onSuccess: (saved) => {
-        router.push(`/accounts/${saved.id}`)
-      },
-    })
-  }
 
   // 자격증명 오류만 증권사별 입력 항목을 짚어주고, 나머지(중복 계좌·호출 한도 등)는 서버 detail을 그대로 노출한다
   const errorMessage = isMock
@@ -65,7 +48,7 @@ export function ConfirmStep({ data, onBack }: Props) {
         </div>
         <div className="flex items-center justify-between px-4 py-3">
           <span className="text-sm text-muted-foreground">별칭</span>
-          <span className="text-sm font-semibold">{data.nickname}</span>
+          <span className="text-sm font-semibold">{data.nickname.trim()}</span>
         </div>
         {!isMock && (
           <>
@@ -91,7 +74,7 @@ export function ConfirmStep({ data, onBack }: Props) {
         )}
       </div>
 
-      {isError && (
+      {!!error && (
         <p className="text-sm text-status-error">{errorMessage}</p>
       )}
 
@@ -99,7 +82,7 @@ export function ConfirmStep({ data, onBack }: Props) {
         <Button type="button" variant="outline" size="form" className="flex-1" onClick={onBack} disabled={isPending}>
           이전
         </Button>
-        <Button type="button" size="form" className="flex-1" onClick={handleSubmit} disabled={isPending}>
+        <Button type="button" size="form" className="flex-1" onClick={form.submit} disabled={isPending}>
           {isPending ? (
             <>
               <Spinner size={16} />
