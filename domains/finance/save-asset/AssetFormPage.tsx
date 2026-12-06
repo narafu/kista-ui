@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation'
 import { AssetForm } from './AssetForm'
 import type { AssetFormMode } from './AssetForm'
-import type { AssetSnapshot } from '@domains/finance'
+import type { AssetSnapshot } from '@domains/finance/model/types'
 
 interface Props {
   mode: AssetFormMode

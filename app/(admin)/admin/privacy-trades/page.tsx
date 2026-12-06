@@ -1,7 +1,9 @@
 import type { Metadata } from 'next'
-import { AdminPrivacyBaseTable, PrivacyBaseChart } from '@screens/admin-privacy-trades/admin-privacy-trade-list'
-import { PageHeader } from '@shared/ui/page-header'
-import { getMetaBundle, UrlRangeFilterBar } from '@domains/meta'
+import { AdminPrivacyBaseTable } from '@screens/admin-privacy-trades/admin-privacy-trade-list/AdminPrivacyBaseTable'
+import { PrivacyBaseChart } from '@screens/admin-privacy-trades/admin-privacy-trade-list/PrivacyBaseChart'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { getMetaBundle } from '@domains/meta/api'
+import { UrlRangeFilterBar } from '@domains/meta/ui/UrlRangeFilterBar'
 import { parseRangePreset } from '@shared/lib/date-range'
 import type { RangePreset } from '@shared/lib/date-range'
 

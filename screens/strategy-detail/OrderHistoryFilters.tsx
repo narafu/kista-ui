@@ -1,7 +1,7 @@
 'use client'
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useMeta } from '@domains/meta'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 
 export type OrderHistoryFilterValue = 'ALL' | string
 

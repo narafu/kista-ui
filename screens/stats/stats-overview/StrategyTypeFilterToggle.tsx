@@ -1,8 +1,8 @@
 'use client'
 
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import type { StrategyTypeStats } from '@domains/stats'
-import { useMeta } from '@domains/meta'
+import type { StrategyTypeStats } from '@domains/stats/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 
 interface Props {
   strategyTypes: StrategyTypeStats[]

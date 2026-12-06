@@ -1,14 +1,15 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { notFound } from 'next/navigation'
-import { AccountDetailContent } from '@screens/account-detail'
+import { AccountDetailContent } from '@screens/account-detail/AccountDetailContent'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
-import type { Account } from '@domains/account'
-import { seedOrderPreviews } from '@domains/strategy/order'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import type { Account } from '@domains/account/model/types'
+import { seedOrderPreviews } from '@domains/strategy/order/model/seedOrderPreviews'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 interface Props {
   params: Promise<{ id: string }>

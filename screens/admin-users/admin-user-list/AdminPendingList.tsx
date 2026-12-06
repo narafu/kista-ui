@@ -1,8 +1,9 @@
 'use client'
 
 import { Clock } from 'lucide-react'
-import { useAdminUsersQuery, userLabel } from '@domains/admin'
-import { ApproveRejectButtons } from '@domains/admin/approve-reject'
+import { useAdminUsersQuery } from '@domains/admin/hooks/useAdminQueries'
+import { userLabel } from '@domains/admin/model/userLabel'
+import { ApproveRejectButtons } from '@domains/admin/approve-reject/ApproveRejectButtons'
 import { fmtDate } from '@shared/lib/format'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'

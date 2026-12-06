@@ -1,8 +1,8 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import type { HousingBenchmarkRegion } from '@domains/stats'
-import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats'
+import type { HousingBenchmarkRegion } from '@domains/stats/model/types'
+import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { HousingBenchmarkQuintileTrendChart } from './HousingBenchmarkQuintileTrendChart'
 import { HousingBenchmarkRegionQuintileInfo } from './HousingBenchmarkRegionQuintileInfo'

@@ -4,8 +4,9 @@ import { useEffect, useId, useRef, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import type { VrFields } from '../model/vrFields'
-import { type StrategyFieldSettings, useMeta } from '@domains/meta'
-import { OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy'
+import { type StrategyFieldSettings } from '@domains/meta/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
 import { AmountInput } from '@shared/ui/AmountInput'
 
 interface Props {

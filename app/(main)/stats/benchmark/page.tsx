@@ -3,7 +3,8 @@ import { dehydrate } from '@tanstack/react-query'
 import { BenchmarkPageContent } from './BenchmarkPageContent'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { todayKst } from '@shared/lib/format'
 
 export const metadata: Metadata = {

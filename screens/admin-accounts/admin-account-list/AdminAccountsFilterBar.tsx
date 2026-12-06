@@ -3,8 +3,8 @@
 import { Suspense } from 'react'
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { useMeta } from '@domains/meta'
-import { strategyTypeShort } from '@domains/strategy'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { strategyTypeShort } from '@domains/strategy/model/badges'
 
 const ALL = 'ALL'
 

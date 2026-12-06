@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { CategoryFormDialog } from './CategoryFormDialog'
-import type { FinanceCategory } from '@domains/finance'
+import type { FinanceCategory } from '@domains/finance/model/types'
 
 const tree: FinanceCategory[] = [
   { id: 'sys-1', type: 'EXPENSE', name: '시스템부모', sortOrder: 1, system: true, children: [] },

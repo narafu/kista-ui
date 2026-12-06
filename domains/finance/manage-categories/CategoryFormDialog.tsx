@@ -9,11 +9,9 @@ import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
-import {
-  getCascadeLevels,
-  useCanShareToGroup,
-} from '@domains/finance'
-import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@domains/finance'
+import { getCascadeLevels } from '@domains/finance/lib/categoryTree'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@domains/finance/model/types'
 import { ParentCategoryField } from './CategoryParentField'
 import { NO_PARENT_VALUE, buildCategoryPayload, initialCategoryName, initialSortOrder, isPersonalParent } from './categoryFormHelpers'
 

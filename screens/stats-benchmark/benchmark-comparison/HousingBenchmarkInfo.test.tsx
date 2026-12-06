@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import type { HousingBenchmark } from '@domains/stats'
+import type { HousingBenchmark } from '@domains/stats/model/types'
 import { fmtDate } from '@shared/lib/format'
 import { HousingBenchmarkInfo } from './HousingBenchmarkInfo'
 

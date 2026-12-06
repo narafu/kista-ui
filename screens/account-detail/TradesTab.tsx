@@ -1,7 +1,7 @@
 'use client'
 
-import { useAccountCycleHistoryQuery } from '@domains/strategy/trade'
-import { CycleHistoryTable } from '@domains/strategy/cycle-history'
+import { useAccountCycleHistoryQuery } from '@domains/strategy/trade/hooks/useCycleHistory'
+import { CycleHistoryTable } from '@domains/strategy/cycle-history/CycleHistoryTable'
 import type { PeriodParams } from '@domains/strategy/trade/hooks/useCycleHistory'
 
 interface Props {

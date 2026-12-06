@@ -1,3 +1,3 @@
 'use client'
 
-export { SegmentErrorBoundary as default } from '@screens/error'
+export { SegmentErrorBoundary as default } from '@screens/error/ErrorBoundary'

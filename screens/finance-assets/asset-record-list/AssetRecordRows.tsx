@@ -10,9 +10,9 @@ import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { cn } from '@shared/lib/utils'
 import { fmtDate } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
-import { useMeta } from '@domains/meta'
-import { assetCategoryBadgeTone } from '@domains/finance'
-import type { AssetSnapshot } from '@domains/finance'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { assetCategoryBadgeTone } from '@domains/finance/lib/colors'
+import type { AssetSnapshot } from '@domains/finance/model/types'
 
 export type SortKey = 'entryDate' | 'category' | 'owner' | 'institution' | 'accountName' | 'strategy' | 'market' | 'assetClass' | 'amount' | 'memo'
 

@@ -1,5 +1,6 @@
-import type { NextOrderPreview } from '@domains/strategy/order'
-import { earliestNextExecution, type Strategy } from '@domains/strategy'
+import type { NextOrderPreview } from '@domains/strategy/order/model/types'
+import { earliestNextExecution } from '@domains/strategy/model/dcaFormat'
+import { type Strategy } from '@domains/strategy/model/types'
 
 export type TodayOrderTier = 'blocked' | 'placed' | 'planned' | 'none'
 

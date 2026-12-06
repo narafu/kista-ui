@@ -5,7 +5,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FinanceBudgetProgress } from './FinanceBudgetProgress'
-import type { BudgetProgressNode, CategoryIndex, CategoryIndexEntry, FinanceBudget, FinanceCategory } from '@domains/finance'
+import type { BudgetProgressNode, FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
+import type { CategoryIndex, CategoryIndexEntry } from '@domains/finance/lib/categoryIndex'
 
 function cat(id: string, name: string, children: FinanceCategory[] = []): FinanceCategory {
   return { id, type: 'EXPENSE', name, sortOrder: 0, system: false, children }

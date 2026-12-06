@@ -6,8 +6,8 @@ import { todayKst } from '@shared/lib/format'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AssetForm } from './AssetForm'
-import { SYSTEM_INVESTMENT_CATEGORY_ID, SYSTEM_SAVINGS_CATEGORY_ID } from '@domains/finance'
-import type { AssetSnapshot, FinanceAccount, FinanceCategory, MonthlyClosing } from '@domains/finance'
+import { SYSTEM_INVESTMENT_CATEGORY_ID, SYSTEM_SAVINGS_CATEGORY_ID } from '@domains/finance/lib/aggregate'
+import type { AssetSnapshot, FinanceAccount, FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
 
 const categories: FinanceCategory[] = [
   {

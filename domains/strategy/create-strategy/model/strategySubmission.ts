@@ -1,5 +1,6 @@
-import type { DcaConfigRequest, Strategy, StrategyRequest, VrRampDefaults } from '@domains/strategy'
-import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta'
+import type { DcaConfigRequest, Strategy, StrategyRequest } from '@domains/strategy/model/types'
+import type { VrRampDefaults } from '@domains/strategy/model/vrRamp'
+import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta/model/types'
 import { buildDcaConfig, buildDcaCreatePayload } from './buildDcaPayload'
 import { buildStrategyPayload } from './buildStrategyPayload'
 import type { StrategyFormValues } from './strategyFormSchema'

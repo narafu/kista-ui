@@ -1,7 +1,7 @@
 'use client'
 
 import { ThemeProvider } from 'next-themes'
-import { PageErrorBoundary, type ErrorBoundaryProps } from '@screens/error'
+import { PageErrorBoundary, type ErrorBoundaryProps } from '@screens/error/ErrorBoundary'
 import { FONT_VARIABLES } from '@shared/lib/fonts'
 import './globals.css'
 

@@ -1,9 +1,9 @@
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Account } from '@domains/account'
+import type { Account } from '@domains/account/model/types'
 import { $api } from '@shared/api/client'
-import { createQueryClient } from '@shared/lib/query'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { DashboardContent } from './DashboardContent'
@@ -17,7 +17,7 @@ vi.mock('@screens/dashboard/MarketChartCard', () => ({
   MarketChartCard: () => <div>market chart</div>,
 }))
 
-vi.mock('@domains/account/create-account', () => ({
+vi.mock('@domains/account/create-account/NewAccountButton', () => ({
   NewAccountButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
 }))
 

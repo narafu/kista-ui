@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { strategy } from '@domains/strategy/model/fixtures'
-import type { VrRecurringMode } from '@domains/strategy'
+import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import { VR_RAMP_DEFAULTS_FIXTURE } from '@domains/strategy/model/fixtures'
-import type { StrategyTypeMeta } from '@domains/meta'
+import type { StrategyTypeMeta } from '@domains/meta/model/types'
 import { buildStrategyPayload, type BuildStrategyPayloadInput } from './buildStrategyPayload'
 import type { VrFields } from './vrFields'
 

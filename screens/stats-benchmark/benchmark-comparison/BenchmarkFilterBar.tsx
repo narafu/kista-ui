@@ -1,8 +1,8 @@
 'use client'
 
-import type { Account } from '@domains/account'
-import type { EtfBenchmarkSymbol, HousingBenchmarkRegion } from '@domains/stats'
-import type { Strategy } from '@domains/strategy'
+import type { Account } from '@domains/account/model/types'
+import type { EtfBenchmarkSymbol, HousingBenchmarkRegion } from '@domains/stats/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import type { Period } from './model/benchmarkPeriods'

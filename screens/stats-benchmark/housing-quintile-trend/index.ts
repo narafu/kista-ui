@@ -1,1 +1,0 @@
-export { HousingQuintileTrend } from './HousingQuintileTrend'

@@ -1,12 +1,12 @@
 'use client'
 
-import { StrategyList } from '@domains/strategy/strategy-list'
+import { StrategyList } from '@domains/strategy/strategy-list/StrategyList'
 import { $api } from '@shared/api/client'
-import type { Strategy } from '@domains/strategy'
+import type { Strategy } from '@domains/strategy/model/types'
 import { AccountSummaryCard } from './AccountSummaryCard'
 import { TradesTab } from './TradesTab'
 import { SegmentedTabs } from '@shared/ui/SegmentedTabs'
-import type { Account, AccountLedgerTotals } from '@domains/account'
+import type { Account, AccountLedgerTotals } from '@domains/account/model/types'
 
 interface Props {
   account: Account

@@ -6,7 +6,7 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { Spinner } from '@shared/ui/Spinner'
 import { IconButton } from '@shared/ui/IconButton'
-import { brokerErrorMessage } from '@domains/account'
+import { brokerErrorMessage } from '@domains/account/model/brokerCredentials'
 
 // 보기/숨기기는 폼 값이 아닌 화면 토글이라 입력 안에 상태로 둔다
 export function SecretInput(props: Omit<React.ComponentProps<typeof Input>, 'type'>) {

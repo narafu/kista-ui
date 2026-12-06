@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { TradeNotificationProvider } from './TradeNotificationProvider'
-import type { TradeEvent } from '@domains/strategy/trade'
+import type { TradeEvent } from '@domains/strategy/trade/model/types'
 import { TradeToast } from './TradeToast'
 
 const { refreshMock, toastCustomMock } = vi.hoisted(() => ({ refreshMock: vi.fn(), toastCustomMock: vi.fn() }))

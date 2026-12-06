@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { PageHeader } from '@shared/ui/page-header'
-import { AssetFormPage, loadAssetSnapshotById } from '@domains/finance/save-asset'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { AssetFormPage } from '@domains/finance/save-asset/AssetFormPage'
+import { loadAssetSnapshotById } from '@domains/finance/save-asset/model/loadAssetFormContext'
 import { getAuthToken } from '@shared/lib/auth/token'
 
 interface Props {

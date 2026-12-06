@@ -1,12 +1,11 @@
 import { z } from 'zod'
 import { todayKst } from '@shared/lib/format'
-import type { StrategyTypeMeta } from '@domains/meta'
+import type { StrategyTypeMeta } from '@domains/meta/model/types'
 import { dcaFormShape, refineDcaForm, ruleToFormValue } from './dcaRuleSchema'
-import {
-  addGMaxBelowInitialIssue, vrRampShape,
-  VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE,
-  type Strategy, type VrRampDefaults, type VrRecurringMode,
-} from '@domains/strategy'
+import { addGMaxBelowInitialIssue, vrRampShape } from '@domains/strategy/model/vrRampSchema'
+import { VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
+import { type Strategy } from '@domains/strategy/model/types'
+import { type VrRampDefaults, type VrRecurringMode } from '@domains/strategy/model/vrRamp'
 
 export const divisionCountSchema = z.number().int().positive()
 export type DivisionCount = z.infer<typeof divisionCountSchema>

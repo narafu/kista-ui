@@ -1,6 +1,6 @@
 'use client'
 
-import { useMarketSessionQuery, useMonthlyHolidaysQuery } from '@domains/market'
+import { useMarketSessionQuery, useMonthlyHolidaysQuery } from '@domains/market/hooks/useMarketQueries'
 import { todayKst } from '@shared/lib/format'
 
 interface TodayMarketStatus {

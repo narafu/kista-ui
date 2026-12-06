@@ -14,11 +14,9 @@ import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 import { digitsOnly, formatAmountDisplay, todayKst } from '@shared/lib/format'
-import {
-  useCanShareToGroup,
-  useCategoryPathState,
-} from '@domains/finance'
-import type { FinanceCategory, FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import type { FinanceCategory, FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
 import { initialTransactionDate, isDateInWindow, isTransactionLocked } from './transactionFormHelpers'
 
 // 조회 전 참조를 고정한다(useCategoryPathState 의존성)

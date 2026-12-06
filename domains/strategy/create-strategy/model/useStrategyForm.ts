@@ -4,12 +4,15 @@ import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { serverErrorFieldNames, useAppForm, type AppForm, type MutationLike } from '@shared/ui/form/useAppForm'
-import {
-  actionState, useCreateStrategyMutation, useReconfigureDcaMutation, useStrategyValidationQuery, useUpdateStrategyMutation,
-} from '@domains/strategy'
-import type { Strategy, StrategyRequest, StrategyValidation, VrRampDefaults } from '@domains/strategy'
-import { useAccountPricesQuery, type BrokerCode, type PriceMap } from '@domains/account'
-import { useMeta, type MetaBundle, type StrategyFieldSettings, type StrategyTypeMeta } from '@domains/meta'
+import { actionState } from '@domains/strategy/model/actionState'
+import { useCreateStrategyMutation, useReconfigureDcaMutation, useUpdateStrategyMutation } from '@domains/strategy/hooks/useStrategyMutations'
+import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
+import type { Strategy, StrategyRequest, StrategyValidation } from '@domains/strategy/model/types'
+import type { VrRampDefaults } from '@domains/strategy/model/vrRamp'
+import { useAccountPricesQuery, type PriceMap } from '@domains/account/hooks/useAccountQueries'
+import { type BrokerCode } from '@domains/account/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { type MetaBundle, type StrategyFieldSettings, type StrategyTypeMeta } from '@domains/meta/model/types'
 import {
   isInvalidBootstrap, isInvalidScheduledStart, isInvalidVr, isRuntimeValueInvalid, computeCannotSubmit, computeSubmitDisabled, computeVrAssets,
   INPUT_VALUE_SERVER_FIELDS, SERVER_FIELD_SLOT, type SeedCheck, type SubmitDisabled, type SubmitReasonField,

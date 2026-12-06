@@ -7,9 +7,11 @@ import { fmtDate } from '@shared/lib/format'
 import { StrategyCardFooterRow } from './StrategyCardFooterRow'
 import { Badge } from '@shared/ui/Badge'
 import { cn } from '@shared/lib/utils'
-import { useMeta } from '@domains/meta'
-import { earliestNextExecution, latestLastExecution, strategyStatusAccent, isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy'
-import type { Strategy } from '@domains/strategy'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { earliestNextExecution, latestLastExecution } from '@domains/strategy/model/dcaFormat'
+import { strategyStatusAccent } from '@domains/strategy/model/badges'
+import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/model/scheduled-start'
+import type { Strategy } from '@domains/strategy/model/types'
 
 interface Props {
   accountId: string

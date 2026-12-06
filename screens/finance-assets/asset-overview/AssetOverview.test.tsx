@@ -5,7 +5,7 @@ import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { assetCategoriesReply } from '@domains/finance/model/fixtures'
 import { AssetOverview } from './AssetOverview'
-import type { AssetMonthlySummary } from '@domains/finance'
+import type { AssetMonthlySummary } from '@domains/finance/model/types'
 
 const SYSTEM_INVESTMENT_CATEGORY_ID = 'f1000000-0000-4000-8000-000000000403'
 const SYSTEM_SAVINGS_CATEGORY_ID = 'f1000000-0000-4000-8000-000000000401'

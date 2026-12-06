@@ -23,17 +23,16 @@ import { Amount } from '@shared/ui/Amount'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useDebouncedValue } from '@shared/lib/hooks/use-debounced-value'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
-import {
-  flowCategoryColor,
-  getCascadeLevels,
-  isMonthClosed,
-  periodRange,
-  sortCategoryTree,
-  useFinanceTransactionsInfiniteQuery,
-  useCanShareToGroup,
-} from '@domains/finance'
-import type { CategoryIndex, FinanceCategory, FinanceCategoryType, FinanceTransaction, Period } from '@domains/finance'
-import { TransactionFormDialog } from '@domains/finance/save-transaction'
+import { flowCategoryColor } from '@domains/finance/lib/colors'
+import { getCascadeLevels, sortCategoryTree } from '@domains/finance/lib/categoryTree'
+import { isMonthClosed } from '@domains/finance/lib/aggregate'
+import { periodRange } from '@domains/finance/lib/period'
+import { useFinanceTransactionsInfiniteQuery } from '@domains/finance/hooks/useFinanceTransactionsInfiniteQuery'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
+import type { FinanceCategory, FinanceCategoryType, FinanceTransaction } from '@domains/finance/model/types'
+import type { Period } from '@domains/finance/lib/period'
+import { TransactionFormDialog } from '@domains/finance/save-transaction/TransactionFormDialog'
 
 type SortKey = 'transactionDate' | 'category' | 'amount' | 'memo'
 

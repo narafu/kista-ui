@@ -3,7 +3,7 @@
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { upsertById, synchronizeListQueries } from '@shared/lib/query'
+import { upsertById, synchronizeListQueries } from '@shared/lib/query/listCacheSync'
 import type { Account } from '../model/types'
 
 // 계좌 mutation은 저장 응답으로 상세·목록 캐시를 직접 고친다 — 전역 무효화(`/api/accounts` 전체)는 쓰지 않는다.

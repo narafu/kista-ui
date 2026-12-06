@@ -1,7 +1,7 @@
 'use client'
 
 import { toast } from 'sonner'
-import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user'
+import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user/model/types'
 import { $api } from '@shared/api/client'
 import { SuggestionListEditor } from '@domains/finance/ui/SuggestionListEditor'
 import { Surface } from '@shared/ui/Surface'

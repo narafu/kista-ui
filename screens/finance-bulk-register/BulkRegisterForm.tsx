@@ -16,15 +16,11 @@ import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
 import { digitsOnly, formatAmountDisplay, fmtKrw, fmtYearMonthKo, todayKst } from '@shared/lib/format'
-import { useMeta } from '@domains/meta'
-import {
-  isMonthClosed,
-  monthEndDate,
-  shiftMonth,
-  useBulkRegisterPreviewQuery,
-  useCanShareToGroup,
-} from '@domains/finance'
-import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { isMonthClosed } from '@domains/finance/lib/aggregate'
+import { monthEndDate, shiftMonth } from '@domains/finance/lib/period'
+import { useBulkRegisterPreviewQuery, useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance/model/types'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
 
 // todayKst() 사용 — new Date()의 getFullYear/getMonth는 브라우저 로컬 타임존이라

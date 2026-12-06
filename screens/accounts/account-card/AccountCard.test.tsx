@@ -5,8 +5,8 @@ import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
-import type { Account } from '@domains/account'
-import type { Strategy } from '@domains/strategy'
+import type { Account } from '@domains/account/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
 import { AccountCard } from './AccountCard'
 
 // 분할 전략(INFINITE)만 분할 횟수를 가진다 — 회차 표시 여부가 메타 capability로 갈린다

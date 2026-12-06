@@ -4,7 +4,8 @@ import { act, renderHook, waitFor } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { mockApi } from '@testing/mockApi'
-import { useAccountCycleHistoryQuery, useDailyTradesRangeQuery, useStrategyCycleHistoryQuery } from '../index'
+import { useAccountCycleHistoryQuery, useStrategyCycleHistoryQuery } from './useCycleHistory'
+import { useDailyTradesRangeQuery } from './useDailyTradesRangeQuery'
 
 function setup() {
   const client = createQueryClient()

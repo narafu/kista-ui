@@ -12,7 +12,7 @@ import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { $api } from '@shared/api/client'
 import { FormField } from '@shared/ui/form/FormField'
 import { todayKst } from '@shared/lib/format'
-import type { AdminPrivacyBase, AdminPrivacyBaseCreateRequest, AdminPrivacyBaseUpdateRequest } from '@domains/admin/privacy'
+import type { AdminPrivacyBase, AdminPrivacyBaseCreateRequest, AdminPrivacyBaseUpdateRequest } from '@domains/admin/privacy/model/types'
 import { PrivacyOrderFields } from './PrivacyOrderFields'
 import { newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
 

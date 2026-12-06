@@ -11,17 +11,14 @@ import { CsvExportLink, csvExportHref } from '@shared/ui/CsvExportLink'
 import { toastUndoableDelete } from '@shared/ui/undoableDelete'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { $api } from '@shared/api/client'
-import { useMeta } from '@domains/meta'
-import {
-  buildCategoryIndex,
-  collectSubtreeIds,
-  compareAssetDetail,
-  compareCategoryPath,
-  isMonthClosed,
-  useCanShareToGroup,
-  useDeleteManyAssetSnapshotsMutation,
-} from '@domains/finance'
-import type { FinanceCategory, MonthlyClosing } from '@domains/finance'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { buildCategoryIndex } from '@domains/finance/lib/categoryIndex'
+import { collectSubtreeIds } from '@domains/finance/lib/categoryTree'
+import { compareAssetDetail, compareCategoryPath } from '@domains/finance/lib/assetSort'
+import { isMonthClosed } from '@domains/finance/lib/aggregate'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { useDeleteManyAssetSnapshotsMutation } from '@domains/finance/hooks/useFinanceMutations'
+import type { FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
 import { AssetRecordFilters, ALL_FILTER_VALUE } from './AssetRecordFilters'
 import type { AssetFilterValue } from './AssetRecordFilters'
 import { AssetRecordTable, AssetRecordMobileList, SORT_OPTIONS } from './AssetRecordRows'

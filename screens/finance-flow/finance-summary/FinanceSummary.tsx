@@ -5,9 +5,10 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { useMeta } from '@domains/meta'
-import { useFlowSummaryQuery } from '@domains/finance'
-import type { FinanceCategoryType, Period } from '@domains/finance'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useFlowSummaryQuery } from '@domains/finance/hooks/useFinanceQueries'
+import type { FinanceCategoryType } from '@domains/finance/model/types'
+import type { Period } from '@domains/finance/lib/period'
 import { FinanceKpis, PeriodControls } from './FinanceSummaryParts'
 
 interface Props {

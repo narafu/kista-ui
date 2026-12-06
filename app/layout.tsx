@@ -1,6 +1,6 @@
 import type { Metadata, Viewport } from "next";
 import { Toaster } from "@/components/ui/sonner";
-import { GlobalErrorReporter } from '@domains/admin/error-log'
+import { GlobalErrorReporter } from '@domains/admin/error-log/ui/GlobalErrorReporter'
 import { Providers } from '@shared/providers/Providers'
 import { TITLE_TEMPLATE } from '@shared/lib/metadata'
 import "./globals.css";

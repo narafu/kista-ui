@@ -1,7 +1,8 @@
 'use client'
 
 import { useMemo } from 'react'
-import { ChartFrame, Line } from '@shared/ui/chart'
+import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import { Line } from 'recharts'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
@@ -9,12 +10,8 @@ import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtUsd, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
-import {
-  type EtfRequestSymbol,
-  formatCagr,
-  formatHousingBenchmarkAxisDate,
-  formatHousingBenchmarkDate,
-} from '@domains/stats'
+import { type EtfRequestSymbol } from '@domains/stats/model/types'
+import { formatCagr, formatHousingBenchmarkAxisDate, formatHousingBenchmarkDate } from '@domains/stats/lib/housingBenchmarkChartFormatters'
 
 interface Props {
   enabled: boolean

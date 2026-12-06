@@ -1,7 +1,7 @@
 import type { Metadata } from 'next'
-import { UrlRangeFilterBar } from '@domains/meta'
-import { PageHeader } from '@shared/ui/page-header'
-import { AdminTradesWorkbench } from '@screens/admin-trades/admin-trade-list'
+import { UrlRangeFilterBar } from '@domains/meta/ui/UrlRangeFilterBar'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { AdminTradesWorkbench } from '@screens/admin-trades/admin-trade-list/AdminTradesWorkbench'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
 
 export const metadata: Metadata = {

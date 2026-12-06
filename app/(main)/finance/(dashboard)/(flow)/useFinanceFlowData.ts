@@ -1,16 +1,10 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import {
-  autoAdjustedMonth,
-  buildCategoryIndex,
-  monthEndDate,
-  monthStartDate,
-  registerWindowUpperBound,
-  shiftMonth,
-  useLatestTransactionDateQuery,
-} from '@domains/finance'
-import type { Period } from '@domains/finance'
+import { autoAdjustedMonth, monthEndDate, monthStartDate, registerWindowUpperBound, shiftMonth } from '@domains/finance/lib/period'
+import { buildCategoryIndex } from '@domains/finance/lib/categoryIndex'
+import { useLatestTransactionDateQuery } from '@domains/finance/hooks/useFinanceQueries'
+import type { Period } from '@domains/finance/lib/period'
 import { $api } from '@shared/api/client'
 import { todayKst } from '@shared/lib/format'
 import { useFinancePeriod } from '../FinancePeriodProvider'

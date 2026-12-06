@@ -1,1 +1,0 @@
-export { FearGreedSection } from './FearGreedSection'

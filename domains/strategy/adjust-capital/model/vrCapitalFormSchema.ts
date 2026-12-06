@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { fmtMoney } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
-import { VR_INTEGER, VR_POSITIVE } from '@domains/strategy'
+import { VR_INTEGER, VR_POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 
 // VR 투자금 조정 — 칸 이름은 요청 바디 이름 그대로(서버 fieldErrors가 같은 칸에 붙는다). 빈 칸(null)은 바디에서 빠진다
 const shares = () => z.number().int(VR_INTEGER).positive(VR_POSITIVE).nullable()

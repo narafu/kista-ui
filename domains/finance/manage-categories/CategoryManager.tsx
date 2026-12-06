@@ -9,13 +9,10 @@ import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
-import { useMeta } from '@domains/meta'
-import {
-  collectSubtreeIds,
-  sortCategoryTree,
-  useCanShareToGroup,
-} from '@domains/finance'
-import type { FinanceCategory, FinanceCategoryType } from '@domains/finance'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { collectSubtreeIds, sortCategoryTree } from '@domains/finance/lib/categoryTree'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
 import { CategoryFormDialog } from './CategoryFormDialog'
 import { CategoryRow } from './CategoryRow'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'

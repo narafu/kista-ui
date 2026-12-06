@@ -1,8 +1,9 @@
 'use client'
 
 import { useId } from 'react'
-import { Area, ChartFrame } from '@shared/ui/chart'
-import type { FearGreedPoint } from '@domains/market'
+import { Area } from 'recharts'
+import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import type { FearGreedPoint } from '@domains/market/model/types'
 import { zoneOf } from './fearGreedZones'
 import { fmtMonthDay, toKstDateString } from '@shared/lib/format'
 

@@ -17,9 +17,10 @@ import { isMockBroker } from '@shared/lib/api-schema'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { useAppForm } from '@shared/ui/form/useAppForm'
-import { isEstimatedExpiry, kstTomorrow, useUpdateAccountMutation, useDeleteAccountMutation } from '@domains/account'
-import { useMeta } from '@domains/meta'
-import type { Account } from '@domains/account'
+import { isEstimatedExpiry, kstTomorrow } from '@domains/account/model/apiKeyExpiry'
+import { useUpdateAccountMutation, useDeleteAccountMutation } from '@domains/account/hooks/useAccountMutations'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import type { Account } from '@domains/account/model/types'
 import { CredentialsCard } from './CredentialsCard'
 
 interface Props {

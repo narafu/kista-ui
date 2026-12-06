@@ -3,14 +3,11 @@
 import { pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'
-import {
-  SYSTEM_LOAN_CATEGORY_ID,
-  assetCategoryColor,
-  assetClassColor,
-  useAssetCategoryLabel,
-} from '@domains/finance'
-import type { AssetMonthlySummary } from '@domains/finance'
-import { KpiCard } from '@shared/ui/kpi-card'
+import { SYSTEM_LOAN_CATEGORY_ID } from '@domains/finance/lib/aggregate'
+import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
+import { useAssetCategoryLabel } from '@domains/finance/hooks/useFinanceQueries'
+import type { AssetMonthlySummary } from '@domains/finance/model/types'
+import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
 
 type Summary = AssetMonthlySummary
 type CategoryBreakdown = AssetMonthlySummary['categoryBreakdown']

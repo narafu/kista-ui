@@ -3,7 +3,7 @@
 import { z } from 'zod'
 import { useAppForm, type AppForm } from '@shared/ui/form/useAppForm'
 import { $api } from '@shared/api/client'
-import type { NotificationChannel } from '@domains/user'
+import type { NotificationChannel } from '@domains/user/model/types'
 
 const schema = z.object({
   botToken: z.string().trim().min(1, 'Bot Token을 입력하세요'),

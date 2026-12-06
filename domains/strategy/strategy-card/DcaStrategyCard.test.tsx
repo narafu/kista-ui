@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import type { DcaRule, Strategy } from '@domains/strategy'
+import type { DcaRule, Strategy } from '@domains/strategy/model/types'
 import { dcaRule as rule, strategy as buildStrategy } from '@domains/strategy/model/fixtures'
 import { fmtDate } from '@shared/lib/format'
 import { DcaStrategyCard } from './DcaStrategyCard'

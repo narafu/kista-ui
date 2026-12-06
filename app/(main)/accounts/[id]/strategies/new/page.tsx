@@ -1,7 +1,8 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
-import { PageHeader } from '@shared/ui/page-header'
-import { StrategyFormPage, loadAccountForNewStrategy } from '@domains/strategy/create-strategy'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { StrategyFormPage } from '@domains/strategy/create-strategy/StrategyFormPage'
+import { loadAccountForNewStrategy } from '@domains/strategy/create-strategy/model/loadStrategyFormContext'
 import { requirePageToken } from '@shared/lib/auth/token'
 
 interface Props {

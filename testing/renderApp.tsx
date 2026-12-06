@@ -5,7 +5,7 @@ import { onTestFinished } from 'vitest'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
-import type { MetaBundle } from '@domains/meta'
+import type { MetaBundle } from '@domains/meta/model/types'
 
 // 화면 테스트 공용 감싸개 — 파일별 QueryClientProvider wrapper를 대체한다.
 // 라우터·next/link·sonner 대역은 vitest.setup.ts가 전역으로 건다(toast는 spy라 Toaster는 렌더하지 않는다).

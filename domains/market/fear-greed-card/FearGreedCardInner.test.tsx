@@ -1,7 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { FearGreedSourceView } from '@domains/market'
+import type { FearGreedSourceView } from '@domains/market/model/types'
 import FearGreedCardInner from './FearGreedCardInner'
 
 describe('FearGreedCardInner', () => {

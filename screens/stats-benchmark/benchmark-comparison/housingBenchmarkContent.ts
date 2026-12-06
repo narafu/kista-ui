@@ -1,4 +1,4 @@
-import type { EtfBenchmarkSymbol } from '@domains/stats'
+import type { EtfBenchmarkSymbol } from '@domains/stats/model/types'
 
 // ETF 벤치마크 안내: 서버 quality.notice가 누락된 경우에도 통화 기준 안내가 사라지지 않도록 하는 클라이언트 폴백
 export const ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK =

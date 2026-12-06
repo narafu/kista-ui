@@ -4,9 +4,9 @@ import { useMemo } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { ALL_FILTER_VALUE, CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
-import type { EnumMeta } from '@domains/meta'
-import type { FinanceCategory } from '@domains/finance'
-import { getCascadeLevels } from '@domains/finance'
+import type { EnumMeta } from '@domains/meta/model/types'
+import type { FinanceCategory } from '@domains/finance/model/types'
+import { getCascadeLevels } from '@domains/finance/lib/categoryTree'
 
 export { ALL_FILTER_VALUE }
 export type AssetFilterValue = typeof ALL_FILTER_VALUE | string

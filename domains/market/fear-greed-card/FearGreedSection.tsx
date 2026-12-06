@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import { $api } from '@shared/api/client'
-import type { FearGreedSourceView } from '@domains/market'
+import type { FearGreedSourceView } from '@domains/market/model/types'
 import { toKstDateString } from '@shared/lib/format'
 import { FearGreedCard } from './FearGreedCard'
 

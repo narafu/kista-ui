@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { $api } from '@shared/api/client'
 import type { StrategyType } from '@shared/lib/api-schema'
-import { useStatsCurrency } from '@domains/stats'
+import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { cn } from '@shared/lib/utils'
 import { EmptyState } from '@shared/ui/EmptyState'

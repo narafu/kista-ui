@@ -1,7 +1,8 @@
 'use client'
 
 import { $api } from '@shared/api/client'
-import { FcmAutoRegister, FcmForegroundListener } from '@domains/user/fcm'
+import { FcmAutoRegister } from '@domains/user/fcm/providers/FcmAutoRegister'
+import { FcmForegroundListener } from '@domains/user/fcm/providers/FcmForegroundListener'
 
 // notificationChannel을 레이아웃 SSR getMe 대신 canonical me query에서 소비한다.
 export function FcmBridge() {

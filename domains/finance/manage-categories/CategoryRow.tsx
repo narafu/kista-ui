@@ -2,7 +2,7 @@ import { Badge } from '@shared/ui/Badge'
 import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { cn } from '@shared/lib/utils'
-import type { FinanceCategory } from '@domains/finance'
+import type { FinanceCategory } from '@domains/finance/model/types'
 
 interface Props {
   category: FinanceCategory

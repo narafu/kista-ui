@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
 import Image from 'next/image'
 import Link from 'next/link'
-import { PageHeader } from '@shared/ui/page-header'
-import { NewAccountButton } from '@domains/account/create-account'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { NewAccountButton } from '@domains/account/create-account/NewAccountButton'
 import { DashboardMarkets } from '@screens/dashboard/DashboardMarkets'
 import { Surface } from '@shared/ui/Surface'
 

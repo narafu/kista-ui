@@ -1,8 +1,8 @@
 'use client'
 
-import { useMeta } from '@domains/meta'
-import { strategyStatusAccent, strategyTypeShort } from '@domains/strategy'
-import type { AdminAccount, AdminStrategy } from '@domains/admin'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { strategyStatusAccent, strategyTypeShort } from '@domains/strategy/model/badges'
+import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import { Badge } from '@shared/ui/Badge'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'

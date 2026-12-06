@@ -1,7 +1,7 @@
 'use client'
 
 import { api } from '@shared/api/client'
-import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 import type { FinanceCategoryType } from '../model/types'
 
 // 거래 목록 조회 조건(서버 필터·정렬). size는 키에 넣지 않는다(페이지 크기일 뿐 결과 집합이 같다).

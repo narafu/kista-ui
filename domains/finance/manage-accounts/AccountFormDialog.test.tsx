@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AccountFormDialog } from './AccountFormDialog'
-import type { FinanceAccount } from '@domains/finance'
+import type { FinanceAccount } from '@domains/finance/model/types'
 
 const saved: FinanceAccount = { id: 'acc-1', accountType: 'SECURITIES', name: '새 계좌' }
 

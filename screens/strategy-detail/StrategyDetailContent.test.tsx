@@ -3,10 +3,10 @@ import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
 import { describe, expect, it, vi } from 'vitest'
 
-import type { Account } from '@domains/account'
-import type { Strategy } from '@domains/strategy'
+import type { Account } from '@domains/account/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
 import { $api } from '@shared/api/client'
-import { createQueryClient } from '@shared/lib/query'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
 import { StrategyDetailContent } from './StrategyDetailContent'
 

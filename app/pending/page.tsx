@@ -3,13 +3,14 @@ import Image from 'next/image'
 import { Clock } from 'lucide-react'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { createQueryClient } from '@shared/lib/query'
-import { GlassCard, BrandWordmark } from '@shared/ui/glass-card'
-import { Timeline } from '@shared/ui/timeline'
-import { PendingTelegramConnect } from '@domains/user/telegram-connect'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { GlassCard } from '@shared/ui/glass-card/GlassCard'
+import { BrandWordmark } from '@shared/ui/glass-card/BrandWordmark'
+import { Timeline } from '@shared/ui/timeline/Timeline'
+import { PendingTelegramConnect } from '@domains/user/telegram-connect/PendingTelegramConnect'
 import { PendingStatusWatcher } from './PendingStatusWatcher'
-import { ReapplyButton } from '@domains/user/reapply'
-import { LogoutButton } from '@domains/user/logout'
+import { ReapplyButton } from '@domains/user/reapply/ReapplyButton'
+import { LogoutButton } from '@domains/user/logout/LogoutButton'
 
 const STEPS = [
   { label: '신청 완료', description: '카카오 로그인 및 회원가입 완료', done: true },
@@ -28,7 +29,7 @@ export default async function PendingPage() {
 
   let hasTelegram = false
   let reapplyAvailableAt: string | null | undefined
-  let currentChannel: import('@domains/user').NotificationChannel = 'NONE'
+  let currentChannel: import('@domains/user/model/types').NotificationChannel = 'NONE'
   if (token) {
     const user = await createQueryClient().fetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me')).catch(() => null)
     hasTelegram = user?.hasTelegram ?? false

@@ -2,8 +2,9 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { StatsOverview } from '@screens/stats/stats-overview'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { StatsOverview } from '@screens/stats/stats-overview/StatsOverview'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 export const metadata: Metadata = {
   title: '성과',

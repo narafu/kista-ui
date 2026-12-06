@@ -6,8 +6,8 @@ import { Button } from '@/components/ui/button'
 import { $api } from '@shared/api/client'
 import { Badge } from '@shared/ui/Badge'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import type { FinanceGroupMember } from '@domains/finance'
-import { useMeta } from '@domains/meta'
+import type { FinanceGroupMember } from '@domains/finance/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 
 // nickname은 kista-api가 아직 내려주지 않는다(domains/finance/model/types.ts 참고) —
 // 항상 userId 앞 8자로 폴백해 렌더한다. 서버가 나중에 채워주기 시작하면 이 폴백은 자동으로

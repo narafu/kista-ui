@@ -1,7 +1,7 @@
 'use client'
 
 import type { ReactNode } from 'react'
-import { useAccountsQuery } from '@domains/account'
+import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { DashboardEmpty } from './DashboardEmpty'
 import { DashboardOverview } from './DashboardOverview'
 import { DashboardSkeleton } from './DashboardSkeleton'

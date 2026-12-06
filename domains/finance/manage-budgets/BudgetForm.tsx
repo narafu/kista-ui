@@ -12,12 +12,11 @@ import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 import { digitsOnly, formatAmountDisplay, todayKst } from '@shared/lib/format'
-import {
-  monthStartDate,
-  useCanShareToGroup,
-  useCategoryPathState,
-} from '@domains/finance'
-import type { FinanceBudget, FinanceBudgetRequest, FinanceCategory, FlowType } from '@domains/finance'
+import { monthStartDate } from '@domains/finance/lib/period'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import type { FinanceBudget, FinanceBudgetRequest, FinanceCategory } from '@domains/finance/model/types'
+import type { FlowType } from '@domains/finance/lib/budgetRoutes'
 
 // 조회 전 categoryTree 참조를 고정한다(useCategoryPathState 의존성)
 const EMPTY_CATEGORIES: FinanceCategory[] = []

@@ -16,7 +16,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
-import type { FinanceGroupInvitation } from '@domains/finance'
+import type { FinanceGroupInvitation } from '@domains/finance/model/types'
 
 // 초대 발급 API는 상한을 두지 않지만(kista-api), 재조회 API가 없어 발급 즉시 코드를 잃어버리면
 // 복구 불가능하다 — 프리셋으로 제한해 실수로 과도한 만료시간을 입력하는 걸 막는다.

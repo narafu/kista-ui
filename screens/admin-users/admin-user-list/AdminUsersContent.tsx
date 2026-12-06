@@ -1,9 +1,9 @@
 'use client'
 
 import { $api } from '@shared/api/client'
-import type { AdminUsersQueryParams } from '@domains/admin'
-import { PageHeader } from '@shared/ui/page-header'
-import { UrlRangeFilterBar } from '@domains/meta'
+import type { AdminUsersQueryParams } from '@domains/admin/model/types'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { UrlRangeFilterBar } from '@domains/meta/ui/UrlRangeFilterBar'
 import { AdminUserStatusFilter } from './AdminUserStatusFilter'
 import { AdminUsersTable } from './AdminUsersTable'
 

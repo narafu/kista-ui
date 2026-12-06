@@ -13,14 +13,12 @@ import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { $api } from '@shared/api/client'
-import { useMeta } from '@domains/meta'
-import {
-  isInvestmentCategoryId,
-  useCanShareToGroup,
-  useCategoryPathState,
-} from '@domains/finance'
-import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, FinanceCategory, MonthlyClosing } from '@domains/finance'
-import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { isInvestmentCategoryId } from '@domains/finance/lib/aggregate'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
+import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user/model/types'
 import { AccountField, ComboField, MarketAssetClassFields } from './AssetFormFields'
 import { FIXED_ASSET_META, MODE_LABEL, MODE_PENDING_LABEL, assetFormSchema, buildAssetPayload, categoryChangeEffect, initialFormValues, isEntryLocked } from './model/assetFormHelpers'
 import type { AssetFormMode } from './model/assetFormHelpers'

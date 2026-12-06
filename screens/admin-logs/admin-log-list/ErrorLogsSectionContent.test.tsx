@@ -2,10 +2,10 @@ import { act, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import type { AppErrorLog } from '@domains/admin'
+import type { AppErrorLog } from '@domains/admin/model/types'
 import { ErrorLogsSectionContent } from './ErrorLogsSectionContent'
 
-vi.mock('@domains/admin/error-logs', () => ({
+vi.mock('@domains/admin/error-logs/ErrorLogsSectionClient', () => ({
   ErrorLogsSectionClient: ({ logs }: { logs: AppErrorLog[] }) => <div>{logs.map((log) => <span key={log.id}>{log.message}</span>)}</div>,
 }))
 

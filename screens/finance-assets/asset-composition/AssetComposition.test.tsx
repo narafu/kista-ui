@@ -4,7 +4,7 @@ import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { assetCategoriesReply } from '@domains/finance/model/fixtures'
 import AssetCompositionInner from './AssetCompositionInner'
-import type { AssetCompositionColumn } from '@domains/finance'
+import type { AssetCompositionColumn } from '@domains/finance/model/types'
 
 const SYSTEM_INVESTMENT_CATEGORY_ID = 'f1000000-0000-4000-8000-000000000403'
 

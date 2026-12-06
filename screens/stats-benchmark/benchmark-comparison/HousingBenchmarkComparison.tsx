@@ -1,9 +1,10 @@
 'use client'
 
 import { useEffect, type ReactNode } from 'react'
-import { useMeta } from '@domains/meta'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
-import { useHousingBenchmarkQuery, useStatsCurrency } from '@domains/stats'
+import { useHousingBenchmarkQuery } from '@domains/stats/hooks/useStatsQueries'
+import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { toCurrency } from '@shared/lib/api-schema'
 import type { PeriodQuery } from '@shared/lib/date-range'
@@ -16,7 +17,7 @@ import { buildFallbackBenchmark, resolveBenchmarkLabel, resolveInvestmentLabel }
 import { useBenchmarkFilters } from './model/useBenchmarkFilters'
 import { useEtfBenchmarkOptions } from './model/useEtfBenchmarkOptions'
 import { useBenchmarkStrategyOptions } from './model/useBenchmarkStrategyOptions'
-import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats'
+import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
 
 interface Props {
   enabled: boolean

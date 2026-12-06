@@ -1,5 +1,5 @@
-import { isMonthClosed } from '@domains/finance'
-import type { FinanceTransaction } from '@domains/finance'
+import { isMonthClosed } from '@domains/finance/lib/aggregate'
+import type { FinanceTransaction } from '@domains/finance/model/types'
 
 function clampDate(date: string, min?: string, max?: string): string {
   if (min && date < min) return min

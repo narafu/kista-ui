@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import { useTheme } from 'next-themes'
-import { SelectionCard } from '@shared/ui/selection-card'
+import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 
 const THEMES = [
   {

@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import type { Account } from '@domains/account'
+import type { Account } from '@domains/account/model/types'
 import { AccountSummaryCard } from './AccountSummaryCard'
 
 const account: Account = {

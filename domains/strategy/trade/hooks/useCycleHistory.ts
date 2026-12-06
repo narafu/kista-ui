@@ -1,7 +1,7 @@
 'use client'
 
 import { api } from '@shared/api/client'
-import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 import type { PeriodQuery } from '@shared/lib/date-range'
 
 export type PeriodParams = (PeriodQuery & { size?: number }) | null

@@ -4,7 +4,7 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 
 import { api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 import type { AdminLogsQueryParams } from '../model/types'
 
 // 처리 안 된 오류만 — 건수 상한 없음

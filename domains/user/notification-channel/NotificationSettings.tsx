@@ -3,11 +3,11 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
-import { ensurePushRegistered, unregisterPush } from '@domains/user/fcm'
-import type { PushRegistration } from '@domains/user/fcm'
-import type { NotificationChannel } from '@domains/user'
+import { ensurePushRegistered, unregisterPush } from '@domains/user/fcm/api'
+import type { PushRegistration } from '@domains/user/fcm/api'
+import type { NotificationChannel } from '@domains/user/model/types'
 import { Spinner } from '@shared/ui/Spinner'
-import { SelectionCard } from '@shared/ui/selection-card'
+import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 
 const NOTIFICATION_CHANNELS: { value: NotificationChannel; label: string; desc: string }[] = [
   { value: 'NONE', label: '끄기', desc: '알림 받지 않음' },

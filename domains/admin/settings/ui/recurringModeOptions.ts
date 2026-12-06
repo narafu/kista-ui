@@ -1,4 +1,4 @@
-import type { VrRecurringMode } from '@domains/strategy'
+import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
 
 const RECURRING_MODES = ['DEPOSIT', 'HOLD', 'WITHDRAW'] as const satisfies readonly VrRecurringMode[]
 

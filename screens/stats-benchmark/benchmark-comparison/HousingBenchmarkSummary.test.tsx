@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import type { HousingBenchmarkSummary as HousingBenchmarkSummaryData } from '@domains/stats'
+import type { HousingBenchmarkSummary as HousingBenchmarkSummaryData } from '@domains/stats/model/types'
 import { HousingBenchmarkSummary } from './HousingBenchmarkSummary'
 
 const BASE_SUMMARY: HousingBenchmarkSummaryData = {

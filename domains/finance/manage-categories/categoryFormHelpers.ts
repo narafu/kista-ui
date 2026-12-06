@@ -1,5 +1,5 @@
-import { getCategoryPath } from '@domains/finance'
-import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@domains/finance'
+import { getCategoryPath } from '@domains/finance/lib/categoryTree'
+import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@domains/finance/model/types'
 
 // Base UI Select는 빈 문자열 value를 허용하지 않는다 — AssetForm의 NO_ACCOUNT_VALUE와 동일한 센티널 패턴.
 export const NO_PARENT_VALUE = 'NONE'

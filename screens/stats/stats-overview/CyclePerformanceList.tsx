@@ -2,9 +2,10 @@
 
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { useMeta } from '@domains/meta'
-import { useStatsCyclesQuery, type CycleStatusFilter } from '@domains/stats'
-import { useAccountsQuery } from '@domains/account'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useStatsCyclesQuery } from '@domains/stats/hooks/useStatsQueries'
+import { type CycleStatusFilter } from '@domains/stats/model/types'
+import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { $api } from '@shared/api/client'
 import { useMemo, useState } from 'react'
 import { PAGE_SIZE } from '@shared/lib/date-range'

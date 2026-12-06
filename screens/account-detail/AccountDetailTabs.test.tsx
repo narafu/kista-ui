@@ -1,14 +1,14 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { Account } from '@domains/account'
-import type { Strategy } from '@domains/strategy'
+import type { Account } from '@domains/account/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
 import { AccountDetailTabs } from './AccountDetailTabs'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
 
-vi.mock('@domains/strategy/strategy-list', () => ({
+vi.mock('@domains/strategy/strategy-list/StrategyList', () => ({
   StrategyList: () => <div data-testid="strategy-list-stub" />,
 }))
 

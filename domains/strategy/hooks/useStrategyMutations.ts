@@ -4,7 +4,7 @@ import { useQueryClient, type Query, type QueryClient } from '@tanstack/react-qu
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { upsertById } from '@shared/lib/query'
+import { upsertById } from '@shared/lib/query/listCacheSync'
 import type { Strategy } from '../model/types'
 
 // 전략 mutation은 저장 응답으로 상세·목록 캐시를 직접 고친다(meta.invalidate:false). 전역 규칙에 맡기면

@@ -2,11 +2,13 @@
 
 import { useState } from 'react'
 import { apiInlineMsg } from '@shared/api/errors'
-import { useMeta } from '@domains/meta'
-import { useBacktestMutation } from '@domains/strategy/backtest'
-import type { BacktestParams, BacktestType } from '@domains/strategy/backtest'
-import { EMPTY_VR_RAMP, vrRampInvalidReason } from '@domains/strategy'
-import type { CycleSeedType, VrRampValues, VrRecurringMode } from '@domains/strategy'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useBacktestMutation } from '@domains/strategy/backtest/hooks/useBacktestMutation'
+import type { BacktestParams, BacktestType } from '@domains/strategy/backtest/model/types'
+import { EMPTY_VR_RAMP } from '@domains/strategy/model/vrRamp'
+import { vrRampInvalidReason } from '@domains/strategy/model/poolLimitRamp'
+import type { CycleSeedType } from '@domains/strategy/model/types'
+import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
 
 // 운영 전략 등록과 같은 범위로 백테스트한다 — 분할 수·밴드 폭·주기·적립 모드의 선택지·기본값과 VR 램프 기본값표는 meta가 SSOT.
 // 사용자가 고르지 않은 값은 state에 복사하지 않고(null) 읽는 시점에 meta 기본값으로 파생한다(서버 상태를 useState에 미러링 금지)

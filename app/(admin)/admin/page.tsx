@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { AdminOverviewContent } from '@screens/admin-users/admin-user-list'
-import { PageHeader } from '@shared/ui/page-header'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { AdminOverviewContent } from '@screens/admin-users/admin-user-list/AdminOverviewContent'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 export const metadata: Metadata = {
   title: '관리자',

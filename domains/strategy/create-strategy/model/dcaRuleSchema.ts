@@ -1,6 +1,7 @@
 import { z } from 'zod'
 import { todayKst } from '@shared/lib/format'
-import { STOCK_WEEKDAYS, type DcaOrderType, type DcaRule } from '@domains/strategy'
+import { STOCK_WEEKDAYS } from '@domains/strategy/model/dcaFormat'
+import { type DcaOrderType, type DcaRule } from '@domains/strategy/model/types'
 
 export const LAST_DAY = 'LAST' // 매월 말일 — payload에서 dayOfMonth null로 직렬화
 export const DAY_OPTIONS = [...Array.from({ length: 31 }, (_, i) => String(i + 1)), LAST_DAY]

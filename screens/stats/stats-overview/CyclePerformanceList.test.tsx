@@ -10,10 +10,8 @@ import { renderApp } from '@testing/renderApp'
 import { CyclePerformanceList } from './CyclePerformanceList'
 
 // 삭제 다이얼로그는 종료된 전략 행의 자식 UI라 스텁으로 둔다 — 이 파일은 목록이 행에 무엇을 넘기는지만 본다
-vi.mock('@domains/strategy/manage-strategy', () => ({
-  useManageStrategyMutations: () => ({ remove: vi.fn(), isDeleting: false }),
-  DeleteStrategyDialog: ({ ticker, isArchived }: { ticker: string; isArchived?: boolean }) => <button>{`삭제-${ticker}-${String(isArchived)}`}</button>,
-}))
+vi.mock('@domains/strategy/manage-strategy/useManageStrategyMutations', () => ({ useManageStrategyMutations: () => ({ remove: vi.fn(), isDeleting: false }) }))
+vi.mock('@domains/strategy/manage-strategy/DeleteStrategyDialog', () => ({ DeleteStrategyDialog: ({ ticker, isArchived }: { ticker: string; isArchived?: boolean }) => <button>{`삭제-${ticker}-${String(isArchived)}`}</button> }))
 
 type Cycle = Schema<'CyclePerformanceResponse'>
 const cycle = (over: Partial<Cycle> = {}): Cycle => ({

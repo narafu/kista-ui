@@ -1,7 +1,8 @@
-import type { CycleSeedType, Strategy, StrategyRequest, VrRecurringMode } from '@domains/strategy'
-import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta'
+import type { CycleSeedType, Strategy, StrategyRequest } from '@domains/strategy/model/types'
+import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
+import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta/model/types'
 import type { DivisionCount } from './strategyFormSchema'
-import type { VrRampDefaults } from '@domains/strategy'
+import type { VrRampDefaults } from '@domains/strategy/model/vrRamp'
 import { signedRecurringAmount, type VrFields } from './vrFields'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>

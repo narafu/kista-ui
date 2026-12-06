@@ -1,6 +1,7 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { MetaProvider, type MetaBundle } from '@domains/meta'
+import { MetaProvider } from '@domains/meta/providers/MetaProvider'
+import { type MetaBundle } from '@domains/meta/model/types'
 import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'

@@ -1,5 +1,5 @@
 import { SectionError } from '@shared/ui/SectionError'
-import type { StatsSummary, StrategyTypeStats } from '@domains/stats'
+import type { StatsSummary, StrategyTypeStats } from '@domains/stats/model/types'
 import type { Currency } from '@shared/lib/api-schema'
 import type { NormalizedRow } from './lib/normalizeEquityCurve'
 import type { RangeKey } from './StatsOverview'

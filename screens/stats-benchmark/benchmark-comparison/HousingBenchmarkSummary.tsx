@@ -2,7 +2,7 @@ import { Surface } from '@shared/ui/Surface'
 import type { Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'
 import { pnlTextClass, fmtSignedPercent, fmtSignedPercentPoint } from '@shared/lib/format'
-import type { HousingBenchmarkSummary as HousingBenchmarkSummaryData } from '@domains/stats'
+import type { HousingBenchmarkSummary as HousingBenchmarkSummaryData } from '@domains/stats/model/types'
 import { TableHeadCell } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 

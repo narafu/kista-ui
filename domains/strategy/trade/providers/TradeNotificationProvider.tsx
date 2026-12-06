@@ -3,7 +3,7 @@
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
 import { TradeToast } from './TradeToast'
-import type { TradeEvent } from '@domains/strategy/trade'
+import type { TradeEvent } from '@domains/strategy/trade/model/types'
 
 // 끊기면 1초부터 두 배씩 늘려 30초까지 기다린 뒤 다시 연결한다. 열린 연결이 STABLE_MS 넘게 버텨야 처음 간격으로 돌린다
 // (열리자마자 끊기는 배포·재시작 중에 1초마다 다시 붙지 않게)

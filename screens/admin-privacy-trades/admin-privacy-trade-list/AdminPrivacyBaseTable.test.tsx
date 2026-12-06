@@ -5,8 +5,8 @@ import { describe, expect, it } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
-import { privacyRangeParams } from '@domains/admin/privacy'
-import type { AdminPrivacyBase } from '@domains/admin/privacy'
+import { privacyRangeParams } from '@domains/admin/privacy/model/range'
+import type { AdminPrivacyBase } from '@domains/admin/privacy/model/types'
 import { AdminPrivacyBaseTable } from './AdminPrivacyBaseTable'
 
 const base: AdminPrivacyBase = {

@@ -4,10 +4,10 @@ import Link from 'next/link'
 
 import { $api } from '@shared/api/client'
 import { isMockBroker } from '@shared/lib/api-schema'
-import { PageHeader } from '@shared/ui/page-header'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
-import type { AccountLedgerTotals } from '@domains/account'
+import type { AccountLedgerTotals } from '@domains/account/model/types'
 import { AccountDetailTabs } from './AccountDetailTabs'
 
 interface Props {

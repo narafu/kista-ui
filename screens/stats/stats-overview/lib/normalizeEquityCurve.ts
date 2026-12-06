@@ -1,4 +1,4 @@
-import type { EquityPoint } from '@domains/stats'
+import type { EquityPoint } from '@domains/stats/model/types'
 
 export interface NormalizedRow {
   date: string

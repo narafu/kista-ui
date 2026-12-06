@@ -2,7 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, apiError } from '@testing/mockApi'
 import { ApiError } from '@shared/api/errors'
 import { fetchWithSession } from '@shared/lib/auth/browserSession'
-import { createQueryClient } from '@shared/lib/query'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { $api, api, createServerApi } from './client'
 
 const json = (status: number, body: unknown) => Response.json(body, { status })

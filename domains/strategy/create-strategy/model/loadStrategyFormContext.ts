@@ -1,8 +1,9 @@
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
-import { createQueryClient } from '@shared/lib/query'
-import type { Account } from '@domains/account'
-import { isOpenableStrategy, nullIfMissingStrategy, type Strategy } from '@domains/strategy'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import type { Account } from '@domains/account/model/types'
+import { isOpenableStrategy, nullIfMissingStrategy } from '@domains/strategy/model/serverLookup'
+import { type Strategy } from '@domains/strategy/model/types'
 
 // 단건 404는 "없음"(null), 그 외 실패는 그대로 던진다 — 전송 실패를 없는 리소스로 위장하지 않는다
 async function nullOn404<T>(promise: Promise<T>): Promise<T | null> {

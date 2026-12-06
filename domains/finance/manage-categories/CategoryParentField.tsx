@@ -2,7 +2,7 @@
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
-import type { FinanceCategory } from '@domains/finance'
+import type { FinanceCategory } from '@domains/finance/model/types'
 import { NO_PARENT_VALUE } from './categoryFormHelpers'
 
 export function ParentCategoryField({ id = 'parentId', cascadeLevels, selectedPath, onPathChange, disabled }: {

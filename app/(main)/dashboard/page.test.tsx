@@ -13,19 +13,19 @@ vi.mock('@shared/lib/auth/token', () => ({
 }))
 
 // dehydrate된 상태를 붙잡는다 — 실패한 서버 prefetch가 hydrate되지 않는지 본다
-vi.mock('@shared/lib/query', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@shared/lib/query')>()),
+vi.mock('@shared/lib/query/HydrationBoundary', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@shared/lib/query/HydrationBoundary')>()),
   HydrationBoundary: ({ children, state }: { children: React.ReactNode; state: typeof hydrated.state }) => {
     hydrated.state = state
     return <>{children}</>
   },
 }))
 
-vi.mock('@screens/dashboard/market-holiday-calendar', () => ({
+vi.mock('@screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar', () => ({
   WeeklyMarketCalendar: () => <div data-testid="weekly-market-calendar" />,
 }))
 
-vi.mock('@domains/market/fear-greed-card', () => ({
+vi.mock('@domains/market/fear-greed-card/FearGreedSection', () => ({
   FearGreedSection: () => <div data-testid="fear-greed-section" />,
 }))
 
@@ -33,7 +33,7 @@ vi.mock('@screens/dashboard/DashboardContent', () => ({
   DashboardContent: ({ marketPanels }: { marketPanels: React.ReactNode }) => <div>{marketPanels}</div>,
 }))
 
-vi.mock('@domains/user/logout', () => ({
+vi.mock('@domains/user/logout/DashboardLogoutErrorToast', () => ({
   DashboardLogoutErrorToast: () => null,
 }))
 

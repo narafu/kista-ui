@@ -12,18 +12,14 @@ import { Badge } from '@shared/ui/Badge'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
-import { useAccountsQuery } from '@domains/account'
-import { useMeta } from '@domains/meta'
-import {
-  CLOSED_NO_PRIVACY_BASE_MESSAGE,
-  CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE,
-  SKIP_REASON_LABELS,
-  executedHeaderLabel,
-  topOrderWarning,
-  warningTone,
-  type NextOrderPreview,
-} from '@domains/strategy/order'
-import { earliestNextExecution, type Strategy } from '@domains/strategy'
+import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE, SKIP_REASON_LABELS } from '@domains/strategy/order/model/skipReason'
+import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel'
+import { topOrderWarning, warningTone } from '@domains/strategy/order/model/signal'
+import { type NextOrderPreview } from '@domains/strategy/order/model/types'
+import { earliestNextExecution } from '@domains/strategy/model/dcaFormat'
+import { type Strategy } from '@domains/strategy/model/types'
 import { sortByTier, todayOrderTier, type TodayOrderTier } from './model/todayOrders'
 
 type LabelOf = ReturnType<typeof useMeta>['labelOf']

@@ -9,10 +9,10 @@ import { FormField } from '@shared/ui/form/FormField'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { digitsOnly } from '@shared/lib/format'
-import { useMeta } from '@domains/meta'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
-import { useCanShareToGroup } from '@domains/finance'
-import type { FinanceAccount, FinanceAccountRequest, FinanceAccountType } from '@domains/finance'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import type { FinanceAccount, FinanceAccountRequest, FinanceAccountType } from '@domains/finance/model/types'
 
 const schema = z.object({
   accountType: z.string(),

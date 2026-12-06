@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { TransactionFormDialog } from './TransactionFormDialog'
-import type { FinanceCategory, FinanceTransaction } from '@domains/finance'
+import type { FinanceCategory, FinanceTransaction } from '@domains/finance/model/types'
 
 const categoryTree: FinanceCategory[] = [
   { id: 'cat-food', type: 'EXPENSE', name: '식비', sortOrder: 0, system: false, children: [] },

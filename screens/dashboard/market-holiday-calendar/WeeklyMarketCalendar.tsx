@@ -8,10 +8,12 @@ import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { Surface } from '@shared/ui/Surface'
 import { IconButton } from '@shared/ui/IconButton'
 import { Spinner } from '@shared/ui/Spinner'
-import { useMeta } from '@domains/meta'
-import { useAccountsQuery } from '@domains/account'
-import { useMonthlyHolidaysQuery } from '@domains/market'
-import { useDailyTradesRangeQuery, directionBadgeClass, type DayTradeSummary } from '@domains/strategy/trade'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
+import { useMonthlyHolidaysQuery } from '@domains/market/hooks/useMarketQueries'
+import { useDailyTradesRangeQuery } from '@domains/strategy/trade/hooks/useDailyTradesRangeQuery'
+import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
+import { type DayTradeSummary } from '@domains/strategy/trade/model/types'
 
 interface Props {
   initialWeekStartDate: string // 'YYYY-MM-DD', 이번 주 일요일

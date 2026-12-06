@@ -1,8 +1,8 @@
 'use client'
 
 import { FlaskConical, Landmark, TrendingUp } from 'lucide-react'
-import { useMeta } from '@domains/meta'
-import type { BrokerCode } from '@domains/account'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import type { BrokerCode } from '@domains/account/model/types'
 import { isMockBroker } from '@shared/lib/api-schema'
 
 interface Props {

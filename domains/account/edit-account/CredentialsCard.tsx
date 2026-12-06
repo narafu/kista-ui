@@ -6,11 +6,14 @@ import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { useAppForm, type AppForm } from '@shared/ui/form/useAppForm'
 import { Input } from '@/components/ui/input'
-import { useMeta } from '@domains/meta'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Surface } from '@shared/ui/Surface'
 import { apiFieldErrors } from '@shared/api/errors'
-import { isEstimatedExpiry, kstTomorrow, useUpdateCredentialsMutation, BROKER_CREDENTIAL, brokerErrorMessage } from '@domains/account'
-import type { Account, CredentialBroker } from '@domains/account'
+import { isEstimatedExpiry, kstTomorrow } from '@domains/account/model/apiKeyExpiry'
+import { useUpdateCredentialsMutation } from '@domains/account/hooks/useAccountMutations'
+import { BROKER_CREDENTIAL, brokerErrorMessage } from '@domains/account/model/brokerCredentials'
+import type { Account } from '@domains/account/model/types'
+import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
 
 interface Props {
   account: Account

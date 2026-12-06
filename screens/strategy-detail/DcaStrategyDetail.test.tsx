@@ -1,6 +1,6 @@
 import { screen, within } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
-import type { DcaRule, Strategy } from '@domains/strategy'
+import type { DcaRule, Strategy } from '@domains/strategy/model/types'
 import { dcaExecution, dcaRule, strategy as buildStrategy } from '@domains/strategy/model/fixtures'
 import { fmtDate, todayKst } from '@shared/lib/format'
 import { mockApi } from '@testing/mockApi'

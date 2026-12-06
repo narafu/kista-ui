@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { BudgetManager } from './BudgetManager'
-import type { FinanceBudget, FinanceCategory } from '@domains/finance'
+import type { FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
 
 const categoryTree: FinanceCategory[] = [
   { id: 'cat-food', type: 'EXPENSE', name: '식비', sortOrder: 0, system: false, children: [] },

@@ -5,7 +5,7 @@ import { api } from '@shared/api/client'
 import { ApiError, apiFieldErrors, apiInlineMsg } from '@shared/api/errors'
 import type { paths } from '@shared/lib/api-types'
 import { useDebouncedValue } from '@shared/lib/hooks/use-debounced-value'
-import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 import type { DcaExecutionFilters, StrategyValidation, StrategyValidationTarget } from '../model/types'
 
 // 검증 키 — ['post', 템플릿 경로, { params }, 바디 JSON 문자열]. 같은 입력이면 같은 키이고 placeholder가 [3]의 이전 바디를 읽는다.

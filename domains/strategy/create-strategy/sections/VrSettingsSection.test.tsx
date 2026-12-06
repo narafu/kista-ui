@@ -1,7 +1,7 @@
 import { fireEvent, render as rtlRender, screen } from '@testing-library/react'
 import type { ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { MetaProvider } from '@domains/meta'
+import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { VrFields } from '../model/vrFields'
 import { VrSettingsSection } from './VrSettingsSection'

@@ -14,9 +14,9 @@ import { SectionError } from '@shared/ui/SectionError'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
-import { useMeta } from '@domains/meta'
-import { useCanShareToGroup } from '@domains/finance'
-import type { FinanceAccount, FinanceAccountType } from '@domains/finance'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import type { FinanceAccount, FinanceAccountType } from '@domains/finance/model/types'
 import { AccountFormDialog } from './AccountFormDialog'
 
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다

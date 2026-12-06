@@ -1,7 +1,7 @@
 'use client'
 
 import { api } from '@shared/api/client'
-import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 import type { AdminPrivacyBasesQueryParams } from '../model/types'
 
 // 관리자 — PRIVACY P 매매표 목록(커서 페이지형, release_date DESC). 기간은 range·from/to·sinceYearlyReset 중 하나만(둘 이상이면 400).

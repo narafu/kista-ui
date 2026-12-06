@@ -2,10 +2,11 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { parseUserStatus } from '@domains/user'
-import { AdminUsersContent } from '@screens/admin-users/admin-user-list'
+import { parseUserStatus } from '@domains/user/model/status'
+import { AdminUsersContent } from '@screens/admin-users/admin-user-list/AdminUsersContent'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 export const metadata: Metadata = {
   title: '사용자 목록',

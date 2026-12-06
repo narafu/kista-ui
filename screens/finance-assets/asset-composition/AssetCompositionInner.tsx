@@ -1,19 +1,14 @@
 'use client'
 
 // 아래 AssetComposition.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
-import { Bar, ChartFrame } from '@shared/ui/chart'
-import {
-  ASSET_CLASS_ORDER,
-  ASSET_L1_CATEGORY_IDS,
-  assetCategoryColor,
-  assetClassColor,
-  useAssetCategoryLabel,
-  useAssetCompositionQuery,
-  type AssetClass,
-  type AssetCompositionColumn,
-  type TrendRange,
-} from '@domains/finance'
-import { useMeta } from '@domains/meta'
+import { Bar } from 'recharts'
+import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import { ASSET_CLASS_ORDER, ASSET_L1_CATEGORY_IDS } from '@domains/finance/lib/aggregate'
+import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
+import { useAssetCategoryLabel, useAssetCompositionQuery } from '@domains/finance/hooks/useFinanceQueries'
+import { type AssetClass, type AssetCompositionColumn } from '@domains/finance/model/types'
+import { type TrendRange } from '@domains/finance/lib/period'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Skeleton } from '@/components/ui/skeleton'
 import { fmtShortYearMonth, fmtDecimal } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'

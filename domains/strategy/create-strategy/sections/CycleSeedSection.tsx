@@ -1,8 +1,8 @@
 'use client'
 
-import { SelectionCard } from '@shared/ui/selection-card'
+import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { Switch } from '@/components/ui/switch'
-import { useMeta } from '@domains/meta'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 
 interface Props {

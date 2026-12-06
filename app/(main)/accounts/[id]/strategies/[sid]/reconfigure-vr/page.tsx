@@ -1,9 +1,10 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
-import { PageHeader } from '@shared/ui/page-header'
-import { actionState } from '@domains/strategy'
-import { loadStrategyForAccount } from '@domains/strategy/create-strategy'
-import { ReconfigureVrForm, hasVr } from '@domains/strategy/reconfigure-vr'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { actionState } from '@domains/strategy/model/actionState'
+import { loadStrategyForAccount } from '@domains/strategy/create-strategy/model/loadStrategyFormContext'
+import { ReconfigureVrForm } from '@domains/strategy/reconfigure-vr/ReconfigureVrForm'
+import { hasVr } from '@domains/strategy/reconfigure-vr/model/reconfigureVrStrategy'
 import { requirePageToken } from '@shared/lib/auth/token'
 
 interface Props {

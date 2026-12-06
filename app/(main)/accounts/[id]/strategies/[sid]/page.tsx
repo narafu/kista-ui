@@ -1,13 +1,15 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { notFound } from 'next/navigation'
-import { StrategyDetailContent } from '@screens/strategy-detail'
+import { StrategyDetailContent } from '@screens/strategy-detail/StrategyDetailContent'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
-import type { Account } from '@domains/account'
-import { isOpenableStrategy, nullIfMissingStrategy, type Strategy } from '@domains/strategy'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import type { Account } from '@domains/account/model/types'
+import { isOpenableStrategy, nullIfMissingStrategy } from '@domains/strategy/model/serverLookup'
+import { type Strategy } from '@domains/strategy/model/types'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 interface Props {
   params: Promise<{ id: string; sid: string }>

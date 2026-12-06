@@ -6,7 +6,7 @@ import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { StatsOverview } from './StatsOverview'
-import type { EquityCurve, StatsSummary } from '@domains/stats'
+import type { EquityCurve, StatsSummary } from '@domains/stats/model/types'
 
 vi.mock('next/navigation', async (importOriginal) => ({
   ...(await importOriginal<typeof import('next/navigation')>()),

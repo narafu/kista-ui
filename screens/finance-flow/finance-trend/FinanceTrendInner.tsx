@@ -2,14 +2,20 @@
 
 import { useMemo, useState } from 'react'
 // 아래 FinanceTrend.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
-import { ChartFrame, Line, TOOLTIP_CONTENT_STYLE } from '@shared/ui/chart'
+import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import { Line } from 'recharts'
+import { TOOLTIP_CONTENT_STYLE } from '@shared/ui/chart/styles'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { fmtKrwAxisTick, fmtShortYearMonth } from '@shared/lib/format'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { Amount } from '@shared/ui/Amount'
-import { flowCategoryColor, sortCategoryTree, useFlowTrendQuery } from '@domains/finance'
-import type { CategoryIndex, FinanceCategory, FinanceCategoryType, Period, TrendRange } from '@domains/finance'
+import { flowCategoryColor } from '@domains/finance/lib/colors'
+import { sortCategoryTree } from '@domains/finance/lib/categoryTree'
+import { useFlowTrendQuery } from '@domains/finance/hooks/useFinanceQueries'
+import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
+import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
+import type { Period, TrendRange } from '@domains/finance/lib/period'
 
 const SERIES_OPTIONS: { value: 'total' | 'category'; label: string }[] = [
   { value: 'total', label: '합계' },

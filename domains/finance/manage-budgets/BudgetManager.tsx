@@ -17,13 +17,10 @@ import { PAGE_SIZE } from '@shared/lib/date-range'
 import { fmtKrw, todayKst } from '@shared/lib/format'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
-import {
-  collectSubtreeIds,
-  getCascadeLevels,
-  getCategoryPath,
-  useCanShareToGroup,
-} from '@domains/finance'
-import type { FinanceBudget, FinanceCategory, FlowType } from '@domains/finance'
+import { collectSubtreeIds, getCascadeLevels, getCategoryPath } from '@domains/finance/lib/categoryTree'
+import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import type { FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
+import type { FlowType } from '@domains/finance/lib/budgetRoutes'
 import { BudgetFormDialog, type BudgetFormTarget } from './BudgetFormDialog'
 
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다

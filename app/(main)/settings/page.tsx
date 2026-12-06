@@ -2,9 +2,10 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { PageHeader } from '@shared/ui/page-header'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { SettingsPageContent } from '@screens/settings/SettingsPageContent'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 export const metadata: Metadata = {
   title: '계정 설정',

@@ -7,7 +7,8 @@ import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { EditAccountForm } from './EditAccountForm'
-import { kstTomorrow, type Account } from '@domains/account'
+import { kstTomorrow } from '@domains/account/model/apiKeyExpiry'
+import { type Account } from '@domains/account/model/types'
 
 const account: Account = { id: 'acc-1', nickname: '메인 계좌', accountNoMasked: '131-**-****31', broker: 'TOSS', currency: 'USD', apiKeyExpiry: { status: 'NONE' } }
 const meritzAccount: Account = { id: 'm1', nickname: '메리츠', accountNoMasked: null, broker: 'MERITZ', apiKeyExpiresAt: null, currency: 'KRW', apiKeyExpiry: { status: 'NONE' } }

@@ -1,5 +1,5 @@
-import { SKIP_REASON_LABELS } from '@domains/strategy/order'
-import type { SkipReason, OrderWarning, OrderWarningCode } from '@domains/strategy/order'
+import { SKIP_REASON_LABELS } from '@domains/strategy/order/model/skipReason'
+import type { SkipReason, OrderWarning, OrderWarningCode } from '@domains/strategy/order/model/types'
 import { ApiError, apiInlineMsg } from '@shared/api/errors'
 import type { OrderDirection } from '@shared/lib/api-schema'
 

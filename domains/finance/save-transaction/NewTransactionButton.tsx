@@ -3,7 +3,7 @@
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
-import type { FinanceCategoryType } from '@domains/finance'
+import type { FinanceCategoryType } from '@domains/finance/model/types'
 import { TransactionFormDialog } from './TransactionFormDialog'
 
 interface Props {

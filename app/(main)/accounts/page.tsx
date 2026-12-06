@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 
-import { PageHeader } from '@shared/ui/page-header'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { AccountsPageContent } from '@screens/accounts/accounts-grid/AccountsPageContent'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { NewAccountButton } from '@domains/account/create-account'
-import { AddStrategyButton } from '@domains/strategy/create-strategy'
+import { NewAccountButton } from '@domains/account/create-account/NewAccountButton'
+import { AddStrategyButton } from '@domains/strategy/create-strategy/AddStrategyButton'
 import { createServerApi } from '@shared/api/client'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 export const metadata: Metadata = {
   title: '계좌 목록',

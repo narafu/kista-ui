@@ -3,7 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { BrokerStep } from './BrokerStep'
 
 const enabledMock = vi.fn<(code: string) => boolean>()
-vi.mock('@domains/meta', () => ({
+vi.mock('@domains/meta/providers/MetaProvider', () => ({
   useMeta: () => ({
     meta: {
       brokers: [

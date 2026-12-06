@@ -1,7 +1,8 @@
 'use client'
 
 import { FormDialog } from '@shared/ui/FormDialog'
-import type { FinanceBudget, FlowType } from '@domains/finance'
+import type { FinanceBudget } from '@domains/finance/model/types'
+import type { FlowType } from '@domains/finance/lib/budgetRoutes'
 import { BudgetForm } from './BudgetForm'
 
 const FORM_COPY = {

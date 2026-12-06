@@ -2,11 +2,12 @@
 
 import { useEffect, useRef } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BacktestForm, useBacktestForm } from '@domains/strategy/run-backtest'
+import { BacktestForm } from '@domains/strategy/run-backtest/BacktestForm'
+import { useBacktestForm } from '@domains/strategy/run-backtest/model/useBacktestForm'
 import { fmtDate, fmtUsd } from '@shared/lib/format'
 import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
 import { Surface } from '@shared/ui/Surface'
-import { EquityLineChart } from '@shared/ui/chart'
+import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
 import { BacktestSummaryCards } from './BacktestSummaryCards'
 import { BacktestWarnings } from './BacktestWarnings'
 

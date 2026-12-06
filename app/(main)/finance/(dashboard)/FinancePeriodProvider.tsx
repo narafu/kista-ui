@@ -1,7 +1,7 @@
 'use client'
 
 import { createContext, useContext, useMemo, useState, type ReactNode } from 'react'
-import type { Period, PeriodMode, TrendRange } from '@domains/finance'
+import type { Period, PeriodMode, TrendRange } from '@domains/finance/lib/period'
 
 interface FinancePeriodValue {
   // 사용자가 명시적으로 고른 월. null이면 각 탭이 "데이터 있는 최근 월"을 자체 판정한다.

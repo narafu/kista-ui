@@ -1,8 +1,7 @@
 import { z } from 'zod'
-import {
-  POOL_LIMIT_FLOOR_ZERO_MESSAGE, addGMaxBelowInitialIssue, vrRampShape,
-  VR_INTEGER as INTEGER, VR_POSITIVE as POSITIVE,
-} from '@domains/strategy'
+import { POOL_LIMIT_FLOOR_ZERO_MESSAGE } from '@domains/strategy/model/poolLimitRamp'
+import { addGMaxBelowInitialIssue, vrRampShape } from '@domains/strategy/model/vrRampSchema'
+import { VR_INTEGER as INTEGER, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 
 // 서버는 빈 필드를 현재 값으로 이어받으므로 교차검증은 "입력값 ?? 현재값"(유효값)으로 계산한다
 type CurrentVrRamp = {

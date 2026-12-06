@@ -1,9 +1,9 @@
 'use client'
 
 import { useCallback, useState } from 'react'
-import type { EtfBenchmarkSymbol, HousingBenchmarkParams } from '@domains/stats'
-import { useMeta } from '@domains/meta'
-import { DEFAULT_HOUSING_REGION_CODE } from '@domains/stats'
+import type { EtfBenchmarkSymbol, HousingBenchmarkParams } from '@domains/stats/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { DEFAULT_HOUSING_REGION_CODE } from '@domains/stats/lib/housingRegionDefaults'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import {
   BENCHMARK_PERIOD_CODES,

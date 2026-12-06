@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import type { Strategy } from '@domains/strategy'
+import type { Strategy } from '@domains/strategy/model/types'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { CapitalForm, type CapitalKind } from './CapitalForm'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { NextOrderPreview, OrderWarning } from '@domains/strategy/order'
+import type { NextOrderPreview, OrderWarning } from '@domains/strategy/order/model/types'
 import { dcaRule, strategy } from '@domains/strategy/model/fixtures'
 import { sortByTier, todayOrderTier, type TodayOrderTier } from './todayOrders'
 

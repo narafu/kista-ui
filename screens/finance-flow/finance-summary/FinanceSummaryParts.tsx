@@ -7,8 +7,9 @@ import { YearSelect } from '@shared/ui/YearSelect'
 import { pnlTextClass, ratioToPercent } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
-import type { FinanceCategoryType, Period, PeriodMode } from '@domains/finance'
-import { KpiCard } from '@shared/ui/kpi-card'
+import type { FinanceCategoryType } from '@domains/finance/model/types'
+import type { Period, PeriodMode } from '@domains/finance/lib/period'
+import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
 
 
 const MODE_OPTIONS: { value: PeriodMode; label: string }[] = [

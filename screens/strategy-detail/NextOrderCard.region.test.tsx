@@ -1,9 +1,9 @@
 import { render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
-import { MetaProvider } from '@domains/meta'
+import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
-import type { Strategy } from '@domains/strategy'
+import type { Strategy } from '@domains/strategy/model/types'
 import { NextOrderCard } from './NextOrderCard'
 
 const XL = '(min-width: 1280px)'

@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import { todayKst } from '@shared/lib/format'
-import type { VrRecurringMode } from '@domains/strategy'
+import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import { VR_RAMP_DEFAULTS_FIXTURE } from '@domains/strategy/model/fixtures'
-import type { StrategyTypeMeta } from '@domains/meta'
+import type { StrategyTypeMeta } from '@domains/meta/model/types'
 import {
   computeCannotSubmit,
   computeVrAssets,

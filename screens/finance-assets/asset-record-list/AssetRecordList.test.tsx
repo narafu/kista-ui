@@ -5,7 +5,7 @@ import { toast } from 'sonner'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AssetRecordList } from './AssetRecordList'
-import type { AssetSnapshot } from '@domains/finance'
+import type { AssetSnapshot } from '@domains/finance/model/types'
 
 const SYSTEM_INVESTMENT_CATEGORY_ID = 'f1000000-0000-4000-8000-000000000403'
 

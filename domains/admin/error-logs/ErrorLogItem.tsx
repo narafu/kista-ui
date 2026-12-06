@@ -1,7 +1,7 @@
 'use client'
 
 import { Checkbox } from '@/components/ui/checkbox'
-import type { AppErrorLog } from '@domains/admin'
+import type { AppErrorLog } from '@domains/admin/model/types'
 import { fmtDateTime } from '@shared/lib/format'
 import { Badge } from '@shared/ui/Badge'
 

@@ -1,13 +1,14 @@
 import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { dehydrate } from '@tanstack/react-query'
-import { PageHeader } from '@shared/ui/page-header'
-import { BudgetManager } from '@domains/finance/manage-budgets'
-import { flowTypeFromSlug } from '@domains/finance'
-import { getMetaBundle } from '@domains/meta'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { BudgetManager } from '@domains/finance/manage-budgets/BudgetManager'
+import { flowTypeFromSlug } from '@domains/finance/lib/budgetRoutes'
+import { getMetaBundle } from '@domains/meta/api'
 import { createServerApi } from '@shared/api/client'
 import { requirePageToken } from '@shared/lib/auth/token'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 interface Props {
   params: Promise<{ type: string }>

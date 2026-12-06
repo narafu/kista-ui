@@ -3,20 +3,20 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 
-import type { Account } from '@domains/account'
+import type { Account } from '@domains/account/model/types'
 import { $api } from '@shared/api/client'
-import { createQueryClient } from '@shared/lib/query'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
 import { AccountsPageContent } from './AccountsPageContent'
 
 // 조회 조건은 주소창이 SSOT다 — 전역 useSearchParams 대역이 window.location을 읽는다
 const setSearch = (search: string) => window.history.replaceState(null, '', `/accounts${search}`)
 
-vi.mock('@screens/accounts/account-card', () => ({
+vi.mock('@screens/accounts/account-card/AccountCard', () => ({
   AccountCard: ({ account }: { account: Account }) => <div>{account.nickname}</div>,
 }))
 
-vi.mock('@domains/account/create-account', () => ({
+vi.mock('@domains/account/create-account/NewAccountButton', () => ({
   NewAccountButton: ({ children }: { children: React.ReactNode }) => <button type="button">{children}</button>,
 }))
 

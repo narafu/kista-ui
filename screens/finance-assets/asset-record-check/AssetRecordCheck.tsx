@@ -5,14 +5,11 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
-import {
-  useAssetCategoryLabel,
-  isMonthClosed,
-  useAssetCheckQuery,
-} from '@domains/finance'
+import { useAssetCategoryLabel, useAssetCheckQuery } from '@domains/finance/hooks/useFinanceQueries'
+import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { $api } from '@shared/api/client'
-import { useMeta } from '@domains/meta'
-import { ToggleMonthlyCheckButton } from '@domains/finance/toggle-monthly-check'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { ToggleMonthlyCheckButton } from '@domains/finance/toggle-monthly-check/ToggleMonthlyCheckButton'
 
 interface Props {
   month: string

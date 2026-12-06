@@ -1,12 +1,6 @@
 import { z } from 'zod'
-import {
-  SYSTEM_LOAN_CATEGORY_ID,
-  SYSTEM_REAL_ESTATE_CATEGORY_ID,
-  SYSTEM_SAVINGS_CATEGORY_ID,
-  isInvestmentCategoryId,
-  isMonthClosed,
-} from '@domains/finance'
-import type { AssetClass, AssetSnapshot, AssetSnapshotRequest, FinanceAccount, Market, MonthlyClosing } from '@domains/finance'
+import { SYSTEM_LOAN_CATEGORY_ID, SYSTEM_REAL_ESTATE_CATEGORY_ID, SYSTEM_SAVINGS_CATEGORY_ID, isInvestmentCategoryId, isMonthClosed } from '@domains/finance/lib/aggregate'
+import type { AssetClass, AssetSnapshot, AssetSnapshotRequest, FinanceAccount, Market, MonthlyClosing } from '@domains/finance/model/types'
 
 export type AssetFormMode = 'create' | 'edit' | 'duplicate'
 

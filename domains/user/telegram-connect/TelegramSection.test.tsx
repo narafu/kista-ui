@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { NotificationChannel } from '@domains/user'
+import type { NotificationChannel } from '@domains/user/model/types'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { PendingTelegramConnect } from './PendingTelegramConnect'

@@ -1,13 +1,13 @@
-import { useMeta } from '@domains/meta'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { fmtDate, fmtMoney, fmtShares } from '@shared/lib/format'
 import { toCurrency } from '@shared/lib/api-schema'
-import { directionBadgeClass } from '@domains/strategy/trade'
-import { orderStatusBadgeClass } from '@domains/strategy/order'
+import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
+import { orderStatusBadgeClass } from '@domains/strategy/order/model/status-badge'
 import { Badge } from '@shared/ui/Badge'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { cn } from '@shared/lib/utils'
-import type { AdminTrade } from '@domains/admin'
+import type { AdminTrade } from '@domains/admin/model/types'
 
 interface Props {
   trades: AdminTrade[]

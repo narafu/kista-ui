@@ -1,9 +1,10 @@
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { assetSummaryQuery } from '@domains/finance'
+import { assetSummaryQuery } from '@domains/finance/model/aggregateQueries'
 import { todayKst } from '@shared/lib/format'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { AssetTabView } from './AssetTabView'
 
 // 자산 탭 기본 월(최근 기록 월) 요약과 그 달 자산 기록 목록을 프리페치한다 — 없으면 첫 렌더가 이번 달로 조회했다가

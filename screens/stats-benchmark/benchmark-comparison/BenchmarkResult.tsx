@@ -1,6 +1,6 @@
 'use client'
 
-import type { HousingBenchmark, HousingBenchmarkComparison } from '@domains/stats'
+import type { HousingBenchmark, HousingBenchmarkComparison } from '@domains/stats/model/types'
 import type { Currency } from '@shared/lib/api-schema'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'

@@ -1,8 +1,8 @@
 'use client'
 
 import { toast } from 'sonner'
-import { useArchiveStrategyMutation, useDeleteStrategyMutation, usePauseStrategyMutation, useResumeStrategyMutation } from '@domains/strategy'
-import type { Strategy } from '@domains/strategy'
+import { useArchiveStrategyMutation, useDeleteStrategyMutation, usePauseStrategyMutation, useResumeStrategyMutation } from '@domains/strategy/hooks/useStrategyMutations'
+import type { Strategy } from '@domains/strategy/model/types'
 
 interface Options {
   onDeleted?: () => void

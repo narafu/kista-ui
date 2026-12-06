@@ -5,7 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { GroupManager } from './GroupManager'
-import type { FinanceGroup, FinanceGroupMember } from '@domains/finance'
+import type { FinanceGroup, FinanceGroupMember } from '@domains/finance/model/types'
 
 const sharedGroup: FinanceGroup = { id: 'group-shared', name: '가계부' }
 const me = { id: 'user-me' }

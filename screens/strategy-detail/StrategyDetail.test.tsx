@@ -3,13 +3,13 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import type { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
-import type { Strategy } from '@domains/strategy'
+import type { Strategy } from '@domains/strategy/model/types'
 import { vrSummary } from '@domains/strategy/model/fixtures'
-import type { NextOrderPreview } from '@domains/strategy/order'
+import type { NextOrderPreview } from '@domains/strategy/order/model/types'
 import { orderPreview } from '@domains/strategy/order/model/fixtures'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import { $api } from '@shared/api/client'
-import { createQueryClient } from '@shared/lib/query'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { StrategyDetail } from './StrategyDetail'
@@ -49,7 +49,7 @@ vi.mock('@/components/ui/alert-dialog', () => ({
   AlertDialogAction: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
 }))
 
-vi.mock('@shared/ui/kpi-card', () => ({
+vi.mock('@shared/ui/kpi-card/KpiCard', () => ({
   KpiCard: ({ label, value, sub }: { label: string; value?: React.ReactNode; sub?: React.ReactNode }) => (
     <div>
       {label}
@@ -59,7 +59,7 @@ vi.mock('@shared/ui/kpi-card', () => ({
   ),
 }))
 
-vi.mock('@domains/strategy/cycle-history', () => ({
+vi.mock('@domains/strategy/cycle-history/StrategyTradesTab', () => ({
   StrategyTradesTab: () => <div>strategy-trades-tab</div>,
 }))
 

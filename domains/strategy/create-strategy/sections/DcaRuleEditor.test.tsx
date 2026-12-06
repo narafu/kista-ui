@@ -1,6 +1,6 @@
 import { render, screen, fireEvent, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
-import { MetaProvider } from '@domains/meta'
+import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { DcaRuleEditor } from './DcaRuleEditor'
 import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'

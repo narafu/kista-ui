@@ -2,8 +2,8 @@
 
 import { cn } from '@shared/lib/utils'
 import { fmtShares, fmtUsd } from '@shared/lib/format'
-import { directionBadgeClass } from '@domains/strategy/trade'
-import { useMeta } from '@domains/meta'
+import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Badge } from '@shared/ui/Badge'
 import { evenColumnsClass, TableHeadCell } from '@shared/ui/TableHeadCell'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'

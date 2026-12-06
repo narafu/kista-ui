@@ -1,7 +1,8 @@
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { AssetSettingsPanel } from '@screens/finance-settings/asset-settings/AssetSettingsPanel'
 
 // StrategySuggestionManager가 $api.useQuery('get', '/api/auth/me')로 분기한다 — 서버에 me가 없으면 로딩 행을 그린다. 레이아웃(FcmBridge)이 같은 쿼리를

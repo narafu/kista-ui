@@ -1,6 +1,6 @@
 'use client'
 
-import { SelectionCard } from '@shared/ui/selection-card'
+import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import type { DivisionCount } from '../model/strategyFormSchema'
 

@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AccountManager } from './AccountManager'
-import type { FinanceAccount } from '@domains/finance'
+import type { FinanceAccount } from '@domains/finance/model/types'
 
 const accounts: FinanceAccount[] = [
   { id: 'acc-3', accountType: 'SECURITIES', name: '삼성증권' },

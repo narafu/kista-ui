@@ -1,1 +1,0 @@
-export { StrategyDetailContent } from './StrategyDetailContent'

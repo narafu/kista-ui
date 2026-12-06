@@ -4,12 +4,12 @@ import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { SettingsPageContent } from './SettingsPageContent'
 
-vi.mock('@domains/user/delete-user-account', () => ({ DeleteAccountButton: () => null }))
-vi.mock('@domains/user/telegram-connect', () => ({ TelegramSection: () => null }))
-vi.mock('@domains/user/notification-channel', () => ({ NotificationSettings: () => null }))
-vi.mock('@domains/user/theme-select', () => ({ ThemeCards: () => null }))
-vi.mock('@domains/user/edit-nickname', () => ({ NicknameEditor: () => null }))
-vi.mock('@domains/user/notification-prefs', () => ({
+vi.mock('@domains/user/delete-user-account/DeleteAccountButton', () => ({ DeleteAccountButton: () => null }))
+vi.mock('@domains/user/telegram-connect/TelegramSection', () => ({ TelegramSection: () => null }))
+vi.mock('@domains/user/notification-channel/NotificationSettings', () => ({ NotificationSettings: () => null }))
+vi.mock('@domains/user/theme-select/ThemeCards', () => ({ ThemeCards: () => null }))
+vi.mock('@domains/user/edit-nickname/NicknameEditor', () => ({ NicknameEditor: () => null }))
+vi.mock('@domains/user/notification-prefs/TradingAlertToggle', () => ({
   TradingAlertToggle: ({ type }: { type: string }) => <span>toggle:{type}</span>,
 }))
 

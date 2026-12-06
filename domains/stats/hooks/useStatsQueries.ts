@@ -2,7 +2,7 @@
 
 import { $api, api } from '@shared/api/client'
 import type { paths } from '@shared/lib/api-types'
-import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 import type { HousingBenchmarkParams, StatsCyclesFilters } from '../model/types'
 
 type Query<P extends keyof paths> = NonNullable<paths[P] extends { get: { parameters: { query?: infer Q } } } ? Q : never>

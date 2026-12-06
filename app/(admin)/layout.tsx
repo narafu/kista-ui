@@ -1,7 +1,8 @@
 import { AdminSidebar } from '@screens/shell/layout/AdminSidebar'
 import { AdminTopBar } from '@screens/shell/layout/AdminTopBar'
-import { PullToRefresh } from '@shared/ui/pull-to-refresh'
-import { MetaProvider, getMetaBundle } from '@domains/meta'
+import { PullToRefresh } from '@shared/ui/pull-to-refresh/PullToRefresh'
+import { MetaProvider } from '@domains/meta/providers/MetaProvider'
+import { getMetaBundle } from '@domains/meta/api'
 
 // 관리자 화면은 사용자별 인증 콘텐츠 — 정적 프리렌더 금지 (빌드 타임 /api/meta fetch 방지).
 // 과거엔 getAuthToken()의 cookies() 접근으로 암묵적 동적이었으나 명시적으로 고정한다.

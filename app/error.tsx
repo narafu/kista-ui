@@ -1,3 +1,3 @@
 'use client'
 
-export { PageErrorBoundary as default } from '@screens/error'
+export { PageErrorBoundary as default } from '@screens/error/ErrorBoundary'

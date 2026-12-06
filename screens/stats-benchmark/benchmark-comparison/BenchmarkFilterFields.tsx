@@ -1,9 +1,9 @@
 'use client'
 
-import type { Account } from '@domains/account'
-import type { EtfBenchmarkSymbol, HousingBenchmarkRegion } from '@domains/stats'
-import type { Strategy } from '@domains/strategy'
-import { useMeta } from '@domains/meta'
+import type { Account } from '@domains/account/model/types'
+import type { EtfBenchmarkSymbol, HousingBenchmarkRegion } from '@domains/stats/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'

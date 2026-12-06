@@ -2,7 +2,7 @@
 
 import { useMemo } from 'react'
 import { RevealableValue } from '@shared/ui/RevealableValue'
-import type { AdminAnomalyAccount } from '@domains/admin'
+import type { AdminAnomalyAccount } from '@domains/admin/model/types'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { TableDataCell } from '@shared/ui/TableDataCell'

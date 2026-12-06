@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { DcaRule, Strategy } from '@domains/strategy'
+import type { DcaRule, Strategy } from '@domains/strategy/model/types'
 import { dcaRule as buildDcaRule, strategy as buildStrategy } from '@domains/strategy/model/fixtures'
 import { todayKst } from '@shared/lib/format'
 import { z } from 'zod'

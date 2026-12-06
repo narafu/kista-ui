@@ -1,1 +1,0 @@
-export { DeleteAccountButton } from './DeleteAccountButton'

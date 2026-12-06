@@ -1,4 +1,4 @@
-import type { DcaCondition, DcaConfigRequest, DcaRuleRequest, StrategyRequest } from '@domains/strategy'
+import type { DcaCondition, DcaConfigRequest, DcaRuleRequest, StrategyRequest } from '@domains/strategy/model/types'
 import { LAST_DAY, type DcaConditionFormValue, type DcaRuleFormValues } from './dcaRuleSchema'
 import type { StrategyFormValues } from './strategyFormSchema'
 

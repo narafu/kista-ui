@@ -3,10 +3,11 @@
 import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { useMeta } from '@domains/meta'
-import type { Account } from '@domains/account'
-import type { Strategy } from '@domains/strategy'
-import { DeleteStrategyDialog, useManageStrategyMutations } from '@domains/strategy/manage-strategy'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import type { Account } from '@domains/account/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
+import { DeleteStrategyDialog } from '@domains/strategy/manage-strategy/DeleteStrategyDialog'
+import { useManageStrategyMutations } from '@domains/strategy/manage-strategy/useManageStrategyMutations'
 import { Badge } from '@shared/ui/Badge'
 
 interface Props {

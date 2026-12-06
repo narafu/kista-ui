@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { $api } from '@shared/api/client'
-import { useAdminTradesQuery, userLabel } from '@domains/admin'
+import { useAdminTradesQuery } from '@domains/admin/hooks/useAdminQueries'
+import { userLabel } from '@domains/admin/model/userLabel'
 import { SectionError } from '@shared/ui/SectionError'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { PAGE_SIZE, type PeriodQuery } from '@shared/lib/date-range'

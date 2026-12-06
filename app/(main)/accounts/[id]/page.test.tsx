@@ -18,11 +18,10 @@ vi.mock('@shared/lib/auth/token', () => ({
   },
 }))
 vi.mock('next/navigation', () => ({ notFound: notFoundMock }))
-vi.mock('@screens/account-detail', () => ({
-  AccountDetailTabs: () => null,
+vi.mock('@screens/account-detail/AccountDetailContent', () => ({
   AccountDetailContent: () => null,
 }))
-vi.mock('@shared/ui/page-header', () => ({ PageHeader: () => null }))
+vi.mock('@shared/ui/page-header/PageHeader', () => ({ PageHeader: () => null }))
 
 import AccountDetailPage from './page'
 

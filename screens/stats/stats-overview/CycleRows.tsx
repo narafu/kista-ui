@@ -5,9 +5,9 @@ import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import type { LoadMore } from '@shared/ui/data-list/LoadMoreButton'
 import { cn } from '@shared/lib/utils'
 import { fmtDate, pnlTextClass, fmtSignedPercent, roundMoney } from '@shared/lib/format'
-import type { CyclePerformance } from '@domains/stats'
-import { useMeta } from '@domains/meta'
-import type { Account } from '@domains/account'
+import type { CyclePerformance } from '@domains/stats/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import type { Account } from '@domains/account/model/types'
 
 interface Props {
   cycles: CyclePerformance[]

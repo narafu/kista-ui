@@ -1,4 +1,5 @@
-import type { CycleSeedType, VrRampValues, VrRecurringMode } from '@domains/strategy'
+import type { CycleSeedType } from '@domains/strategy/model/types'
+import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import type { StrategyFormValues } from './strategyFormSchema'
 
 // 빌더·가드·제출 변환이 함께 쓰는 잎 모듈 — strategySubmission ↔ buildStrategyPayload 순환 import를 끊는다

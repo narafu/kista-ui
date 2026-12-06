@@ -3,10 +3,10 @@ import { notFound } from 'next/navigation'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
-import type { Account } from '@domains/account'
-import { EditAccountForm } from '@domains/account/edit-account'
-import { PageHeader } from '@shared/ui/page-header'
-import { createQueryClient } from '@shared/lib/query'
+import type { Account } from '@domains/account/model/types'
+import { EditAccountForm } from '@domains/account/edit-account/EditAccountForm'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 export const metadata: Metadata = {
   title: '계좌 수정',

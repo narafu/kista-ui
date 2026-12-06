@@ -6,8 +6,9 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { cn } from '@shared/lib/utils'
-import { MONTHLY_TREND_RANGE_OPTIONS, useAssetTrendQuery } from '@domains/finance'
-import type { TrendRange } from '@domains/finance'
+import { MONTHLY_TREND_RANGE_OPTIONS } from '@domains/finance/lib/period'
+import { useAssetTrendQuery } from '@domains/finance/hooks/useFinanceQueries'
+import type { TrendRange } from '@domains/finance/lib/period'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 
 const AssetTrendInner = dynamic(() => import('./AssetTrendInner'), {

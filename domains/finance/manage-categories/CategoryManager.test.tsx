@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { CategoryManager } from './CategoryManager'
-import type { FinanceCategory } from '@domains/finance'
+import type { FinanceCategory } from '@domains/finance/model/types'
 
 const assetCategories: FinanceCategory[] = [
   { id: 'l1-invest', type: 'ASSET', name: '투자', sortOrder: 10, system: true, children: [] },

@@ -1,6 +1,6 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { type MetaBundle, type StrategyTypeMeta } from '@domains/meta'
+import { type MetaBundle, type StrategyTypeMeta } from '@domains/meta/model/types'
 import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { strategy } from '@domains/strategy/model/fixtures'
 import { mockApi, type ApiRequest } from '@testing/mockApi'

@@ -1,7 +1,7 @@
-import { KpiCard } from '@shared/ui/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
 import { fmtUsd, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
-import type { BacktestSummary } from '@domains/strategy/backtest'
+import type { BacktestSummary } from '@domains/strategy/backtest/model/types'
 
 interface Props {
   /** 없으면 실행 중 스켈레톤으로 그린다 */

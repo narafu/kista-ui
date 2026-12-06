@@ -1,7 +1,7 @@
 'use client'
 
 import { api } from '@shared/api/client'
-import { useCursorInfiniteQuery } from '@shared/lib/query'
+import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 import type { AdminAccountsQueryParams, AdminLogsQueryParams, AdminTradesQueryParams, AdminUsersQueryParams } from '../model/types'
 
 // 관리자 커서 목록 — 키는 $api 경로 키 모양이라 전역 무효화(/api/admin/<리소스>)가 닿는다. 정렬은 서버 고정, 커서는 같은 조건에서만 유효하다.

@@ -2,11 +2,13 @@ import type { Metadata } from 'next'
 import { Suspense } from 'react'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { LogsFilterChips } from '@domains/admin/logs'
-import { AnomaliesSection, ErrorLogsSectionContent, AuditLogsSection } from '@screens/admin-logs/admin-log-list'
-import { PageHeader } from '@shared/ui/page-header'
+import { LogsFilterChips } from '@domains/admin/logs/LogsFilterChips'
+import { AnomaliesSection } from '@screens/admin-logs/admin-log-list/AnomaliesSection'
+import { ErrorLogsSectionContent } from '@screens/admin-logs/admin-log-list/ErrorLogsSectionContent'
+import { AuditLogsSection } from '@screens/admin-logs/admin-log-list/AuditLogsSection'
+import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { parseRangePreset, resolveRange } from '@shared/lib/date-range'
-import { createQueryClient } from '@shared/lib/query'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 const LOG_TYPES = ['all', 'audit', 'error', 'anomaly'] as const
 type LogType = (typeof LOG_TYPES)[number]

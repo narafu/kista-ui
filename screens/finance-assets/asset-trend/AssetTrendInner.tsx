@@ -2,23 +2,21 @@
 
 import { useMemo, useState } from 'react'
 // 아래 AssetTrend.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
-import { ChartFrame, Line, type NameType, type TooltipContentProps, type ValueType } from '@shared/ui/chart'
+import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import { Line, type TooltipContentProps } from 'recharts'
+import { type NameType, type ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { fmtKrwAxisTick, fmtShortYearMonth } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
-import { useMeta } from '@domains/meta'
-import {
-  ASSET_CLASS_ORDER,
-  ASSET_L1_CATEGORY_IDS,
-  assetCategoryColor,
-  assetClassColor,
-  useAssetCategoryLabel,
-  useAssetTrendQuery,
-} from '@domains/finance'
-import type { AssetClass, TrendRange } from '@domains/finance'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { ASSET_CLASS_ORDER, ASSET_L1_CATEGORY_IDS } from '@domains/finance/lib/aggregate'
+import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
+import { useAssetCategoryLabel, useAssetTrendQuery } from '@domains/finance/hooks/useFinanceQueries'
+import type { AssetClass } from '@domains/finance/model/types'
+import type { TrendRange } from '@domains/finance/lib/period'
 
 // 선이 여러 개(순자산·전체)일 때 범례와 바로 대응되도록 항목 앞에 선 색 점을 둔다.
 // 팔레트 색을 글자에 입히면 흰 배경 대비 4.5:1을 못 맞출 수 있어 금액 글자는 --foreground 그대로 둔다.

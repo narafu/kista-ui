@@ -12,7 +12,7 @@ vi.mock('@screens/shell/layout/AdminTopBar', () => ({
   AdminTopBar: () => <header data-testid='admin-top-bar' />,
 }))
 
-vi.mock('@shared/ui/pull-to-refresh', () => ({
+vi.mock('@shared/ui/pull-to-refresh/PullToRefresh', () => ({
   PullToRefresh: () => <div data-testid='pull-to-refresh' />,
 }))
 

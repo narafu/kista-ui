@@ -1,4 +1,4 @@
-import { keepPreviousData } from '@shared/lib/query'
+import { keepPreviousData } from '@tanstack/react-query'
 import type { ApiQueryClient } from '@shared/api/client'
 import type { Period, TrendRange } from '../lib/period'
 import type { AssetCompositionBasis, FinanceCategoryType } from './types'

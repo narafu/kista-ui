@@ -1,10 +1,11 @@
 'use client'
 
 import type { Currency } from '@shared/lib/api-schema'
-import { ChartFrame, Line } from '@shared/ui/chart'
+import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import { Line } from 'recharts'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import type { HousingBenchmark, HousingBenchmarkPoint } from '@domains/stats'
+import type { HousingBenchmark, HousingBenchmarkPoint } from '@domains/stats/model/types'
 import {
   formatHousingBenchmarkAxisDate,
   formatHousingBenchmarkAxisWeek,
@@ -13,7 +14,7 @@ import {
   formatHousingBenchmarkTooltipValue,
   housingBenchmarkChartNotice,
   type HousingBenchmarkSeriesKey,
-} from '@domains/stats'
+} from '@domains/stats/lib/housingBenchmarkChartFormatters'
 
 interface Props {
   points: HousingBenchmarkPoint[]

@@ -1,8 +1,8 @@
 'use client'
 
 import { useRouter, usePathname, useSearchParams } from 'next/navigation'
-import { useMeta } from '@domains/meta'
-import type { UserStatus } from '@domains/user'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import type { UserStatus } from '@domains/user/model/types'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 
 const ALL = 'ALL'

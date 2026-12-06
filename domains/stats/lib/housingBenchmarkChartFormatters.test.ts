@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import type { HousingBenchmarkPoint } from '@domains/stats'
+import type { HousingBenchmarkPoint } from '@domains/stats/model/types'
 import {
   formatHousingBenchmarkAxisDate,
   formatHousingBenchmarkAxisMonth,

@@ -1,9 +1,9 @@
-import { KpiCard } from '@shared/ui/kpi-card'
+import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
 import { pnlTextClass, roundMoney } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import type { Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'
-import type { StatsSummary } from '@domains/stats'
+import type { StatsSummary } from '@domains/stats/model/types'
 
 interface Props {
   summary: StatsSummary

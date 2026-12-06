@@ -1,11 +1,11 @@
 'use client'
 
-import { SelectionCard } from '@shared/ui/selection-card'
+import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { StrategyFieldLabel } from '../StrategyFieldLabel'
 import { fmtUsd } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
-import type { Strategy } from '@domains/strategy'
-import type { PriceMap } from '@domains/account'
+import type { Strategy } from '@domains/strategy/model/types'
+import type { PriceMap } from '@domains/account/hooks/useAccountQueries'
 
 interface Props {
   initial?: Strategy

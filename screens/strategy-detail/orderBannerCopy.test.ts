@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@shared/api/errors'
-import type { OrderWarning } from '@domains/strategy/order'
+import type { OrderWarning } from '@domains/strategy/order/model/types'
 import { directionUnplacedMessage, estimateSubtitle, nextOrderBannerText, pausedSkipReasonLabel, previewErrorMsg, recurringModeLabel } from './orderBannerCopy'
 
 // 서버 OrderPreviewWarning이 만든 문장 그대로 — 클라는 다시 조립하지 않는다

@@ -6,7 +6,7 @@ import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { RuntimeConfig } from '../model/runtimeSettings'
-import type { MetaBundle } from '@domains/meta'
+import type { MetaBundle } from '@domains/meta/model/types'
 import { AdminSettingsForm } from './AdminSettingsForm'
 
 // 메타(전략별 availableTickers·ETF 벤치마크)를 테스트마다 바꾼다 — renderForm이 renderApp meta로 넘긴다

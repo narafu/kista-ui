@@ -1,1 +1,0 @@
-export { LogsFilterChips } from './LogsFilterChips'

@@ -1,1 +1,0 @@
-export { AssetTrend } from './AssetTrend'

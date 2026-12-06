@@ -1,8 +1,8 @@
 'use client'
 
 import { Button } from '@/components/ui/button'
-import { KpiCard } from '@shared/ui/kpi-card'
-import { useAccountPricesQuery } from '@domains/account'
+import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
+import { useAccountPricesQuery } from '@domains/account/hooks/useAccountQueries'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'
 import { fmtMoneyOrDash, fmtShares, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'

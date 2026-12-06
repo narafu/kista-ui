@@ -11,8 +11,8 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
 import { fmtDateTime } from '@shared/lib/format'
-import { useAdminAuditLogsQuery } from '@domains/admin'
-import { UrlRangeFilterBar } from '@domains/meta'
+import { useAdminAuditLogsQuery } from '@domains/admin/hooks/useAdminQueries'
+import { UrlRangeFilterBar } from '@domains/meta/ui/UrlRangeFilterBar'
 
 export function AuditLogsSection({
   range, from, to,

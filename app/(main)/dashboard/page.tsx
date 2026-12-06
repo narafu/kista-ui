@@ -7,11 +7,12 @@ import { hasValidToken } from '@shared/lib/auth/jwt'
 import { todayKst } from '@shared/lib/format'
 import { kstWeekStartDate } from '@shared/lib/date-range'
 import { DashboardContent } from '@screens/dashboard/DashboardContent'
-import { WeeklyMarketCalendar } from '@screens/dashboard/market-holiday-calendar'
-import { FearGreedSection } from '@domains/market/fear-greed-card'
-import { DashboardLogoutErrorToast } from '@domains/user/logout'
-import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
-import { seedOrderPreviews } from '@domains/strategy/order'
+import { WeeklyMarketCalendar } from '@screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar'
+import { FearGreedSection } from '@domains/market/fear-greed-card/FearGreedSection'
+import { DashboardLogoutErrorToast } from '@domains/user/logout/DashboardLogoutErrorToast'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { seedOrderPreviews } from '@domains/strategy/order/model/seedOrderPreviews'
 
 // ponytail: 고정 1.5s 상한, 느린 증권사면 스트리밍(Suspense)으로
 const PREVIEW_SEED_TIMEOUT_MS = 1500
