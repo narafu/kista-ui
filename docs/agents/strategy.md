@@ -4,12 +4,12 @@
 
 - **TradingCycleResponse 필드 추가 시**: `npm run gen:types`로 끝난다 — `Strategy`는 생성 스키마 별칭이고 api 함수는 응답을 그대로 반환한다(정규화 층 없음)
 - **`Strategy.startDate`**: `startDate > todayKst()`면 매매 시작 전이다
-  - 판정은 `isScheduledStart(strategy)`, "N월 N일 시작예정" 배지 라벨은 `scheduledStartBadgeLabel(startDate)`(둘 다 `entities/strategy` export)
+  - 판정은 `isScheduledStart(strategy)`, "N월 N일 시작예정" 배지 라벨은 `scheduledStartBadgeLabel(startDate)`(둘 다 `domains/strategy` export)
   - `fmtMonthDay`는 ko-KR에서 "8. 1." 형식이라 이 문구엔 쓰지 않는다
 - **strategy**: 백엔드 이름은 `TradingCycle`. pause/resume은 strategyId 기준
   - capability는 `StrategyTypeMeta` 필드를 직접 소비한다
   - 최소 시드·기준가·가용 예수금은 서버 검증(`useStrategyValidationQuery`)의 `derived`를 쓰고 `seedBadgeClass()`를 재사용한다
-- **strategy DCA**: 타입은 `entities/strategy/model/types.ts`
+- **strategy DCA**: 타입은 `domains/strategy/model/types.ts`
   - 한 전략이 `rules[]`(규칙별 `ruleKey`·`direction`·`sizing`·`shortfall`)를 갖고, 보유 수량·평단은 원장 값 `currentHoldings`·`avgPrice`다(`StrategyDcaSummary`). 실행 이력 `DcaExecution`은 `ruleKey`·`direction`을 갖는다
   - 라벨은 `entities.md`의 `labelOf` 규칙을 따른다. DCA 고유: 요일명만 로컬 상수(`WEEKDAY_LABEL`, java DayOfWeek), 주문 유형도 메타 `labelOf('orderTypes')`("MOC(종가시장가)" 형식), 금액 방식·부족 시 정책은 메타 키 `dcaSizingTypes`·`dcaShortfallPolicies`
   - `MetaProvider.labelOf`는 누락된 메타 키를 가드한다. 이유: 1h 메타 캐시가 새 키보다 오래됐을 수 있다
@@ -121,7 +121,7 @@
 
 #### 서버 검증(등록·수정·VR 재설정)
 
-- **호출**: 등록 `POST /api/accounts/{id}/trading-cycle-validations`·수정 `POST /api/trading-cycles/{id}/update-validations`·VR 재설정 `POST /api/trading-cycles/{id}/vr-config-validations`를 `useStrategyValidationQuery`(entities/strategy)로 400ms 디바운스해 부른다
+- **호출**: 등록 `POST /api/accounts/{id}/trading-cycle-validations`·수정 `POST /api/trading-cycles/{id}/update-validations`·VR 재설정 `POST /api/trading-cycles/{id}/vr-config-validations`를 `useStrategyValidationQuery`(domains/strategy)로 400ms 디바운스해 부른다
   - 바디는 제출 바디 그대로(`buildStrategyPayload`·`toReconfigureVrRequest`). 쿼리 키가 바디라 늦게 온 이전 입력의 응답이 최신 결과가 되지 못한다
   - 검증 POST는 저장이 없어 a11y-check·visual-diff 프록시의 읽기 전용 허용 목록(`READ_ONLY_POST`, `scripts/shared/browser.mjs`)에 있다
   - 429·503만 1회 재시도. 같은 입력의 재조회(기본 staleTime 30초, 포커스 재조회 없음)가 실패해도 받아 둔 결과를 그 입력의 결과로 유지한다
@@ -167,7 +167,7 @@
 
 - **운영과 같은 조건**: 분할 수·밴드 폭·리밸런싱 주기·적립 모드의 선택지와 기본값은 meta `strategyTypes[].fields`, 램프 placeholder·검증 기본값은 VR의 `vrRampDefaults[적립 모드]`가 SSOT다
   - 사용자가 고르지 않은 값은 state에 복사하지 않고(override `null`) 읽는 시점에 meta 기본값으로 파생한다
-  - VR 입력 컨트롤(`RecurringModeField`·`OptionChoiceGroup`·`VrRampFields`)은 등록 폼과 공유하려고 `entities/strategy/ui/VrFieldControls.tsx`에 있다
+  - VR 입력 컨트롤(`RecurringModeField`·`OptionChoiceGroup`·`VrRampFields`)은 등록 폼과 공유하려고 `domains/strategy/ui/VrFieldControls.tsx`에 있다
   - 등록 폼도 메타 `vrRampDefaults[적립 방향]`을 "자동" 값으로 쓰고 그대로 전송한다(메타에 램프표가 없으면 "자동" placeholder만 보이고 4필드는 바디에서 생략, gMax 교차 검증도 건너뛴다 — UI 고정표는 없다)
 - **전송 규칙**: 램프 8필드는 미입력이면 `vr*` 파라미터를 생략해 서버(`VrRampParams.withDefaults()`)가 운영과 같은 기본값을 채운다. 초기 V도 선택(비우면 서버가 첫 거래일 종가×보유수량으로 산출)
   - 전략 유형 `enabled`는 백테스트에서 보지 않는다(비활성 전략도 실험 가능)

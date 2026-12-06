@@ -4,7 +4,7 @@ import { useRouter } from 'next/navigation'
 import { describe, expect, it, vi } from 'vitest'
 
 import type { Account } from '@domains/account'
-import type { Strategy } from '@entities/strategy'
+import type { Strategy } from '@domains/strategy'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query'
 import { renderApp } from '@testing/renderApp'

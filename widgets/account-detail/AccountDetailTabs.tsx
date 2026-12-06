@@ -2,7 +2,7 @@
 
 import { StrategyList } from '@widgets/strategy-list'
 import { $api } from '@shared/api/client'
-import type { Strategy } from '@entities/strategy'
+import type { Strategy } from '@domains/strategy'
 import { AccountSummaryCard } from './AccountSummaryCard'
 import { TradesTab } from './TradesTab'
 import { SegmentedTabs } from '@shared/ui/SegmentedTabs'

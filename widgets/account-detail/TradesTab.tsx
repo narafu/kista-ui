@@ -1,8 +1,8 @@
 'use client'
 
-import { useAccountCycleHistoryQuery } from '@entities/trade'
+import { useAccountCycleHistoryQuery } from '@domains/strategy/trade'
 import { CycleHistoryTable } from '@widgets/cycle-history'
-import type { PeriodParams } from '@entities/trade/hooks/useCycleHistory'
+import type { PeriodParams } from '@domains/strategy/trade/hooks/useCycleHistory'
 
 interface Props {
   accountId: string

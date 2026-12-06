@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import { renderApp as render } from '@testing/renderApp'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
-import type { StrategyOrder } from '@entities/order'
+import type { StrategyOrder } from '@domains/strategy/order'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { StrategyOrderHistory } from './StrategyOrderHistory'
 

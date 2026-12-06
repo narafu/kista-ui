@@ -5,7 +5,7 @@ import { PageHeader } from '@shared/ui/page-header'
 import { AccountsPageContent } from '@widgets/accounts-grid/AccountsPageContent'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { NewAccountButton } from '@domains/account/create-account'
-import { AddStrategyButton } from '@features/strategy/create-strategy'
+import { AddStrategyButton } from '@domains/strategy/create-strategy'
 import { createServerApi } from '@shared/api/client'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 

@@ -1,10 +1,10 @@
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { StrategyCard } from '@widgets/strategy-card'
-import { NewStrategyButton } from '@features/strategy/create-strategy'
+import { NewStrategyButton } from '@domains/strategy/create-strategy'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import type { Strategy } from '@entities/strategy'
+import type { Strategy } from '@domains/strategy'
 import { SectionError } from '@shared/ui/SectionError'
 
 interface Props {

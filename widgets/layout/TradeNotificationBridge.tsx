@@ -2,7 +2,7 @@
 
 import { useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
-import { TradeNotificationProvider } from '@entities/trade'
+import { TradeNotificationProvider } from '@domains/strategy/trade'
 
 // 체결로 값이 바뀌는 조회(경로 접두 — 그 경로 아래 쿼리 전부). /api/trading-cycles는 전략 목록·단건·주문 미리보기·주문·사이클 이력·DCA 실행 이력,
 // 계좌 아래는 계좌별 전략 목록·사이클 이력·포트폴리오(예수금·평가금)다.

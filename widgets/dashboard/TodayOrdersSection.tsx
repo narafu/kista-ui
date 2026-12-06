@@ -22,8 +22,8 @@ import {
   topOrderWarning,
   warningTone,
   type NextOrderPreview,
-} from '@entities/order'
-import { earliestNextExecution, type Strategy } from '@entities/strategy'
+} from '@domains/strategy/order'
+import { earliestNextExecution, type Strategy } from '@domains/strategy'
 import { sortByTier, todayOrderTier, type TodayOrderTier } from './model/todayOrders'
 
 type LabelOf = ReturnType<typeof useMeta>['labelOf']

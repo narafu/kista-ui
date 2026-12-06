@@ -1,9 +1,9 @@
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
 import { PageHeader } from '@shared/ui/page-header'
-import { actionState } from '@entities/strategy'
-import { loadStrategyForAccount } from '@features/strategy/create-strategy'
-import { ReconfigureVrForm, hasVr } from '@features/strategy/reconfigure-vr'
+import { actionState } from '@domains/strategy'
+import { loadStrategyForAccount } from '@domains/strategy/create-strategy'
+import { ReconfigureVrForm, hasVr } from '@domains/strategy/reconfigure-vr'
 import { requirePageToken } from '@shared/lib/auth/token'
 
 interface Props {

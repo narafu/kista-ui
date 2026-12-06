@@ -43,7 +43,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
 
 #### 체결 SSE는 refresh 없이 무효화만 한다
 
-`entities/trade/providers/TradeNotificationProvider.tsx`는 SSE `trade` 이벤트를 받으면 toast를 띄우고 주입된 `onTrade`를 호출할 뿐 `router.refresh()`를 하지 않는다. 다시 연결될 때(`onResync`)도 같은 무효화 목록을 쓴다. refresh를 함께 호출하면 prefetch 키가 hydrate와 invalidate refetch로 두 번 조회된다.
+`domains/strategy/trade/providers/TradeNotificationProvider.tsx`는 SSE `trade` 이벤트를 받으면 toast를 띄우고 주입된 `onTrade`를 호출할 뿐 `router.refresh()`를 하지 않는다. 다시 연결될 때(`onResync`)도 같은 무효화 목록을 쓴다. refresh를 함께 호출하면 prefetch 키가 hydrate와 invalidate refetch로 두 번 조회된다.
 
 - **전제**: 체결로 바뀌는 값은 전부 React Query 키로 조회된다. 키 없이 SSR prop으로 렌더되던 체결 민감 값 두 가지는 이관을 마쳤다.
   - `/accounts/[id]`의 예수금·평가금: `GET /api/accounts/{accountId}/portfolio`
@@ -55,7 +55,7 @@ Next.js persistent cache는 가변 인증 데이터에 사용하지 않는다. �
   - housing-comparison은 내 투자 수익률을 포함하므로 대상이다. housing·etf 시장 시계열·regions는 체결과 무관하다 — stats는 `/api/stats` 접두 전체가 아니라 summary·equity-curve·cycles는 접두, housing-benchmark는 정확 경로(`{ exact: true }`)로 무효화한다(`invalidateApiPaths`).
   - 전략 폼 서버 검증은 POST 키(`['post', …]`)라 GET 접두 무효화에 닿지 않는다 — 입력마다 키가 바뀌어 체결 무효화 대상이 아니다.
 - **서버 TTL**: summary·equity-curve·housing-comparison의 서버 TTL 캐시는 체결 시 사용자 단위로 비워지므로 재조회가 새 값을 받는다. 정본은 `entities.md` "stats 서버 TTL".
-- **브리지에 두는 이유**: 대상이 체결 도메인 밖(전략·주문·통계)이라 `entities/trade`가 아니라 위 계층이 정한다.
+- **브리지에 두는 이유**: 대상이 체결 도메인 밖(전략·주문·통계)이라 `domains/strategy/trade`가 아니라 위 계층이 정한다.
 - **targeted 무효화를 하지 않는 이유**: payload에 `accountId`·`strategyId`(nullable)가 담기지만, 이를 써서 키를 좁히지 않는다.
   - `invalidateQueries`는 활성 쿼리만 즉시 다시 조회한다. 활성 쿼리는 대부분 체결된 계좌·전략의 것이라, 좁혀도 줄어드는 요청이 거의 없다.
   - 반면 경로 변수·쿼리별 predicate와 null·필드 누락 폴백이 필요해진다. 하나를 빠뜨리면 체결 후에도 값이 갱신되지 않는 버그가 다시 생긴다.

@@ -1,6 +1,6 @@
 'use client'
 
-import { useStrategyCycleHistoryQuery } from '@entities/trade'
+import { useStrategyCycleHistoryQuery } from '@domains/strategy/trade'
 import { CycleHistoryTable } from './CycleHistoryTable'
 
 interface Props {

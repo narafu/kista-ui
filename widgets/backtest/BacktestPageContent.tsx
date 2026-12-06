@@ -2,7 +2,7 @@
 
 import { useEffect, useRef } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
-import { BacktestForm, useBacktestForm } from '@features/backtest/run-backtest'
+import { BacktestForm, useBacktestForm } from '@domains/strategy/run-backtest'
 import { fmtDate, fmtUsd } from '@shared/lib/format'
 import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
 import { Surface } from '@shared/ui/Surface'

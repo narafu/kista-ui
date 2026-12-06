@@ -7,7 +7,7 @@ import { isMockBroker } from '@shared/lib/api-schema'
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
 import type { Account } from '@domains/account'
-import { seedOrderPreviews } from '@entities/order'
+import { seedOrderPreviews } from '@domains/strategy/order'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
 interface Props {

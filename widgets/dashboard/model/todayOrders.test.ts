@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import type { NextOrderPreview, OrderWarning } from '@entities/order'
-import { dcaRule, strategy } from '@entities/strategy/model/fixtures'
+import type { NextOrderPreview, OrderWarning } from '@domains/strategy/order'
+import { dcaRule, strategy } from '@domains/strategy/model/fixtures'
 import { sortByTier, todayOrderTier, type TodayOrderTier } from './todayOrders'
 
 const preview = (over: Partial<NextOrderPreview> = {}): NextOrderPreview => ({

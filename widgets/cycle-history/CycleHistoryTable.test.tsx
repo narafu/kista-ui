@@ -2,7 +2,7 @@ import { screen } from '@testing-library/react'
 import { renderApp as render } from '@testing/renderApp'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
-import type { CycleHistoryItem } from '@entities/trade'
+import type { CycleHistoryItem } from '@domains/strategy/trade'
 import { CycleHistoryTable } from './CycleHistoryTable'
 
 function makeHook(result: {

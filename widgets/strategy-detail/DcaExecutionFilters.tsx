@@ -2,8 +2,8 @@
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useMeta } from '@domains/meta'
-import { formatDcaSchedule } from '@entities/strategy'
-import type { DcaRule } from '@entities/strategy'
+import { formatDcaSchedule } from '@domains/strategy'
+import type { DcaRule } from '@domains/strategy'
 import { ALL_FILTER_VALUE } from './OrderHistoryFilters'
 
 interface Props {

@@ -1,5 +1,5 @@
-import type { NextOrderPreview } from '@entities/order'
-import { earliestNextExecution, type Strategy } from '@entities/strategy'
+import type { NextOrderPreview } from '@domains/strategy/order'
+import { earliestNextExecution, type Strategy } from '@domains/strategy'
 
 export type TodayOrderTier = 'blocked' | 'placed' | 'planned' | 'none'
 

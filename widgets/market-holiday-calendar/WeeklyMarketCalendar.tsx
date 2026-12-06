@@ -11,7 +11,7 @@ import { Spinner } from '@shared/ui/Spinner'
 import { useMeta } from '@domains/meta'
 import { useAccountsQuery } from '@domains/account'
 import { useMonthlyHolidaysQuery } from '@entities/market'
-import { useDailyTradesRangeQuery, directionBadgeClass, type DayTradeSummary } from '@entities/trade'
+import { useDailyTradesRangeQuery, directionBadgeClass, type DayTradeSummary } from '@domains/strategy/trade'
 
 interface Props {
   initialWeekStartDate: string // 'YYYY-MM-DD', 이번 주 일요일

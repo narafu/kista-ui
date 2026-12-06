@@ -6,7 +6,7 @@ import { requirePageToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { ApiError } from '@shared/api/errors'
 import type { Account } from '@domains/account'
-import { isOpenableStrategy, nullIfMissingStrategy, type Strategy } from '@entities/strategy'
+import { isOpenableStrategy, nullIfMissingStrategy, type Strategy } from '@domains/strategy'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 
 interface Props {

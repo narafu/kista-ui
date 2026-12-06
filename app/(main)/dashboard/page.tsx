@@ -11,7 +11,7 @@ import { WeeklyMarketCalendar } from '@widgets/market-holiday-calendar'
 import { FearGreedSection } from '@widgets/fear-greed-card'
 import { DashboardLogoutErrorToast } from '@domains/user/logout'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
-import { seedOrderPreviews } from '@entities/order'
+import { seedOrderPreviews } from '@domains/strategy/order'
 
 // ponytail: 고정 1.5s 상한, 느린 증권사면 스트리밍(Suspense)으로
 const PREVIEW_SEED_TIMEOUT_MS = 1500

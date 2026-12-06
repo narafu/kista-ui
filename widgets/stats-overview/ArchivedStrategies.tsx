@@ -5,8 +5,8 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useMeta } from '@domains/meta'
 import type { Account } from '@domains/account'
-import type { Strategy } from '@entities/strategy'
-import { DeleteStrategyDialog, useManageStrategyMutations } from '@features/strategy/manage-strategy'
+import type { Strategy } from '@domains/strategy'
+import { DeleteStrategyDialog, useManageStrategyMutations } from '@domains/strategy/manage-strategy'
 import { Badge } from '@shared/ui/Badge'
 
 interface Props {
