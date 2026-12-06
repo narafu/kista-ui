@@ -5,8 +5,8 @@ import { Plus, X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
-import { ConfirmDialog } from '../../../shared/ui/ConfirmDialog'
-import { IconButton } from '../../../shared/ui/IconButton'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { IconButton } from '@shared/ui/IconButton'
 
 function normalizeText(value: string) {
   return value.trim()

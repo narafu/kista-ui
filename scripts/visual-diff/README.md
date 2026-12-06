@@ -7,7 +7,7 @@ npm run visual-diff -- <base-ref>                    # base-ref vs HEAD, 전체 
 npm run visual-diff -- 4c074cf5 --head 991acc1f      # 임의의 두 커밋 비교
 npm run visual-diff -- HEAD~3 --only '^(m-inf|finance)'   # 시나리오 이름 정규식 필터
 npm run visual-diff -- HEAD --dirty                  # 커밋 전 변경(HEAD + 작업 트리) vs HEAD
-npm run visual-diff -- HEAD --dirty --path widgets --path 'app/(main)'   # 변경 범위를 pathspec으로 제한
+npm run visual-diff -- HEAD --dirty --path screens --path 'app/(main)'   # 변경 범위를 pathspec으로 제한
 npm run visual-diff -- --list                        # 시나리오 목록
 ```
 

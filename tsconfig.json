@@ -23,12 +23,8 @@
       }
     ],
     "paths": {
-      "@app/*": ["./app/*"],
       "@domains/*": ["./domains/*"],
       "@screens/*": ["./screens/*"],
-      "@widgets/*": ["./widgets/*"],
-      "@features/*": ["./features/*"],
-      "@entities/*": ["./entities/*"],
       "@shared/*": ["./shared/*"],
       "@testing/*": ["./testing/*"],
       "@/lib/*": ["./lib/*"],

@@ -2,16 +2,17 @@ import nextPlugin from '@next/eslint-plugin-next'
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'
+import fs from 'node:fs'
 
 // 런타임 소스 구조 규칙(docs/agents/shared.md "cache"·"metadata"). no-restricted-syntax는 config 객체끼리 병합되지 않고
 // 뒤 객체가 덮어쓰므로, 파일 묶음마다 해당 selector를 모두 합쳐 건다.
-const runtimeFiles = ['app/**', 'widgets/**', 'features/**', 'entities/**', 'domains/**', 'screens/**', 'shared/api/**', 'shared/ui/**']
+const runtimeFiles = ['app/**', 'domains/**', 'screens/**', 'shared/api/**', 'shared/ui/**']
 const nonRuntimeFiles = ['**/*.{test,spec,docs,fixture}.*', '**/{__fixtures__,__tests__,docs,fixtures,test,tests}/**']
 const cacheSelectors = [
   { selector: 'Identifier[name=/^getCached(Accounts|Strategies|User)$/]', message: '가변 인증 데이터에 Next Data Cache 리더를 쓰지 않는다(docs/agents/shared.md "cache").' },
   { selector: "Property[key.name='initialDataUpdatedAt'][computed=false][value.value=0], Property[key.value='initialDataUpdatedAt'][value.value=0], Property[key.name='initialDataUpdatedAt'] > :matches(TSAsExpression, TSTypeAssertion).value > Literal.expression[value=0]", message: 'initialDataUpdatedAt: 0으로 hydration을 강제로 stale 처리하지 않는다.' },
 ]
-const hookRefreshSelector = { selector: "CallExpression[callee.object.name='router'][callee.property.name='refresh']", message: 'entities hook에서 router.refresh()로 캐시 동기화를 대신하지 않는다(docs/agents/shared.md "router.refresh() 허용 범위").' }
+const hookRefreshSelector = { selector: "CallExpression[callee.object.name='router'][callee.property.name='refresh']", message: '도메인 hook에서 router.refresh()로 캐시 동기화를 대신하지 않는다(docs/agents/shared.md "router.refresh() 허용 범위").' }
 const titleSuffixSelectors = [
   { selector: 'Literal[value=/\\| KISTA/], TemplateElement[value.raw=/\\| KISTA/]', message: '접미사 " | KISTA"는 root layout의 title.template이 붙인다(docs/agents/ui.md).' },
 ]
@@ -24,6 +25,43 @@ const tokenSelectors = [
   { selector: 'Literal[value=/-\\[var\\(--|-\\(--/], TemplateElement[value.raw=/-\\[var\\(--|-\\(--/]', message: '디자인 토큰은 이름 유틸리티로 쓴다(text-status-error, rounded-xl 등). 없으면 app/globals.css @theme에 별칭을 더한다.' },
 ]
 const restrict = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors] })
+
+// 범위 경계(03): app → screens → domains → shared. 도메인은 아래 표의 앞쪽 도메인만 import한다(순환 방지).
+// 위의 no-restricted-imports와 따로 덮어쓰이도록 @typescript-eslint 쪽 규칙을 쓴다. 같은 규칙은 뒤 객체가 덮으므로 블록마다 패턴을 모두 합친다.
+const domainDeps = {
+  meta: [],
+  user: ['meta'],
+  account: ['meta', 'user'],
+  strategy: ['meta', 'user', 'account'],
+  stats: ['meta', 'user', 'account', 'strategy'],
+  market: ['meta', 'user'],
+  finance: ['meta', 'user'],
+  admin: ['meta', 'user', 'account', 'strategy', 'stats', 'market', 'finance'],
+}
+const screenNames = fs.readdirSync(new URL('./screens', import.meta.url), { withFileTypes: true }).filter((d) => d.isDirectory()).map((d) => d.name)
+// 별칭과, 루트까지 올라갔다 내려오는 상대 경로를 함께 막는다
+const scopeBan = (scopes, message) => ({ regex: `^(@|(\\.\\./)+)(${scopes})(/|$)`, message })
+const testingOnly = scopeBan('testing', 'testing/은 테스트 파일과 vitest.setup.ts에서만 import한다.')
+const boundary = (...patterns) => ({ '@typescript-eslint/no-restricted-imports': ['error', { patterns }] })
+// 테스트 파일은 testing/을 import할 수 있다 — 테스트용 객체 뒤에 실행 코드용 객체가 덮는다
+const scoped = (files, ...patterns) => [
+  { files, rules: boundary(...patterns) },
+  { files, ignores: nonRuntimeFiles, rules: boundary(...patterns, testingOnly) },
+]
+const boundaryConfigs = [
+  { files: ['**/*.{ts,tsx,mjs}'], ignores: [...nonRuntimeFiles, 'testing/**', 'vitest.setup.ts'], rules: boundary(testingOnly) },
+  ...scoped(['shared/**'], scopeBan('domains|screens|app', 'shared는 도메인·화면을 모른다. 두 도메인 이상이 쓰는 도메인 코드는 순서상 앞 도메인으로 내린다.')),
+  // 테스트 공용 인프라(mockApi·renderApp)는 메타 번들만 안다
+  { files: ['testing/**'], rules: boundary(scopeBan('domains/(?!meta(/|$))[^/]+|screens|app', 'testing/은 domains/meta와 shared만 import한다.')) },
+  ...Object.entries(domainDeps).flatMap(([domain, deps]) => scoped([`domains/${domain}/**`],
+    scopeBan('screens|app', '도메인은 화면·라우트를 import하지 않는다. 조합은 screens에서 한다.'),
+    scopeBan(`domains/(?!(${[domain, ...deps].join('|')})(/|$))[^/]+`, `domains/${domain}${deps.length ? `는 ${deps.join('·')}만 import한다` : '는 다른 도메인을 import하지 않는다'}(도메인 순서: eslint.config.mjs domainDeps).`),
+  )),
+  ...screenNames.flatMap((screen) => scoped([`screens/${screen}/**`],
+    scopeBan('app', '화면은 라우트를 import하지 않는다.'),
+    scopeBan(`screens/(?!${screen}(/|$))[^/]+`, '화면끼리 import하지 않는다. 두 화면이 쓰는 조각은 도메인 UI나 shared/ui로 내린다.'),
+  )),
+]
 
 export default tseslint.config(
   nextPlugin.configs['core-web-vitals'],
@@ -69,13 +107,14 @@ export default tseslint.config(
       }],
     },
   },
-  { files: ['entities/**/hooks/**', 'domains/account/hooks/**', 'domains/admin/error-log/hooks/**', 'domains/admin/hooks/**', 'domains/admin/privacy/hooks/**', 'domains/finance/hooks/**', 'domains/market/hooks/**', 'domains/stats/hooks/**', 'domains/strategy/backtest/hooks/**', 'domains/strategy/hooks/**', 'domains/strategy/order/hooks/**', 'domains/strategy/trade/hooks/**', 'domains/user/hooks/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors, hookRefreshSelector) },
+  { files: ['domains/**/hooks/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors, hookRefreshSelector) },
   { files: ['app/**'], ignores: [...nonRuntimeFiles, 'app/layout.tsx'], rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors, ...titleSuffixSelectors) },
   { files: ['app/**/layout.tsx'], ignores: [...nonRuntimeFiles, 'app/layout.tsx'], rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors, ...titleSuffixSelectors, nestedLayoutTitleSelector) },
   { files: ['shared/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors) },
   { files: ['shared/ui/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
   // shared/** 객체가 no-restricted-syntax를 덮으므로 데이터 층은 그 뒤에 다시 건다
   { files: ['shared/api/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
+  ...boundaryConfigs,
   {
     // shadcn 자동생성 파일 — 직접 수정 금지, false positive 스캔 제외
     ignores: ['node_modules/**', '.worktrees/**', '.next/**', 'out/**', 'build/**', 'coverage/**', 'next-env.d.ts', 'components/ui/**'],
