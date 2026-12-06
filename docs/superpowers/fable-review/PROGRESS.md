@@ -1068,4 +1068,7 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 세션 3으로 넘기는 잔여(이번 이동 범위 밖, 코드 내용 수정이라 손대지 않음):
   - `eslint.config.mjs:8,72`에 옛 glob(`widgets/**`·`features/**`·`entities/**`, `entities/**/hooks/**`)이 남아 있다 — 태스크 7에서 옛 alias와 함께 지운다.
   - 문서·주석의 옛 계층 경로 문자열(`CLAUDE.md`, `docs/agents/{app,architecture,commands,constraints,entities,features,finance,widgets}.md`, `domains/CLAUDE.md`, `screens/CLAUDE.md`, `.claude/agents/next-component-boundary.md`, `.claude/skills/ui-audit/SKILL.md`, `domains/finance/ui/CascadingCategorySelect.tsx:14` 주석) — 매핑 없는 일반 서술이라 스크립트가 남겼다. 08의 13 대상.
+  - finance로 내린 shared 컴포넌트 3개가 `'../../../shared/ui/{Badge,IconButton,iconButtonStyles,ConfirmDialog}'` 상대 경로로 치환됐다(스크립트는 상대를 상대로 유지). 태스크 6·7에서 `@shared/ui/*`로 바꾼다.
+  - 접두 치환으로 문장이 어색해진 서술: `domains/finance/save-asset/CLAUDE.md`의 "`@domains/finance`는 다른 entity를 import할 수 없어", `domains/meta` 주석의 "같은 계층" 등. 비-문서 치환 16건(주석·문자열)은 `move-*.log`의 `plain` 줄 — 08의 13에서 문장째 고친다.
+- 게이트 보정: 4-user부터 비경로 변경 검사가 `--diff-filter=M`이라 rename 항목(R)의 내용 변경을 보지 않았다. 끝난 뒤 `80ea81d1..4a50dfcc` 전 커밋을 `git show -M --word-diff=porcelain`으로 다시 봤다. 경로 토큰 없는 변경 단어는 지운 레이어 CLAUDE.md의 `@import` 줄과 위 상대 import(`./Badge` 등 → `../../../shared/ui/…`)뿐이었다.
 - e2e는 돌리지 않았다(세션 3 최종 검증에서 1회, push 전).
