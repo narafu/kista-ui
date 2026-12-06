@@ -1,5 +1,5 @@
 import type { AdminPrivacyBase } from '@entities/privacy'
-import type { Candle } from '@entities/market'
+import type { Candle } from '@domains/market'
 
 export interface PrivacyChartRow {
   date: string

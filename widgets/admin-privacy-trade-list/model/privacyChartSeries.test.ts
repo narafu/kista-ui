@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { AdminPrivacyBase } from '@entities/privacy'
-import type { Candle } from '@entities/market'
+import type { Candle } from '@domains/market'
 import { buildPrivacyChartSeries, candleRangeFor, latestYearlyResetByTicker, sliceSeriesByRange } from './privacyChartSeries'
 
 function base(overrides: Partial<AdminPrivacyBase>): AdminPrivacyBase {

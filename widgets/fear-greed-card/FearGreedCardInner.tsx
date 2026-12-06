@@ -1,6 +1,6 @@
 'use client'
 
-import type { FearGreedPoint, FearGreedSourceView } from '@entities/market'
+import type { FearGreedPoint, FearGreedSourceView } from '@domains/market'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { toKstDateString } from '@shared/lib/format'

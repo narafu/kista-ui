@@ -10,7 +10,7 @@ import { IconButton } from '@shared/ui/IconButton'
 import { Spinner } from '@shared/ui/Spinner'
 import { useMeta } from '@domains/meta'
 import { useAccountsQuery } from '@domains/account'
-import { useMonthlyHolidaysQuery } from '@entities/market'
+import { useMonthlyHolidaysQuery } from '@domains/market'
 import { useDailyTradesRangeQuery, directionBadgeClass, type DayTradeSummary } from '@domains/strategy/trade'
 
 interface Props {

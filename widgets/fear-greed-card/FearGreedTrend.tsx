@@ -2,7 +2,7 @@
 
 import { useId } from 'react'
 import { Area, ChartFrame } from '@shared/ui/chart'
-import type { FearGreedPoint } from '@entities/market'
+import type { FearGreedPoint } from '@domains/market'
 import { zoneOf } from './fearGreedZones'
 import { fmtMonthDay, toKstDateString } from '@shared/lib/format'
 

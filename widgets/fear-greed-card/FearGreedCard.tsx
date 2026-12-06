@@ -3,7 +3,7 @@
 import dynamic from 'next/dynamic'
 import { asyncFallback } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
-import type { FearGreedPoint, FearGreedSourceView } from '@entities/market'
+import type { FearGreedPoint, FearGreedSourceView } from '@domains/market'
 
 const FearGreedCardInner = dynamic(() => import('./FearGreedCardInner'), {
   ssr: false,
