@@ -20,8 +20,8 @@ import {
   isMonthClosed,
   useCanShareToGroup,
   useDeleteManyAssetSnapshotsMutation,
-} from '@entities/finance'
-import type { FinanceCategory, MonthlyClosing } from '@entities/finance'
+} from '@domains/finance'
+import type { FinanceCategory, MonthlyClosing } from '@domains/finance'
 import { AssetRecordFilters, ALL_FILTER_VALUE } from './AssetRecordFilters'
 import type { AssetFilterValue } from './AssetRecordFilters'
 import { AssetRecordTable, AssetRecordMobileList, SORT_OPTIONS } from './AssetRecordRows'

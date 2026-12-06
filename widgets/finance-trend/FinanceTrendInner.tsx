@@ -8,8 +8,8 @@ import { SectionError } from '@shared/ui/SectionError'
 import { fmtKrwAxisTick, fmtShortYearMonth } from '@shared/lib/format'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { Amount } from '@shared/ui/Amount'
-import { flowCategoryColor, sortCategoryTree, useFlowTrendQuery } from '@entities/finance'
-import type { CategoryIndex, FinanceCategory, FinanceCategoryType, Period, TrendRange } from '@entities/finance'
+import { flowCategoryColor, sortCategoryTree, useFlowTrendQuery } from '@domains/finance'
+import type { CategoryIndex, FinanceCategory, FinanceCategoryType, Period, TrendRange } from '@domains/finance'
 
 const SERIES_OPTIONS: { value: 'total' | 'category'; label: string }[] = [
   { value: 'total', label: '합계' },

@@ -8,8 +8,8 @@ import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { ShareToGroupSwitch } from '@shared/ui/ShareToGroupSwitch'
-import { MonthClosedNotice } from '@shared/ui/MonthClosedNotice'
+import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
+import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
@@ -23,8 +23,8 @@ import {
   shiftMonth,
   useBulkRegisterPreviewQuery,
   useCanShareToGroup,
-} from '@entities/finance'
-import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@entities/finance'
+} from '@domains/finance'
+import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
 
 // todayKst() 사용 — new Date()의 getFullYear/getMonth는 브라우저 로컬 타임존이라

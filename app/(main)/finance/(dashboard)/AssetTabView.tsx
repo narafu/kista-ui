@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useAssetSummaryQuery } from '@entities/finance'
+import { useAssetSummaryQuery } from '@domains/finance'
 import { todayKst } from '@shared/lib/format'
 import { AssetOverview } from '@widgets/asset-overview'
 import { AssetTrend } from '@widgets/asset-trend'

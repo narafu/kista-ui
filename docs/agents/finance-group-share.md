@@ -5,7 +5,7 @@
 - **공유**: 개인 소유(`groupId` 없음) 거래내역·예산을 소유자의 현재 그룹으로 전환하는 `PATCH .../{id}/share`가 있다(`$api.useMutation('patch', '/api/finance/transactions/{id}/share')`·`.../budgets/{id}/share`, 성공 시 `/api/finance` 아래 GET은 전역 정책이 자동 무효화)
 - **귀속(unshare)**: 역방향 `PATCH .../{id}/unshare`(`.../{id}/unshare`를 같은 방식으로 `$api.useMutation`)도 있다
   - 소유자 한정이 아니라 같은 그룹 멤버면 누구든 개인 소유로 되돌릴 수 있다. 되돌린 뒤 `userId`는 실행자가 아니라 기존 소유자 그대로이고, 이미 개인 소유면 멱등 200이다
-- **자산 스냅샷**도 동일 패턴이다(`/api/finance/asset-snapshots/{id}/share`·`/unshare`, `AssetSnapshotResponse.groupId`). account는 `features/finance/manage-accounts/CLAUDE.md` 참고
+- **자산 스냅샷**도 동일 패턴이다(`/api/finance/asset-snapshots/{id}/share`·`/unshare`, `AssetSnapshotResponse.groupId`). account는 `domains/finance/manage-accounts/CLAUDE.md` 참고
 - **버튼 노출**: `widgets/finance-record-list`·`widgets/asset-record-list`의 복제 버튼 옆, `manage-budgets/BudgetManager`의 수정 버튼 옆에 그룹 소속(`useCanShareToGroup()` — 그룹 목록 `items.length > 0`) 상태에서 소유 형태에 따라 "공유"(`!item.groupId`) 또는 "귀속"(`item.groupId` 있음) 버튼 하나만 노출한다. 무그룹 상태에서는 둘 다 없다
 
 ## 카테고리 전환

@@ -1,7 +1,7 @@
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { assetSummaryQuery } from '@entities/finance'
+import { assetSummaryQuery } from '@domains/finance'
 import { todayKst } from '@shared/lib/format'
 import { HydrationBoundary, createQueryClient } from '@shared/lib/query'
 import { AssetTabView } from './AssetTabView'

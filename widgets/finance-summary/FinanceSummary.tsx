@@ -6,8 +6,8 @@ import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { useMeta } from '@domains/meta'
-import { useFlowSummaryQuery } from '@entities/finance'
-import type { FinanceCategoryType, Period } from '@entities/finance'
+import { useFlowSummaryQuery } from '@domains/finance'
+import type { FinanceCategoryType, Period } from '@domains/finance'
 import { FinanceKpis, PeriodControls } from './FinanceSummaryParts'
 
 interface Props {

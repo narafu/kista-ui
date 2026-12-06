@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FinanceSummary } from './FinanceSummary'
-import type { FinanceCategoryType, Period } from '@entities/finance'
+import type { FinanceCategoryType, Period } from '@domains/finance'
 import type { Schema } from '@shared/lib/api-schema'
 
 type FlowSummary = Schema<'FlowSummaryResponse'>

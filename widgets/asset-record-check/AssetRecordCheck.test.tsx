@@ -4,7 +4,7 @@ import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AssetRecordCheck } from './AssetRecordCheck'
 
-vi.mock('@features/asset/toggle-monthly-check', () => ({
+vi.mock('@domains/finance/toggle-monthly-check', () => ({
   ToggleMonthlyCheckButton: ({ month, completed }: { month: string; completed: boolean }) => (
     <div data-testid="toggle-monthly-check">{month} / {completed ? '완료' : '미완료'}</div>
   ),

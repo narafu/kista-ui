@@ -28,7 +28,7 @@ KISTA V2 — 증권사 API 기반 해외주식 자동 분할매매 **초대제 �
 
 ## 필요시 Read (자동 로드 아님)
 
-- `docs/agents/finance.md` — 가계부(finance) 도메인 공통 규칙(`entities/finance`·`features/finance`·`features/asset` 작업 시에는 그 디렉토리 CLAUDE.md가 import해 자동 로드). 하위: 각 `features/finance/<slice>/CLAUDE.md`·`features/asset/save-asset/CLAUDE.md`(해당 슬라이스 작업 시 자동 로드, 그룹 공유 전환 공통은 `finance-group-share.md`), `finance-widgets.md`(가계부 화면 작업 시 Read)
+- `docs/agents/finance.md` — 가계부(finance) 도메인 공통 규칙(`domains/finance`·`domains/finance`·`domains/finance` 작업 시에는 그 디렉토리 CLAUDE.md가 import해 자동 로드). 하위: 각 `domains/finance/<slice>/CLAUDE.md`·`domains/finance/save-asset/CLAUDE.md`(해당 슬라이스 작업 시 자동 로드, 그룹 공유 전환 공통은 `finance-group-share.md`), `finance-widgets.md`(가계부 화면 작업 시 Read)
 - `docs/agents/strategy.md` — 전략·DCA·크립토·브로커 분기
 - `docs/agents/deployment.md` — 환경변수·CORS·Docker·OCI 배포. `Dockerfile`·`docker-compose.yml`·`.env*`·`deploy/`·`.github/workflows/`·CORS·`/api/meta` 계약 변경 작업 시 반드시 Read
 

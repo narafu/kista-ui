@@ -5,14 +5,14 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { Button } from '@/components/ui/button'
-import { BudgetFormDialog } from '@features/finance/manage-budgets'
+import { BudgetFormDialog } from '@domains/finance/manage-budgets'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta'
-import { flowCategoryColor, sortCategoryTree, useBudgetProgressQuery } from '@entities/finance'
-import type { BudgetProgressNode, CategoryIndex, FinanceCategory, FlowType, Period } from '@entities/finance'
+import { flowCategoryColor, sortCategoryTree, useBudgetProgressQuery } from '@domains/finance'
+import type { BudgetProgressNode, CategoryIndex, FinanceCategory, FlowType, Period } from '@domains/finance'
 
 interface Props {
   type: FlowType

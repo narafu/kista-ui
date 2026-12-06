@@ -9,12 +9,12 @@ import { PageHeader } from '@shared/ui/page-header'
 import { SectionTabBar } from '@shared/ui/SectionTabBar'
 import { IconButton } from '@shared/ui/IconButton'
 import { cn, isSectionTabActive } from '@shared/lib/utils'
-import { budgetListHref, registerWindowUpperBound } from '@entities/finance'
-import type { FlowType } from '@entities/finance'
+import { budgetListHref, registerWindowUpperBound } from '@domains/finance'
+import type { FlowType } from '@domains/finance'
 import { todayKst } from '@shared/lib/format'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
-import { NewAssetButton } from '@features/asset/save-asset'
-import { NewTransactionButton } from '@features/finance/save-transaction'
+import { NewAssetButton } from '@domains/finance/save-asset'
+import { NewTransactionButton } from '@domains/finance/save-transaction'
 
 const TAB_OPTIONS = [
   { href: '/finance',          label: '자산' },

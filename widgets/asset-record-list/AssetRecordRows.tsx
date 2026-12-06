@@ -2,8 +2,8 @@
 
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@shared/ui/Badge'
-import { ShareableRowActions } from '@shared/ui/ShareableRowActions'
-import { GroupSharedBadge } from '@shared/ui/GroupSharedBadge'
+import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
+import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
@@ -11,8 +11,8 @@ import { cn } from '@shared/lib/utils'
 import { fmtDate } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@domains/meta'
-import { assetCategoryBadgeTone } from '@entities/finance'
-import type { AssetSnapshot } from '@entities/finance'
+import { assetCategoryBadgeTone } from '@domains/finance'
+import type { AssetSnapshot } from '@domains/finance'
 
 export type SortKey = 'entryDate' | 'category' | 'owner' | 'institution' | 'accountName' | 'strategy' | 'market' | 'assetClass' | 'amount' | 'memo'
 

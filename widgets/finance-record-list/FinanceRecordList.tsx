@@ -6,9 +6,9 @@ import { Input } from '@/components/ui/input'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { ShareableRowActions } from '@shared/ui/ShareableRowActions'
-import { GroupSharedBadge } from '@shared/ui/GroupSharedBadge'
-import { CascadingCategorySelect } from '@shared/ui/CascadingCategorySelect'
+import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
+import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
+import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
@@ -31,9 +31,9 @@ import {
   sortCategoryTree,
   useFinanceTransactionsInfiniteQuery,
   useCanShareToGroup,
-} from '@entities/finance'
-import type { CategoryIndex, FinanceCategory, FinanceCategoryType, FinanceTransaction, Period } from '@entities/finance'
-import { TransactionFormDialog } from '@features/finance/save-transaction'
+} from '@domains/finance'
+import type { CategoryIndex, FinanceCategory, FinanceCategoryType, FinanceTransaction, Period } from '@domains/finance'
+import { TransactionFormDialog } from '@domains/finance/save-transaction'
 
 type SortKey = 'transactionDate' | 'category' | 'amount' | 'memo'
 

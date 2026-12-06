@@ -8,8 +8,8 @@ import {
   assetCategoryColor,
   assetClassColor,
   useAssetCategoryLabel,
-} from '@entities/finance'
-import type { AssetMonthlySummary } from '@entities/finance'
+} from '@domains/finance'
+import type { AssetMonthlySummary } from '@domains/finance'
 import { KpiCard } from '@shared/ui/kpi-card'
 
 type Summary = AssetMonthlySummary

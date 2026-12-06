@@ -17,8 +17,8 @@ import {
   assetClassColor,
   useAssetCategoryLabel,
   useAssetTrendQuery,
-} from '@entities/finance'
-import type { AssetClass, TrendRange } from '@entities/finance'
+} from '@domains/finance'
+import type { AssetClass, TrendRange } from '@domains/finance'
 
 // 선이 여러 개(순자산·전체)일 때 범례와 바로 대응되도록 항목 앞에 선 색 점을 둔다.
 // 팔레트 색을 글자에 입히면 흰 배경 대비 4.5:1을 못 맞출 수 있어 금액 글자는 --foreground 그대로 둔다.

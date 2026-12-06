@@ -1,0 +1,160 @@
+import { screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
+import { toast } from 'sonner'
+import { describe, expect, it, vi } from 'vitest'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
+import { AccountManager } from './AccountManager'
+import type { FinanceAccount } from '@domains/finance'
+
+const accounts: FinanceAccount[] = [
+  { id: 'acc-3', accountType: 'SECURITIES', name: '삼성증권' },
+  { id: 'acc-1', accountType: 'SECURITIES', name: '미래에셋증권', institution: '미래에셋', accountNo: '1234567890', owner: '홍길동', memo: '주 계좌' },
+  { id: 'acc-2', accountType: 'BANK', name: '국민은행', groupId: 'group-1' },
+]
+
+function setup(canShare = true, handlers: Parameters<typeof mockApi>[0] = {}) {
+  return mockApi({
+    'GET /api/finance/accounts': { items: accounts },
+    'GET /api/finance/groups': { items: canShare ? [{ id: 'group-1', name: '우리집' }] : [] },
+    ...handlers,
+  })
+}
+
+async function renderManager() {
+  renderApp(<AccountManager />)
+  await screen.findByText('미래에셋증권')
+}
+
+function rowOf(name: string): HTMLElement {
+  return screen.getByText(name).closest('li') as HTMLElement
+}
+
+function ariaLabelsOf(row: HTMLElement): (string | null)[] {
+  return Array.from(row.querySelectorAll('[aria-label]')).map((el) => el.getAttribute('aria-label'))
+}
+
+describe('AccountManager', () => {
+  it('계좌 목록을 유형·이름과 함께 렌더한다', async () => {
+    setup()
+    await renderManager()
+
+    expect(screen.getByText('미래에셋증권')).toBeInTheDocument()
+    expect(screen.getAllByText('증권사').length).toBeGreaterThan(0)
+    expect(screen.getByText('국민은행')).toBeInTheDocument()
+    expect(screen.getByText('은행')).toBeInTheDocument()
+  })
+
+  it('그룹 소유 계좌에만 공유 배지를 붙인다(그룹 미소속이어도 groupId 기준)', async () => {
+    setup(false)
+    await renderManager()
+
+    expect(within(screen.getByText('국민은행').closest('li') as HTMLElement).getByText('공유')).toBeInTheDocument()
+    expect(within(screen.getByText('삼성증권').closest('li') as HTMLElement).queryByText('공유')).not.toBeInTheDocument()
+  })
+
+  it('계좌번호를 뒷자리만 남기고 마스킹해 보여준다', async () => {
+    setup()
+    await renderManager()
+
+    expect(screen.getByText('••••7890')).toBeInTheDocument()
+    expect(screen.queryByText('1234567890')).not.toBeInTheDocument()
+  })
+
+  it('기관·소유자를 계좌번호·메모와 함께 부가정보 줄에 보여준다', async () => {
+    setup()
+    await renderManager()
+
+    const details = screen.getByText('••••7890').parentElement as HTMLElement
+    expect(details).toHaveTextContent('미래에셋 · ••••7890 · 홍길동 · 주 계좌')
+  })
+
+  it('삭제 버튼을 누르면 확인 없이 바로 DELETE를 보내고, 토스트의 실행 취소가 restore를 부른다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup(true, { 'DELETE /api/finance/accounts/{id}': undefined, 'POST /api/finance/accounts/{id}/restore': undefined })
+    await renderManager()
+
+    await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '삭제' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다', expect.objectContaining({ action: expect.objectContaining({ label: '실행 취소' }) })))
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1'])
+    expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
+
+    const action = vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as { onClick: () => void }
+    action.onClick()
+
+    await waitFor(() => expect(requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/restore']))
+  })
+
+  it('그룹 소속이면 개인 소유 계좌엔 공유→수정→삭제, 그룹 소유 계좌엔 귀속→수정→삭제 순서로 버튼을 배치한다', async () => {
+    setup()
+    await renderManager()
+
+    await waitFor(() => expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['공유', '수정', '삭제']))
+    expect(ariaLabelsOf(rowOf('국민은행'))).toEqual(['귀속', '수정', '삭제'])
+  })
+
+  it('그룹 미소속이면 공유·귀속 버튼이 노출되지 않는다', async () => {
+    setup(false)
+    await renderManager()
+
+    expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['수정', '삭제'])
+  })
+
+  it('공유 버튼을 누르면 해당 계좌 id로 공유 요청을 보낸다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/share': accounts[1] })
+    await renderManager()
+
+    await user.click(await within(rowOf('미래에셋증권')).findByRole('button', { name: '공유' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('그룹에 공유했습니다'))
+    expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/share'])
+  })
+
+  it('귀속 버튼을 누르면 해당 계좌 id로 귀속 요청을 보낸다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/unshare': accounts[2] })
+    await renderManager()
+
+    await user.click(await within(rowOf('국민은행')).findByRole('button', { name: '귀속' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('개인 소유로 되돌렸습니다'))
+    expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-2/unshare'])
+  })
+
+  it('계좌 유형 필터를 적용하면 목록이 좁혀진다', async () => {
+    const user = userEvent.setup()
+    setup()
+    await renderManager()
+
+    await user.click(screen.getByRole('combobox', { name: '계좌 유형 필터' }))
+    await user.click(await screen.findByRole('option', { name: '은행' }))
+
+    expect(screen.getByText('국민은행')).toBeInTheDocument()
+    expect(screen.queryByText('미래에셋증권')).not.toBeInTheDocument()
+    expect(screen.queryByText('삼성증권')).not.toBeInTheDocument()
+  })
+
+  it('이름순 정렬을 적용하면 유형 그룹 내부 순서가 가나다순으로 바뀐다', async () => {
+    const user = userEvent.setup()
+    setup()
+    await renderManager()
+
+    // 유형별로 묶여 표시된다(meta.financeAccountTypes 순서: 증권사 -> 은행) — 기본(등록순)은
+    // 그룹 내부에서 서버 응답 순서(삼성증권 -> 미래에셋증권) 그대로.
+    const namesInOrder = () => screen.getAllByRole('listitem').map((li) => (li.textContent?.includes('국민은행')
+      ? '국민은행'
+      : li.textContent?.includes('미래에셋증권')
+        ? '미래에셋증권'
+        : '삼성증권'))
+    expect(namesInOrder()).toEqual(['삼성증권', '미래에셋증권', '국민은행'])
+
+    await user.click(screen.getByRole('combobox', { name: '정렬 기준' }))
+    await user.click(await screen.findByRole('option', { name: '이름순' }))
+
+    // 증권사 그룹 내부가 가나다순(미래에셋 -> 삼성)으로 바뀌고, 은행 그룹은 여전히 뒤에 온다.
+    expect(namesInOrder()).toEqual(['미래에셋증권', '삼성증권', '국민은행'])
+  })
+})

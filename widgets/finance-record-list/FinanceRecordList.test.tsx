@@ -5,7 +5,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FinanceRecordList } from './FinanceRecordList'
-import type { CategoryIndex, FinanceCategory, FinanceTransaction } from '@entities/finance'
+import type { CategoryIndex, FinanceCategory, FinanceTransaction } from '@domains/finance'
 
 const categoryTree: FinanceCategory[] = [
   { id: 'cat-1', type: 'EXPENSE', name: '식비', sortOrder: 0, system: false, children: [] },

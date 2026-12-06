@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { getCategoryPath } from '@entities/finance'
+import { getCategoryPath } from '@domains/finance'
 import { FinanceSummary } from '@widgets/finance-summary'
 import { FinanceBudgetProgress } from '@widgets/finance-budget-progress'
 import { FinanceTrend } from '@widgets/finance-trend'

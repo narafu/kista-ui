@@ -9,10 +9,10 @@ import {
   useAssetCategoryLabel,
   isMonthClosed,
   useAssetCheckQuery,
-} from '@entities/finance'
+} from '@domains/finance'
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta'
-import { ToggleMonthlyCheckButton } from '@features/asset/toggle-monthly-check'
+import { ToggleMonthlyCheckButton } from '@domains/finance/toggle-monthly-check'
 
 interface Props {
   month: string

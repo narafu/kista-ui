@@ -6,8 +6,8 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { cn } from '@shared/lib/utils'
-import { MONTHLY_TREND_RANGE_OPTIONS, YEARLY_TREND_RANGE_OPTIONS, useFlowTrendQuery } from '@entities/finance'
-import type { CategoryIndex, FinanceCategory, FinanceCategoryType, Period, TrendRange } from '@entities/finance'
+import { MONTHLY_TREND_RANGE_OPTIONS, YEARLY_TREND_RANGE_OPTIONS, useFlowTrendQuery } from '@domains/finance'
+import type { CategoryIndex, FinanceCategory, FinanceCategoryType, Period, TrendRange } from '@domains/finance'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 
 const FinanceTrendInner = dynamic(() => import('./FinanceTrendInner'), {

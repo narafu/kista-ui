@@ -3,10 +3,10 @@
 import { useMemo } from 'react'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { ALL_FILTER_VALUE, CascadingCategorySelect } from '@shared/ui/CascadingCategorySelect'
+import { ALL_FILTER_VALUE, CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import type { EnumMeta } from '@domains/meta'
-import type { FinanceCategory } from '@entities/finance'
-import { getCascadeLevels } from '@entities/finance'
+import type { FinanceCategory } from '@domains/finance'
+import { getCascadeLevels } from '@domains/finance'
 
 export { ALL_FILTER_VALUE }
 export type AssetFilterValue = typeof ALL_FILTER_VALUE | string

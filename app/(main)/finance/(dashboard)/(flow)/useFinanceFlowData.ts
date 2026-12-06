@@ -9,8 +9,8 @@ import {
   registerWindowUpperBound,
   shiftMonth,
   useLatestTransactionDateQuery,
-} from '@entities/finance'
-import type { Period } from '@entities/finance'
+} from '@domains/finance'
+import type { Period } from '@domains/finance'
 import { $api } from '@shared/api/client'
 import { todayKst } from '@shared/lib/format'
 import { useFinancePeriod } from '../FinancePeriodProvider'
@@ -40,7 +40,7 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
 
   // FinanceRecordList에 넘기는 registerWindow(내역 등록)는 "오늘 기준" 독립 창이다 —
   // flowWindow(조회 중인 기간)에 묶으면 과거 달을 보는 중엔 오늘 날짜조차 등록할 수
-  // 없어진다. 상한 계산은 FinanceHeader.tsx(등록 버튼)와 동일해 entities/finance의
+  // 없어진다. 상한 계산은 FinanceHeader.tsx(등록 버튼)와 동일해 domains/finance의
   // registerWindowUpperBound로 공유한다.
   const registerWindow = useMemo(() => ({ from: undefined, to: registerWindowUpperBound(today) }), [today])
 

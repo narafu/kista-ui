@@ -14,7 +14,7 @@
   - 세부 데이터 흐름(서버 집계 쿼리·커서 거래 목록·카테고리 인덱스)은 `finance.md`의 `## entities`의 거래내역·예산 항목 참고
 - **기간 상태**(`Period = {month, mode}`): `(flow)/useFinanceFlowData.ts` 공유 client 훅이 URL 쿼리(`?month=&mode=`)에 실어 관리한다
   - 이유: 서브라우트 전환으로 세 탭이 한 컴포넌트가 아니라 React state 공유가 불가능하다. React Query 캐시는 전역이라 쿼리 결과는 동일 키로 자동 공유되므로 탭 간 진짜로 이어줘야 하는 값은 이 period뿐이다
-- **`PageHeader` actions**: `FinanceHeader`가 활성 라우트로 분기한다 — 자산 탭은 `NewAssetButton`, 수입/소비/저축 탭은 "예산 관리" 링크와 `NewTransactionButton`(`features/finance/save-transaction`, "거래내역 등록")이 나란히 노출된다
+- **`PageHeader` actions**: `FinanceHeader`가 활성 라우트로 분기한다 — 자산 탭은 `NewAssetButton`, 수입/소비/저축 탭은 "예산 관리" 링크와 `NewTransactionButton`(`domains/finance/save-transaction`, "거래내역 등록")이 나란히 노출된다
   - 예산 링크는 `/finance/budgets/{slug}` 일반 페이지이고 해당 탭 type을 고정한다(예산 응답에 type이 없어 경로 슬러그로 싣는다). 등록·수정·복제는 그 페이지 안 `FormDialog`
 
 ### 자산 탭 5개 위젯
@@ -37,5 +37,5 @@
 
 ### asset-settings/AssetSettingsPanel
 
-- `/finance` 설정 탭의 조합 위젯이다. `features/finance/manage-categories`(카테고리 CRUD)·`manage-accounts`(계좌 CRUD)·`manage-strategy-suggestions`(운용전략 추천 목록 — 계좌관리 아래)·`manage-group`(그룹 멤버·초대)을 `SettingsPageContent`와 동일한 "Surface 카드로 묶기" 패턴으로 나열한다
+- `/finance` 설정 탭의 조합 위젯이다. `domains/finance/manage-categories`(카테고리 CRUD)·`manage-accounts`(계좌 CRUD)·`manage-strategy-suggestions`(운용전략 추천 목록 — 계좌관리 아래)·`manage-group`(그룹 멤버·초대)을 `SettingsPageContent`와 동일한 "Surface 카드로 묶기" 패턴으로 나열한다
 - 화이트리스트 밖 페이지 위젯이라 다른 widget에서 import 금지다 — `app/(main)/finance/(dashboard)/settings/page.tsx`(app 레이어)만 마운트한다

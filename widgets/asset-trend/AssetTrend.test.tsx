@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import { assetCategoriesReply } from '@testing/financeFixtures'
+import { assetCategoriesReply } from '@domains/finance/model/fixtures'
 import AssetTrendInner from './AssetTrendInner'
 
 const SYSTEM_INVESTMENT_CATEGORY_ID = 'f1000000-0000-4000-8000-000000000403'

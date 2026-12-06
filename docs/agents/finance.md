@@ -2,7 +2,7 @@
 
 하위 문서:
 
-- 각 `features/finance/<slice>/CLAUDE.md`·`features/asset/save-asset/CLAUDE.md` — 해당 슬라이스 작업 시 자동 로드. 그룹 공유 전환 공통은 `finance-group-share.md`
+- 각 `domains/finance/<slice>/CLAUDE.md`·`domains/finance/save-asset/CLAUDE.md` — 해당 슬라이스 작업 시 자동 로드. 그룹 공유 전환 공통은 `finance-group-share.md`
 - `finance-widgets.md` — /finance 탭 화면, widgets/finance-*·widgets/asset-* 작업 시 필수 Read
 
 ## entities
@@ -22,7 +22,7 @@
   - 사용자가 월을 고르기 전엔 `AssetOverview`도 같은 월 없는 키를 써 첫 진입에 한 번만 받는다
 - **자산 기록 목록**(`GET /asset-snapshots`): `month` 필수의 월 전량형이다 — 서버가 그 달만 주고(월 없으면 400) 카테고리 하위트리·자산군·시장·메모 필터와 정렬은 전량 안의 즉시 반응이라 UI(`AssetRecordList`)가 한다
   - 목록 응답은 `{ items }` 봉투이고 소비처가 `data?.items`를 읽는다
-  - 자산 등록 폼의 카테고리 Select는 기존 카테고리(L1+L2) 선택만 가능하다. 새 세부카테고리 생성은 `/finance` 설정 탭(`features/finance/manage-categories`)에서 한다
+  - 자산 등록 폼의 카테고리 Select는 기존 카테고리(L1+L2) 선택만 가능하다. 새 세부카테고리 생성은 `/finance` 설정 탭(`domains/finance/manage-categories`)에서 한다
 - **자산 단건·삭제**: 단건 GET·벌크 삭제 엔드포인트가 없다
   - `loadAssetSnapshotById(id, month, token)`는 그 달 목록에서 find한다(목록의 편집·복제 링크가 `?month=`를 싣는다, month 없으면 null)
   - 자산 수정·삭제는 월별 목록 캐시를 upsert하지 않고 전역 무효화(`/api/finance` 아래 GET 전부)로 재조회한다. 이유: 수정으로 기준일이 다른 달로 옮겨질 수 있다
@@ -60,13 +60,13 @@
   - 보정이 끝나기 전(`isPeriodPending`)엔 집계 위젯이 로딩으로 그리고 조회를 미룬다
   - 추이 기간 `TrendRange`의 `'all'`은 `range`를 생략해 서버가 가장 오래된 거래부터 버킷을 만든다
 - **예산**: INCOME/EXPENSE/SAVING 카테고리에 걸 수 있다(ASSET 카테고리 예산 등록만 kista-api가 400)
-  - 세 타입 모두 대상이라 `features/finance/manage-budgets/BudgetManager`는 세그먼트 없이 라우트(`/finance/budgets/[type]`)가 경로에서 고정해 넘긴 `type` prop 하나로 동작한다
+  - 세 타입 모두 대상이라 `domains/finance/manage-budgets/BudgetManager`는 세그먼트 없이 라우트(`/finance/budgets/[type]`)가 경로에서 고정해 넘긴 `type` prop 하나로 동작한다
 - **캐시**: 거래·예산 뮤테이션도 전역 무효화로 재조회한다(캐시 키에 조회 조건 from/to·type·categoryId·memo·sort가 섞여 있다)
   - 이유: 커서 페이지 캐시에 saved 항목을 직접 upsert하려면 "어느 조건·페이지에 속하는지" 판정이 필요해 더 복잡하다
 
 ### 서버 집계 캐시
 
-- **키 구조**: 집계 쿼리는 `/api/finance/…` 경로 키(`$api`)다. 빌더는 `entities/finance/model/aggregateQueries.ts`(서버 prefetch와 hook이 공유)
+- **키 구조**: 집계 쿼리는 `/api/finance/…` 경로 키(`$api`)다. 빌더는 `domains/finance/model/aggregateQueries.ts`(서버 prefetch와 hook이 공유)
   - 이유: 집계 하나가 여러 원본에 걸려(예산 대비 = 거래·예산·카테고리, 일괄 등록 미리보기 = 자산·거래·카테고리, 자산 점검 = 자산·카테고리명) 원본 루트 prefix로는 의존을 표현할 수 없다
 - **무효화**: `$api.useMutation` 성공 시 `/api/finance` 아래 GET 전부(집계 포함)를 무효화한다(`shared/api/cachePolicy.ts` R1b). 관리자 `/api/admin/finance/…`는 `/api/admin/finance` 아래만이다. 실패 토스트도 전역이 띄운다
 - **조회 옵션**: 집계 빌더는 `placeholderData: keepPreviousData`(`@shared/lib/query`)로 월·모드 전환 중 이전 응답을 유지하고, 연간 모드 키·요청의 month는 `YYYY-01`로 정규화한다
@@ -94,5 +94,5 @@
 ## 월 마감 쓰기 동결
 
 - 마감(`MonthlyClosing.completed`)된 달은 kista-api가 재무 기록(자산 스냅샷·수입/소비/저축 거래)의 등록·수정·삭제·그룹 공유 전환을 409로 막는다
-  - UI는 `isMonthClosed(closings, month)`(`entities/finance`)로 제출·행 작업을 선제 잠근다
+  - UI는 `isMonthClosed(closings, month)`(`domains/finance`)로 제출·행 작업을 선제 잠근다
 - 서버가 쓰기 가드와 같은 범위만 주므로 월로만 찾는다. 클라이언트에서 그룹 범위를 다시 판정하지 않고, 쿠키 `activeGroupId`도 쓰지 않는다

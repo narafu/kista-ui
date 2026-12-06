@@ -7,7 +7,7 @@ import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
 import { useMeta } from '@domains/meta'
-import { useAssetSummaryQuery } from '@entities/finance'
+import { useAssetSummaryQuery } from '@domains/finance'
 import { AssetClassSection, CategorySection, SummaryKpis } from './AssetOverviewParts'
 
 interface Props {

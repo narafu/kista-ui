@@ -3,7 +3,7 @@
 도메인 모델·API 함수·React Query 훅 레이어. 계층 규칙(`shared/`만 import, 동일 계층 cross-import 금지)은 `architecture.md`. 두 도메인을 조합해야 하면 `features/` 또는 `widgets/`에서 처리한다.
 router.refresh() 허용 범위는 `docs/agents/shared.md`, 경로별 staleTime은 `shared/api/cachePolicy.ts`의 `STALE_TIMES`가 정본이다.
 
-- **가계부(finance)**: `docs/agents/finance.md` 필수 Read — 관련: `entities/finance`, `/api/finance` `$api` 경로 키, `aggregateQueries`, `isMonthClosed`
+- **가계부(finance)**: `docs/agents/finance.md` 필수 Read — 관련: `domains/finance`, `/api/finance` `$api` 경로 키, `aggregateQueries`, `isMonthClosed`
 - **전략·DCA·브로커 분기**: `docs/agents/strategy.md` 필수 Read — 관련: `TradingCycleResponse`, `isScheduledStart`
 
 ## 훅 작성 패턴
