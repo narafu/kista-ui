@@ -1072,3 +1072,24 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
   - 접두 치환으로 문장이 어색해진 서술: `domains/finance/save-asset/CLAUDE.md`의 "`@domains/finance`는 다른 entity를 import할 수 없어", `domains/meta` 주석의 "같은 계층" 등. 비-문서 치환 16건(주석·문자열)은 `/Users/phs/workspace/kista/s11-tools/logs-session2/move-*.log`의 `plain` 줄 — 08의 13에서 문장째 고친다.
 - 게이트 보정: 4-user부터 비경로 변경 검사가 `--diff-filter=M`이라 rename 항목(R)의 내용 변경을 보지 않았다. 끝난 뒤 `80ea81d1..4a50dfcc` 전 커밋을 `git show -M --word-diff=porcelain`으로 다시 봤다. 경로 토큰 없는 변경 단어는 지운 레이어 CLAUDE.md의 `@import` 줄과 위 상대 import(`./Badge` 등 → `../../../shared/ui/…`)뿐이었다.
 - e2e는 돌리지 않았다(세션 3 최종 검증에서 1회, push 전).
+
+### 세션 3 — 태스크 6~8, 08의 13, 최종 검증 (2026-12-06, main `7e5a1e3f` 그대로)
+
+| 태스크 | 커밋 |
+|---|---|
+| 6 barrel 삭제 | `4370bddd` |
+| 7 lint 경계·alias | `f603c4d7` |
+| 8 슬롯 우회 제거·인라인 | `f27f5e36` |
+| 08의 13 레이어 문서 폐지 | `e65897d3` |
+| 리뷰 반영 | `af7f52cb` |
+
+- 태스크 6: 재수출만 있는 `index.ts` 82개(한 줄 73 + 여러 줄 9, ts-morph로 재확인)를 지우고 import 673개(344파일)를 정의 파일로 바꿨다. 코드가 든 `index.ts` 5개(`shared/lib/format`, `domains/{admin/error-log,meta,user,user/fcm}/api`)는 남는다. 보정 절 for 루프 출력 0줄. 주의: 이 셸의 `grep`은 ugrep 래퍼라 `-qv`가 BSD grep과 다르게 동작한다(전부 "PURE"로 나온다) — `bash -c`·`/usr/bin/grep`으로 돌린다. vi.mock 33건을 정의 파일로 옮겼고 2건(FcmBridge, CyclePerformanceList)은 파일별로 나눴다. 코드모드는 레포 밖 `s11-tools/debarrel.mjs`.
+- 번들: `.next/static/chunks` 총량은 5,743,482 → 7,262,857(+26%)로 10% 기준을 넘었다. 원인을 본 결과 Turbopack이 라우트 그룹마다 라이브러리 chunk(zod·react-hook-form 포함)를 따로 두어 파일 수가 105 → 122로 는 것이고, 페이지가 실제로 받는 First Load JS(`.next/diagnostics/route-bundle-stats.json`)는 34개 라우트 합계 46.14MB → 42.62MB(−7.6%, 29개 감소·5개 +1~8KB)다. 03 본문 선행 테스트 3의 지표(라우트별 First Load JS)로 판정해 되돌리지 않았다. 최종(세션 3 끝) chunks 총량 7,330,336, 라우트 합계는 태스크 6 뒤와 같다(차 80 bytes).
+- 태스크 7: `@typescript-eslint/no-restricted-imports` 블록으로 도메인 순서(`domainDeps`), 화면끼리 금지, shared→도메인·화면 금지, `testing/`은 테스트·`vitest.setup.ts`에서만, `testing/`은 `domains/meta`·shared만 건다. 별칭, 루트까지 올라가는 상대 경로, 범위 폴더 안 형제로 건너가는 상대 경로(리뷰 반영)를 막는다. `domains/` 폴더가 `domainDeps`에 없으면 설정 로드가 실패한다. `import()` 동적 import는 규칙 밖이다. 고의 위반 10건 실패·허용 4건 통과를 확인하고 지웠다. 착수 시 실제 경계 위반 0(그래프 스크립트 `s11-tools/edges.mjs`). 옛 alias 셋과 쓰이지 않던 `@app`을 `tsconfig.json`·`vitest.config.ts` 둘 다에서 지웠다. `knip.json`·`package.json`·`components.json`은 바꿀 것이 없었다(api-types는 그대로, shadcn alias만). `scripts/visual-diff/README.md`의 `--path widgets`를 고쳤다.
+- 태스크 8: 대시보드 `marketPanels` 슬롯(page → DashboardContent → Empty/Overview → Markets)을 지우고 `DashboardMarkets`가 달력·공탐을 직접 그린다. `renderHousingExtras`를 지우고 `BenchmarkPageContent`를 없앴다. 30줄 미만·사용처 1곳 조각 8개를 인라인했다. `ToggleRow`는 `AdminSettingsForm`(316줄)이 300줄을 넘어 두었다. `useStrategyForm`의 하위 hook 3개는 이미 없었다(본문 전제 낡음). 테스트 케이스 수 불변.
+- 08의 13: `docs/agents/{app,entities,features,widgets,shared}.md`와 `finance.md`·`finance-group-share.md` 삭제, `finance-widgets.md` → `finance-screens.md`. 항목별 새 위치 `findings/w-08-task13-relocation.md`. `docs/agents` 14 → 7, `CLAUDE.md` 19(목표 약 8 — 가계부 슬라이스 7개를 코드 옆에 남겼다). 로드(줄/바이트): root 146/14,125 → 155/14,966, app 280/38,617 → 337/52,823, screens 283/34,281 → 287/41,908, domains 279/40,580 → 341/51,207, shared 366/55,533 → 329/48,768. 목표 수치(디렉토리 200줄/20KB)는 못 맞췄다 — `ui.md`가 widgets·shared에만 있던 공용 UI·캐시 규칙을 받아 12.5 → 26.5KB가 됐다. 사용자 결정 대기(아래).
+- 최종 검증: typecheck·lint·knip 0, vitest 246파일 2064 + 1 expected fail(2065), build 통과. `/code-review high` 결함 0, nit 5건 중 4건 반영(형제 상대 경로 lint, 공탐 렌더 단언 — 지우면 2케이스 실패 확인, import 정리, 한 줄 두 prop). prettier는 태스크 8 전부터 해당 파일이 불일치라 일괄 포맷하지 않았다.
+- 남은 것:
+  - visual-diff(태스크 8 판정)와 e2e 1회 — 사용자가 로컬 kista-api(:8080, KISTA_ROLE=all)를 띄운 뒤. 그 전에는 push·병합 요청을 하지 않는다.
+  - `app/`에 라우팅이 아닌 조각 9개가 남아 있다(`FlowPageView`, `useFinanceFlowData`, `AssetTabView`, `FinanceHeader`, `FinancePeriodProvider`, `stats/StatsHeader`, `login/{LoginPageContent,ApprovalNotice}`, `pending/PendingStatusWatcher`). 이동 표(태스크 1)가 app을 범위 밖으로 둔 것이다. `screens/`로 옮기는 것은 후속.
+  - 문서 정리에서 본 코드 단순화 후보(이전 계층 제약 때문의 우회): `assetSort`의 enum 순서 인자, `CascadingCategorySelect`의 구조 타입, `DcaRuleSummaryLabel`의 `badgeClassName`, 가계부 두 화면에 복사된 `BreakdownBar`. `strategy.md`가 없는 심볼(`ORDER_SIGNAL_RULES`, `submitError`, `StrategyDcaSummary`)을 가리킨다.
