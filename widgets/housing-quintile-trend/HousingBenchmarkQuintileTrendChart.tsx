@@ -7,8 +7,8 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { $api } from '@shared/api/client'
-import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@entities/stats'
-import type { HousingBenchmarkRegion } from '@entities/stats'
+import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@domains/stats'
+import type { HousingBenchmarkRegion } from '@domains/stats'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
@@ -16,7 +16,7 @@ import {
   formatHousingBenchmarkAxisMonth,
   formatHousingBenchmarkMonth,
   formatCagr,
-} from '@entities/stats'
+} from '@domains/stats'
 
 interface Props {
   enabled: boolean

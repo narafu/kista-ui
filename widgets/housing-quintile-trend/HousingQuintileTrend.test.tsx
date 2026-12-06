@@ -4,7 +4,7 @@ import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import type { HousingBenchmarkRegionsList, HousingBenchmarkSeries } from '@entities/stats'
+import type { HousingBenchmarkRegionsList, HousingBenchmarkSeries } from '@domains/stats'
 import { HousingQuintileTrend } from './HousingQuintileTrend'
 
 vi.mock('recharts', async (importOriginal) => ({

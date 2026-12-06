@@ -3,7 +3,7 @@
 import { useEffect, type ReactNode } from 'react'
 import { useMeta } from '@domains/meta'
 import { $api } from '@shared/api/client'
-import { useHousingBenchmarkQuery, useStatsCurrency } from '@entities/stats'
+import { useHousingBenchmarkQuery, useStatsCurrency } from '@domains/stats'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { toCurrency } from '@shared/lib/api-schema'
 import type { PeriodQuery } from '@shared/lib/date-range'
@@ -16,7 +16,7 @@ import { buildFallbackBenchmark, resolveBenchmarkLabel, resolveInvestmentLabel }
 import { useBenchmarkFilters } from './model/useBenchmarkFilters'
 import { useEtfBenchmarkOptions } from './model/useEtfBenchmarkOptions'
 import { useBenchmarkStrategyOptions } from './model/useBenchmarkStrategyOptions'
-import { DEFAULT_HOUSING_REGION_NAME } from '@entities/stats'
+import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats'
 
 interface Props {
   enabled: boolean

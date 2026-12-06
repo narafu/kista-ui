@@ -3,7 +3,7 @@ import { pnlTextClass, roundMoney } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import type { Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'
-import type { StatsSummary } from '@entities/stats'
+import type { StatsSummary } from '@domains/stats'
 
 interface Props {
   summary: StatsSummary

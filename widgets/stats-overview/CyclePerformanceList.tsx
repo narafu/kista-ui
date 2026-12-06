@@ -3,7 +3,7 @@
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useMeta } from '@domains/meta'
-import { useStatsCyclesQuery, type CycleStatusFilter } from '@entities/stats'
+import { useStatsCyclesQuery, type CycleStatusFilter } from '@domains/stats'
 import { useAccountsQuery } from '@domains/account'
 import { $api } from '@shared/api/client'
 import { useMemo, useState } from 'react'

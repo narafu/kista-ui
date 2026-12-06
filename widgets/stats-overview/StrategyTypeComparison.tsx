@@ -6,7 +6,7 @@ import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
 import { pnlTextClass, fmtSignedPercent, roundMoney, fmtDecimal } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
-import type { StrategyTypeStats } from '@entities/stats'
+import type { StrategyTypeStats } from '@domains/stats'
 import { useMeta } from '@domains/meta'
 
 interface Props {

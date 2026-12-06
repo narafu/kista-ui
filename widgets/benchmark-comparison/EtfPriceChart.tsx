@@ -14,7 +14,7 @@ import {
   formatCagr,
   formatHousingBenchmarkAxisDate,
   formatHousingBenchmarkDate,
-} from '@entities/stats'
+} from '@domains/stats'
 
 interface Props {
   enabled: boolean

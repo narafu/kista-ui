@@ -9,7 +9,7 @@ import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { MetaProvider, type MetaBundle } from '@domains/meta'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
-import type { HousingBenchmark, HousingBenchmarkComparison as HousingBenchmarkComparisonData } from '@entities/stats'
+import type { HousingBenchmark, HousingBenchmarkComparison as HousingBenchmarkComparisonData } from '@domains/stats'
 import { HousingBenchmarkComparison } from './HousingBenchmarkComparison'
 
 const API_QUALITY_NOTICE =

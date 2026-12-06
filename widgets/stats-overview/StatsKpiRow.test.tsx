@@ -1,6 +1,6 @@
 import { render, screen } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import type { StatsSummary } from '@entities/stats'
+import type { StatsSummary } from '@domains/stats'
 
 // 금액 감추기 훅이 모듈 상태에 localStorage를 캐시하므로 테스트마다 모듈을 새로 불러온다
 async function loadRow() {

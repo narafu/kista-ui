@@ -1,4 +1,4 @@
-import type { EtfBenchmarkSymbol, HousingBenchmark } from '@entities/stats'
+import type { EtfBenchmarkSymbol, HousingBenchmark } from '@domains/stats'
 import { fmtDate } from '@shared/lib/format'
 import { ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK, getEtfBenchmarkContent } from './housingBenchmarkContent'
 

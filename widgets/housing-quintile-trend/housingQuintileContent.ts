@@ -1,4 +1,4 @@
-import { DEFAULT_HOUSING_REGION_NAME } from '@entities/stats'
+import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats'
 
 type HousingQuintile = 1 | 2 | 3 | 4 | 5
 

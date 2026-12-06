@@ -1,4 +1,4 @@
-import type { HousingBenchmark, HousingBenchmarkComparison } from '@entities/stats'
+import type { HousingBenchmark, HousingBenchmarkComparison } from '@domains/stats'
 import type { BenchmarkSelection } from './useBenchmarkFilters'
 
 export function resolveBenchmarkLabel(

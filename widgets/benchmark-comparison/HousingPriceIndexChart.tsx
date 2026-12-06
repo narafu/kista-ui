@@ -14,7 +14,7 @@ import {
   formatHousingBenchmarkAxisWeek,
   formatHousingBenchmarkDate,
   formatHousingIndexValue,
-} from '@entities/stats'
+} from '@domains/stats'
 
 interface Props {
   enabled: boolean

@@ -1,7 +1,7 @@
 'use client'
 
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import type { StrategyTypeStats } from '@entities/stats'
+import type { StrategyTypeStats } from '@domains/stats'
 import { useMeta } from '@domains/meta'
 
 interface Props {
