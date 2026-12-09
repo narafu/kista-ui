@@ -54,9 +54,9 @@
 - **privacy**: 표는 커서 페이지형 `/api/admin/privacy-trade-bases`(`useAdminPrivacyBasesQuery`, 기간은 `range`·`from`/`to`·`sinceYearlyReset` 중 하나, 화면 프리셋은 `privacyRangeParams`가 바꾼다 — 'ytd'는 종목별 최근 연초 재설정 이후). 차트·종목 드롭다운은 전량형 `/series`(최근 5년). 등록·수정·삭제는 전역 규칙이 목록·시계열을 함께 다시 받는다.
 - **운영 설정**(`domains/admin/settings`): `$api`로 `GET/PUT /api/admin/settings`를 쓴다. 편집 타입(`RuntimeConfig`·`RuntimeFieldSettings`)은 `model/runtimeSettings.ts`다. 자산 등록 폼의 운용전략 추천 목록은 여기가 아니라 유저별 설정이다(`User.strategySuggestions`, `domains/finance/manage-strategy-suggestions`).
   - 저장은 optimistic update 없이 응답을 캐시에 넣고 `router.refresh()`로 레이아웃 meta를 다시 받는다. 승인 필수 해제 시 호출부 `onSuccess`가 `invalidateApiPaths`로 관리자 사용자 목록·통계를 `refetchType: 'all'`로 다시 받는다.
-  - 폼은 `useAppForm`(`values: 서버값` + `keepDirtyValues`)이다 — 서버값이 바뀌면 편집한 필드만 보존한다. 저장 전 검증: 전략 필드·ETF 벤치마크의 빈 허용값, 기본값 포함 여부, 고정 필드 단일값, VR 고정 `HOLD` 정책, 지원하지 않는 종목. 변경 취소는 마지막 서버 상태로 되돌린다. 증권사 토글은 모의계좌를 맨 뒤에 둔다.
+  - 폼은 `useAppForm`(`values: 서버값` + `keepDirtyValues`)이다 — 서버값이 바뀌면 편집한 필드만 보존한다. 저장 전 검증: 전략 필드·ETF 벤치마크의 빈 허용값, 기본값 포함 여부, 고정 필드 단일값, VR 고정 `HOLD` 정책. 변경 취소는 마지막 서버 상태로 되돌린다. 증권사 토글은 모의계좌를 맨 뒤에 둔다.
   - 전략별 필드는 각 전략 토글 아래(`StrategyBlock`)에 둔다. 꺼진 전략은 값 요약 한 줄로 접되 펼쳐 미리 맞출 수 있고, 토글하면 수동 펼침을 되돌리며, 저장 시도 후 오류가 있는 전략은 강제로 펼친다(보이지 않는 오류로 저장만 막히지 않게). 끈 전략의 값도 그대로 저장된다.
   - 저장 후 효과(runtime config, 승인 비활성화 시 사용자·통계 재조회)는 hook-level success로 주입하고 모두 await한다 — 완료 전까지 pending을 유지하고 재조회 오류는 mutation 오류로 전달된다. per-call `mutate(..., { onSuccess })`에 async 필수 효과를 두지 않는다.
-  - 종목·ETF 칸은 메타(전략별 `availableTickers`·`etfBenchmarkSymbols`)의 지원 종목을 전부 나열해 허용 체크박스·기본값 라디오로 고른다 — UI에 종목 목록을 하드코딩하지 않는다. 허용값 중 지원 목록에 없는 값은 "지원 중단" 배지로 뒤에 붙이고 저장 전 검증이 막는다(서버 400). 지원 목록이 비면(낡은 메타) 직접 입력으로 돌아가고 지원 검사도 건너뛴다.
+  - 종목·ETF 칸은 메타(전략별 `availableTickers`·`etfBenchmarkSymbols`)의 지원 종목을 전부 나열해 허용 체크박스·기본값 라디오로 고른다 — UI에 종목 목록을 하드코딩하지 않는다. 지원 중단 종목은 kista-api가 설정을 읽을 때 걸러내 허용값에 오지 않는다(기본값이 빠지면 남은 첫 허용값). 지원 목록이 비면(낡은 메타) 직접 입력으로 돌아간다.
 
 @../docs/agents/ui.md

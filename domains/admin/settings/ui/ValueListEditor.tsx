@@ -6,7 +6,6 @@ import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { RadioGroup, RadioGroupItem } from '@/components/ui/radio-group'
 import { Checkbox } from '@/components/ui/checkbox'
-import { Badge } from '@shared/ui/Badge'
 import { IconButton } from '@shared/ui/IconButton'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 
@@ -36,14 +35,10 @@ export function ValueListEditor<T extends string | number>(props: EditorProps<T>
     : <ValueInputList {...props} />
 }
 
-// 지원 종목을 전부 나열하고 허용·기본값을 고른다. 허용값 중 지원 목록에 없는 지원 중단 종목은 뒤에 붙여 해제할 수 있게 한다(저장하면 400)
+// 지원 종목을 전부 나열하고 허용·기본값을 고른다. 지원 중단 종목은 kista-api가 설정을 읽을 때 걸러내 허용값에 오지 않는다
 function ValueChecklist<T extends string | number>({ label, field, error, suggestions, onChange, inputRef }: EditorProps<T> & { suggestions: string[] }) {
   const [inputError, setInputError] = useState<string>()
   const isAllowed = (value: string) => field.allowedValues.some((item) => String(item) === value)
-  const stale = field.allowedValues.map(String).filter((value) => !suggestions.includes(value))
-  const rows = [...suggestions, ...stale]
-  // 제출 시 오류 포커스 — 지원 중단 종목이 있으면 그 행으로 보낸다
-  const focusRow = stale[0] ?? rows[0]
   const toggleAllowed = (value: string, checked: boolean) => {
     if (!checked && String(field.defaultValue) === value) {
       setInputError('기본값은 해제할 수 없습니다.')
@@ -70,16 +65,15 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
       {/* RadioGroup(composite) 안의 Base UI Checkbox는 tabindex를 잃는다 — 허용 열과 기본값 열을 나눠 한 행처럼 이어 붙인다(RecurringModeEditor와 같은 구조) */}
       <div className="grid grid-cols-[1fr_auto]">
         <div className="space-y-1.5">
-          {rows.map((value) => (
+          {suggestions.map((value, index) => (
             <div key={value} className="flex min-h-11 items-center gap-3 rounded-l-md border border-r-0 border-border bg-background pl-3">
               <Checkbox
-                ref={value === focusRow ? inputRef : undefined}
+                ref={index === 0 ? inputRef : undefined}
                 checked={isAllowed(value)}
                 onCheckedChange={(next) => toggleAllowed(value, next)}
                 aria-label={`${value} 허용`}
               />
               <span className="min-w-0 truncate font-mono text-sm">{value}</span>
-              {stale.includes(value) && <Badge tone="warn">지원 중단</Badge>}
             </div>
           ))}
         </div>
@@ -92,9 +86,9 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
           }}
           className="gap-1.5"
         >
-          {rows.map((value) => (
+          {suggestions.map((value) => (
             <div key={value} className="flex min-h-11 items-center rounded-r-md border border-l-0 border-border bg-background px-3">
-              <RadioGroupItem value={value} disabled={!isAllowed(value) || stale.includes(value)} aria-label={`${value} 기본값`} />
+              <RadioGroupItem value={value} disabled={!isAllowed(value)} aria-label={`${value} 기본값`} />
             </div>
           ))}
         </RadioGroup>

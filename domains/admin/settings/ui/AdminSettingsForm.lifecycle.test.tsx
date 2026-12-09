@@ -107,13 +107,13 @@ describe('AdminSettingsForm mutation lifecycle', () => {
     expect(screen.getByRole('button', { name: /저장 중/ })).toBeDisabled()
     expect(toastSuccessMock).not.toHaveBeenCalled()
 
-    // 편집기는 지원 목록에서만 고르므로 검증 오류는 지원이 끝난 종목이 남은 서버값으로 만든다 — 값을 한 번 바꿔 재검증시킨다
-    const unsupported = structuredClone(settings)
-    unsupported.auth.approvalRequired = false
-    unsupported.benchmarks!.etf.allowedValues = ['SPY', 'QQQ', 'XYZ']
-    act(() => { queryClient.setQueryData(SETTINGS_KEY, unsupported) })
-    await user.click(await screen.findByRole('radio', { name: 'QQQ 기본값' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('지원하지 않는 종목입니다: XYZ')
+    // 편집기로는 규칙을 어긴 값을 만들 수 없어 검증 오류는 서버값으로 만든다 — 값을 한 번 바꿔 재검증시킨다
+    const invalid = structuredClone(settings)
+    invalid.auth.approvalRequired = false
+    invalid.benchmarks!.etf.defaultValue = 'XYZ'
+    act(() => { queryClient.setQueryData(SETTINGS_KEY, invalid) })
+    await user.click(await screen.findByRole('checkbox', { name: 'QLD 허용' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('기본값은 허용값에 포함되어야 합니다.')
 
     await act(async () => {
       users.resolve({ items: [], hasMore: false })

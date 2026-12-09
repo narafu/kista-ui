@@ -114,37 +114,6 @@ describe('AdminSettingsForm', () => {
     expect(screen.getByRole('radio', { name: 'TQQQ 기본값' })).not.toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('지원이 끝난 허용 종목은 표시하고, 기본값을 옮겨 해제하면 저장할 수 있다', async () => {
-    const user = userEvent.setup()
-    const stale = structuredClone(settings)
-    stale.strategies.INFINITE.fields.ticker = { customizable: true, allowedValues: ['SOXL', 'OLD'], defaultValue: 'OLD' }
-    renderForm(stale)
-
-    expect(rowsOf('종목', 0)).toEqual(['SOXL', 'TQQQ', 'USD', 'OLD'])
-    expect(screen.getByText('지원 중단')).toBeInTheDocument()
-    expect(screen.getByRole('radio', { name: 'OLD 기본값' })).toHaveAttribute('aria-disabled', 'true')
-
-    // 변경이 없으면 저장 버튼이 꺼져 있다 — 다른 칸을 바꿔 저장을 시도한다
-    await user.click(screen.getByRole('switch', { name: '토스증권' }))
-    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-    expect(screen.getByRole('alert')).toHaveTextContent('지원하지 않는 종목입니다: OLD. 기본값을 지원 종목으로 바꾼 뒤 허용을 해제하세요.')
-    expect(screen.getByRole('checkbox', { name: 'OLD 허용' })).toHaveFocus()
-    expect(puts()).toHaveLength(0)
-
-    await user.click(screen.getByRole('checkbox', { name: 'OLD 허용' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('기본값은 해제할 수 없습니다.')
-    await user.click(screen.getByRole('radio', { name: 'SOXL 기본값' }))
-    await user.click(screen.getByRole('checkbox', { name: 'OLD 허용' }))
-    expect(screen.queryByRole('checkbox', { name: 'OLD 허용' })).not.toBeInTheDocument()
-    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-
-    await waitFor(() => expect(lastPut()).toEqual(expect.objectContaining({
-      strategies: expect.objectContaining({ INFINITE: expect.objectContaining({
-        fields: expect.objectContaining({ ticker: { customizable: true, allowedValues: ['SOXL'], defaultValue: 'SOXL' } }),
-      }) }),
-    })))
-  })
-
   it('지원 목록이 비면(낡은 메타) 직접 입력으로 허용값을 추가한다', async () => {
     const user = userEvent.setup()
     tickerState.INFINITE = []

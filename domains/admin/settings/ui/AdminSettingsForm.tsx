@@ -19,7 +19,7 @@ import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { isMockBroker, type BrokerCode, type Schema, type StrategyType } from '@shared/lib/api-schema'
 import type { RuntimeBenchmarkFieldSettings, RuntimeConfig } from '../model/runtimeSettings'
-import { validateAdminSettings, type SupportedSymbols } from '../model/validateAdminSettings'
+import { validateAdminSettings } from '../model/validateAdminSettings'
 import { ToggleRow } from './ToggleRow'
 import { ValueListEditor } from './ValueListEditor'
 import { RecurringModeEditor } from './RecurringModeEditor'
@@ -79,8 +79,8 @@ const errorPath = (key: string) => {
   const [head, name] = key.split('.')
   return head === 'benchmarks' ? ['benchmarks', name] : ['strategies', head, 'fields', name]
 }
-const createSchema = (supported: SupportedSymbols, holdLabel: string) => z.custom<RuntimeConfig>().superRefine((settings, ctx) => {
-  for (const [key, message] of Object.entries(validateAdminSettings(settings, supported, holdLabel))) {
+const createSchema = (holdLabel: string) => z.custom<RuntimeConfig>().superRefine((settings, ctx) => {
+  for (const [key, message] of Object.entries(validateAdminSettings(settings, holdLabel))) {
     ctx.addIssue({ code: 'custom', path: errorPath(key), message })
   }
 })
@@ -118,8 +118,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   const etfSymbols = meta.etfBenchmarkSymbols.map((symbol) => symbol.code)
   // 후보는 서버가 지원하는 종목(availableTickers)이다 — 관리자 허용값은 fields.ticker.allowedValues
   const tickersOf = (strategy: StrategyType) => meta.strategyTypes.find((type) => type.code === strategy)?.availableTickers
-  const supported: SupportedSymbols = { etf: etfSymbols, tickers: { INFINITE: tickersOf('INFINITE'), DCA: tickersOf('DCA') } }
-  const form = useAppForm({ schema: createSchema(supported, labelOf('recurringModes', 'HOLD')), values: serverSnapshot, resetOptions: RESET_OPTIONS, mutation, toPayload: (config) => ({ body: config as Schema<'AdminSettingsRequest'> }) })
+  const form = useAppForm({ schema: createSchema(labelOf('recurringModes', 'HOLD')), values: serverSnapshot, resetOptions: RESET_OPTIONS, mutation, toPayload: (config) => ({ body: config as Schema<'AdminSettingsRequest'> }) })
   const { control, register, reset } = form
   const { errors, isDirty, isSubmitted } = form.formState
   const draft = form.watch()

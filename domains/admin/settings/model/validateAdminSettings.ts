@@ -1,4 +1,3 @@
-import type { StrategyType } from '@shared/lib/api-schema'
 import type { RuntimeConfig, RuntimeFieldSettings } from './runtimeSettings'
 
 type AdminSettingsErrors = Record<string, string>
@@ -27,28 +26,12 @@ function validateValueSet<T>(key: string, allowedValues: T[], defaultValue: T, e
   }
 }
 
-// 서버 지원 목록(meta) — 목록이 비면 낡은 meta라 검사하지 않는다(직접 입력으로 편집하는 칸)
-export type SupportedSymbols = { etf: string[]; tickers: Partial<Record<StrategyType, string[]>> }
-
-// 편집기는 지원 목록에서만 고르지만 서버값에 지원이 끝난 종목이 남을 수 있다 — 저장하면 400이므로 먼저 막는다
-// 기본값은 해제할 수 없어(고정 필드는 체크 목록도 없다) 안내를 나눈다
-function validateSupported(key: string, field: { allowedValues: string[]; defaultValue: string; customizable?: boolean } | undefined, supported: string[] | undefined, errors: AdminSettingsErrors) {
-  if (!field || !supported?.length) return
-  const unsupported = field.allowedValues.filter((value) => !supported.includes(value))
-  if (unsupported.length === 0) return
-  const hint = !unsupported.includes(field.defaultValue) ? '허용을 해제하세요.'
-    : field.customizable === false ? '사용자 변경을 켜고 기본값을 지원 종목으로 바꾸세요.'
-    : '기본값을 지원 종목으로 바꾼 뒤 허용을 해제하세요.'
-  errors[key] = `지원하지 않는 종목입니다: ${unsupported.join(', ')}. ${hint}`
-}
-
-export function validateAdminSettings(settings: RuntimeConfig, supported: SupportedSymbols, holdLabel: string): AdminSettingsErrors {
+export function validateAdminSettings(settings: RuntimeConfig, holdLabel: string): AdminSettingsErrors {
   const errors: AdminSettingsErrors = {}
   for (const [strategy, config] of Object.entries(settings.strategies)) {
     for (const [name, field] of Object.entries(config.fields)) {
       if (field) validateField(`${strategy}.${name}`, field, errors)
     }
-    validateSupported(`${strategy}.ticker`, config.fields.ticker, supported.tickers[strategy as StrategyType], errors)
   }
   const recurring = settings.strategies.VR.fields.recurringMode
   if (recurring && !recurring.customizable
@@ -57,7 +40,6 @@ export function validateAdminSettings(settings: RuntimeConfig, supported: Suppor
   }
   if (settings.benchmarks.etf) {
     validateValueSet('benchmarks.etf', settings.benchmarks.etf.allowedValues, settings.benchmarks.etf.defaultValue, errors)
-    validateSupported('benchmarks.etf', settings.benchmarks.etf, supported.etf, errors)
   }
   return errors
 }
