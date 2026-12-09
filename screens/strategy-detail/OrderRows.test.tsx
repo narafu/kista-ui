@@ -79,4 +79,13 @@ describe('OrderRows', () => {
     const tickers = () => within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => r.children[2].textContent)
     expect(tickers()).toEqual(['BBB', 'CCC', 'AAA'])
   })
+
+  it('모바일 정렬 컨트롤은 세 건 이상일 때만 보인다', () => {
+    const order = (price: number) => ({ ticker: 'SOXL', direction: 'BUY' as const, orderType: 'LOC' as const, quantity: 1, price })
+    const { rerender } = renderApp(<OrderRows orders={[order(1), order(2)]} />)
+    expect(screen.queryByRole('combobox', { name: '정렬 기준' })).toBeNull()
+
+    rerender(<OrderRows orders={[order(1), order(2), order(3)]} />)
+    expect(screen.getByRole('combobox', { name: '정렬 기준' })).toBeInTheDocument()
+  })
 })

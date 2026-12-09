@@ -178,13 +178,18 @@ export function NextOrderCard({
   return (
     <div className="space-y-2 xl:absolute xl:inset-0 xl:flex xl:flex-col">
       {bannerText && (
-        <div className="flex items-center gap-2 rounded-lg bg-warn-bg px-3.5 py-2.5 text-base font-semibold text-warn">
-          <AlertTriangle className="size-4 shrink-0" />
-          <span className="whitespace-pre-line">{bannerText}</span>
+        // 경고가 여럿이면 줄마다 아이콘을 둬 어느 문장의 경고인지 묶음이 보이게 한다. 아이콘은 첫 줄 높이에 맞춘다
+        <div className="space-y-1.5 rounded-lg bg-warn-bg px-3.5 py-2.5 text-base font-semibold text-warn break-keep">
+          {bannerText.split('\n').filter(Boolean).map((line, i) => (
+            <p key={i} className="flex items-start gap-2">
+              <AlertTriangle aria-hidden className="size-4 shrink-0 mt-[0.2em]" />
+              <span>{line}</span>
+            </p>
+          ))}
         </div>
       )}
       <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm xl:min-h-0 xl:flex-1">
-        <div className="px-4 pb-3">
+        <div className="px-4">
           <div className="flex items-center justify-between gap-2">
             <div>
               <SectionTitle>다음 주문</SectionTitle>

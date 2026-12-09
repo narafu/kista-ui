@@ -70,7 +70,8 @@ export function OrderRows({ orders, onCancelOne, cancellingId, cancelPending }: 
 
   return (
     <>
-      <MobileSortControl {...head} options={SORT_OPTIONS} />
+      {/* 두 건 이하는 한눈에 보여 정렬할 이유가 없다 */}
+      {orders.length > 2 && <MobileSortControl {...head} options={SORT_OPTIONS} />}
       {/* 모바일 카드 리스트 — 주문 내역과 같은 카드 패턴 */}
       <ul className="space-y-2 p-4 lg:hidden">
         {sorted.map((o, i) => (
