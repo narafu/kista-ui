@@ -96,7 +96,7 @@ describe('전략 폼 제출 바디 고정', () => {
   it('PRIVACY 등록: 예수금 입력(검증 derived minSeed 충족 stub) → 바디 고정', async () => {
     await renderForm()
     selectType('PRIVACY')
-    await screen.findByText('최소 $500.00', {}, { timeout: 3000 }) // 최소 시드는 검증 파생값이 와야 판정한다(그 전 제출은 막힌다)
+    await screen.findByText('최소 $500.00 (보유 평가금액 포함)', {}, { timeout: 3000 }) // 최소 시드는 검증 파생값이 와야 판정한다(그 전 제출은 막힌다)
     fireEvent.change(seed(), { target: { value: '700' } })
     clickSubmit('등록')
     await waitFor(() => expect(sent(CREATE)).toBeDefined())

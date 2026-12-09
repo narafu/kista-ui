@@ -6,7 +6,7 @@ import { FormActions } from '@shared/ui/FormActions'
 import { useFieldRef } from '@shared/ui/form/useFieldRef'
 import { Button } from '@/components/ui/button'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { StrategyValidationWarnings } from '@domains/strategy/ui/StrategyValidationWarnings'
+import { StrategyValidationWarnings, cashWarningOf, withoutCashWarning } from '@domains/strategy/ui/StrategyValidationWarnings'
 import { type Strategy } from '@domains/strategy/model/types'
 import type { BrokerCode } from '@domains/account/model/types'
 import { useStrategyForm, type StrategyReasonField, type UseStrategyFormReturn } from './model/useStrategyForm'
@@ -50,6 +50,7 @@ function SeedSection({ model, initial }: { model: Model; initial?: Strategy }) {
       availableCash={model.availableCash}
       minSeed={model.minSeed}
       isBelowMinSeed={model.isBelowMinSeed}
+      cashWarning={cashWarningOf(model.warnings)}
       loading={model.form.isPending}
       mockBadgeLabel={model.isMock ? '모의계좌' : undefined}
     />
@@ -124,7 +125,8 @@ function VrBranch({ model, values, recurringError }: { model: Model; values: Ext
 }
 
 // 막힌 제출 사유(칸에 붙지 않는 것)·경고·버튼 — 모든 유형 공통
-function Footer({ model, onCancel, initial }: { model: Model; onCancel?: () => void; initial?: Strategy }) {
+// seedInputShown: 예수금 입력 칸이 있으면 가용 예수금 초과 경고는 그 칸 아래에 있다
+function Footer({ model, onCancel, initial, seedInputShown }: { model: Model; onCancel?: () => void; initial?: Strategy; seedInputShown: boolean }) {
   return (
     <>
       <div aria-live="polite">
@@ -139,7 +141,7 @@ function Footer({ model, onCancel, initial }: { model: Model; onCancel?: () => v
           </div>
         )}
       </div>
-      <StrategyValidationWarnings warnings={model.warnings} unavailable={model.validationUnavailable} />
+      <StrategyValidationWarnings warnings={seedInputShown ? withoutCashWarning(model.warnings) : model.warnings} unavailable={model.validationUnavailable} />
       {/* 제출 400 중 칸에 붙지 않는 문장(root.server)은 FormActions가 버튼 위에 그린다 */}
       <FormActions
         form={model.form}
@@ -179,7 +181,9 @@ export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }
       />
     </fieldset>
   )
-  const footer = <Footer model={model} onCancel={onCancel} initial={initial} />
+  // SeedSection·DcaSection이 예수금 입력 칸을 그리는 조건과 같다
+  const seedInputShown = !initial || (type !== 'DCA' && model.canEditSeed)
+  const footer = <Footer model={model} onCancel={onCancel} initial={initial} seedInputShown={seedInputShown} />
   const fieldError = (f: StrategyReasonField) => (model.submitDisabledField === f ? model.submitDisabledReason ?? undefined : undefined)
 
   return (

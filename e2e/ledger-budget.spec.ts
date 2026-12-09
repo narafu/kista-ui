@@ -13,10 +13,13 @@ test.describe('시드 폼 가용 예수금 (USER)', () => {
     expect(accountId, 'dev 시드에 MOCK·TOSS 계좌가 있어야 한다').toBeTruthy()
 
     // 로컬 등록 검증은 availableCash가 항상 null이고 TOSS 시드 계좌는 가짜 자격증명이라 503일 수 있다 — 응답 전체를 고정한다
+    // 경고는 서버처럼 입력 예수금이 가용 예수금을 넘을 때만 준다
     await page.route('**/api/accounts/*/trading-cycle-validations', (route) =>
       route.fulfill({ json: {
         fieldErrors: [],
-        warnings: [{ code: 'AVAILABLE_CASH_EXCEEDED', detail: '입력 예수금이 가용 예수금 $5,000.00보다 큽니다.' }],
+        warnings: (route.request().postDataJSON()?.initialDeposit ?? 0) > 5000
+          ? [{ code: 'AVAILABLE_CASH_EXCEEDED', detail: '입력 예수금이 가용 예수금 $5,000.00보다 큽니다.' }]
+          : [],
         derived: { basePrice: 80, minSeed: 3000, skipReason: null, availableCash: 5000 },
       } }))
     let createBody: Record<string, unknown> | null = null
@@ -27,12 +30,14 @@ test.describe('시드 폼 가용 예수금 (USER)', () => {
     })
 
     await page.goto(`/accounts/${accountId}/strategies/new`)
-    // 예수금이 0에서 시작해 첫 검증의 경고(같은 금액이 든 문장)가 힌트와 함께 보인다 — 힌트만 고른다
-    await expect(page.getByText('가용 예수금 $5,000.00', { exact: true })).toBeVisible()
+    const hint = page.getByText('가용 예수금 $5,000.00', { exact: true })
+    await expect(hint).toBeVisible()
 
     const seed = page.getByLabel('예수금 (USD)')
     await seed.fill('8000')
-    await expect(page.getByText('입력 예수금이 가용 예수금 $5,000.00보다 큽니다.')).toBeVisible()
+    // 경고는 예수금 칸에 붙고(같은 금액이 든 문장) 머리 힌트는 빠진다
+    await expect(seed).toHaveAccessibleDescription(/입력 예수금이 가용 예수금 \$5,000\.00보다 큽니다\./)
+    await expect(hint).toBeHidden()
 
     const submit = page.getByRole('button', { name: '등록', exact: true })
     await expect(submit).toBeEnabled()

@@ -58,7 +58,7 @@ describe('전략 등록 화면의 입력값 경고', () => {
     await renderForm()
     expect(screen.queryByText(/이상이 필요합니다/)).not.toBeInTheDocument()
     expect(screen.queryByText('최소 투자금 미달')).not.toBeInTheDocument()
-    expect(await screen.findByText('최소 $500.00', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText('최소 $500.00 (보유 평가금액 포함)', {}, { timeout: 3000 })).toBeInTheDocument()
     expect(submit()).toBeEnabled()
 
     fireEvent.click(submit())
@@ -70,14 +70,14 @@ describe('전략 등록 화면의 입력값 경고', () => {
     await screen.findByText('가용 예수금 $1,000.50', {}, { timeout: 3000 }) // VR 검증 응답 뒤에 본다
     expect(screen.queryByText(/0보다 커야 합니다/)).not.toBeInTheDocument()
     selectType('INFINITE')
-    await screen.findByText('최소 $500.00', {}, { timeout: 3000 })
+    await screen.findByText('최소 $500.00 (보유 평가금액 포함)', {}, { timeout: 3000 })
     expect(screen.queryByText(/이상이 필요합니다/)).not.toBeInTheDocument()
     expect(screen.queryByText('최소 투자금 미달')).not.toBeInTheDocument()
   })
 
   it('미달 금액을 입력하면 바로 보인다', async () => {
     await renderForm()
-    await screen.findByText('최소 $500.00', {}, { timeout: 3000 })
+    await screen.findByText('최소 $500.00 (보유 평가금액 포함)', {}, { timeout: 3000 })
     fireEvent.change(seed(), { target: { value: '100' } })
     expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toBeInTheDocument()
     expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()

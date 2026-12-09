@@ -15,6 +15,7 @@ import { InitialHoldingsSection } from './InitialHoldingsSection'
 import { ReadOnlySeedSection } from './ReadOnlySeedSection'
 import { DcaRuleList } from './DcaRuleList'
 import { DcaRuleEditor } from './DcaRuleEditor'
+import { cashWarningOf } from '@domains/strategy/ui/StrategyValidationWarnings'
 
 type DcaValues = Extract<StrategyFormValues, { type: 'DCA' }>
 
@@ -148,6 +149,7 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
             availableCash={availableCash}
             minSeed={null}
             isBelowMinSeed={false}
+            cashWarning={cashWarningOf(model.warnings)}
             loading={pending}
             mockBadgeLabel={model.isMock ? '모의계좌' : undefined}
           />

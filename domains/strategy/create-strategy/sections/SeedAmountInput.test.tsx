@@ -86,7 +86,7 @@ describe('SeedAmountInput', () => {
     render(<SeedAmountInput value={null} onChange={vi.fn()} deposit={null} minSeed={100} belowMinSeed={false} />)
 
     expect(screen.queryByText('예수금 조회 불가')).not.toBeInTheDocument()
-    expect(screen.getByText('최소 $100.00')).toBeInTheDocument()
+    expect(screen.getByText('최소 $100.00 (보유 평가금액 포함)')).toBeInTheDocument()
   })
 
   it('최소 투자금 미달은 폼 판정(보유 평가금액 합산)을 따른다 — 예수금만 최소보다 작아도 미달로 보지 않는다', () => {
@@ -102,5 +102,12 @@ describe('SeedAmountInput', () => {
 
     expect(screen.queryByText('예수금으로 즉시 시작 가능')).not.toBeInTheDocument()
     expect(screen.getByLabelText('예수금 (USD)')).toBeEnabled()
+  })
+
+  it('가용 예수금 초과 경고는 서버 문장 그대로 입력칸 아래에 붙고, 미달과 함께 보일 수 있다', () => {
+    render(<SeedAmountInput value={50} onChange={vi.fn()} deposit={0} minSeed={100} belowMinSeed cashWarning="입력 예수금이 가용 예수금 $0.00보다 큽니다." />)
+
+    expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()
+    expect(screen.getByLabelText('예수금 (USD)')).toHaveAccessibleDescription(/입력 예수금이 가용 예수금 \$0\.00보다 큽니다\./)
   })
 })

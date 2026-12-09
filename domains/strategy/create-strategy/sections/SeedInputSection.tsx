@@ -17,6 +17,8 @@ interface Props {
   availableCash: number | null
   minSeed: number | null
   isBelowMinSeed: boolean
+  // 가용 예수금 초과 경고 문장(서버 detail) — 있으면 입력칸 아래에 보이고, 금액이 겹치므로 머리 힌트의 가용 예수금은 뺀다
+  cashWarning?: string
   loading: boolean
   mockBadgeLabel?: string
 }
@@ -28,8 +30,8 @@ function fillAmount(availableCash: number, percent: number) {
 }
 
 // 호출부 힌트(수정 모드 안내 등)가 있어도 가용 예수금은 함께 보여야 비율 버튼의 기준을 알 수 있다
-function seedHint(hint: string | undefined, availableCash: number | null, mockBadgeLabel?: string) {
-  if (availableCash !== null) {
+function seedHint(hint: string | undefined, availableCash: number | null, mockBadgeLabel?: string, cashWarning?: string) {
+  if (availableCash !== null && !cashWarning) {
     return <>{hint && `${hint} · `}가용 예수금 <Amount value={availableCash} currency="USD" /></>
   }
   if (hint) return hint
@@ -40,13 +42,13 @@ function seedHint(hint: string | undefined, availableCash: number | null, mockBa
 export function SeedInputSection({
   hint,
   seedUsdInput, setSeedUsdInput,
-  availableCash, minSeed, isBelowMinSeed, loading,
+  availableCash, minSeed, isBelowMinSeed, cashWarning, loading,
   mockBadgeLabel,
 }: Props) {
   return (
     <div className="py-[18px] border-b border-border">
       <StrategyFieldLabel
-        hint={seedHint(hint, availableCash, mockBadgeLabel)}
+        hint={seedHint(hint, availableCash, mockBadgeLabel, cashWarning)}
       >
         예수금
       </StrategyFieldLabel>
@@ -57,6 +59,7 @@ export function SeedInputSection({
         deposit={availableCash}
         minSeed={minSeed}
         belowMinSeed={isBelowMinSeed}
+        cashWarning={cashWarning}
         disabled={loading}
       />
 
