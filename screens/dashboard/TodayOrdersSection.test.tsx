@@ -5,7 +5,7 @@ import type { NextOrderPreview } from '@domains/strategy/order/model/types'
 import type { Strategy } from '@domains/strategy/model/types'
 import { dcaRule, strategy } from '@domains/strategy/model/fixtures'
 import { $api } from '@shared/api/client'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate, todayKst } from '@shared/lib/format'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
 import { TodayOrdersSection } from './TodayOrdersSection'
@@ -48,7 +48,7 @@ describe('TodayOrdersSection', () => {
     expect(within(rowOf('SOXL')).queryByText(/\$/)).not.toBeInTheDocument()
   })
 
-  it('막힌 전략은 경고 배지와 서버 문장을 보이고 맨 위로 온다', () => {
+  it('막힌 전략은 경고 라벨과 서버 문장을 보이고 맨 위로 온다', () => {
     renderSection(
       [strategy({ id: 's-1', ticker: 'TQQQ' }), strategy({ id: 's-2', ticker: 'SOXL' })],
       {
@@ -63,23 +63,29 @@ describe('TodayOrdersSection', () => {
     expect(within(first).queryByText(/\$/)).not.toBeInTheDocument()
   })
 
-  it('상태별 개수를 제목 옆에 요약하고 주문 없는 전략은 접어 둔다', () => {
+  it('상태별 소제목에 개수를 보이고, 오늘 주문 없는 전략은 접어 둔다', () => {
+    const todayRule = dcaRule({ nextExecution: { usSessionDate: todayKst(), kstTradeDate: todayKst() } })
+    const laterRule = dcaRule({ nextExecution: { usSessionDate: '2099-01-01', kstTradeDate: '2099-01-01' } })
     renderSection(
       [
         strategy({ id: 's-1', ticker: 'TQQQ' }),
         strategy({ id: 's-2', ticker: 'SOXL' }),
         strategy({ id: 's-3', ticker: 'UPRO' }),
-        // DCA 다음 판정은 오늘이 아닐 수 있어 요약 '예정'에 세지 않는다
-        strategy({ id: 's-4', ticker: 'QQQ', type: 'DCA', dca: { rules: [dcaRule()] } as Strategy['dca'] }),
+        strategy({ id: 's-4', ticker: 'VOO', type: 'DCA', dca: { rules: [todayRule] } as Strategy['dca'] }),
+        // 다음 판정일이 오늘이 아닌 DCA는 오늘 주문이 없다
+        strategy({ id: 's-5', ticker: 'QQQ', type: 'DCA', dca: { rules: [laterRule] } as Strategy['dca'] }),
       ],
       { 's-1': preview({ orders: [order('BUY')] }), 's-2': preview({ todayOrders: [placed] }), 's-3': preview() },
     )
-    expect(screen.getByText('접수 1')).toBeInTheDocument()
-    expect(screen.getByText('예정 1')).toBeInTheDocument()
-    expect(screen.queryByText(/^확인 필요/)).not.toBeInTheDocument()
-    const idle = screen.getByText('주문 없는 전략 1개').closest('details')!
+    expect(screen.getByRole('heading', { name: '접수 1' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '예정 2' })).toBeInTheDocument()
+    expect(screen.queryByRole('heading', { name: /^확인 필요/ })).not.toBeInTheDocument()
+    expect(within(rowOf('VOO')).getByText('오늘 판정')).toBeInTheDocument()
+    const idle = screen.getByText('오늘 주문 없는 전략 2개').closest('details')!
     expect(idle).not.toHaveAttribute('open')
     expect(within(idle).getByText('UPRO')).toBeInTheDocument()
+    expect(within(rowOf('QQQ')).getByText(`다음 판정 ${fmtDate('2099-01-01')}`)).toBeInTheDocument()
+    expect(rowOf('QQQ').closest('details')).toBe(idle)
     expect(rowOf('TQQQ').closest('details')).toBeNull()
   })
 
@@ -98,7 +104,9 @@ describe('TodayOrdersSection', () => {
   it('미리보기 실패는 그 행만 안내한다', async () => {
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new Error('network down')))
     renderSection([strategy({ id: 's-1', ticker: 'TQQQ' }), strategy({ id: 's-2', ticker: 'SOXL' })], { 's-1': preview({ orders: [order('SELL')] }) })
-    expect(await within(rowOf('SOXL')).findByText('주문 정보를 불러오지 못했습니다.')).toBeInTheDocument()
+    // 실패가 오면 행이 '확인 필요' 묶음으로 옮겨 다시 그려지므로 행을 기다린 뒤에 찾는다
+    await screen.findByText('주문 정보를 불러오지 못했습니다.')
+    expect(within(rowOf('SOXL')).getByText('주문 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     // 상태를 모르는 행은 위로 올린다
     expect(within(screen.getAllByRole('listitem')[0]).getByText('SOXL')).toBeInTheDocument()
     expect(within(rowOf('TQQQ')).getByText('매도 1 예정')).toBeInTheDocument()
