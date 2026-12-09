@@ -35,9 +35,9 @@ test.describe('시드 폼 가용 예수금 (USER)', () => {
 
     const seed = page.getByLabel('예수금 (USD)')
     await seed.fill('8000')
-    // 경고는 예수금 칸에 붙고(같은 금액이 든 문장) 머리 힌트는 빠진다
+    // 경고는 예수금 칸에 붙고, 머리 힌트(가용 예수금)는 그대로 둔다
     await expect(seed).toHaveAccessibleDescription(/입력 예수금이 가용 예수금 \$5,000\.00보다 큽니다\./)
-    await expect(hint).toBeHidden()
+    await expect(hint).toBeVisible()
 
     const submit = page.getByRole('button', { name: '등록', exact: true })
     await expect(submit).toBeEnabled()
