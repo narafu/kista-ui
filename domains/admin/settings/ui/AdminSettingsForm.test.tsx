@@ -79,38 +79,28 @@ describe('AdminSettingsForm', () => {
     tickerState.ETF = ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA']
   })
 
-  const suggestionsOf = (id: string) =>
-    Array.from(document.querySelectorAll(`#${id}-suggestions option`), (option) => option.getAttribute('value'))
+  // 체크 목록의 행 = 그 칸이 고를 수 있는 종목
+  const rowsOf = (label: string, index = 0) =>
+    within(screen.getAllByRole('radiogroup', { name: `${label} 기본값` })[index]).getAllByRole('radio')
+      .map((radio) => radio.getAttribute('aria-label')!.replace(' 기본값', ''))
 
   it('종목 후보는 그 전략이 지원하는 종목이다 — INFINITE에 DCA 전용 종목이 없다', async () => {
     const user = userEvent.setup()
     renderForm()
     await user.click(screen.getByRole('button', { name: /설정 펼치기/ }))
 
-    expect(suggestionsOf('infinite-ticker')).toEqual(['SOXL', 'TQQQ', 'USD'])
-    expect(suggestionsOf('dca-ticker')).toEqual(['UPRO', 'QLD', 'BITO', 'EETH'])
-    expect(suggestionsOf('benchmark-etf')).toEqual(['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'])
+    expect(rowsOf('종목', 0)).toEqual(['SOXL', 'TQQQ', 'USD'])
+    expect(rowsOf('종목', 1)).toEqual(['UPRO', 'QLD', 'BITO', 'EETH'])
+    expect(rowsOf('ETF 벤치마크 자산')).toEqual(['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'])
+    expect(screen.queryByRole('combobox', { name: /추가/ })).not.toBeInTheDocument()
   })
 
-  it('메타에 새 종목이 생기면 코드 변경 없이 후보에 뜨고 추가할 수 있다', async () => {
-    const user = userEvent.setup()
-    tickerState.DCA = [...tickerState.DCA, 'NEWT']
-    renderForm()
-    await user.click(screen.getByRole('button', { name: /설정 펼치기/ }))
-    expect(suggestionsOf('dca-ticker')).toContain('NEWT')
-
-    await user.type(screen.getAllByRole('combobox', { name: '종목 추가' })[1], 'newt{Enter}')
-    expect(screen.getByRole('radio', { name: 'NEWT 기본값' })).toBeInTheDocument()
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
-  })
-
-  it('메타에 새 ETF 종목이 생기면 추가해 저장할 수 있다', async () => {
+  it('메타에 새 ETF 종목이 생기면 코드 변경 없이 목록에 뜨고 허용해 저장할 수 있다', async () => {
     const user = userEvent.setup()
     tickerState.ETF = [...tickerState.ETF, 'NEWT']
     renderForm()
-    expect(suggestionsOf('benchmark-etf')).toContain('NEWT')
 
-    await user.type(screen.getByRole('combobox', { name: 'ETF 벤치마크 자산 추가' }), 'newt{Enter}')
+    await user.click(screen.getByRole('checkbox', { name: 'NEWT 허용' }))
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
 
     await waitFor(() => expect(lastPut()).toEqual(expect.objectContaining({
@@ -118,16 +108,51 @@ describe('AdminSettingsForm', () => {
     })))
   })
 
-  it('지원 목록 밖 종목은 추가하지 않고 추가할 수 있는 종목을 알려준다', async () => {
+  it('허용하지 않은 종목은 기본값으로 고를 수 없다', () => {
+    renderForm()
+    expect(screen.getByRole('radio', { name: 'USD 기본값' })).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByRole('radio', { name: 'TQQQ 기본값' })).not.toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('지원이 끝난 허용 종목은 표시하고, 기본값을 옮겨 해제하면 저장할 수 있다', async () => {
     const user = userEvent.setup()
+    const stale = structuredClone(settings)
+    stale.strategies.INFINITE.fields.ticker = { customizable: true, allowedValues: ['SOXL', 'OLD'], defaultValue: 'OLD' }
+    renderForm(stale)
+
+    expect(rowsOf('종목', 0)).toEqual(['SOXL', 'TQQQ', 'USD', 'OLD'])
+    expect(screen.getByText('지원 중단')).toBeInTheDocument()
+    expect(screen.getByRole('radio', { name: 'OLD 기본값' })).toHaveAttribute('aria-disabled', 'true')
+
+    // 변경이 없으면 저장 버튼이 꺼져 있다 — 다른 칸을 바꿔 저장을 시도한다
+    await user.click(screen.getByRole('switch', { name: '토스증권' }))
+    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
+    expect(screen.getByRole('alert')).toHaveTextContent('지원하지 않는 종목입니다: OLD. 기본값을 지원 종목으로 바꾼 뒤 허용을 해제하세요.')
+    expect(screen.getByRole('checkbox', { name: 'OLD 허용' })).toHaveFocus()
+    expect(puts()).toHaveLength(0)
+
+    await user.click(screen.getByRole('checkbox', { name: 'OLD 허용' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('기본값은 해제할 수 없습니다.')
+    await user.click(screen.getByRole('radio', { name: 'SOXL 기본값' }))
+    await user.click(screen.getByRole('checkbox', { name: 'OLD 허용' }))
+    expect(screen.queryByRole('checkbox', { name: 'OLD 허용' })).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
+
+    await waitFor(() => expect(lastPut()).toEqual(expect.objectContaining({
+      strategies: expect.objectContaining({ INFINITE: expect.objectContaining({
+        fields: expect.objectContaining({ ticker: { customizable: true, allowedValues: ['SOXL'], defaultValue: 'SOXL' } }),
+      }) }),
+    })))
+  })
+
+  it('지원 목록이 비면(낡은 메타) 직접 입력으로 허용값을 추가한다', async () => {
+    const user = userEvent.setup()
+    tickerState.INFINITE = []
     renderForm()
 
-    const input = screen.getAllByRole('combobox', { name: '종목 추가' })[0]
-    await user.type(input, 'qld{Enter}')
-    expect(screen.getByRole('alert')).toHaveTextContent('지원하지 않는 종목입니다. 추가할 수 있는 종목: USD')
-    expect(input).toHaveAttribute('aria-invalid', 'true')
-    expect(screen.queryByRole('radio', { name: 'QLD 기본값' })).not.toBeInTheDocument()
-    expect(screen.getByText('변경 사항이 없습니다.')).toBeInTheDocument()
+    await user.type(screen.getByRole('textbox', { name: '종목 추가' }), 'usd{Enter}')
+    expect(screen.getByRole('radio', { name: 'USD 기본값' })).toBeInTheDocument()
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('warns about and submits the approval side effect without optimistic changes', async () => {
@@ -153,18 +178,18 @@ describe('AdminSettingsForm', () => {
     const user = userEvent.setup()
     renderForm()
     expect(screen.getByText('종목 UPRO')).toBeInTheDocument()
-    expect(document.getElementById('dca-ticker-add')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).toBeNull()
 
     const expand = screen.getByRole('button', { name: /설정 펼치기/ })
     expect(expand).toHaveAttribute('aria-expanded', 'false')
     await user.click(expand)
-    expect(document.getElementById('dca-ticker-add')).not.toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).not.toBeNull()
     expect(screen.getByRole('button', { name: /설정 접기/ })).toHaveAttribute('aria-controls', 'strategy-DCA-fields')
 
     // 켰다가 다시 끄면 수동 펼침이 풀려 접힌다
     await user.click(screen.getByRole('switch', { name: '적립식 분할매매' }))
     await user.click(screen.getByRole('switch', { name: '적립식 분할매매' }))
-    expect(document.getElementById('dca-ticker-add')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).toBeNull()
   })
 
   it('전략을 끄면 그 전략 설정을 접는다', async () => {
@@ -180,11 +205,11 @@ describe('AdminSettingsForm', () => {
   it('저장 시 접힌 전략에 오류가 있으면 펼쳐서 보여준다', async () => {
     const user = userEvent.setup()
     renderForm({ ...settings, strategies: { ...settings.strategies, DCA: { enabled: false, fields: { ticker: { customizable: true, allowedValues: ['UPRO'], defaultValue: 'BITO' } } } } })
-    expect(document.getElementById('dca-ticker-add')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).toBeNull()
 
     await user.click(screen.getByRole('switch', { name: '토스증권' }))
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-    expect(document.getElementById('dca-ticker-add')).not.toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).not.toBeNull()
     expect(screen.getByText('기본값은 허용값에 포함되어야 합니다.')).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /설정 (펼치기|접기)/ })).not.toBeInTheDocument()
     expect(puts()).toHaveLength(0)
@@ -203,7 +228,7 @@ describe('AdminSettingsForm', () => {
     pushServer(latest)
     await waitFor(() => expect(screen.getByRole('switch', { name: '메리츠증권' })).not.toBeChecked())
     expect(screen.getByText('기본값은 허용값에 포함되어야 합니다.')).toBeInTheDocument()
-    expect(document.getElementById('dca-ticker-add')).not.toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).not.toBeNull()
   })
 
   it('저장 시 첫 오류 필드의 입력으로 포커스를 옮긴다', async () => {
@@ -221,7 +246,7 @@ describe('AdminSettingsForm', () => {
     const user = userEvent.setup()
     const { DCA: _omit, ...legacy } = settings.strategies
     renderForm({ ...settings, strategies: legacy as typeof settings.strategies })
-    expect(document.getElementById('dca-ticker-add')).toBeNull()
+    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).toBeNull()
     expect(screen.getByText('설정 정보가 오래되어 저장할 수 없습니다. 페이지를 새로고침해야 합니다.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('switch', { name: '밸류리밸런싱' }))
@@ -249,8 +274,7 @@ describe('AdminSettingsForm', () => {
     const user = userEvent.setup()
     renderForm()
 
-    await user.type(screen.getAllByRole('combobox', { name: '종목 추가' })[0], 'usd')
-    await user.click(screen.getAllByRole('button', { name: '종목 추가 확정' })[0])
+    await user.click(screen.getByRole('checkbox', { name: 'USD 허용' }))
     await user.type(screen.getByRole('textbox', { name: '분할 수 추가' }), '40')
     await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
@@ -269,12 +293,13 @@ describe('AdminSettingsForm', () => {
     const user = userEvent.setup()
     renderForm()
 
-    await user.click(screen.getAllByRole('button', { name: '종목 추가 확정' })[0])
+    await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
     expect(screen.getByRole('alert')).toHaveTextContent('값을 입력하세요.')
-    await user.type(screen.getAllByRole('combobox', { name: '종목 추가' })[0], 'soxl')
-    await user.click(screen.getAllByRole('button', { name: '종목 추가 확정' })[0])
+    await user.type(screen.getByRole('textbox', { name: '분할 수 추가' }), '30')
+    await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
     expect(screen.getByRole('alert')).toHaveTextContent('이미 추가된 값입니다.')
 
+    await user.clear(screen.getByRole('textbox', { name: '분할 수 추가' }))
     await user.type(screen.getByRole('textbox', { name: '분할 수 추가' }), 'abc')
     await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
     expect(screen.getAllByRole('alert').at(-1)).toHaveTextContent('올바른 숫자를 입력하세요.')
@@ -283,15 +308,16 @@ describe('AdminSettingsForm', () => {
     expect(puts()).toHaveLength(0)
   })
 
-  it('changes the default through row radios and blocks deleting the default row', async () => {
+  it('changes the default through row radios and blocks unchecking the default', async () => {
     const user = userEvent.setup()
     renderForm()
 
     await user.click(screen.getByRole('radio', { name: 'TQQQ 기본값' }))
-    await user.click(screen.getByRole('button', { name: 'TQQQ 삭제' }))
-    expect(screen.getByRole('alert')).toHaveTextContent('기본값은 삭제할 수 없습니다.')
+    await user.click(screen.getByRole('checkbox', { name: 'TQQQ 허용' }))
+    expect(screen.getByRole('alert')).toHaveTextContent('기본값은 해제할 수 없습니다.')
+    expect(screen.getByRole('checkbox', { name: 'TQQQ 허용' })).toBeChecked()
 
-    await user.click(screen.getByRole('button', { name: 'SOXL 삭제' }))
+    await user.click(screen.getByRole('checkbox', { name: 'SOXL 허용' }))
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
 
     await waitFor(() => expect(lastPut()).toEqual(expect.objectContaining({
@@ -371,15 +397,14 @@ describe('AdminSettingsForm', () => {
   it('keeps an edited allowed-values list whole while other fields follow incoming server data', async () => {
     const user = userEvent.setup()
     renderForm()
-    await user.type(screen.getAllByRole('combobox', { name: '종목 추가' })[0], 'usd')
-    await user.click(screen.getAllByRole('button', { name: '종목 추가 확정' })[0])
+    await user.click(screen.getByRole('checkbox', { name: 'USD 허용' }))
 
     const latest = structuredClone(settings)
-    latest.strategies.INFINITE.fields.ticker.allowedValues = ['SOXL', 'TQQQ', 'IBIT']
+    latest.strategies.INFINITE.fields.ticker.allowedValues = ['SOXL', 'TQQQ']
     latest.strategies.INFINITE.fields.divisionCount!.allowedValues = [20, 30, 50]
     pushServer(latest)
     await waitFor(() => expect(screen.getByRole('radio', { name: '50 기본값' })).toBeInTheDocument())
-    expect(screen.queryByRole('radio', { name: 'IBIT 기본값' })).not.toBeInTheDocument()
+    expect(screen.getByRole('checkbox', { name: 'USD 허용' })).toBeChecked()
 
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
     const body = puts()[0].body as RuntimeConfig
@@ -433,9 +458,8 @@ describe('AdminSettingsForm', () => {
     const user = userEvent.setup()
     renderForm()
 
-    await user.type(screen.getByRole('combobox', { name: 'ETF 벤치마크 자산 추가' }), 'qld')
-    await user.click(screen.getByRole('button', { name: 'ETF 벤치마크 자산 추가 확정' }))
     // DCA 픽스처에도 QLD가 있어 복수 매칭 — 벤치마크 섹션이 마지막
+    await user.click(screen.getAllByRole('checkbox', { name: 'QLD 허용' }).at(-1)!)
     await user.click(screen.getAllByRole('radio', { name: 'QLD 기본값' }).at(-1)!)
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
 
@@ -459,8 +483,7 @@ describe('AdminSettingsForm', () => {
     await user.click(screen.getByRole('radio', { name: '40 기본값' }))
     await user.type(screen.getByRole('textbox', { name: '밴드 폭 추가' }), '20')
     await user.click(screen.getByRole('button', { name: '밴드 폭 추가 확정' }))
-    await user.type(screen.getByRole('combobox', { name: 'ETF 벤치마크 자산 추가' }), 'qld')
-    await user.click(screen.getByRole('button', { name: 'ETF 벤치마크 자산 추가 확정' }))
+    await user.click(screen.getAllByRole('checkbox', { name: 'QLD 허용' }).at(-1)!)
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
 
     await waitFor(() => expect(puts()).toHaveLength(1))

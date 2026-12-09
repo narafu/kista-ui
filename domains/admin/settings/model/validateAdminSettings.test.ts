@@ -26,7 +26,8 @@ const valid: RuntimeConfig = {
   },
 }
 
-const validateAdminSettings = (value: RuntimeConfig) => validate(value, ['SPY', 'QQQ', 'QLD'], '거치')
+const supported = { etf: ['SPY', 'QQQ', 'QLD'], tickers: { INFINITE: ['SOXL', 'TQQQ'], DCA: ['UPRO', 'QLD'] } }
+const validateAdminSettings = (value: RuntimeConfig) => validate(value, supported, '거치')
 
 describe('validateAdminSettings', () => {
   it('accepts a complete valid document', () => expect(validateAdminSettings(valid)).toEqual({}))
@@ -63,6 +64,25 @@ describe('validateAdminSettings', () => {
   it('accepts an ETF benchmark symbol the server newly supports', () => {
     const value = structuredClone(valid)
     value.benchmarks!.etf.allowedValues.push('VOO')
-    expect(validate(value, ['SPY', 'QQQ', 'VOO'], '거치')).toEqual({})
+    expect(validate(value, { ...supported, etf: ['SPY', 'QQQ', 'VOO'] }, '거치')).toEqual({})
+  })
+  it('rejects strategy tickers the server no longer supports', () => {
+    const value = structuredClone(valid)
+    value.strategies.DCA.fields.ticker.allowedValues.push('BITO')
+    expect(validateAdminSettings(value)).toEqual({ 'DCA.ticker': expect.stringContaining('BITO') })
+  })
+  // 낡은 meta라 지원 목록이 비면 직접 입력으로 편집한다 — 그 값을 모두 미지원으로 막지 않는다
+  it('skips the support check when the supported list is empty', () => {
+    const value = structuredClone(valid)
+    value.benchmarks!.etf.allowedValues.push('VOO')
+    expect(validate(value, { etf: [], tickers: {} }, '거치')).toEqual({})
+  })
+  it.each([
+    [true, '기본값을 지원 종목으로 바꾼 뒤 허용을 해제하세요.'],
+    [false, '사용자 변경을 켜고 기본값을 지원 종목으로 바꾸세요.'],
+  ])('tells how to clear an unsupported default (customizable=%s)', (customizable, hint) => {
+    const value = structuredClone(valid)
+    value.strategies.INFINITE.fields.ticker = { customizable, allowedValues: ['OLD'], defaultValue: 'OLD' }
+    expect(validateAdminSettings(value)['INFINITE.ticker']).toBe(`지원하지 않는 종목입니다: OLD. ${hint}`)
   })
 })

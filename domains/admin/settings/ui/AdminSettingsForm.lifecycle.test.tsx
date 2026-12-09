@@ -107,7 +107,7 @@ describe('AdminSettingsForm mutation lifecycle', () => {
     expect(screen.getByRole('button', { name: /저장 중/ })).toBeDisabled()
     expect(toastSuccessMock).not.toHaveBeenCalled()
 
-    // 목록 밖 값은 입력칸에서 막히므로 검증 오류는 서버값으로 만든다 — 값을 한 번 바꿔 재검증시킨다
+    // 편집기는 지원 목록에서만 고르므로 검증 오류는 지원이 끝난 종목이 남은 서버값으로 만든다 — 값을 한 번 바꿔 재검증시킨다
     const unsupported = structuredClone(settings)
     unsupported.auth.approvalRequired = false
     unsupported.benchmarks!.etf.allowedValues = ['SPY', 'QQQ', 'XYZ']
