@@ -576,7 +576,7 @@ describe('StrategyDetail unplaced order banner', () => {
         otherStrategiesPlannedBuyUsd: 0,
         ledgerCheck: { remainingLedger: 100, requiredBuyUsd: 200, sufficient: false, trimmed: false },
         warnings: [
-          { code: 'LEDGER_SHORTFALL', detail: '전략 원장 예수금이 부족해 매수가 접수되지 않습니다(원장 $100.00 / 필요 $200.00).' },
+          { code: 'LEDGER_SHORTFALL', detail: '전략 원장 예수금 $100.00로는 매수 $200.00를 접수할 수 없습니다.' },
           { code: 'BUY_UNPLACED', detail: '접수 시점이 지난 매수 주문이 오늘 접수되지 않았습니다.' },
         ],
       },
@@ -586,7 +586,7 @@ describe('StrategyDetail unplaced order banner', () => {
 
     expect(screen.getByText('전략 원장 예수금 부족으로 매수 미접수')).toBeInTheDocument()
     // 배너는 서버 문장 그대로
-    expect(screen.getByText('전략 원장 예수금이 부족해 매수가 접수되지 않습니다(원장 $100.00 / 필요 $200.00).')).toBeInTheDocument()
+    expect(screen.getByText('전략 원장 예수금 $100.00로는 매수 $200.00를 접수할 수 없습니다.')).toBeInTheDocument()
     // 접수된 SELL 테이블 아래에 아직 마감 대기 중인 BUY 계획 주문 테이블도 별도로 렌더한다 —
     // 접수 테이블엔 SELL만, 미접수 테이블엔 BUY만 들어가는지 실제 필터 결과로 검증
     const orderTables = screen.getAllByTestId('order-rows')
@@ -703,7 +703,7 @@ describe('StrategyDetail ledger check', () => {
   const PLACED_SELL = { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'SELL', orderType: 'LIMIT', quantity: 1, price: 25, status: 'PLACED' } as const
   const SHORT = { remainingLedger: 50, requiredBuyUsd: 100, sufficient: false, trimmed: false }
   // 서버가 SHORT 점검값에서 만든 경고 — 문장은 서버 그대로
-  const LEDGER_WARNING = { code: 'LEDGER_SHORTFALL', detail: '전략 원장 예수금이 부족해 매수가 접수되지 않습니다(원장 $50.00 / 필요 $100.00).' }
+  const LEDGER_WARNING = { code: 'LEDGER_SHORTFALL', detail: '전략 원장 예수금 $50.00로는 매수 $100.00를 접수할 수 없습니다.' }
   const BUY_UNPLACED_WARNING = { code: 'BUY_UNPLACED', detail: '접수 시점이 지난 매수 주문이 오늘 접수되지 않았습니다.' }
 
   function mockPreview(overrides: Record<string, unknown>) {
