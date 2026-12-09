@@ -51,7 +51,7 @@ export function AccountInfoStep({ control, onNext, onBack }: Props) {
         </p>
       )}
       <div className="flex flex-col gap-4">
-        <FormField control={control} name="nickname" id="account-nickname" label="계좌 별칭" required>
+        <FormField control={control} name="nickname" id="account-nickname" label="계좌 별칭" required hint="등록한 뒤에도 수정할 수 있습니다.">
           {(f) => <Input {...f} placeholder={isMock ? '예: 모의 계좌' : '예: 메인 계좌'} maxLength={100} className="h-11" />}
         </FormField>
         {config && (
