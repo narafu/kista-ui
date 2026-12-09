@@ -36,13 +36,13 @@ export function ValueListEditor<T extends string | number>(props: EditorProps<T>
     : <ValueInputList {...props} />
 }
 
-// 지원 종목을 전부 나열하고 허용·기본값을 고른다. 허용값 중 지원 목록에 없는 낡은 값은 뒤에 붙여 해제할 수 있게 한다(저장하면 400)
+// 지원 종목을 전부 나열하고 허용·기본값을 고른다. 허용값 중 지원 목록에 없는 지원 중단 종목은 뒤에 붙여 해제할 수 있게 한다(저장하면 400)
 function ValueChecklist<T extends string | number>({ label, field, error, suggestions, onChange, inputRef }: EditorProps<T> & { suggestions: string[] }) {
   const [inputError, setInputError] = useState<string>()
   const isAllowed = (value: string) => field.allowedValues.some((item) => String(item) === value)
   const stale = field.allowedValues.map(String).filter((value) => !suggestions.includes(value))
   const rows = [...suggestions, ...stale]
-  // 제출 시 오류 포커스 — 낡은 값이 있으면 그 행으로 보낸다
+  // 제출 시 오류 포커스 — 지원 중단 종목이 있으면 그 행으로 보낸다
   const focusRow = stale[0] ?? rows[0]
   const toggleAllowed = (value: string, checked: boolean) => {
     if (!checked && String(field.defaultValue) === value) {
