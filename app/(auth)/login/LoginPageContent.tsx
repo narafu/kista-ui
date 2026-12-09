@@ -7,6 +7,8 @@ import { GlassCard } from '@shared/ui/glass-card/GlassCard'
 import { Spinner } from '@shared/ui/Spinner'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { getKakaoClientId } from '@shared/lib/env'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { cn } from '@shared/lib/utils'
 import { ApprovalNotice } from './ApprovalNotice'
 
 const ERROR_MESSAGES: Record<string, string> = {
@@ -25,9 +27,13 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
       ? (ERROR_MESSAGES[urlError] ?? '알 수 없는 오류가 발생했습니다.')
       : null,
   )
-  const [isLoading, setIsLoading] = useState(false)
+  // 누른 버튼에만 진행 표시를 두려고 어느 경로로 나갔는지 기억한다
+  const [pending, setPending] = useState<'default' | 'login' | null>(null)
+  const isLoading = pending !== null
 
-  function handleKakaoLogin() {
+  // prompt=login: 브라우저에 남은 카카오 세션을 무시하고 로그인 화면을 띄워 다른 계정으로 들어갈 수 있게 한다
+  // (카카오톡 인앱 브라우저는 미지원 — 그때는 기존 세션으로 진행된다)
+  function handleKakaoLogin(prompt?: 'login') {
     if (isLoading) return
     setErrorMessage(null)
     const clientId = getKakaoClientId()
@@ -35,13 +41,14 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
       setErrorMessage('카카오 로그인 설정이 올바르지 않습니다.')
       return
     }
-    setIsLoading(true)
+    setPending(prompt ?? 'default')
     const redirectUri = encodeURIComponent(
       `${window.location.origin}/auth/callback`,
     )
     // 카카오는 인증 완료 후 state를 그대로 콜백에 돌려준다 — 로그인 후 원래 가려던 경로 복원용
     const stateParam = next ? `&state=${encodeURIComponent(next)}` : ''
-    window.location.href = `https://kauth.kakao.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${redirectUri}${stateParam}`
+    const promptParam = prompt ? `&prompt=${prompt}` : ''
+    window.location.href = `https://kauth.kakao.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${redirectUri}${stateParam}${promptParam}`
   }
 
   return (
@@ -92,11 +99,11 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
           hover는 투명도 대신 명도(constraints 접근성 규칙, brand variant와 같은 brightness-95) */}
       <button
         type="button"
-        onClick={handleKakaoLogin}
+        onClick={() => handleKakaoLogin()}
         disabled={isLoading}
         className="flex items-center justify-center gap-2.5 w-full h-[52px] rounded-[10px] font-bold text-base transition-[filter] enabled:hover:brightness-95 select-none cursor-pointer border-0 bg-[#FEE500] text-[#3C1E1E] disabled:opacity-60 disabled:cursor-not-allowed"
       >
-        {isLoading ? (
+        {pending === 'default' ? (
           <>
             <Spinner size={20} />
             카카오 연결 중…
@@ -111,7 +118,16 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
         )}
       </button>
 
-      <div className="mt-4 text-center text-sm text-muted-foreground">
+      <button
+        type="button"
+        onClick={() => handleKakaoLogin('login')}
+        disabled={isLoading}
+        className={cn(buttonVariants({ variant: 'link' }), 'mt-2 h-11 w-full text-muted-foreground')}
+      >
+        {pending === 'login' ? '카카오 연결 중…' : '다른 카카오 계정으로 로그인'}
+      </button>
+
+      <div className="mt-2 text-center text-sm text-muted-foreground">
         가입 시 서비스 약관 및 개인정보 처리방침에 동의합니다.
       </div>
     </GlassCard>

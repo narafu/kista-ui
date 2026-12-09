@@ -72,6 +72,24 @@ describe('LoginPage 카카오 로그인 next 파라미터', () => {
     const url = new URL(window.location.href)
     expect(url.searchParams.has('state')).toBe(false)
   })
+
+  it('기본 로그인은 prompt 없이 보낸다', async () => {
+    mockApi(metaReply(false))
+    stubSearchParams({})
+    render(await LoginPage())
+
+    await userEvent.click(screen.getByRole('button', { name: /카카오로 시작하기/ }))
+    expect(new URL(window.location.href).searchParams.has('prompt')).toBe(false)
+  })
+
+  it('다른 카카오 계정으로 로그인은 prompt=login으로 보낸다', async () => {
+    mockApi(metaReply(false))
+    stubSearchParams({})
+    render(await LoginPage())
+
+    await userEvent.click(screen.getByRole('button', { name: '다른 카카오 계정으로 로그인' }))
+    expect(new URL(window.location.href).searchParams.get('prompt')).toBe('login')
+  })
 })
 
 describe('LoginPage 가입 승인 안내', () => {
