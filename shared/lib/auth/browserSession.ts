@@ -1,3 +1,5 @@
+import { getKakaoClientId } from '@shared/lib/env'
+
 // 브라우저 쪽 세션 동작 — 401 갱신과 로그아웃의 단일 구현. $api 브라우저 전송·reapply(AT 갱신)·LogoutButton이 이 함수를 쓴다(체결 SSE는 auth-error 이벤트로 따로 멈춘다).
 // 진행 중 요청을 모듈 상태로 공유해 동시 다발 401이 RT를 한 번만 쓰고, 로그아웃도 한 번만 보낸다.
 
@@ -19,12 +21,19 @@ export function refreshSession(): Promise<RefreshOutcome> {
 // 리다이렉트는 호출마다 그대로 해 bfcache로 복원된 페이지의 이후 401도 다시 logout·이동한다
 let logoutInFlight: Promise<void> | null = null
 
-export async function logout(reason?: string): Promise<never> {
+// withKakao: 사용자가 직접 로그아웃할 때만 카카오계정 세션까지 끝낸다 — 남겨 두면 공용 PC에서 다음 사람이
+// 카카오 버튼만 눌러도 이 계정으로 들어온다. 401 자동 로그아웃은 KISTA 세션만 끝낸다.
+// logout_redirect_uri는 카카오 개발자 콘솔 [카카오 로그인] > [고급] > [로그아웃 리다이렉트 URI]에 등록된 값과 같아야 한다
+export async function logout(reason?: string, { withKakao = false }: { withKakao?: boolean } = {}): Promise<never> {
   logoutInFlight ??= fetch('/api/auth/logout', { method: 'POST' })
     .then(() => {}, () => {})
     .finally(() => { logoutInFlight = null })
   await logoutInFlight
-  window.location.href = reason ? `/dashboard?error=${reason}` : '/dashboard'
+  const target = reason ? `/dashboard?error=${reason}` : '/dashboard'
+  const clientId = withKakao ? getKakaoClientId() : undefined
+  window.location.href = clientId
+    ? `https://kauth.kakao.com/oauth/logout?client_id=${clientId}&logout_redirect_uri=${encodeURIComponent(`${window.location.origin}${target}`)}`
+    : target
   await new Promise(() => {}) // 리다이렉트 완료 전까지 중단
   throw new Error('unreachable')
 }

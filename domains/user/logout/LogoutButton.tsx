@@ -16,7 +16,7 @@ export function LogoutButton({ className, children, 'aria-label': ariaLabel }: P
   async function handleLogout() {
     if (isLoading) return
     setIsLoading(true)
-    await logout()
+    await logout(undefined, { withKakao: true })
   }
 
   // 호출부가 className으로 형태 전체를 정한다(사이드바 nav 행·헤더 아이콘 링크 클래스 등) — 공용 Button은

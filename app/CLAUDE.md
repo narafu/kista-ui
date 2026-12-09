@@ -10,6 +10,7 @@
 ## 쿠키
 
 - **카카오 `redirect_uri`는 kista-ui 자신의 현재 도메인에서 동적 생성**(`app/(auth)/login/page.tsx`: `${window.location.origin}/auth/callback`) — 카카오 개발자 콘솔에 등록되는 값은 kista-api 도메인이 아니라 **kista-ui 도메인**이다. 따라서 kista-api 백엔드 도메인이 바뀌어도 카카오 콘솔 설정은 무관하고, **kista-ui 자신의 배포 도메인이 바뀔 때만** 카카오 콘솔 redirect URI를 갱신하면 된다
+- **카카오 로그아웃 리다이렉트 URI도 kista-ui 도메인이다**: `LogoutButton`(직접 로그아웃)은 KISTA 세션을 끝낸 뒤 `kauth.kakao.com/oauth/logout`으로 카카오계정 세션까지 끝내고 `${origin}/dashboard`로 돌아온다(공용 PC에서 다음 사람이 버튼만으로 이 계정에 들어오지 않게). 이 값이 콘솔 [카카오 로그인] > [고급] > [로그아웃 리다이렉트 URI]에 없으면 카카오 오류 화면에 멈춘다 — 도메인이 바뀌면 함께 등록한다. 401 자동 로그아웃은 KISTA 세션만 끝낸다
 - **세션 쿠키는 `shared/lib/auth/session.ts`로만 쓰고 지운다**(`writeSession`·`clearSession` — AT·RT 두 쿠키뿐이다). 직렬화는 raw `Set-Cookie` append 하나다 — `response.cookies.set()`/`delete()`는 호출할 때마다 set-cookie 헤더 전체를 재직렬화하면서 먼저 append한 kista-api RT relay를 덮어쓰므로 섞지 않는다. 수명(AT 쿠키 7일 — JWT 자체는 1일이라 만료 AT를 proxy가 갱신한다)·`secure` 판정도 이 파일의 상수다. 속성은 `app/auth/sessionCookies.test.ts`가 고정한다
 - **Safari `Secure` 쿠키 + HTTP 차단**: Safari는 HTTP 연결의 `Secure` 쿠키 무시. `secure` 플래그는 `NODE_ENV`가 아닌 `x-forwarded-proto === 'https'`로 결정 (`isSecureRequest`)
 - **HTTP-only 쿠키 삭제**: Client JS 불가 → Route Handler에서 `clearSession`(`Max-Age=0`). 브라우저 쪽 로그아웃은 `shared/lib/auth/browserSession.ts`의 `logout()` 하나(LogoutButton·401 처리 공용)
