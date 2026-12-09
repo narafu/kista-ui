@@ -39,7 +39,8 @@ describe('TodayOrdersSection', () => {
       [strategy({ id: 's-1', accountId: 'account-1', ticker: 'TQQQ' }), strategy({ id: 's-2', accountId: 'account-1', ticker: 'SOXL' })],
       { 's-1': preview({ orders: [order('BUY'), order('BUY'), order('SELL')] }), 's-2': preview({ todayOrders: [placed] }) },
     )
-    expect(within(rowOf('TQQQ')).getByText('매수 2 · 매도 1 예정')).toBeInTheDocument()
+    expect(within(rowOf('TQQQ')).getByText('매수 2')).toBeInTheDocument()
+    expect(within(rowOf('TQQQ')).getByText('매도 1')).toBeInTheDocument()
     expect(within(rowOf('SOXL')).getByText('1건 접수됨')).toBeInTheDocument()
     expect(within(rowOf('TQQQ')).getByRole('link')).toHaveAttribute('href', '/accounts/account-1/strategies/s-1')
     expect(within(rowOf('TQQQ')).getByText('INFINITE · 메인계좌')).toBeInTheDocument()
@@ -89,9 +90,32 @@ describe('TodayOrdersSection', () => {
     expect(rowOf('TQQQ').closest('details')).toBeNull()
   })
 
-  it('휴장이면 예정 문구 앞에 주문일을 붙인다', () => {
-    renderSection([strategy({ id: 's-1', ticker: 'TQQQ' })], { 's-1': preview({ orders: [order('BUY')], marketClosedToday: true, tradeDate: '2026-12-08' }) })
-    expect(within(rowOf('TQQQ')).getByText(`${fmtDate('2026-12-08')} 매수 1 예정`)).toBeInTheDocument()
+  it('휴장이면 주문 거래일을 제목 줄에 한 번만 적는다', () => {
+    const closed = { marketClosedToday: true, tradeDate: '2026-12-08' }
+    renderSection(
+      [strategy({ id: 's-1', ticker: 'TQQQ' }), strategy({ id: 's-2', ticker: 'SOXL' })],
+      { 's-1': preview({ orders: [order('BUY')], ...closed }), 's-2': preview({ orders: [order('SELL')], ...closed }) },
+    )
+    expect(screen.getByText(`미국 휴장 · ${fmtDate('2026-12-08')} 주문`)).toBeInTheDocument()
+    expect(within(rowOf('TQQQ')).queryByText(fmtDate('2026-12-08'))).not.toBeInTheDocument()
+  })
+
+  it('휴장이어도 예정 주문이 없으면 제목 줄에 거래일을 적지 않는다', () => {
+    renderSection([strategy({ id: 's-1', ticker: 'TQQQ' })], { 's-1': preview({ marketClosedToday: true, tradeDate: '2026-12-08' }) })
+    expect(screen.queryByText(/^미국 휴장/)).not.toBeInTheDocument()
+  })
+
+  it('휴장 거래일이 전략마다 다르면 행마다 거래일을 붙인다', () => {
+    renderSection(
+      [strategy({ id: 's-1', ticker: 'TQQQ' }), strategy({ id: 's-2', ticker: 'SOXL' })],
+      {
+        's-1': preview({ orders: [order('BUY')], marketClosedToday: true, tradeDate: '2026-12-08' }),
+        's-2': preview({ orders: [order('SELL')], marketClosedToday: true, tradeDate: '2026-12-09' }),
+      },
+    )
+    expect(screen.queryByText(/^미국 휴장/)).not.toBeInTheDocument()
+    expect(within(rowOf('TQQQ')).getByText(fmtDate('2026-12-08'))).toBeInTheDocument()
+    expect(within(rowOf('SOXL')).getByText(fmtDate('2026-12-09'))).toBeInTheDocument()
   })
 
   it('휴장 중 P 매매표 점검 사유는 해당 거래일 문구로 보인다', () => {
@@ -109,7 +133,7 @@ describe('TodayOrdersSection', () => {
     expect(within(rowOf('SOXL')).getByText('주문 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     // 상태를 모르는 행은 위로 올린다
     expect(within(screen.getAllByRole('listitem')[0]).getByText('SOXL')).toBeInTheDocument()
-    expect(within(rowOf('TQQQ')).getByText('매도 1 예정')).toBeInTheDocument()
+    expect(within(rowOf('TQQQ')).getByText('매도 1')).toBeInTheDocument()
   })
 
   it('운영 중 전략이 없으면 빈 상태와 계좌 링크를 보인다', () => {

@@ -8,6 +8,7 @@ import { $api } from '@shared/api/client'
 import { fmtDate, todayKst } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { asyncFallback } from '@shared/ui/AsyncSection'
+import { Badge } from '@shared/ui/Badge'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
@@ -16,6 +17,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE, SKIP_REASON_LABELS } from '@domains/strategy/order/model/skipReason'
 import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel'
 import { topOrderWarning, warningTone } from '@domains/strategy/order/model/signal'
+import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
 import { type NextOrderPreview } from '@domains/strategy/order/model/types'
 import { earliestNextExecution } from '@domains/strategy/model/dcaFormat'
 import { type Strategy } from '@domains/strategy/model/types'
@@ -43,16 +45,25 @@ const GROUPS: { tier: Exclude<TodayOrderTier, 'none'>; label: string }[] = [
 ]
 const GROUP_TEXT: Record<'placed' | 'planned', string> = { placed: 'text-status-ok', planned: 'text-info' }
 
-// 금액·수량은 보이지 않는다 — 상태 한 줄과 서버 경고 문장(detail)만
-function plannedLabel(preview: NextOrderPreview, labelOf: LabelOf): string {
+// 금액·수량은 보이지 않는다 — 방향별 건수 칩과 서버 경고 문장(detail)만. '예정'은 소제목이 말한다
+// 휴장 거래일은 제목 줄에 한 번 적고, 그와 다른 거래일만 행에 붙인다
+function PlannedOrders({ preview, labelOf, showDate }: { preview: NextOrderPreview; labelOf: LabelOf; showDate: boolean }) {
   const counts = (['BUY', 'SELL'] as const)
     .map((d) => [d, preview.orders.filter((o) => o.direction === d).length] as const)
     .filter(([, n]) => n > 0)
-    .map(([d, n]) => `${labelOf('orderDirections', d)} ${n}`)
-  return `${preview.marketClosedToday ? `${fmtDate(preview.tradeDate)} ` : ''}${counts.join(' · ')} 예정`
+  return (
+    <span className="inline-flex flex-wrap items-center justify-end gap-1 lg:justify-start">
+      {showDate && <span>{fmtDate(preview.tradeDate)}</span>}
+      {counts.map(([d, n]) => (
+        <Badge key={d} tone="none" className={directionBadgeClass(d)}>{`${labelOf('orderDirections', d)} ${n}`}</Badge>
+      ))}
+    </span>
+  )
 }
 
-function OrderStatus({ strategy, preview, labelOf, today }: { strategy: Strategy; preview: PreviewState | undefined; labelOf: LabelOf; today: string }): ReactNode {
+type OrderStatusProps = { strategy: Strategy; preview: PreviewState | undefined; labelOf: LabelOf; today: string; closedTradeDate: string | null }
+
+function OrderStatus({ strategy, preview, labelOf, today, closedTradeDate }: OrderStatusProps): ReactNode {
   if (strategy.type === 'DCA') {
     const next = earliestNextExecution(strategy.dca?.rules ?? [])?.nextExecution
     if (!next) return '다음 판정 미정'
@@ -65,7 +76,7 @@ function OrderStatus({ strategy, preview, labelOf, today }: { strategy: Strategy
   }
   switch (todayOrderTier(strategy, data, today)) {
     case 'placed': return executedHeaderLabel(data.todayOrders)
-    case 'planned': return plannedLabel(data, labelOf)
+    case 'planned': return <PlannedOrders preview={data} labelOf={labelOf} showDate={data.marketClosedToday && data.tradeDate !== closedTradeDate} />
     default: return skipLabel(data)?.split('\n')[0] ?? '예정된 주문이 없습니다.'
   }
 }
@@ -100,6 +111,12 @@ export function TodayOrdersSection() {
     return p?.isError && !p.data ? 'blocked' : todayOrderTier(s, p?.data, today)
   }
   const rows = sortByTier(active, tierOf)
+  // 휴장이면 예정 주문이 나갈 거래일 — 예정 행만 본다(주문 없는 행의 날짜로 제목 줄이 주문을 약속하지 않게). 전략마다 다르면 행마다 붙인다
+  const closedDates = new Set(rows.flatMap((s) => {
+    const data = previews.get(s.id)?.data
+    return data?.marketClosedToday && tierOf(s) === 'planned' ? [data.tradeDate] : []
+  }))
+  const closedTradeDate = closedDates.size === 1 ? [...closedDates][0] : null
   // 주문 없는 전략은 접어 둔다 — 미리보기를 아직 받는 중인 행은 상태를 모르니 펼친 목록에 둔다
   const isIdle = (s: Strategy) => tierOf(s) === 'none' && !(s.type !== 'DCA' && previews.get(s.id)?.isPending)
   const shown = rows.filter((s) => !isIdle(s))
@@ -153,7 +170,7 @@ export function TodayOrdersSection() {
               tier === 'blocked' ? cn('font-semibold', topTone === 'error' ? 'text-status-error' : 'text-warn') : STATUS_TEXT[tier],
             )}
           >
-            <OrderStatus strategy={s} preview={preview} labelOf={labelOf} today={today} />
+            <OrderStatus strategy={s} preview={preview} labelOf={labelOf} today={today} closedTradeDate={closedTradeDate} />
           </span>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-fg-soft lg:col-start-5 lg:row-start-1" />
           {warnings.length > 0 && (
@@ -178,7 +195,10 @@ export function TodayOrdersSection() {
 
   return (
     <Surface as="section" size="flush" aria-labelledby={titleId} className="mb-4 overflow-hidden">
-      <SectionTitle id={titleId} className="px-4 pt-4 pb-3">오늘의 주문</SectionTitle>
+      <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pt-4 pb-3 lg:justify-start">
+        <SectionTitle id={titleId}>오늘의 주문</SectionTitle>
+        {closedTradeDate && <p className="text-sm text-muted-foreground">{`미국 휴장 · ${fmtDate(closedTradeDate)} 주문`}</p>}
+      </div>
       {fallback ??
         (rows.length === 0 ? (
           <EmptyState variant="text" message="운영 중인 전략이 없습니다.">
