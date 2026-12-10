@@ -20,19 +20,34 @@ export const MARKET_CHART_CATEGORIES: MarketChartCategory[] = [
     ],
   },
   {
-    title: '크립토 · 원자재',
+    title: '크립토',
     options: [
-      { symbol: 'GLD', label: 'GLD · 금 현물', description: '인플레이션과 위기 국면에 수요가 몰리는 전통 실물 자산' },
       { symbol: 'IBIT', label: 'IBIT · 비트코인 현물', description: '디지털 금으로 불리는 대표 크립토 자산의 가격 추종' },
-      { symbol: 'USO', label: 'USO · WTI 원유 선물', description: '글로벌 에너지 수요와 지정학적 리스크를 반영하는 핵심 원자재' },
       { symbol: 'ETHA', label: 'ETHA · 이더리움 현물', description: '스마트 컨트랙트 생태계를 대표하는 크립토 자산의 가격 추종' },
     ],
   },
   {
-    title: '채권 · 달러 · 변동성',
+    title: '원자재',
+    options: [
+      { symbol: 'GLD', label: 'GLD · 금 현물', description: '인플레이션과 위기 국면에 수요가 몰리는 전통 실물 자산' },
+      { symbol: 'USO', label: 'USO · WTI 원유 선물', description: '글로벌 에너지 수요와 지정학적 리스크를 반영하는 핵심 원자재' },
+    ],
+  },
+  {
+    title: '변동성',
+    options: [
+      { symbol: 'VIXY', label: 'VIXY · VIX 단기 선물', description: 'S&P 500의 단기 변동성을 추종해 시장의 공포와 헤지 수요를 보여주는 지표' },
+    ],
+  },
+  {
+    title: '달러',
     options: [
       { symbol: 'UUP', label: 'UUP · 달러 인덱스', description: '주요 6개국 통화 대비 달러 강세와 글로벌 자금의 미국 쏠림을 보여주는 지표' },
-      { symbol: 'VIXY', label: 'VIXY · VIX 단기 선물', description: 'S&P 500의 단기 변동성을 추종해 시장의 공포와 헤지 수요를 보여주는 지표' },
+    ],
+  },
+  {
+    title: '채권',
+    options: [
       {
         symbol: 'IEF',
         label: 'IEF · 미 국채 10년물',

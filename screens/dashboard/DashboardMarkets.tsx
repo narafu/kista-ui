@@ -18,7 +18,7 @@ export function DashboardMarkets({ initialWeekStartDate, isAuthenticated }: Prop
         <WeeklyMarketCalendar initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
         <FearGreedSection />
       </div>
-      {/* 시장 차트 3개 */}
+      {/* 주식형 자산 | 크립토 | 원자재 / 변동성 | 달러 | 채권 */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
         {MARKET_CHART_CATEGORIES.map((category) => (
           <MarketChartCard key={category.title} category={category} />
