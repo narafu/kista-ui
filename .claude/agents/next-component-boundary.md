@@ -39,7 +39,7 @@ grep -rn "onClick=\|onChange=\|onSubmit=\|onMouseEnter=\|onKeyDown=" app/ --incl
 보고 형식:
 ```
 [위반 #N] 파일경로:라인번호
-  패턴: 훅 없는 'use client' / 페이지 클라이언트화 / 이벤트 핸들러
+  패턴: 'use client' 없는 훅 / 페이지 클라이언트화 / 이벤트 핸들러
   문제: [구체적 내용]
   권장: [처리 방법]
 ```

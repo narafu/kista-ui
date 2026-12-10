@@ -37,7 +37,7 @@ lint가 잡지 않는 구조 규칙:
 
 ## API 호출 경로
 
-- `shared/api/client.ts`(새 경로, 02 지침서): OpenAPI 경로가 곧 요청·캐시 키다 — 클라이언트는 `$api.useQuery('get', '/api/…')`·`$api.useMutation(…)`, 서버 prefetch는 `createServerApi(token).queryOptions(…)`(키가 같아 hydration을 공유). mutation 성공 시 같은 리소스 경로(도메인 루트 `/api/<첫 세그먼트>`, 관리자는 `/api/admin/<둘째>`) GET 자동 무효화와 실패 토스트는 `createQueryClient`의 `MutationCache`가 한다(`shared/api/cachePolicy.ts`, `meta.invalidates`·`invalidate: false`·`silent`).
+- `shared/api/client.ts`: OpenAPI 경로가 곧 요청·캐시 키다 — 클라이언트는 `$api.useQuery('get', '/api/…')`·`$api.useMutation(…)`, 서버 prefetch는 `createServerApi(token).queryOptions(…)`(키가 같아 hydration을 공유). mutation 성공 시 같은 리소스 경로(도메인 루트 `/api/<첫 세그먼트>`, 관리자는 `/api/admin/<둘째>`) GET 자동 무효화와 실패 토스트는 `createQueryClient`의 `MutationCache`가 한다(`shared/api/cachePolicy.ts`, `meta.invalidates`·`invalidate: false`·`silent`).
 - 에러 타입·헬퍼(`ApiError`·`apiMsg`·`apiFieldErrors` 등)는 `shared/api/errors.ts`. 브라우저 전송은 `fetchWithSession`(`shared/lib/auth/browserSession`)이 401 갱신·로그아웃을 맡고, 스펙 밖 Route Handler(`/api/auth/refresh`·`/api/auth/logout`)는 `refreshSession()`·`logout()`으로만 부른다
 - **Server Component**: `getAuthToken()` → token 취득 후 `createServerApi(token)`으로 호출
 - **Server Component → Client Component 캐시 이관**: 목록성 서버 상태는 `createQueryClient()` + `prefetchQuery()` + `<HydrationBoundary>`(`@shared/lib/query` 래퍼 — `@tanstack/react-query`의 `HydrationBoundary` 직접 import는 lint가 막는다)로 주입하고, 이후 빈 상태/목록 전환은 Client Component가 React Query 캐시를 SSOT로 소비한다
