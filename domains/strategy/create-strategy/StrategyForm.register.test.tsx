@@ -140,7 +140,8 @@ describe('전략 등록 화면의 입력값 경고', () => {
 
     fireEvent.click(submit())
     await waitFor(() => expect(gradient).toHaveFocus())
-    expect(details).toHaveAttribute('open')
+    // RHF 포커스는 제출 처리 중 동기로, 펼침은 오류 렌더 뒤 effect·focusReason 다음 프레임에서 일어나 순서가 보장되지 않는다(CI에서 간헐 실패)
+    await waitFor(() => expect(details).toHaveAttribute('open'))
     expect(gradient).toHaveAccessibleDescription('0보다 크게 입력하세요.')
     expect(grace).toHaveAccessibleDescription(/0 이상으로 입력하세요\./)
     expect(created()).toBeUndefined()
