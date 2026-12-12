@@ -1,7 +1,6 @@
 'use client'
 
 import { Fragment, useEffect, useMemo, useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
 import { useWatch } from 'react-hook-form'
 import type { z } from 'zod'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
@@ -14,17 +13,15 @@ import { Amount } from '@shared/ui/Amount'
 import { type Currency } from '@shared/lib/api-schema'
 import { useInjectCapitalMutation, useWithdrawCapitalMutation } from '@domains/strategy/hooks/useStrategyMutations'
 import type { Strategy } from '@domains/strategy/model/types'
-import { injectCapitalFormSchema } from './model/injectCapitalFormSchema'
-import { createWithdrawCapitalFormSchema } from './model/withdrawCapitalFormSchema'
-import { createVrWithdrawCapitalFormSchema, vrInjectCapitalFormSchema } from './model/vrCapitalFormSchema'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { createInjectCapitalFormSchema, createWithdrawCapitalFormSchema } from './model/capitalFormSchema'
 
 export type CapitalKind = 'inject' | 'withdraw'
 
-// 추가·인출의 차이는 요청 필드·문구·한도뿐이다. 요청 바디 필드 이름(depositAmount·amount)은 서버 계약 그대로
+// 추가·인출의 차이는 요청 필드·문구·한도뿐이다. 모든 전략이 예수금과 주식을 함께 넣고 뺀다. 칸 이름 = 요청 바디 이름(depositAmount·amount·shares·sharePrice)
 const KIND = {
   inject: {
     field: 'depositAmount',
-    label: '추가 예수금',
     action: '추가',
     part: '추가분',
     confirmTitle: '투자금을 추가하시겠습니까?',
@@ -33,7 +30,6 @@ const KIND = {
   },
   withdraw: {
     field: 'amount',
-    label: '인출 예수금',
     action: '인출',
     part: '인출분',
     confirmTitle: '투자금을 인출하시겠습니까?',
@@ -43,15 +39,27 @@ const KIND = {
 } as const
 
 type Values = Record<string, number | null>
-type Field = { name: string; label: string; shares?: true }
+type Field = { name: string; label: string; shares?: true; hint?: string }
 
-// VR은 주식도 넣고 뺀다(서버 계약: 추가는 shares·sharePrice 함께). 칸 이름 = 요청 바디 이름
-const VR_FIELDS: Record<CapitalKind, Field[]> = {
-  inject: [{ name: 'shares', label: '편입 주식 수', shares: true }, { name: 'sharePrice', label: '매수단가' }, { name: 'depositAmount', label: '추가 예수금' }],
-  withdraw: [{ name: 'shares', label: '인출 주식 수', shares: true }, { name: 'amount', label: '인출 예수금' }],
-}
-// VR 조정은 재설정과 같은 원장 동작이다(서버가 미체결 취소 + 강제 롤오버) — 재설정 화면 경고와 같은 문장
-const VR_EFFECT = '진행 중인 사이클이 즉시 종료되고 새 사이클이 시작되며, 오늘 접수된 미체결 주문이 모두 취소됩니다.'
+// 매수단가가 선택인 전략(메타 requiresCapitalSharePrice=false)은 비우면 서버가 현재가로 넣는다
+const fieldsOf = (kind: CapitalKind, requiresSharePrice: boolean): Field[] => kind === 'inject'
+  ? [
+      { name: 'depositAmount', label: '추가 예수금' },
+      { name: 'shares', label: '추가 주식 수', shares: true },
+      requiresSharePrice
+        ? { name: 'sharePrice', label: '매수단가', hint: '주식을 추가할 때 필수입니다. 평단가 계산에 씁니다.' }
+        : { name: 'sharePrice', label: '매수단가 (선택)', hint: '비우면 현재가로 넣습니다.' },
+    ]
+  : [
+      { name: 'amount', label: '인출 예수금' },
+      { name: 'shares', label: '인출 주식 수', shares: true, hint: '체결 전 매도 주문 수량은 뺄 수 없고, 원금은 평단가 기준으로 줄어듭니다.' },
+    ]
+
+// VR 조정은 현재 사이클 안에서 바로 반영된다(새 사이클·주문 취소 없음). V는 주식 수량만 따라 움직인다
+const VR_NOTE = {
+  inject: '현재 사이클 안에서 바로 반영됩니다. 주식을 추가하면 V가 추가 수량 × 현재가만큼 커지고, 예수금만 추가하면 V는 그대로입니다.',
+  withdraw: '현재 사이클 안에서 바로 반영됩니다. 주식을 인출하면 V가 남은 수량 비율로 줄고, 예수금만 인출하면 V는 그대로입니다. 보유 주식은 모두 인출할 수 없습니다.',
+} as const
 
 interface Props {
   kind: CapitalKind
@@ -63,23 +71,26 @@ interface Props {
 export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
   const c = KIND[kind]
   const [confirmOpen, setConfirmOpen] = useState(false)
+  const { findStrategyType } = useMeta()
 
   // 성공 토스트와 종속 조회(주문 미리보기·이력·원장 합산·통계) 무효화는 hook이 한다 — pending이 끝난 뒤 onDone으로 닫힌다
   const inject = useInjectCapitalMutation()
   const withdraw = useWithdrawCapitalMutation()
 
   const isVr = strategy.type === 'VR'
-  const fields: Field[] = isVr ? VR_FIELDS[kind] : [{ name: c.field, label: c.label }]
+  // 메타가 아직 없으면 필수로 본다 — 서버가 받는 쪽으로 틀린다
+  const requiresSharePrice = findStrategyType(strategy.type)?.requiresCapitalSharePrice ?? true
+  const fields = fieldsOf(kind, requiresSharePrice)
   const schema = useMemo(
-    () => (isVr
-      ? kind === 'inject' ? vrInjectCapitalFormSchema : createVrWithdrawCapitalFormSchema(strategy.ledgerDeposit, strategy.currentHoldings, currency)
-      : kind === 'inject' ? injectCapitalFormSchema : createWithdrawCapitalFormSchema(strategy.ledgerDeposit, currency)) as unknown as z.ZodType<Values, Values>,
-    [isVr, kind, strategy.ledgerDeposit, strategy.currentHoldings, currency],
+    () => (kind === 'inject'
+      ? createInjectCapitalFormSchema(requiresSharePrice)
+      : createWithdrawCapitalFormSchema({ ledgerDeposit: strategy.ledgerDeposit, holdings: strategy.currentHoldings, keepOneShare: isVr, currency })) as unknown as z.ZodType<Values, Values>,
+    [kind, requiresSharePrice, isVr, strategy.ledgerDeposit, strategy.currentHoldings, currency],
   )
   const form = useAppForm({
     schema,
     defaultValues: Object.fromEntries(fields.map((f) => [f.name, null])),
-    // 두 hook의 요청 타입이 달라 하나로 맞춘다 — 바디는 칸 이름 그대로, 빈 칸은 뺀다(비VR은 금액 한 칸뿐)
+    // 두 hook의 요청 타입이 달라 하나로 맞춘다 — 바디는 칸 이름 그대로, 빈 칸은 뺀다
     mutation: (kind === 'inject' ? inject : withdraw) as unknown as typeof inject,
     toPayload: (v) => ({ params: { path: { id: strategy.id } }, body: Object.fromEntries(Object.entries(v).filter(([, x]) => x != null)) }) as never,
     onDone,
@@ -93,34 +104,33 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
 
   // DCA는 거래일 배치가 아니라 규칙 회차마다 주문한다 — 반영 시점을 회차로 쓰고, 예수금 외에 바뀌는 계산이 없어 효과 문구는 두지 않는다
   const isDca = strategy.type === 'DCA'
-  // 확인 문장에 보낼 값을 전부 싣는다 — VR은 주식만 보낼 수도 있다
+  // 확인 문장에 보낼 값을 전부 싣는다 — 주식만 보낼 수도 있다. 매수단가를 비운 추가는 현재가로 들어간다
   const amountOf = (n: string) => <Amount value={values[n] ?? 0} currency={currency} revealable={false} />
-  const summary = isVr
-    ? [
-        values.shares != null && <>주식 {values.shares}주{kind === 'inject' && values.sharePrice != null && <>(매수단가 {amountOf('sharePrice')})</>}</>,
-        values[c.field] != null ? <>예수금 {amountOf(c.field)}</> : null,
-      ].filter(Boolean).map((part, i) => <Fragment key={i}>{i > 0 && ', '}{part}</Fragment>)
-    : <>예수금 {amountOf(c.field)}</>
+  const sharePart = values.shares != null && (
+    <>
+      주식 {values.shares}주
+      {kind === 'inject' && (values.sharePrice != null ? <>(매수단가 {amountOf('sharePrice')})</> : '(현재가)')}
+    </>
+  )
+  const summary = [values[c.field] != null ? <>예수금 {amountOf(c.field)}</> : null, sharePart]
+    .filter(Boolean)
+    .map((part, i) => <Fragment key={i}>{i > 0 && ', '}{part}</Fragment>)
   const timing = isDca ? '다음 회차' : '다음 거래일 주문'
   const effectCaption = isDca ? '' : strategy.type === 'INFINITE' ? c.effect.INFINITE : c.effect.other
 
   return (
     // 검증을 통과했을 때만 확인 다이얼로그를 연다. 실패 시 handleSubmit이 오류 칸으로 포커스를 옮긴다
     <form onSubmit={form.handleSubmit(() => setConfirmOpen(true))} className="space-y-6">
-      {isVr && (
-        <div className="flex items-start gap-2.5 rounded-sm bg-warn-bg text-warn px-4 py-3 text-sm font-medium">
-          <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-          <p>{VR_EFFECT}</p>
-        </div>
-      )}
       <div className="space-y-1 text-sm text-muted-foreground">
-        {kind === 'withdraw' && isVr && strategy.currentHoldings != null && <p>현재 보유 {strategy.currentHoldings}주</p>}
+        {kind === 'withdraw' && strategy.currentHoldings != null && <p>현재 보유 {strategy.currentHoldings}주</p>}
         {kind === 'withdraw' && strategy.ledgerDeposit != null && <p>현재 장부 예수금 <Amount value={strategy.ledgerDeposit} currency={currency} /></p>}
-        {!isVr && <p>{timing}부터 반영되고, 이번 사이클 수익률에서는 {c.part}이 빠집니다. {effectCaption}</p>}
+        {isVr
+          ? <p>{VR_NOTE[kind]}</p>
+          : <p>{timing}부터 반영되고, 이번 사이클 수익률에서는 {c.part}이 빠집니다. {effectCaption}</p>}
       </div>
 
       {fields.map((field) => (
-        <FormField key={field.name} control={form.control} name={field.name} label={field.label}>
+        <FormField key={field.name} control={form.control} name={field.name} label={field.label} hint={field.hint}>
           {(f) => (
             <AmountInput id={f.id} placeholder="0" disabled={form.isPending}
               {...(field.shares ? { unit: '주', unitClassName: 'ml-1.5', maxDecimals: 0 } : { unit: currencyUnit(currency), unitClassName: 'ml-2', currency })}
@@ -132,15 +142,14 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
         </FormField>
       ))}
 
-      <FormActions form={form} onCancel={onDone} label={c.action} submitVariant={isVr ? 'destructive' : undefined} className="pt-2" />
+      <FormActions form={form} onCancel={onDone} label={c.action} className="pt-2" />
 
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        destructive={isVr}
         title={c.confirmTitle}
         description={isVr
-          ? <>{summary}을(를) {kind === 'inject' ? '추가합니다' : '인출합니다'}. {VR_EFFECT} 이 작업은 되돌릴 수 없습니다.</>
+          ? <>{summary}을(를) {c.confirmVerb}. 현재 사이클 안에서 바로 반영되며, 이 작업은 되돌릴 수 없습니다.</>
           : <>{summary}을(를) {c.confirmVerb}. {timing}부터 반영되며, 이 작업은 되돌릴 수 없습니다.</>}
         confirmLabel={`${c.action} 확정`}
         pendingLabel={`${c.action} 중…`}

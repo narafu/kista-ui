@@ -3,6 +3,7 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Strategy } from '@domains/strategy/model/types'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import { CapitalForm, type CapitalKind } from './CapitalForm'
 
 const strategy: Strategy = {
@@ -19,9 +20,19 @@ const strategy: Strategy = {
   ledgerDeposit: 1000,
 }
 
+// 매수단가 필수 여부는 전략 메타가 정한다 — 서버 StrategyCapability와 같은 값
+const meta = {
+  strategyTypes: [
+    strategyTypeMeta({ code: 'INFINITE', requiresCapitalSharePrice: true }),
+    strategyTypeMeta({ code: 'DCA', requiresCapitalSharePrice: true }),
+    strategyTypeMeta({ code: 'PRIVACY', requiresCapitalSharePrice: false }),
+    strategyTypeMeta({ code: 'VR', requiresCapitalSharePrice: false }),
+  ],
+}
+
 const CASES = {
-  inject: { path: 'capital-injection', label: '추가 예수금', action: '추가', field: 'depositAmount', title: '투자금을 추가하시겠습니까?', empty: '추가할 예수금을 입력하세요.' },
-  withdraw: { path: 'capital-withdrawal', label: '인출 예수금', action: '인출', field: 'amount', title: '투자금을 인출하시겠습니까?', empty: '인출할 예수금을 입력하세요.' },
+  inject: { path: 'capital-injection', label: '추가 예수금', action: '추가', field: 'depositAmount', title: '투자금을 추가하시겠습니까?', empty: '추가할 예수금이나 주식 수를 입력하세요.' },
+  withdraw: { path: 'capital-withdrawal', label: '인출 예수금', action: '인출', field: 'amount', title: '투자금을 인출하시겠습니까?', empty: '인출할 예수금이나 주식 수를 입력하세요.' },
 } as const
 
 function renderForm(kind: CapitalKind, handlers: Parameters<typeof mockApi>[0] = {}, s: Strategy = strategy) {
@@ -34,7 +45,7 @@ function renderForm(kind: CapitalKind, handlers: Parameters<typeof mockApi>[0] =
     ...handlers,
   })
   const onDone = vi.fn()
-  const view = renderApp(<CapitalForm kind={kind} currency="USD" strategy={s} onDone={onDone} />)
+  const view = renderApp(<CapitalForm kind={kind} currency="USD" strategy={s} onDone={onDone} />, { meta })
   return { ...api, onDone, ...view }
 }
 
@@ -73,7 +84,7 @@ describe.each(['inject', 'withdraw'] as const)('CapitalForm(%s)', (kind) => {
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
     expect(posts(requests)).toHaveLength(1)
     expect(posts(requests)[0]).toMatchObject({ path: `/api/trading-cycles/strategy-1/${c.path}` })
-    // 비VR은 금액 한 칸만 보낸다 — 주식 칸(shares)이 섞이면 서버가 400
+    // 빈 칸은 바디에서 뺀다 — 예수금만 넣으면 예수금 한 칸만 간다
     expect(posts(requests)[0].body).toEqual({ [c.field]: 250.5 })
     expect(queryClient.getQueryState(previewKey)?.isInvalidated).toBe(true)
     expect(queryClient.getQueryState(totalsKey)?.isInvalidated).toBe(true)
@@ -98,11 +109,10 @@ describe.each(['inject', 'withdraw'] as const)('CapitalForm(%s)', (kind) => {
 })
 
 describe('CapitalForm 종류별 안내', () => {
-  it('추가: 전략 유형별 효과 안내를 보여주고 주식 편입 입력칸은 없다', () => {
+  it('추가: 전략 유형별 효과 안내를 보여준다', () => {
     const { rerender } = renderForm('inject')
     expect(screen.getByText(/1회 매수금이 커지고 회차가 앞당겨집니다/)).toBeInTheDocument()
     expect(screen.queryByText(/현재 장부 예수금/)).not.toBeInTheDocument()
-    expect(screen.queryByLabelText('편입 주식 수')).not.toBeInTheDocument()
     rerender(<CapitalForm kind="inject" currency="USD" strategy={{ ...strategy, type: 'PRIVACY' }} onDone={() => {}} />)
     expect(screen.getByText(/추가 금액에 맞춰 배수가 다시 계산됩니다/)).toBeInTheDocument()
   })
@@ -124,6 +134,64 @@ describe('CapitalForm 종류별 안내', () => {
   })
 })
 
+describe('CapitalForm 주식 추가·인출(전 전략)', () => {
+  const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  async function submit(action: string) {
+    fireEvent.click(screen.getByRole('button', { name: action }))
+    fireEvent.click(await screen.findByRole('button', { name: `${action} 확정` }))
+  }
+
+  it.each(['INFINITE', 'DCA'] as const)('%s: 매수단가가 필수라 주식 수만 넣으면 막고, 단가를 넣으면 함께 보낸다', async (type) => {
+    const { requests, onDone } = renderForm('inject', {}, { ...strategy, type })
+    expect(screen.getByLabelText('매수단가')).toBeInTheDocument()
+    set('추가 주식 수', '5')
+    fireEvent.click(screen.getByRole('button', { name: '추가' }))
+    expect(await screen.findByText('주식을 추가하려면 매수단가를 입력하세요.')).toBeInTheDocument()
+    expect(requests).toHaveLength(0)
+    set('매수단가', '40')
+    await submit('추가')
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(posts(requests)[0].body).toEqual({ shares: 5, sharePrice: 40 })
+  })
+
+  it('PRIVACY: 매수단가가 선택이라 비우면 현재가로 넣는다고 안내하고 주식 수만 보낸다', async () => {
+    const { requests, onDone } = renderForm('inject', {}, { ...strategy, type: 'PRIVACY' })
+    expect(screen.getByText('비우면 현재가로 넣습니다.')).toBeInTheDocument()
+    set('추가 주식 수', '5')
+    fireEvent.click(screen.getByRole('button', { name: '추가' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('주식 5주(현재가)')
+    fireEvent.click(screen.getByRole('button', { name: '추가 확정' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(posts(requests)[0].body).toEqual({ shares: 5 })
+  })
+
+  it('메타가 없으면 매수단가를 필수로 본다', async () => {
+    const onDone = vi.fn()
+    mockApi({})
+    renderApp(<CapitalForm kind="inject" currency="USD" strategy={strategy} onDone={onDone} />)
+    fireEvent.change(screen.getByLabelText('추가 주식 수'), { target: { value: '5' } })
+    fireEvent.click(screen.getByRole('button', { name: '추가' }))
+    expect(await screen.findByText('주식을 추가하려면 매수단가를 입력하세요.')).toBeInTheDocument()
+  })
+
+  it('INFINITE 인출: 보유 수량을 보이고 전량 인출을 허용한다', async () => {
+    const { requests, onDone } = renderForm('withdraw', {}, { ...strategy, currentHoldings: 20 })
+    expect(screen.getByText('현재 보유 20주')).toBeInTheDocument()
+    set('인출 주식 수', '20')
+    await submit('인출')
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(posts(requests)[0].body).toEqual({ shares: 20 })
+  })
+
+  it('INFINITE 인출: 보유 수량을 넘으면 막는다', async () => {
+    const { requests } = renderForm('withdraw', {}, { ...strategy, currentHoldings: 20 })
+    set('인출 주식 수', '21')
+    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    expect(await screen.findByText('보유 수량 20주 이하로 입력하세요.')).toBeInTheDocument()
+    expect(requests).toHaveLength(0)
+  })
+})
+
 describe('CapitalForm(VR)', () => {
   const vr: Strategy = { ...strategy, type: 'VR', currentHoldings: 20 }
   const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
@@ -133,8 +201,9 @@ describe('CapitalForm(VR)', () => {
   }
 
   it.each([
-    ['주식·단가·예수금', { '편입 주식 수': '10', '매수단가': '45.5', '추가 예수금': '500' }, { shares: 10, sharePrice: 45.5, depositAmount: 500 }],
-    ['주식만', { '편입 주식 수': '10', '매수단가': '45.5' }, { shares: 10, sharePrice: 45.5 }],
+    ['주식·단가·예수금', { '추가 주식 수': '10', '매수단가 (선택)': '45.5', '추가 예수금': '500' }, { shares: 10, sharePrice: 45.5, depositAmount: 500 }],
+    ['주식·단가', { '추가 주식 수': '10', '매수단가 (선택)': '45.5' }, { shares: 10, sharePrice: 45.5 }],
+    ['주식만(단가 비움 → 현재가)', { '추가 주식 수': '10' }, { shares: 10 }],
     ['예수금만', { '추가 예수금': '500' }, { depositAmount: 500 }],
   ])('추가(%s): 입력한 칸만 요청 바디에 싣는다', async (_, inputs, body) => {
     const { requests, onDone } = renderForm('inject', {}, vr)
@@ -160,13 +229,13 @@ describe('CapitalForm(VR)', () => {
   })
 
   it.each([
-    ['inject', '추가', {}, '편입 주식 수', '추가할 주식 수나 예수금을 입력하세요.'],
-    ['inject', '추가', { '편입 주식 수': '10' }, '매수단가', '주식을 편입하려면 매수단가를 입력하세요.'],
-    ['inject', '추가', { '매수단가': '45.5' }, '편입 주식 수', '편입할 주식 수를 입력하세요.'],
-    ['inject', '추가', { '편입 주식 수': '10', '매수단가': '45.5', '추가 예수금': '0' }, '추가 예수금', '0보다 크게 입력하세요.'],
-    ['withdraw', '인출', {}, '인출 주식 수', '인출할 주식 수나 예수금을 입력하세요.'],
+    ['inject', '추가', {}, '추가 예수금', '추가할 예수금이나 주식 수를 입력하세요.'],
+    ['inject', '추가', { '매수단가 (선택)': '45.5' }, '추가 주식 수', '추가할 주식 수를 입력하세요.'],
+    ['inject', '추가', { '추가 주식 수': '10', '매수단가 (선택)': '45.5', '추가 예수금': '0' }, '추가 예수금', '0보다 크게 입력하세요.'],
+    ['withdraw', '인출', {}, '인출 예수금', '인출할 예수금이나 주식 수를 입력하세요.'],
     ['withdraw', '인출', { '인출 주식 수': '3', '인출 예수금': '0' }, '인출 예수금', '0보다 크게 입력하세요.'],
     ['withdraw', '인출', { '인출 주식 수': '21' }, '인출 주식 수', '보유 수량 20주 이하로 입력하세요.'],
+    ['withdraw', '인출', { '인출 주식 수': '20' }, '인출 주식 수', '보유 주식을 모두 인출할 수 없습니다. 1주 이상 남겨 주세요.'],
     ['withdraw', '인출', { '인출 예수금': '1000.5' }, '인출 예수금', '장부 예수금 $1,000.00 이하로 입력하세요.'],
   ] as const)('%s 검증: 입력 %o → %s 칸에 오류, 요청 없음', async (kind, action, inputs, label, message) => {
     const { requests } = renderForm(kind, {}, vr)
@@ -187,19 +256,22 @@ describe('CapitalForm(VR)', () => {
     expect(screen.getByLabelText('인출 주식 수')).toHaveAttribute('aria-invalid', 'true')
   })
 
-  it('사이클 교체·미체결 취소를 경고하고 비VR의 반영 시점 안내는 없다, 인출은 보유 수량을 보인다', () => {
+  it('현재 사이클 안에서 바로 반영된다고 안내하고 새 사이클·주문 취소 경고는 없다, 인출은 보유 수량을 보인다', () => {
     const { rerender } = renderForm('inject', {}, vr)
-    expect(screen.getByText(/진행 중인 사이클이 즉시 종료되고 새 사이클이 시작되며, 오늘 접수된 미체결 주문이 모두 취소됩니다/)).toBeInTheDocument()
+    expect(screen.getByText(/현재 사이클 안에서 바로 반영됩니다. 주식을 추가하면 V가/)).toBeInTheDocument()
+    expect(screen.queryByText(/새 사이클이 시작/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/미체결 주문이 모두 취소/)).not.toBeInTheDocument()
     expect(screen.queryByText(/다음 거래일 주문부터 반영/)).not.toBeInTheDocument()
     rerender(<CapitalForm kind="withdraw" currency="USD" strategy={vr} onDone={() => {}} />)
+    expect(screen.getByText(/주식을 인출하면 V가 남은 수량 비율로 줄고/)).toBeInTheDocument()
     expect(screen.getByText('현재 보유 20주')).toBeInTheDocument()
     expect(screen.getByText('현재 장부 예수금 $1,000.00')).toBeInTheDocument()
   })
 
   it('확인 다이얼로그는 보낼 주식·단가·예수금을 모두 보인다', async () => {
     renderForm('inject', {}, vr)
-    set('편입 주식 수', '10')
-    set('매수단가', '45.5')
+    set('추가 주식 수', '10')
+    set('매수단가 (선택)', '45.5')
     fireEvent.click(screen.getByRole('button', { name: '추가' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('주식 10주(매수단가 $45.50)')
