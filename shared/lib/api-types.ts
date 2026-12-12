@@ -3593,15 +3593,18 @@ export interface components {
             /** @description 가입 승인 필수 여부 */
             approvalRequired: boolean;
         };
-        BenchmarkFieldResponseString: {
+        BenchmarkFieldResponseEtfBenchmarkSymbol: {
             /** @description 허용 값 목록 */
-            allowedValues: string[];
-            /** @description 비교 기본값 */
-            defaultValue: string;
+            allowedValues: ("SPY" | "QQQ" | "QLD" | "IBIT" | "ETHA")[];
+            /**
+             * @description 비교 기본값
+             * @enum {string}
+             */
+            defaultValue: "SPY" | "QQQ" | "QLD" | "IBIT" | "ETHA";
         };
         BenchmarkResponse: {
             /** @description ETF 벤치마크 비교 자산 설정 */
-            etf: components["schemas"]["BenchmarkFieldResponseString"];
+            etf: components["schemas"]["BenchmarkFieldResponseEtfBenchmarkSymbol"];
         };
         BrokerResponse: {
             /** @description 증권사 신규 계좌 등록 허용 여부 */
@@ -4801,9 +4804,12 @@ export interface components {
         };
         BenchmarkEtfMeta: {
             /** @description 허용 값 목록 */
-            allowedValues: string[];
-            /** @description 비교 기본값 */
-            defaultValue: string;
+            allowedValues: ("SPY" | "QQQ" | "QLD" | "IBIT" | "ETHA")[];
+            /**
+             * @description 비교 기본값
+             * @enum {string}
+             */
+            defaultValue: "SPY" | "QQQ" | "QLD" | "IBIT" | "ETHA";
         };
         BrokerMeta: {
             /**
