@@ -3,7 +3,7 @@ import { waitFor, act } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
 import { renderApp } from '@testing/renderApp'
 import { mockApi } from '@testing/mockApi'
-import { PendingStatusWatcher } from './PendingStatusWatcher'
+import { PendingStatusWatcher } from '@screens/pending/PendingStatusWatcher'
 
 const me = (status: string) => ({ id: 'u1', status }) as never
 

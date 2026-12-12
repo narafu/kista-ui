@@ -5,7 +5,7 @@ import { assetSummaryQuery } from '@domains/finance/model/aggregateQueries'
 import { todayKst } from '@shared/lib/format'
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
-import { AssetTabView } from './AssetTabView'
+import { AssetTabView } from '@screens/finance-assets/AssetTabView'
 
 // 자산 탭 기본 월(최근 기록 월) 요약과 그 달 자산 기록 목록을 프리페치한다 — 없으면 첫 렌더가 이번 달로 조회했다가
 // 최근 기록 월로 다시 조회한다. 목록은 월 필수라 요약 응답의 month를 받은 뒤 이어서 받는다(AssetTabView의 기본 월과 같은 값).

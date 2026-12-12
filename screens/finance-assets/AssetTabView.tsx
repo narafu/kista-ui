@@ -8,7 +8,7 @@ import { AssetTrend } from '@screens/finance-assets/asset-trend/AssetTrend'
 import { AssetComposition } from '@screens/finance-assets/asset-composition/AssetComposition'
 import { AssetRecordCheck } from '@screens/finance-assets/asset-record-check/AssetRecordCheck'
 import { AssetRecordList } from '@screens/finance-assets/asset-record-list/AssetRecordList'
-import { useFinancePeriod } from './FinancePeriodProvider'
+import { useFinancePeriod } from '@domains/finance/ui/FinancePeriodProvider'
 
 // 자산 탭 본문 — page.tsx(Server)가 기본 월 요약을 프리페치해 감싼다.
 export function AssetTabView() {

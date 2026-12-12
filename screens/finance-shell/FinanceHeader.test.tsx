@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import { FinanceHeader } from './FinanceHeader'
+import { FinanceHeader } from '@screens/finance-shell/FinanceHeader'
 
 // usePathname 전역 대역은 window.location.pathname을 읽는다
 function renderAt(pathname: string) {

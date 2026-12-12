@@ -8,7 +8,7 @@ import { GlassCard } from '@shared/ui/glass-card/GlassCard'
 import { BrandWordmark } from '@shared/ui/glass-card/BrandWordmark'
 import { Timeline } from '@shared/ui/timeline/Timeline'
 import { PendingTelegramConnect } from '@domains/user/telegram-connect/PendingTelegramConnect'
-import { PendingStatusWatcher } from './PendingStatusWatcher'
+import { PendingStatusWatcher } from '@screens/pending/PendingStatusWatcher'
 import { ReapplyButton } from '@domains/user/reapply/ReapplyButton'
 import { LogoutButton } from '@domains/user/logout/LogoutButton'
 

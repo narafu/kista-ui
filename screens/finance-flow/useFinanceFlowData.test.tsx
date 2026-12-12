@@ -4,7 +4,7 @@ import { beforeEach, describe, expect, it, onTestFinished, vi } from 'vitest'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { mockApi } from '@testing/mockApi'
 
-import { useFinanceFlowData } from './useFinanceFlowData'
+import { useFinanceFlowData } from '@screens/finance-flow/useFinanceFlowData'
 
 const { setPeriodMock, state } = vi.hoisted(() => ({
   setPeriodMock: vi.fn(),
@@ -16,7 +16,7 @@ const { setPeriodMock, state } = vi.hoisted(() => ({
   },
 }))
 
-vi.mock('../FinancePeriodProvider', () => ({
+vi.mock('@domains/finance/ui/FinancePeriodProvider', () => ({
   useFinancePeriod: () => ({
     userMonth: state.userMonth,
     mode: state.mode,

@@ -9,7 +9,7 @@ import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { getKakaoClientId } from '@shared/lib/env'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
-import { ApprovalNotice } from './ApprovalNotice'
+import { ApprovalNotice } from '@screens/login/ApprovalNotice'
 
 const ERROR_MESSAGES: Record<string, string> = {
   no_code: '로그인 처리 중 오류가 발생했습니다. 다시 시도해주세요.',

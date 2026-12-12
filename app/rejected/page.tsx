@@ -7,7 +7,7 @@ import { GlassCard } from '@shared/ui/glass-card/GlassCard'
 import { BrandWordmark } from '@shared/ui/glass-card/BrandWordmark'
 import { LogoutButton } from '@domains/user/logout/LogoutButton'
 import { RejectedReapplyButton } from '@domains/user/reapply/RejectedReapplyButton'
-import { PendingStatusWatcher } from '../pending/PendingStatusWatcher'
+import { PendingStatusWatcher } from '@screens/pending/PendingStatusWatcher'
 
 export default async function RejectedPage() {
   // 반려 토큰은 /me가 401일 수 있어 서버에서 읽고, 실패하면 버튼이 서버 거절에 맡긴다
