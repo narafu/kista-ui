@@ -5,7 +5,7 @@ import { QueryClientContext } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { Button } from '@/components/ui/button'
 import { Surface } from '@shared/ui/Surface'
-import { apiErrorCode, apiInlineMsg, isServerRestarting, SERVER_RESTART_MESSAGE } from '@shared/api/errors'
+import { apiErrorCode, apiInlineMsg, apiMsg, isServerRestarting, SERVER_RESTART_MESSAGE } from '@shared/api/errors'
 
 interface Props {
   message?: string
@@ -13,7 +13,7 @@ interface Props {
   serverRetry?: boolean
   /** 이미 카드 안에 있을 때 자체 테두리·패딩을 뺀다 */
   bare?: boolean
-  /** 이 구역의 조회 오류. 502·503이면 `message` 대신 서버 재시작 안내(엔진 재시작이면 서버 detail)를 보인다 */
+  /** 이 구역의 조회 오류. 502·503이면 `message` 대신 서버 재시작 안내(엔진 재시작이면 서버 detail)를, 증권사 조회 실패(502 BROKER_CALL_FAILED)면 서버 detail을 보인다 */
   error?: unknown
 }
 
@@ -27,7 +27,10 @@ interface Props {
  */
 export function SectionError({ message: fallbackMessage = '통계를 불러오지 못했습니다.', serverRetry = false, bare = false, error }: Props) {
   const restarting = isServerRestarting(error)
-  const message = !restarting ? fallbackMessage : apiErrorCode(error) === 'ENGINE_RESTARTING' ? apiInlineMsg(error, SERVER_RESTART_MESSAGE) : SERVER_RESTART_MESSAGE
+  const code = apiErrorCode(error)
+  const message = restarting
+    ? code === 'ENGINE_RESTARTING' ? apiInlineMsg(error, SERVER_RESTART_MESSAGE) : SERVER_RESTART_MESSAGE
+    : code === 'BROKER_CALL_FAILED' ? apiMsg(error, fallbackMessage) : fallbackMessage
   if (serverRetry) return <ServerSectionError message={message} bare={bare} restarting={restarting} />
   return <QuerySectionError message={message} bare={bare} restarting={restarting} />
 }

@@ -29,15 +29,15 @@
 - 2xx 본문은 JSON만 넘기고(빈 본문은 빈 응답), 그 밖의 타입은 502 `{ error: 'Failed' }`로 숨긴다. SSE는 전용 Route Handler(`trades/stream`)라 여기 오지 않는다.
   - 예외: 표의 `download` 행(가계부 CSV 내보내기 2개)은 업스트림이 `text/csv` + `Content-Disposition: attachment`일 때만 본문을 스트림 그대로 넘기고 `nosniff`를 붙인다. `text()`로 읽으면 서버가 Excel용으로 넣은 UTF-8 BOM이 떨어진다.
 - 업스트림 에러는 `relayUpstreamError`가 매핑한다 — 4xx는 JSON body를 그대로 relay, 5xx는 `{ error: 'Failed' }`로 숨긴다.
-- **예외: 사용자용 고정 문구 503** — 증권사 장애(`BROKER_UNAVAILABLE`, 모든 메서드)와 엔진 재시작(`ENGINE_RESTARTING`, Caddy `handle_errors`가 싣는다, GET만 — 쓰기에 재시도 문구를 띄우지 않는다)만 `title`/`detail`/`status`/`code`를 골라 relay한다.
-- 이유: 다른 503(`Trading Core Unavailable` 등)은 `detail`에 내부 호스트가 담긴 예외 메시지가 올 수 있어 숨긴다. kista-api가 이 code를 바꾸면 UI도 함께 바꾼다(422 자격증명 오류·429 호출 한도는 4xx라 원래 relay됨).
+- **예외: 사용자용 고정 문구 502·503** — 503 증권사 장애(`BROKER_UNAVAILABLE`, 모든 메서드), 502 증권사·시세 조회의 예상 밖 실패(`BROKER_CALL_FAILED`, 모든 메서드 — 쓰기 전 조회에서 나서 커밋되지 않는다), 503 엔진 재시작(`ENGINE_RESTARTING`, Caddy `handle_errors`가 싣는다, GET만 — 쓰기에 재시도 문구를 띄우지 않는다)만 `title`/`detail`/`status`/`code`를 골라 relay한다. 상태와 code가 짝이 맞지 않으면 숨긴다.
+- 이유: 다른 502·503(`Trading Core Unavailable` 등)은 `detail`에 내부 호스트가 담긴 예외 메시지가 올 수 있어 숨긴다. kista-api가 이 code를 바꾸면 UI도 함께 바꾼다(422 자격증명 오류·429 호출 한도는 4xx라 원래 relay됨).
 
 ## ui
 
 - `useAppForm`: 실패 토스트는 전역 `MutationCache`가 띄운다 — 여기서 또 띄우지 않는다. 서버 필드 거절 400은 `detail`이 요약 문장이고 필드 문장은 `fieldErrors[{field, detail}]`에만 있다 — 토스트는 요약 `detail`만 띄운다. `schema`·`mutation`·`toPayload`·`successMessage`·`onDone`·`onInvalid` 밖의 옵션은 `useForm`에 그대로 넘긴다.
 - `ConfirmDialog`: 닫힌 뒤·다시 연 뒤 도착한 이전 회차의 성공은 새 다이얼로그를 닫지 못한다(회차 가드). 닫히는 애니메이션 중에는 확인 버튼이 잠긴다.
 - `AsyncSection`은 한 구역의 로딩·실패·빈 상태 판정의 단일 구현이고 `DataList`도 이것을 쓴다. 제목은 받지 않는다(호출부가 `SectionTitle`을 둔다).
-- `SectionError`: `error`로 조회 오류를 받으면 502·503(서버 `detail` 없음)은 넘긴 문구 대신 서버 재시작 안내를, `ENGINE_RESTARTING`이면 서버 `detail`을 보인다. 문구 색은 실패면 `text-status-error`, 재시작 안내면 `text-muted-foreground`(곧 풀리는 상태).
+- `SectionError`: `error`로 조회 오류를 받으면 502·503(서버 `detail` 없음)은 넘긴 문구 대신 서버 재시작 안내를, `ENGINE_RESTARTING`·`BROKER_CALL_FAILED`면 서버 `detail`을 보인다. 문구 색은 실패면 `text-status-error`, 재시작 안내면 `text-muted-foreground`(곧 풀리는 상태).
 - `YearMonthSelect`·`YearSelect`: `minYear`/`maxYear`가 없으면 `today` 기준 15년 전 ~ 올해이고, 현재 선택 연도가 그 밖이면 범위를 그 연도까지 넓힌다(선택값이 화살표로 닿지 못하는 상태를 만들지 않는다).
 - `iconButtonStyles.ts`는 Fast Refresh 때문에 `IconButton` 컴포넌트 파일과 분리돼 있다.
 - `glass-card`·`pull-to-refresh`는 동적 계산(픽셀 위치, `rotate()` 각도) 때문에 인라인 style을 유지한다(`constraints.md` 스타일링 예외).
