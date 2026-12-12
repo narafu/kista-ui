@@ -71,6 +71,6 @@ nohup bash /opt/kista-infra/bin/reconcile.sh kista-ui "$(basename "$(readlink /o
 
 신규 인스턴스로 재구축하거나 도메인을 바꿀 때 재확인할 항목 — 정상 운영 중에는 해당 없음.
 
-- 카카오 개발자 콘솔 redirect URI가 실제 UI 도메인(`https://kista-app.com/auth/callback`)과 일치하는지 — `app/(auth)/login/page.tsx`가 `window.location.origin` 기반으로 동적 생성하므로 도메인만 콘솔에 등록하면 됨
+- 카카오 개발자 콘솔 redirect URI가 실제 UI 도메인(`https://kista-app.com/auth/callback`)과 일치하는지 — `screens/login/LoginPageContent.tsx`가 `window.location.origin` 기반으로 동적 생성하므로 도메인만 콘솔에 등록하면 됨
 - `../kista-api` 쪽 `CORS_ALLOWED_ORIGINS`(SSOT: `kista-infra` secrets)에 UI 도메인이 등록돼 있는지
 - Vercel 프로젝트(`narafus-projects/kista-ui`)는 완전 삭제되어 더 이상 운영 대상이 아님 — 재구축 시 `vercel project add`부터 새로 시작

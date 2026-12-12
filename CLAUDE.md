@@ -22,7 +22,7 @@ KISTA V2 — 증권사 API 기반 해외주식 자동 분할매매 **초대제 �
 
 ## 범위별 문서 (해당 디렉토리 작업 시 로드)
 
-`app/`·`screens/`·`domains/`·`shared/`의 `CLAUDE.md`가 그 범위의 규칙을 담고 화면 공통 규칙 `docs/agents/ui.md`(카피·접근성·폼·서버 상태·공용 UI)를 import한다. 도메인·화면 quirk는 그 디렉토리의 `CLAUDE.md`(`domains/{account,strategy,finance}`, `domains/finance/<슬라이스>`, `screens/<화면>`)에 있다.
+`app/`·`screens/`·`domains/`·`shared/`의 `CLAUDE.md`가 그 범위의 규칙을 담고, 화면 코드가 있는 `screens/`·`domains/`·`shared/`는 화면 공통 규칙 `docs/agents/ui.md`(카피·접근성·폼·서버 상태·공용 UI)를 import한다(`app/`은 라우팅만 둔다). 도메인·화면 quirk는 그 디렉토리의 `CLAUDE.md`(`domains/{account,strategy,finance}`, `domains/finance/<슬라이스>`, `screens/<화면>`)에 있다.
 
 ## 필요시 Read (자동 로드 아님)
 

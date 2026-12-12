@@ -42,7 +42,7 @@
 
 ## 거래내역(`transactions`)·예산(`budgets`)
 
-수입/소비/저축 탭(`app/(main)/finance/(dashboard)/(flow)/{income,expense,saving}/page.tsx` + 공유 client 훅 `useFinanceFlowData.ts`)이 소비한다.
+수입/소비/저축 탭(`app/(main)/finance/(dashboard)/(flow)/{income,expense,saving}/page.tsx` → `screens/finance-flow/FlowPageView` + 공유 client 훅 `useFinanceFlowData.ts`)이 소비한다.
 
 - **행 렌더**: `FinanceTransactionResponse`엔 `type`/`categoryName`/`rootCategoryId`가 없다 — 이름·색은 `lib/categoryIndex.ts`의 `buildCategoryIndex({INCOME,EXPENSE,SAVING})`로 만든 `categoryId -> {type, rootId, name}` 인덱스를 쓴다
   - 탭 분리(`type`)는 서버가 한다. 삭제된(목록 밖) 카테고리의 거래는 서버가 `type` 필터에서 제외해 어느 탭에도 안 보이고, "분류할 수 없는 내역" 안내는 없다
