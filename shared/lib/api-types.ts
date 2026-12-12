@@ -3068,6 +3068,17 @@ export interface components {
              * @example 2026-12-24
              */
             nextRolloverDate?: string | null;
+            /**
+             * Format: int32
+             * @description 다음 롤오버(nextRolloverDate) 시점에 적용될 gradient — 램프 재계산 예정값, 롤오버 배치가 밀리면 달라질 수 있음. nextRolloverDate가 null이면 null
+             * @example 12
+             */
+            nextGradient?: number | null;
+            /**
+             * @description 다음 롤오버(nextRolloverDate) 시점에 적용될 pool 상한 비율(0~1) — 램프 재계산 예정값, 롤오버 배치가 밀리면 달라질 수 있음. nextRolloverDate가 null이면 null
+             * @example 0.65
+             */
+            nextPoolLimitRate?: number | null;
         };
         VrConfigRequest: {
             /**
