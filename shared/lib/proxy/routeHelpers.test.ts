@@ -88,12 +88,24 @@ describe('relayUpstreamError', () => {
     expect(await res.json()).toEqual({ title: 'Engine Restarting', detail: engineRestarting.detail, status: 503, code: 'ENGINE_RESTARTING' })
   })
 
+  const brokerCallFailed = { title: 'Bad Gateway', status: 502, detail: '증권사 API 조회에 실패했습니다. 잠시 후 다시 시도할 수 있습니다.', code: 'BROKER_CALL_FAILED' }
+
+  it.each(['GET', 'POST'] as const)('증권사 조회 실패 502는 %s여도 title/detail/status/code만 골라 relay한다', async (method) => {
+    vi.spyOn(console, 'error').mockImplementation(() => {})
+    const res = await relayUpstreamError(new Response(JSON.stringify({ ...brokerCallFailed, instance: '/api/x' }), { status: 502 }), 'test-label', method)
+
+    expect(res.status).toBe(502)
+    expect(await res.json()).toEqual(brokerCallFailed)
+  })
+
   it.each([
     ['다른 code의 JSON 503', 503, JSON.stringify({ title: 'Trading Core Unavailable', detail: 'I/O error on GET http://internal:8081', code: 'TRADING_CORE_UNAVAILABLE' }), 'GET'],
     ['code 없는 증권사 title 503', 503, JSON.stringify({ title: 'Toss API Error', detail: 'x' }), 'GET'],
     ['비JSON 503(게이트웨이 등)', 503, '<html>Service Unavailable</html>', 'GET'],
     ['증권사 장애 code여도 502', 502, JSON.stringify({ title: 'Toss API Error', detail: 'x', code: 'BROKER_UNAVAILABLE' }), 'GET'],
     ['POST의 엔진 재시작 503', 503, JSON.stringify(engineRestarting), 'POST'],
+    ['code 없는 JSON 502', 502, JSON.stringify({ title: 'Bad Gateway', detail: 'x' }), 'GET'],
+    ['증권사 조회 실패 code여도 503', 503, JSON.stringify(brokerCallFailed), 'GET'],
   ])('%s는 { error: "Failed" }로 숨긴다', async (_name, status, body, method) => {
     vi.spyOn(console, 'error').mockImplementation(() => {})
     const res = await relayUpstreamError(new Response(body, { status }), 'test-label', method as HttpMethod)

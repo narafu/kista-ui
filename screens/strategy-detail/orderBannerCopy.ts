@@ -42,7 +42,7 @@ export function nextOrderBannerText(canExecute: boolean, mode: 'preview' | 'exec
   return warnings.filter((w) => !UNPLACED_CODES.includes(w.code)).map((w) => w.detail).filter(Boolean).join('\n') || null
 }
 
-// 404만 화면 고유 문구, 나머지는 서버 detail을 그대로 노출한다 — 증권사 장애 503·API 키 오류 422·호출 한도 429는
+// 404만 화면 고유 문구, 나머지는 서버 detail을 그대로 노출한다 — 증권사 장애 503·증권사 조회 실패 502·API 키 오류 422·호출 한도 429는
 // kista-api가 사용자용 문구를 내려주고, 프록시는 그 외 5xx를 숨겨 detail이 없으므로 기본 문구로 떨어진다
 export function previewErrorMsg(error: unknown): string {
   if (error instanceof ApiError && error.status === 404) return '전략 사이클 정보를 찾을 수 없습니다.'
