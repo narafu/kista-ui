@@ -1098,3 +1098,19 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
   - `domains/finance/CLAUDE.md` "계좌 CRUD·그룹"(공유 그룹은 개인 그룹에서 초대로 생김, 개인 그룹 탈퇴 409)과 `manage-group/CLAUDE.md`(1인 1그룹, 개인 그룹 자동생성 없음, 무그룹 유저가 초대를 발급할 때 그룹 생성)가 서로 맞지 않는다. kista-api 동작과 대조해 하나를 고친다.
   - `app/`에 라우팅이 아닌 조각 9개가 남아 있다(`FlowPageView`, `useFinanceFlowData`, `AssetTabView`, `FinanceHeader`, `FinancePeriodProvider`, `stats/StatsHeader`, `login/{LoginPageContent,ApprovalNotice}`, `pending/PendingStatusWatcher`). 이동 표(태스크 1)가 app을 범위 밖으로 둔 것이다. `screens/`로 옮기는 것은 후속.
   - 문서 정리에서 본 코드 단순화 후보(이전 계층 제약 때문의 우회): `assetSort`의 enum 순서 인자, `CascadingCategorySelect`의 구조 타입, `DcaRuleSummaryLabel`의 `badgeClassName`, 가계부 두 화면에 복사된 `BreakdownBar`. `strategy.md`가 없는 심볼(`ORDER_SIGNAL_RULES`, `submitError`, `StrategyDcaSummary`)을 가리킨다.
+
+## S11 후속 — app 조각 이동·우회 정리·문서 불일치 (2026-12-12, main 기준 `107b90ed`)
+
+지침의 기준 `bb47854d` 뒤로 화면이 바뀐 feat 커밋 15개가 main에 들어와 있어, 기준선과 visual-diff 기준을 `107b90ed`로 잡았다(사용자 승인). 기준선: typecheck·lint·knip 0, vitest 247파일 2069 + 1 expected fail.
+
+| 묶음 | 커밋 |
+|---|---|
+| 1 app 조각 9개 이동(경로 치환만) | `75c6e832` |
+| 1 문서 경로·`app/CLAUDE.md` ui.md import 제거 | `83b1fc60` |
+| 2·3 문서(strategy.md 심볼, 그룹 규칙) | `2f295760` |
+| 2 우회 정리 | `f53c2c9b` |
+
+- 이동: `FlowPageView`·`useFinanceFlowData`(+test) → `screens/finance-flow/`, `AssetTabView` → `screens/finance-assets/`, `FinancePeriodProvider` → `domains/finance/ui/`(두 가계부 화면이 함께 써서 도메인으로), `FinanceHeader`(+test) → 새 `screens/finance-shell/`(두 화면을 감싸는 레이아웃 머리글), `StatsHeader` → `screens/stats/`, `LoginPageContent`·`ApprovalNotice` → `screens/login/`, `PendingStatusWatcher`(+test) → `screens/pending/`(반려 페이지도 여기서 import). 카카오 redirect_uri 생성 위치 서술(`app/CLAUDE.md`, `deploy/server/README.md`)을 실제 파일로 고쳤다.
+- 우회 정리: `assetSort`는 meta가 런타임 값이라 인자는 남고 `AssetEnumOrder`·호출부 `.map` 변환만 없앴다. `CascadingCategorySelect`는 `FinanceCategory[][]`. `DcaRuleSummaryLabel`은 `directionBadgeClass`를 직접 쓴다. `BreakdownBar` 두 개는 행 레이아웃·오른쪽 열이 달라 합치지 않고, 같은 부분인 비율 막대만 `shared/ui/MeterBar`로 뺐다(사용자 결정).
+- 문서: strategy.md `StrategyDcaSummary` → `DcaResponse`, `ORDER_SIGNAL_RULES` → `signal.ts` `WARNING_TONE_RULES`·`topOrderWarning`, `submitError` 서술 → `useAppForm`의 칸/`root.server` 배치. `domains/finance/CLAUDE.md`의 "개인 그룹"·"개인 그룹 탈퇴 409"는 kista-api(`FinanceGroupService.invite`·`leaveGroup`)에 없어 고쳤다 — `manage-group/CLAUDE.md`가 맞았다.
+- 판정: typecheck·lint·knip 0, vitest 247파일 2069 + 1 expected fail 불변(이동한 테스트 3개 포함 파일 수 동일), build 통과. `npm run visual-diff -- 107b90ed --dirty`(우회 정리 커밋 전 작업 트리) 112쌍 diff 0. 예산 대비 그룹 행(`isGroup`, 무채색 막대)은 확인한 시나리오(소비 탭)에서 보이지 않았다 — 클래스·style은 이전과 같은 값을 넘긴다. `/code-review medium`(우회 정리 diff, `MeterBar` 포함) 결함 0. 이동 커밋은 경로 치환이라 typecheck·테스트로 확인했다.
