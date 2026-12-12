@@ -37,7 +37,7 @@
 - `useAppForm`: 실패 토스트는 전역 `MutationCache`가 띄운다 — 여기서 또 띄우지 않는다. 서버 필드 거절 400은 `detail`이 요약 문장이고 필드 문장은 `fieldErrors[{field, detail}]`에만 있다 — 토스트는 요약 `detail`만 띄운다. `schema`·`mutation`·`toPayload`·`successMessage`·`onDone`·`onInvalid` 밖의 옵션은 `useForm`에 그대로 넘긴다.
 - `ConfirmDialog`: 닫힌 뒤·다시 연 뒤 도착한 이전 회차의 성공은 새 다이얼로그를 닫지 못한다(회차 가드). 닫히는 애니메이션 중에는 확인 버튼이 잠긴다.
 - `AsyncSection`은 한 구역의 로딩·실패·빈 상태 판정의 단일 구현이고 `DataList`도 이것을 쓴다. 제목은 받지 않는다(호출부가 `SectionTitle`을 둔다).
-- `SectionError`: `error`로 조회 오류를 받으면 502·503(서버 `detail` 없음)은 넘긴 문구 대신 서버 재시작 안내를, `ENGINE_RESTARTING`·`BROKER_CALL_FAILED`면 서버 `detail`을 보인다. 문구 색은 실패면 `text-status-error`, 재시작 안내면 `text-muted-foreground`(곧 풀리는 상태).
+- `SectionError`: `error`로 조회 오류를 받으면 502·503(서버 `detail` 없음)은 넘긴 문구 대신 서버 재시작 안내를, `ENGINE_RESTARTING`·`BROKER_UNAVAILABLE`·`BROKER_CALL_FAILED`면 서버 `detail`을 보인다. 문구 색은 실패면 `text-status-error`, 재시작 안내면 `text-muted-foreground`(곧 풀리는 상태).
 - `YearMonthSelect`·`YearSelect`: `minYear`/`maxYear`가 없으면 `today` 기준 15년 전 ~ 올해이고, 현재 선택 연도가 그 밖이면 범위를 그 연도까지 넓힌다(선택값이 화살표로 닿지 못하는 상태를 만들지 않는다).
 - `iconButtonStyles.ts`는 Fast Refresh 때문에 `IconButton` 컴포넌트 파일과 분리돼 있다.
 - `glass-card`·`pull-to-refresh`는 동적 계산(픽셀 위치, `rotate()` 각도) 때문에 인라인 style을 유지한다(`constraints.md` 스타일링 예외).
