@@ -26,6 +26,7 @@ describe('StrategyTypeSection', () => {
           requiresPrivacyBase: false,
           tickerFixed: true,
           supportsReverseMode: false,
+          requiresCapitalSharePrice: false,
           divisionCounts: [],
           orderTypes: [],
           directions: [],

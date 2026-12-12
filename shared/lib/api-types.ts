@@ -34,7 +34,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** VR 전략 운영 중 재설정 */
+        /**
+         * VR 전략 운영 중 재설정
+         * @description 새 설정 버전만 발급하고 현재 사이클·미체결 주문은 그대로 둔다. 다음 롤오버부터 반영된다(시작 전이면 바로 반영)
+         */
         put: operations["reconfigureVr"];
         post?: never;
         delete?: never;
@@ -364,7 +367,7 @@ export interface paths {
         put?: never;
         /**
          * 진행 중 사이클 투자금 인출
-         * @description VR 전략은 재설정(vr-config)과 같은 강제 롤오버로 처리한다
+         * @description 모든 전략이 현재 사이클 안에서 바로 반영한다. 주식은 평단 원가로 원금에서 빠지고, VR은 V를 남은 수량 비율로 줄이며 전량 인출은 거절한다
          */
         post: operations["withdrawCapital"];
         delete?: never;
@@ -384,7 +387,7 @@ export interface paths {
         put?: never;
         /**
          * 진행 중 사이클 투자금 추가
-         * @description VR 전략은 재설정(vr-config)과 같은 강제 롤오버로 처리한다
+         * @description 모든 전략이 현재 사이클 안에서 바로 반영한다. 주식 추가 매수단가는 전략 메타 requiresCapitalSharePrice가 true면 필수, false면 비울 때 현재가
          */
         post: operations["injectCapital"];
         delete?: never;
@@ -3852,13 +3855,13 @@ export interface components {
         };
         CapitalWithdrawalRequest: {
             /**
-             * @description 인출할 예수금 (USD, 0보다 커야 함) — 비VR 필수, VR은 amount·shares 중 최소 하나
+             * @description 인출할 예수금 (USD, 0보다 커야 함) — amount·shares 중 최소 하나
              * @example 500
              */
             amount?: number | null;
             /**
              * Format: int32
-             * @description 인출할 주식 수 — VR 전용(보유 수량 이내)
+             * @description 인출할 주식 수 (보유 수량 − 체결 전 매도 주문 수량 이내, 원금은 평단 기준으로 줄어든다. VR은 1주 이상 남겨야 함)
              * @example 5
              */
             shares?: number | null;
@@ -3871,12 +3874,12 @@ export interface components {
             depositAmount?: number | null;
             /**
              * Format: int32
-             * @description 추가할 주식 수 (null=추가 없음, sharePrice와 함께 지정)
+             * @description 추가할 주식 수 (null=추가 없음)
              * @example 10
              */
             shares?: number | null;
             /**
-             * @description 추가할 주식의 매수단가 (shares와 함께 지정)
+             * @description 추가할 주식의 매수단가 — 무한매수·DCA 필수, VR·PRIVACY는 비우면 현재가 (단독 지정 불가)
              * @example 45.5
              */
             sharePrice?: number | null;
@@ -4970,6 +4973,8 @@ export interface components {
             tickerFixed: boolean;
             /** @description 리버스모드 배지 표시 가드 */
             supportsReverseMode: boolean;
+            /** @description 투자금 주식 추가 시 매수단가 필수 여부 (false면 비워 두면 현재가로 넣는다) */
+            requiresCapitalSharePrice: boolean;
             /** @description 분할 수 옵션 (빈 목록이면 분할 개념 없음) */
             divisionCounts: number[];
             /** @description 사용자 선택 주문유형 name() 목록 (빈 목록이면 선택 없음) */
