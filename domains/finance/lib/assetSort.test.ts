@@ -2,7 +2,8 @@ import { describe, it, expect } from 'vitest'
 import { compareAssetDetail, compareCategoryPath } from './assetSort'
 
 // 문자열 순서와 다르게 둬서 enum 선언 순서를 쓰는지 확인한다
-const order = { assetClasses: ['EQUITY', 'CASH'], markets: ['GLOBAL', 'DOMESTIC'] }
+const enumMeta = (...codes: string[]) => codes.map((code) => ({ code, label: code }))
+const order = { assetClasses: enumMeta('EQUITY', 'CASH'), markets: enumMeta('GLOBAL', 'DOMESTIC') }
 
 const base = {
   id: 'id-1',

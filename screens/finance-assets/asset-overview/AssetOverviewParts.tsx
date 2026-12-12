@@ -1,5 +1,6 @@
 'use client'
 
+import { MeterBar } from '@shared/ui/MeterBar'
 import { pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'
@@ -29,12 +30,7 @@ function BreakdownBar({ label, amount, percent, delta, color, isLiability = fals
   return (
     <span className="flex items-center gap-3">
       <span className="w-24 shrink-0 truncate text-sm text-muted-foreground">{label}</span>
-      <span className="block h-2 flex-1 overflow-hidden rounded-full bg-muted">
-        <span
-          className="block h-full rounded-full transition-[width] duration-500 ease-out"
-          style={{ width: `${percent}%`, backgroundColor: color }}
-        />
-      </span>
+      <MeterBar percent={percent} color={color} className="flex-1" />
       <span className="flex w-32 shrink-0 flex-col items-end">
         <span className="text-sm font-medium tabular-nums"><Amount value={amount} currency="KRW" revealable={revealable} /></span>
         <span className={cn('text-xs tabular-nums', delta === null ? 'text-muted-foreground' : pnlTextClass(isLiability ? -delta : delta))}>

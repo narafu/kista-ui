@@ -1,5 +1,6 @@
 'use client'
 
+import { MeterBar } from '@shared/ui/MeterBar'
 import { useMemo, useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
@@ -46,20 +47,19 @@ interface BreakdownBarProps {
   overIsGood: boolean
 }
 
-// screens/finance-assets/asset-overview/AssetOverview.tsx의 로컬 BreakdownBar를 정본으로 복제하되
-// 시맨틱을 예산 대비용(우측: 실적/할당, 잔여·초과)으로 바꿨다.
+// 자산 화면(asset-overview/AssetOverviewParts)의 BreakdownBar와 막대(MeterBar)만 같고, 우측은 예산 대비(실적/할당, 잔여·초과)다.
 function BreakdownBar({ label, actual, allocated, remaining, percent, color, isGroup = false, overIsGood }: BreakdownBarProps) {
   const isOver = remaining < 0
   // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 금액 열이 폭을 다 써서 막대가 거의 사라진다.
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap">
       <span className={cn('min-w-0 flex-1 truncate text-sm sm:w-24 sm:flex-none sm:shrink-0', isGroup ? 'font-medium text-foreground' : 'text-muted-foreground')}>{label}</span>
-      <span className="order-last block h-2 basis-full overflow-hidden rounded-full bg-muted sm:order-none sm:flex-1">
-        <span
-          className={cn('block h-full rounded-full transition-[width] duration-500 ease-out', isGroup && 'bg-muted-foreground/40')}
-          style={isGroup ? { width: `${percent}%` } : { width: `${percent}%`, backgroundColor: color }}
-        />
-      </span>
+      <MeterBar
+        percent={percent}
+        color={isGroup ? undefined : color}
+        className="order-last basis-full sm:order-none sm:flex-1"
+        fillClassName={isGroup ? 'bg-muted-foreground/40' : undefined}
+      />
       <span className="flex w-auto min-w-[9rem] shrink-0 flex-col items-end">
         <span className="text-sm font-medium tabular-nums">
           {/* Σ는 스크린리더가 "시그마"로 읽으므로 시각용으로만 두고 뜻은 sr-only로 전한다 */}

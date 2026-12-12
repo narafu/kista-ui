@@ -85,10 +85,9 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   // 기본 정렬은 카테고리 헤더 asc = 공용 체인(카테고리 경로→소유자→기관→계좌명→전략→시장→자산군→금액 큰 순→메모→id, 일괄등록 투자 섹션과 동일).
   // 기준일·금액 헤더는 그 값으로 먼저 정렬하고 동점이면 체인 asc로 순서를 고정한다.
   const sorted = useMemo(() => {
-    const enumOrder = { assetClasses: meta.assetClasses.map((c) => c.code), markets: meta.markets.map((c) => c.code) }
     const chain = (a: (typeof filtered)[number], b: (typeof filtered)[number]) =>
       compareCategoryPath(categoryIndex.get(a.categoryId)?.path, categoryIndex.get(b.categoryId)?.path) ||
-      compareAssetDetail(a, b, enumOrder)
+      compareAssetDetail(a, b, meta)
     // 값이 없는 행(null·빈 문자열)은 방향과 무관하게 맨 아래, 동점은 체인 asc로 고정한다.
     const valueOf = (s: (typeof filtered)[number]): string | number | null => {
       switch (sortKey) {
@@ -112,7 +111,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
       const diff = typeof va === 'number' && typeof vb === 'number' ? va - vb : String(va).localeCompare(String(vb), 'ko')
       return (sortDirection === 'asc' ? diff : -diff) || chain(a, b)
     })
-  }, [filtered, sortKey, sortDirection, categoryIndex, meta.assetClasses, meta.markets, labelOf])
+  }, [filtered, sortKey, sortDirection, categoryIndex, meta, labelOf])
 
   // 필터 변경은 결과 집합 자체를 바꾸므로 선택을 초기화한다(선택 유지 시 필터를 바꾼 뒤 화면에 없는
   // 레코드가 실수로 함께 삭제될 수 있다). 정렬은 같은 결과 집합 안에서의 보기 방식만 바꿀 뿐이라 선택을 유지한다.

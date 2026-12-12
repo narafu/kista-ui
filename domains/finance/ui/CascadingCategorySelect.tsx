@@ -1,18 +1,13 @@
 'use client'
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { FinanceCategory } from '@domains/finance/model/types'
 
 export const ALL_FILTER_VALUE = 'ALL'
 
-interface CategoryOption {
-  id: string
-  name: string
-}
-
 interface Props {
-  // domains/finance의 getCascadeLevels(categoryTree, path) 결과를 그대로 넘긴다 — 구조적 타입(id/name)만
-  // 요구한다.
-  levels: CategoryOption[][]
+  // getCascadeLevels(categoryTree, path) 결과를 그대로 넘긴다
+  levels: FinanceCategory[][]
   path: string[]
   onPathChange: (path: string[]) => void
   // true(기본값)면 모든 레벨에 "전체"(필터 해제) 옵션을 둔다 — 목록 필터 용도.
