@@ -367,9 +367,11 @@ describe('HousingBenchmarkComparison', () => {
     expect(screen.getByRole('combobox', { name: '벤치마크 자산' })).toHaveTextContent('QQQ')
   })
 
-  it('meta에만 있는 ETF 심볼도 일반 ETF 옵션으로 표시한다', async () => {
+  // api가 심볼을 먼저 더하고 ui 생성 타입이 아직 모르는 경우라 타입을 우회한다
+  it('ui가 모르는 ETF 심볼도 일반 ETF 옵션으로 표시한다', async () => {
+    const voo = 'VOO' as never
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
-      benchmarkEtf: { allowedValues: ['VOO'], defaultValue: 'VOO' },
+      benchmarkEtf: { allowedValues: [voo], defaultValue: voo },
     })
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '벤치마크 자산' }))
