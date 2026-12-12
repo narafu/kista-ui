@@ -52,22 +52,14 @@ const sameSeedScope = (a: ValidationBody, b: ValidationBody) =>
 export function usableStrategyTypes(
   meta: Pick<MetaBundle, 'strategyTypes' | 'tickers'>,
   broker: BrokerCode | undefined,
-  labelOf: (category: 'brokers' | 'strategyTypes', code: string) => string,
 ) {
-  const usableTypes = meta.strategyTypes.filter(({ enabled, availableTickers }) =>
-    enabled
-      && availableTickers.some((t) => meta.tickers.some((m) => m.code === t)))
-  // 계좌 증권사가 supportedBrokers(빈 배열·누락 = 전체 허용)에 없으면 숨기고 안내만 남긴다 — 서버도 400으로 거절
-  const brokerAllows = ({ supportedBrokers }: { supportedBrokers?: string[] }) =>
-    !broker || !supportedBrokers?.length || supportedBrokers.includes(broker)
-  const enabledStrategyTypes = usableTypes.filter(brokerAllows).map(({ code }) => code)
-  const brokerRestrictionNotes = usableTypes.filter((t) => !brokerAllows(t)).map(({ code, supportedBrokers = [] }) => {
-    const brokers = supportedBrokers.filter((b) => !isMockBroker(b)).map((b) => labelOf('brokers', b)).join('·')
-    const label = labelOf('strategyTypes', code)
-    // 라벨이 이미 "…전략"인 유형(P전략)은 "전략"을 덧붙이지 않는다
-    return `${label.endsWith('전략') ? label : `${label} 전략`}은 ${brokers} 계좌에서만 등록할 수 있습니다.`
-  })
-  return { enabledStrategyTypes, brokerRestrictionNotes }
+  // 계좌 증권사가 supportedBrokers(빈 배열·누락 = 전체 허용)에 없으면 숨긴다 — 서버도 400으로 거절
+  return meta.strategyTypes
+    .filter(({ enabled, availableTickers, supportedBrokers }) =>
+      enabled
+        && availableTickers.some((t) => meta.tickers.some((m) => m.code === t))
+        && (!broker || !supportedBrokers?.length || supportedBrokers.includes(broker)))
+    .map(({ code }) => code)
 }
 
 // capability 파생 — isInfinite 휴리스틱 대신 백엔드 SSOT 사용
@@ -147,7 +139,6 @@ export interface UseStrategyFormReturn {
   divisionCountSettings?: StrategyFieldSettings<number>
   tickerCustomizable: boolean
   enabledStrategyTypes: string[]
-  brokerRestrictionNotes: string[]
   runtimeConfigUnavailable: boolean
   // 램프 파라미터 미입력 시 서버로 전송될 실제값 — "자동" 플레이스홀더에 표시. 메타에 램프표가 없으면 null(숫자 없이 "자동")
   vrRampDefaults: VrRampDefaults | null
@@ -188,8 +179,8 @@ function useLoadFailToast(isMock: boolean, pricesError: boolean) {
 
 export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseStrategyFormOptions): UseStrategyFormReturn {
   const isMock = isMockBroker(broker)
-  const { meta, findStrategyType, labelOf } = useMeta()
-  const { enabledStrategyTypes, brokerRestrictionNotes } = usableStrategyTypes(meta, broker, labelOf)
+  const { meta, findStrategyType } = useMeta()
+  const enabledStrategyTypes = usableStrategyTypes(meta, broker)
   // 유형별 운영 설정(enabled·fields) — 메타가 SSOT
   const settingsOf = (code: string) => meta.strategyTypes.find((t) => t.code === code)
   const runtimeOf = (code: string) => deriveRuntimeFields(
@@ -443,7 +434,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     availableCash, hasValidationDerived: !!derived, minSeed, isBelowMinSeed: revealed && belowMinSeed,
     isMock,
     divisionCountSettings, tickerCustomizable,
-    enabledStrategyTypes, brokerRestrictionNotes, runtimeConfigUnavailable,
+    enabledStrategyTypes, runtimeConfigUnavailable,
     vrRampDefaults: rampDefaults,
     vrSettings,
     initializing,

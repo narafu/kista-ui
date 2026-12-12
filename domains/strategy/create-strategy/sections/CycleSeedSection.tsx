@@ -31,7 +31,7 @@ export function CycleSeedSection({ autoStart, setAutoStart, seedMode, setSeedMod
             다음 사이클 자동 시작
           </div>
           <div className="text-sm text-muted-foreground mt-0.5">
-            익절 종료 후 새 사이클을 자동 개시합니다.
+            사이클 종료 후 새 사이클을 자동 개시합니다.
           </div>
         </div>
         <Switch

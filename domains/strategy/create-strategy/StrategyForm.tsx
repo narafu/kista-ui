@@ -177,7 +177,6 @@ export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }
         setType={model.setType}
         loading={form.isPending}
         strategyTypes={strategyTypes}
-        restrictionNotes={model.brokerRestrictionNotes}
       />
     </fieldset>
   )

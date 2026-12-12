@@ -1538,22 +1538,17 @@ describe('usableStrategyTypes', () => {
     ],
     tickers: [{ code: 'TQQQ' }, { code: 'SOXL' }, { code: 'XYZ' }],
   } as unknown as Parameters<typeof usableStrategyTypes>[0]
-  const labelOf = (_category: string, code: string) => ({ PRIVACY: 'P', MERITZ: '메리츠증권' } as Record<string, string>)[code] ?? code
 
   it('메타에 있는 티커를 쓸 수 있는 유형만 본다', () => {
-    expect(usableStrategyTypes(meta, 'MERITZ', labelOf).enabledStrategyTypes).toEqual(['INFINITE', 'DCA', 'PRIVACY'])
+    expect(usableStrategyTypes(meta, 'MERITZ')).toEqual(['INFINITE', 'DCA', 'PRIVACY'])
   })
 
-  it('계좌 증권사가 supportedBrokers에 없는 유형은 숨기고 안내 문구를 낸다(모의계좌는 문구에서 뺀다)', () => {
-    const r = usableStrategyTypes(meta, 'TOSS', labelOf)
-    expect(r.enabledStrategyTypes).toEqual(['INFINITE', 'DCA'])
-    expect(r.brokerRestrictionNotes).toEqual(['P 전략은 메리츠증권 계좌에서만 등록할 수 있습니다.'])
+  it('계좌 증권사가 supportedBrokers에 없는 유형은 숨긴다', () => {
+    expect(usableStrategyTypes(meta, 'TOSS')).toEqual(['INFINITE', 'DCA'])
   })
 
   it('MOCK 계좌는 PRIVACY를 등록할 수 있다', () => {
-    const r = usableStrategyTypes(meta, 'MOCK', labelOf)
-    expect(r.enabledStrategyTypes).toContain('PRIVACY')
-    expect(r.brokerRestrictionNotes).toEqual([])
+    expect(usableStrategyTypes(meta, 'MOCK')).toContain('PRIVACY')
   })
 })
 

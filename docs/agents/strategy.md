@@ -98,7 +98,7 @@
 
 #### 증권사 제한
 
-- 유형 메타 `supportedBrokers`(빈 배열·누락 = 전체 허용)에 계좌 증권사가 없으면 등록 유형 목록에서 숨기고 "<유형> 전략은 <증권사> 계좌에서만 등록할 수 있습니다" 안내를 남긴다(`usableStrategyTypes`, 모의계좌는 문구에서 제외)
+- 유형 메타 `supportedBrokers`(빈 배열·누락 = 전체 허용)에 계좌 증권사가 없으면 등록 유형 목록에서 안내 없이 숨긴다(`usableStrategyTypes`)
 - 현재 PRIVACY = MERITZ·MOCK(주문은 장마감 30분 전 LIMIT VWAP). 서버도 위반 시 400
 
 #### 시작예정일
