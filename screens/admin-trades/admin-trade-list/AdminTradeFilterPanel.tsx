@@ -1,6 +1,7 @@
 'use client'
 
 import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
+import type { OrderDirection, OrderStatus } from '@shared/lib/api-schema'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Button } from '@/components/ui/button'
 import { Label } from '@/components/ui/label'
@@ -23,13 +24,20 @@ interface Props {
   selectedBroker: string
   selectedAccountId: string
   selectedStrategyId: string
+  selectedDirection: OrderDirection | undefined
+  selectedStatus: OrderStatus | undefined
   strategyStatusPending: boolean
   onUserChange: (userId: string) => void
   onBrokerChange: (broker: string) => void
   onAccountChange: (accountId: string) => void
   onStrategyChange: (strategyId: string) => void
+  onDirectionChange: (direction: OrderDirection | undefined) => void
+  onStatusChange: (status: OrderStatus | undefined) => void
   onStrategyStatusToggle: () => void
 }
+
+// 방향·상태 선택의 "전체" 값 — 서버에는 조건을 보내지 않는다
+const ALL_FILTER_VALUE = 'ALL'
 
 type HelperInput = Pick<Props, 'brokers' | 'accounts' | 'strategies' | 'selectedUserId' | 'selectedBroker' | 'selectedAccountId'>
 
@@ -51,20 +59,29 @@ export function AdminTradeFilterPanel({
   selectedBroker,
   selectedAccountId,
   selectedStrategyId,
+  selectedDirection,
+  selectedStatus,
   strategyStatusPending,
   onUserChange,
   onBrokerChange,
   onAccountChange,
   onStrategyChange,
+  onDirectionChange,
+  onStatusChange,
   onStrategyStatusToggle,
 }: Props) {
-  const { labelOf } = useMeta()
+  const { meta, labelOf } = useMeta()
   const nextStrategyActionLabel = selectedStrategy?.status === 'ACTIVE' ? '전략 일시중지' : '전략 재개'
   const userItems = users.map((user) => ({ value: user.id, label: user.label }))
   const brokerItems = brokers.map((broker) => ({ value: broker, label: labelOf('brokers', broker) }))
   // 계좌명(별칭) + 마스킹 번호. 계좌번호가 없는 계좌(메리츠)는 계좌명만으로 구분한다
   const accountItems = accounts.map((account) => ({ value: account.id, label: account.accountNoMasked ? `${account.nickname} · ${account.accountNoMasked}` : account.nickname }))
   const strategyItems = strategies.map((strategy) => ({ value: strategy.id, label: `${labelOf('strategyTypes', strategy.type)} · ${strategy.ticker}` }))
+  // 방향·상태 목록은 메타 orderDirections·orderStatuses가 SSOT — 맨 앞 "전체"로 조건을 푼다
+  const withAll = (category: 'orderDirections' | 'orderStatuses') =>
+    [{ value: ALL_FILTER_VALUE, label: '전체' }, ...(meta[category] ?? []).map((i) => ({ value: i.code, label: labelOf(category, i.code) }))]
+  const directionItems = withAll('orderDirections')
+  const statusItems = withAll('orderStatuses')
   const helperMessage = getHelperMessage({ brokers, accounts, strategies, selectedUserId, selectedBroker, selectedAccountId })
 
   return (
@@ -141,6 +158,42 @@ export function AdminTradeFilterPanel({
             </SelectTrigger>
             <SelectContent>
               {strategyItems.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid min-w-0 gap-2 text-sm">
+          <Label htmlFor="trade-filter-direction-select" className="font-medium">방향</Label>
+          <Select
+            items={directionItems}
+            value={selectedDirection ?? ALL_FILTER_VALUE}
+            onValueChange={(value) => { if (value) onDirectionChange(value === ALL_FILTER_VALUE ? undefined : value as OrderDirection) }}
+          >
+            <SelectTrigger id="trade-filter-direction-select" aria-label="방향 선택" className="h-10 w-full min-w-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {directionItems.map((o) => (
+                <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        </div>
+
+        <div className="grid min-w-0 gap-2 text-sm">
+          <Label htmlFor="trade-filter-status-select" className="font-medium">상태</Label>
+          <Select
+            items={statusItems}
+            value={selectedStatus ?? ALL_FILTER_VALUE}
+            onValueChange={(value) => { if (value) onStatusChange(value === ALL_FILTER_VALUE ? undefined : value as OrderStatus) }}
+          >
+            <SelectTrigger id="trade-filter-status-select" aria-label="상태 선택" className="h-10 w-full min-w-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent>
+              {statusItems.map((o) => (
                 <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>
               ))}
             </SelectContent>
