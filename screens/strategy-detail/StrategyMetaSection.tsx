@@ -7,7 +7,7 @@ import { seedBadgeClass } from '@domains/strategy/model/badges'
 import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/model/scheduled-start'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { cn } from '@shared/lib/utils'
-import { fmtDate, fmtUsd, fmtDecimal, fmtPercent, fmtMonthDay } from '@shared/lib/format'
+import { fmtDate, fmtUsd, fmtDecimal, fmtPercent, todayKst } from '@shared/lib/format'
 import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
 import type { Strategy } from '@domains/strategy/model/types'
@@ -133,12 +133,23 @@ function SummaryGrid({ strategy, usesDivisionCount }: { strategy: Strategy; uses
   )
 }
 
+// 오늘(KST)부터 롤오버 예정일까지 — 주 단위로 떨어지면 "N주 후", 아니면 "N일 후". 지났거나 오늘이면 "다음 사이클"(롤오버 대기)
+export function rolloverIn(rolloverDate: string, today: string): string {
+  const days = Math.round((Date.parse(rolloverDate) - Date.parse(today)) / 86_400_000)
+  if (days <= 0) return '다음 사이클'
+  return days % 7 === 0 ? `${days / 7}주 후` : `${days}일 후`
+}
+
 function VrGrid({ vr, startDate }: { vr: NonNullable<Strategy['vr']>; startDate: Strategy['startDate'] }) {
-  // 다음 사이클에 램프로 바뀔 값 — 표시값이 현재와 달라질 때만 "M. D.부터 값"으로 알린다
-  const upcoming = (next: number | null | undefined, current: number, fmt: (v: number) => string) =>
-    vr.nextRolloverDate && next != null && fmt(next) !== fmt(current) ? `${fmtMonthDay(vr.nextRolloverDate)}부터 ${fmt(next)}` : undefined
-  const nextGradient = upcoming(vr.nextGradient, vr.gradient, String)
-  const nextPoolLimitRate = upcoming(vr.nextPoolLimitRate, vr.poolLimitRate, fmtPercent)
+  // 다음 사이클에 램프로 바뀔 변화량 — 표시값이 달라질 때만 "2주 후 +1"로 알린다
+  const until = vr.nextRolloverDate ? rolloverIn(vr.nextRolloverDate, todayKst()) : null
+  const delta = (next: number | null | undefined, diff: (n: number) => number, unit = '') => {
+    if (!until || next == null) return undefined
+    const d = diff(next)
+    return d === 0 ? undefined : `${until} ${d > 0 ? '+' : ''}${d}${unit}`
+  }
+  const gradientDelta = delta(vr.nextGradient, (n) => n - vr.gradient)
+  const poolLimitRateDelta = delta(vr.nextPoolLimitRate, (n) => Math.round(n * 100) - Math.round(vr.poolLimitRate * 100), '%')
   return (
     <div data-testid="strategy-vr-grid" className="space-y-3">
       {/* 날짜(최대 약 182px, text-3xl)가 lg 4열·xl 반쪽 카드에 한 줄로 들어가지 않아 이 그리드만 lg에서도 2열로 둔다 */}
@@ -155,7 +166,7 @@ function VrGrid({ vr, startDate }: { vr: NonNullable<Strategy['vr']>; startDate:
         />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 gap-3">
-        <KpiCard label="G" value={`${vr.gradient}`} sub={nextGradient} valueClassName={TILE_VALUE} />
+        <KpiCard label="G" value={`${vr.gradient}`} sub={gradientDelta} valueClassName={TILE_VALUE} />
         <KpiCard label="V" value={<Amount value={vr.value} currency="USD" />} valueClassName={TILE_VALUE} />
         <KpiCard
           label="pool"
@@ -171,12 +182,7 @@ function VrGrid({ vr, startDate }: { vr: NonNullable<Strategy['vr']>; startDate:
         <KpiCard
           label="pool 상한"
           value={<Amount value={vr.poolLimit} currency="USD" />}
-          sub={
-            <>
-              {fmtPercent(vr.poolLimitRate)}
-              {nextPoolLimitRate && <span className="block">{nextPoolLimitRate}</span>}
-            </>
-          }
+          sub={`${fmtPercent(vr.poolLimitRate)}${poolLimitRateDelta ? `(${poolLimitRateDelta})` : ''}`}
           valueClassName={TILE_VALUE}
         />
       </div>

@@ -6,7 +6,8 @@ import type { Strategy } from '@domains/strategy/model/types'
 import { strategy as buildStrategy, vrSummary } from '@domains/strategy/model/fixtures'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import { StrategyMetaSection } from './StrategyMetaSection'
+import { StrategyMetaSection, rolloverIn } from './StrategyMetaSection'
+import { todayKst } from '@shared/lib/format'
 
 const strategy = buildStrategy({ cycleSeedType: 'MAX', divisionCount: 40 })
 const strategyType = strategyTypeMeta({ label: '무한매수', divisionCounts: [20, 40] })
@@ -61,17 +62,31 @@ describe('StrategyMetaSection SummaryGrid', () => {
   })
 })
 
-describe('StrategyMetaSection VrGrid', () => {
-  const ramp = { nextRolloverDate: '2026-12-26', gradient: 11, poolLimitRate: 0.7 }
+describe('rolloverIn', () => {
+  it.each([
+    ['2026-12-26', '2026-12-12', '2주 후'],
+    ['2026-12-26', '2026-12-23', '3일 후'],
+    ['2026-12-26', '2026-12-26', '다음 사이클'],
+    ['2026-12-26', '2026-12-28', '다음 사이클'],
+  ])('%s (오늘 %s) → %s', (rollover, today, expected) => {
+    expect(rolloverIn(rollover, today)).toBe(expected)
+  })
+})
 
-  it('다음 사이클 램프 예정값이 현재와 다르면 G·pool 상한 타일에 날짜와 함께 보인다', () => {
+describe('StrategyMetaSection VrGrid', () => {
+  // 오늘 기준 정확히 2주 뒤 롤오버 — todayKst()와 같은 KST 날짜에서 계산한다
+  const nextRolloverDate = new Date(Date.parse(todayKst()) + 14 * 86_400_000).toISOString().slice(0, 10)
+  const ramp = { nextRolloverDate, gradient: 11, poolLimitRate: 0.7 }
+
+  it('다음 사이클 램프 변화량이 있으면 G·pool 상한 타일에 남은 기간과 함께 보인다', () => {
     renderSection(undefined, { vr: vrSummary({ ...ramp, nextGradient: 12, nextPoolLimitRate: 0.65 }) })
-    expect(tile('G')).toHaveTextContent('12. 26.부터 12')
-    expect(tile('pool 상한')).toHaveTextContent('70%12. 26.부터 65%')
+    expect(tile('G')).toHaveTextContent('2주 후 +1')
+    expect(tile('pool 상한')).toHaveTextContent('70%(2주 후 -5%)')
   })
 
-  it('예정값이 현재와 같거나 없으면 알리지 않는다', () => {
+  it('변화가 없거나 예정값이 없으면 알리지 않는다', () => {
     renderSection(undefined, { vr: vrSummary({ ...ramp, nextGradient: 11, nextPoolLimitRate: null }) })
-    expect(screen.queryByText(/부터/)).toBeNull()
+    expect(screen.queryByText(/후/)).toBeNull()
+    expect(tile('pool 상한')).toHaveTextContent(/70%$/)
   })
 })
