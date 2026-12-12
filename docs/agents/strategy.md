@@ -10,7 +10,7 @@
   - capability는 `StrategyTypeMeta` 필드를 직접 소비한다
   - 최소 시드·기준가·가용 예수금은 서버 검증(`useStrategyValidationQuery`)의 `derived`를 쓰고 `seedBadgeClass()`를 재사용한다
 - **strategy DCA**: 타입은 `domains/strategy/model/types.ts`
-  - 한 전략이 `rules[]`(규칙별 `ruleKey`·`direction`·`sizing`·`shortfall`)를 갖고, 보유 수량·평단은 원장 값 `currentHoldings`·`avgPrice`다(`StrategyDcaSummary`). 실행 이력 `DcaExecution`은 `ruleKey`·`direction`을 갖는다
+  - 한 전략이 `rules[]`(규칙별 `ruleKey`·`direction`·`sizing`·`shortfall`)를 갖고, 보유 수량·평단은 원장 값 `currentHoldings`·`avgPrice`다(API 스키마 `DcaResponse`). 실행 이력 `DcaExecution`은 `ruleKey`·`direction`을 갖는다
   - 라벨은 `domains/CLAUDE.md` meta의 `labelOf` 규칙을 따른다. DCA 고유: 요일명만 로컬 상수(`WEEKDAY_LABEL`, java DayOfWeek), 주문 유형도 메타 `labelOf('orderTypes')`("MOC(종가시장가)" 형식), 금액 방식·부족 시 정책은 메타 키 `dcaSizingTypes`·`dcaShortfallPolicies`
   - `MetaProvider.labelOf`는 누락된 메타 키를 가드한다. 이유: 1h 메타 캐시가 새 키보다 오래됐을 수 있다
   - 실행 이력(`DcaExecutionHistory`)은 기간·방향·규칙 필터와 건수(`size`)를 서버 파라미터(`from`·`to`·`direction`·`ruleKey`, `DcaExecutionFilters`)로 보내는 커서 목록이다. 같은 날 안의 규칙 카드 순서(삭제 규칙은 맨 뒤)도 서버 정렬이라 화면에서 다시 정렬하지 않는다
@@ -129,7 +129,7 @@
   - 이유: 실제 제출을 서버가 다시 검증한다. 실패는 "입력값 사전 확인을 불러오지 못했습니다. 제출하면 서버가 다시 확인합니다."로 안내만 한다
 - **오류 모양**: Bean Validation 위반은 200이 아니라 400 ProblemDetail로 오고, 그 `fieldErrors`(200과 같은 `{field, detail}`·같은 field 이름, 배열은 `dca.rules[0].amount` 경로)를 그대로 거절로 받는다
   - `fieldErrors`가 없는 400(DCA 규칙 누락 등)만 `detail`을 필드 없는 거절로 받는다(`derived`는 null)
-  - 실제 제출 400도 같은 모양이라, 검증이 실패·대기인 채 제출해 서버가 필드 거절하면 토스트는 요약 `detail`만 띄우고 필드 문장은 폼 하단(`submitError`, `apiFieldMsg`)에 표시 전용으로 보인다(제출 차단에 넣지 않고 다음 제출이 지운다)
+  - 실제 제출 400도 같은 모양이라, 검증이 실패·대기인 채 제출해 서버가 필드 거절하면 토스트는 요약 `detail`만 띄우고, field가 폼 칸과 맞는 문장은 그 칸에(type `'server'`), 나머지는 `root.server`로 `FormActions`가 버튼 위에 표시 전용으로 보인다(제출 차단에 넣지 않는다. 배치는 `useAppForm`, 새 검증 결과가 도착하면 `useStrategyForm`이 지운다)
 - **사유 우선순위·위치**: 로컬 guard(`strategyFormGuards`) → 서버 `fieldErrors`(요청 필드 `initialHoldings`·`initialAvgPrice`→보유 입력칸, `scheduledStartDate`→시작예정일, `recurringAmount`→적립금, 나머지 폼 하단)
   - 수정의 서버 거절은 보유·시작예정일 칸이 없어 하단에 둔다
   - `warnings`(예: `AVAILABLE_CASH_EXCEEDED`)는 등록·수정 모두 서버 문장 그대로 `StrategyValidationWarnings`로 보이고 막지 않는다
@@ -184,7 +184,7 @@
   - 필터는 기간 조회 결과에 AND 조건으로 적용한 뒤 서버가 걸러 "더 보기"로 잇고, 원본 주문 없음과 필터 결과 없음을 서로 다른 빈 상태로 표시한다
 - **`strategy-card`**: VR은 분할 배지 대신 compact `V $3,000.00` 형식의 배지를 표시한다. 리버스모드 배지는 모바일·PC 둘 다 표시한다
   - 왼쪽 변은 일시중지일 때만 회색(`--muted-foreground`)이다. 이유: 운영중에 표시하면 주문 테두리와 색 의미가 겹친다. 일시중지면 배지 행에 meta 라벨(`strategyStatuses`) 배지를 함께 둔다
-  - 위/오른쪽/아래 변은 운영중일 때만 서버 `warnings` 코드로 표시한다. 클라이언트는 판정하지 않고 코드→색·라벨만 매핑한다(`StrategyCard.tsx`의 `ORDER_SIGNAL_RULES`, 위에서부터 우선순위): `LEDGER_SHORTFALL`(빨강) > `ACCOUNT_CASH_PARTIAL`(주황) > `ACCOUNT_CASH_SHORTFALL`(빨강) > `HOLDINGS_SHORTFALL`(빨강) > `BUY_UNPLACED`·`SELL_UNPLACED`(주황). 해당 코드가 없고 오늘 접수된 주문이 있으면 녹색이다
+  - 위/오른쪽/아래 변은 운영중일 때만 서버 `warnings` 코드로 표시한다. 클라이언트는 판정하지 않고 코드→색·라벨만 매핑한다(`domains/strategy/order/model/signal.ts`의 `WARNING_TONE_RULES`·`topOrderWarning`, 위에서부터 우선순위): `LEDGER_SHORTFALL`(빨강) > `ACCOUNT_CASH_PARTIAL`(주황) > `ACCOUNT_CASH_SHORTFALL`(빨강) > `HOLDINGS_SHORTFALL`(빨강) > `BUY_UNPLACED`·`SELL_UNPLACED`(주황). 해당 코드가 없고 오늘 접수된 주문이 있으면 녹색이다
   - 색만으로 전달하지 않는다 — 빨강·주황은 배지 텍스트를 배지 행에(라벨은 메타 `orderPreviewWarningCodes`, 배지가 한 줄 고정이라 금액은 넣지 않고 상세 배너에서 서버 detail 그대로 보여준다), 녹색은 `sr-only` 텍스트("오늘 주문 접수됨")를 함께 둔다
   - `isScheduledStart(strategy)`면 배지 행(모바일 1행·PC 배지 row)에 "N월 N일 시작예정" 배지를 추가한다 — `AccountCard`의 compact 배지 행에는 넣지 않는다(혼잡 방지)
 - **`strategy-card`·`strategy-detail` DCA 분기**: 래퍼에서 훅 호출 전에 `strategy.type === 'DCA'`만으로 분기한다(`&& dca` 아님)

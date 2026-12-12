@@ -75,10 +75,10 @@
 ## 계좌 CRUD·그룹
 
 - **계좌**: flat 목록이다. 응답 `accountNo`는 서버가 복호화한 평문(마스킹 없음)이라 목록 UI에서 뒷자리만 노출하는 건 UI 책임이다
-- **그룹**: 생성/삭제/이름수정 API가 없다 — 공유 그룹은 개인 그룹에서 초대 코드 발급(OWNER 전용) → 수락으로만 생긴다
+- **그룹**: 생성/삭제/이름수정 API가 없다 — 그룹은 무그룹 유저가 초대 코드를 발급할 때 서버가 만든다(1인 1그룹, 정책은 `manage-group/CLAUDE.md`)
   - 초대 코드는 발급 응답에서 한 번만 내려오고 재조회 불가다
   - 멤버 응답(`FinanceGroupMember`)엔 `userId`/`role`만 있고 닉네임이 없어 `nickname ?? userId.slice(0,8)` 폴백이 최종 형태다
-  - 멤버 삭제(`DELETE /api/finance/groups/{id}/members/{userId}`)는 탈퇴/추방 겸용이다(variables=대상 userId, 본인 또는 OWNER만 가능). 개인 그룹 탈퇴는 서버가 409
+  - 멤버 삭제(`DELETE /api/finance/groups/{id}/members/{userId}`)는 탈퇴/추방 겸용이다(variables=대상 userId, 본인 또는 OWNER만 가능)
 
 ## 삭제 실행 취소·CSV 내보내기
 
