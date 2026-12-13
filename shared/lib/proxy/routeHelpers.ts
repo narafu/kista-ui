@@ -21,17 +21,18 @@ export async function fetchUpstream(url: string, init: RequestInit, label: strin
 
 // kista-api 업스트림 비정상 응답을 클라이언트로 매핑한다.
 // 5xx: 서버 로그만 남기고 { error: 'Failed' }로 뭉갠다 (내부 오류 노출 방지)
-// 예외: 사용자용 고정 문구가 담긴 503은 title/detail/status/code만 골라 relay한다
-//   - BROKER_UNAVAILABLE(증권사 장애): 모든 메서드
-//   - ENGINE_RESTARTING(Caddy가 worker 재시작 중 엔진 경로에 싣는 응답): GET만. 연결이 끊긴 쓰기는 커밋됐을 수 있어
+// 예외: 사용자용 고정 문구가 담긴 502·503은 title/detail/status/code만 골라 relay한다(상태·code 짝이 맞을 때만)
+//   - 503 BROKER_UNAVAILABLE(증권사 장애): 모든 메서드
+//   - 502 BROKER_CALL_FAILED(증권사·시세 조회의 예상 밖 실패): 모든 메서드. 쓰기 전 조회에서 나므로 커밋되지 않는다
+//   - 503 ENGINE_RESTARTING(Caddy가 worker 재시작 중 엔진 경로에 싣는 응답): GET만. 연결이 끊긴 쓰기는 커밋됐을 수 있어
 //     "다시 시도" 문구를 mutation 토스트에 띄우지 않는다
-//   (다른 503은 detail에 내부 호스트 등 예외 메시지가 담길 수 있어 그대로 숨긴다)
+//   (다른 502·503은 detail에 내부 호스트 등 예외 메시지가 담길 수 있어 그대로 숨긴다)
 // 4xx: 업스트림 JSON body를 그대로 relay한다 (파싱 실패 시 { error: 'Failed' })
 export async function relayUpstreamError(res: Response, label: string, method: HttpMethod): Promise<NextResponse> {
   if (res.status >= 500) {
     const text = await res.text().catch(() => '')
     console.error(`[${label}] ${res.status}`, text)
-    const relayed = res.status === 503 ? parseRelayable503(text, method) : null
+    const relayed = parseRelayable(res.status, text, method)
     return NextResponse.json(relayed ?? { error: 'Failed' }, { status: res.status })
   }
   try {
@@ -42,12 +43,15 @@ export async function relayUpstreamError(res: Response, label: string, method: H
   }
 }
 
-function parseRelayable503(text: string, method: HttpMethod): { title: string; detail: string; status: number; code: string } | null {
+function parseRelayable(status: number, text: string, method: HttpMethod): { title: string; detail: string; status: number; code: string } | null {
+  if (status !== 502 && status !== 503) return null
   try {
     const body = JSON.parse(text)
-    const relayable = body?.code === 'BROKER_UNAVAILABLE' || (body?.code === 'ENGINE_RESTARTING' && method === 'GET')
+    const relayable = status === 502
+      ? body?.code === 'BROKER_CALL_FAILED'
+      : body?.code === 'BROKER_UNAVAILABLE' || (body?.code === 'ENGINE_RESTARTING' && method === 'GET')
     if (!relayable || typeof body.detail !== 'string') return null
-    return { title: body.title, detail: body.detail, status: 503, code: body.code }
+    return { title: body.title, detail: body.detail, status, code: body.code }
   } catch {
     return null
   }
