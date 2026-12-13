@@ -24,7 +24,7 @@ const dcaMeta = (tickerCustomizable = true) => ({
   ...testMeta,
   tickers: [{ code: 'UPRO' }, { code: 'QLD' }] as MetaBundle['tickers'],
   strategyTypes: [{
-    code: 'DCA', label: 'DCA', description: 'DCA', supportedBrokers: [], availableTickers: ['UPRO', 'QLD'], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false,
+    code: 'DCA', label: 'DCA', description: 'DCA', supportedBrokers: [], availableTickers: ['UPRO', 'QLD'], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false, requiresCapitalSharePrice: true,
     divisionCounts: [], orderTypes: ['MOO', 'MOC'], directions: ['BUY', 'SELL'],
     frequencies: ['DAILY', 'WEEKLY', 'MONTHLY'], conditionIndicators: ['AVG_PRICE', 'SMA', 'RSI', 'FEAR_GREED'],
     enabled: true, fields: { ticker: { customizable: tickerCustomizable, allowedValues: ['UPRO', 'QLD'], defaultValue: 'UPRO' } },

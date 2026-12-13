@@ -72,18 +72,22 @@
 #### 투자금 추가·인출 (`strategy/adjust-capital`)
 
 - **구조**: `CapitalForm kind='inject'|'withdraw'` — 추가·인출은 요청 필드·문구·한도만 다른 한 폼이다
-  - 대상: PRIVACY·INFINITE·DCA 진행 중 사이클
+  - 대상: 모든 전략(INFINITE·PRIVACY·DCA·VR) 진행 중 사이클. 모든 전략이 예수금과 주식을 함께 넣고 뺀다(2026-12-12)
   - 진입은 전략 상세 헤더의 "투자금 추가"·"투자금 인출" 버튼이고 `FormDialog` 하나로 그 자리에서 연다
   - 활성 여부는 전략 응답 `allowedActions`/`blockedActions`(`actionState`)가 결정한다 — allowed=활성, blocked=비활성+메타 `strategyActionBlockReasons` 사유, 둘 다 없음=숨김
-  - 제출 후 AlertDialog 확인이 다이얼로그 안에 한 번 더 뜬다
-- **추가**(`POST /api/trading-cycles/{id}/capital-injection`, `useInjectCapitalMutation`): 같은 사이클을 유지하고 다음 거래일 주문부터 반영된다
-  - INFINITE: 1회 매수금↑·T 앞당김, PRIVACY: 배수 재계산. 이번 사이클 수익률에서는 추가분이 빠진다
-  - VR도 같은 전략 상세 `CapitalForm` 다이얼로그를 쓴다 — 편입 주식 수·매수단가·추가 예수금(인출은 인출 주식 수·인출 예수금)과 새 사이클 시작 경고가 붙는다. VR 재설정 화면은 밴드·주기·램프만 다루고 투자금 칸·요청 필드는 없다. 그 밖의 유형은 주식 편입 입력이 없다. 스키마 오류는 입력칸 아래에 표시한다
+  - 제출 후 AlertDialog 확인이 다이얼로그 안에 한 번 더 뜬다. 확인 문장에 보낼 예수금·주식(매수단가 또는 "현재가")을 모두 싣는다
+  - 칸 이름 = 요청 바디 이름, 빈 칸은 바디에서 뺀다. 스키마(`model/capitalFormSchema.ts`) 오류는 입력칸 아래에 표시한다
   - 금액 단위·자릿수·표기는 계좌 통화다(`currency` prop — 전략 상세가 계좌 broker로 정함, KRW 정수·USD 소수 2자리)
-  - DCA는 반영 시점을 "다음 회차"로 쓰고 효과 문구를 두지 않는다
-- **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount}`, `useWithdrawCapitalMutation`): 예수금을 계좌 통화로 인출한다. 실제 계좌 출금은 증권사에서 직접 해야 한다
-  - 한도는 `Strategy.ledgerDeposit`(장부 예수금) 이하로 폼에서 검증한다. 서버가 미체결 매수 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐)
-  - 폼 안내는 투자금 추가처럼 반영 시점 문장만 둔다
+- **추가**(`POST /api/trading-cycles/{id}/capital-injection` `{depositAmount?, shares?, sharePrice?}`, `useInjectCapitalMutation`): 같은 사이클을 유지한다
+  - 칸: 추가 예수금·추가 주식 수·매수단가. 하나 이상 필요, 매수단가만 단독 불가
+  - 매수단가 필수 여부는 메타 `StrategyTypeMeta.requiresCapitalSharePrice`가 정한다(INFINITE·DCA 필수, VR·PRIVACY 선택 — 비우면 서버가 현재가로 넣는다). 유형 코드로 분기하지 않는다. 메타가 없으면 필수로 본다
+  - INFINITE: 1회 매수금↑·T 앞당김, PRIVACY: 배수 재계산. 이번 사이클 수익률에서는 추가분이 빠진다. DCA는 반영 시점을 "다음 회차"로 쓰고 효과 문구를 두지 않는다
+- **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount?, shares?}`, `useWithdrawCapitalMutation`): 예수금은 계좌 통화로, 주식은 수량으로 인출한다. 실제 계좌 출금·출고는 증권사에서 직접 해야 한다
+  - 한도는 `Strategy.ledgerDeposit`(장부 예수금)·`currentHoldings`(보유 수량) 이하로 폼에서 검증한다. 서버가 체결 전 매수·매도 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐). 주식 인출 원금은 평단가 기준으로 줄고 실현손익으로 잡지 않는다(서버)
+  - INFINITE·PRIVACY·DCA는 보유 전량 인출도 된다(0주로 사이클을 이어 간다, INFINITE 리버스는 일반 모드로 돌아간다 — 서버)
+- **VR**: 같은 `CapitalForm`을 쓴다. 현재 사이클 안에서 바로 반영되고 새 사이클·미체결 취소는 없다(경고 배너·destructive 버튼 없음, 안내 한 줄)
+  - V는 주식만 따라 움직인다 — 주식 추가 V += 수량×현재가, 주식 인출 V × 남은/기존 수량, 예수금만 바꾸면 V 그대로
+  - 보유 전량 인출은 폼에서 막는다(1주 이상 남김). VR 재설정 화면은 밴드·주기·적립금·램프만 다루고 투자금 칸은 없다. 재설정은 새 설정 버전만 만들고 다음 롤오버부터 적용된다(시작 전 전략은 바로 교체)
 - **캐시**: 성공 시 전략 mutation hook이 주문 미리보기·잔고 이력·성과·원장 합산을 다시 받는다(인출·reconfigure-vr도 같다, `domains/strategy/CLAUDE.md`)
   - 이유: 잔고 이력은 staleTime 5분이라 빠뜨리면 추가 결과가 바로 안 보인다
 

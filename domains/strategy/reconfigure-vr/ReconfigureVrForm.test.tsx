@@ -63,9 +63,10 @@ const submittedAfterSend = async () => {
 }
 
 describe('ReconfigureVrForm', () => {
-  it('경고 배너를 상시 노출한다', () => {
+  it('다음 롤오버부터 반영된다는 안내를 상시 노출한다', () => {
     renderForm(strategy)
-    expect(screen.getByText(/진행 중인 사이클이 즉시 종료되고 새 사이클이 시작되며/)).toBeInTheDocument()
+    expect(screen.getByText(/다음 롤오버부터 새 설정으로 주문합니다/)).toBeInTheDocument()
+    expect(screen.queryByText(/미체결 주문이 모두 취소/)).not.toBeInTheDocument()
   })
 
   it('램프 필드 초깃값을 gradient/poolLimit이 아닌 initialGradient/initialPoolLimitRate에서 채운다', () => {
