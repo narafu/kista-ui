@@ -2291,7 +2291,7 @@ export interface paths {
         };
         /**
          * 전체 거래 내역 조회
-         * @description [페이지형] 전체 거래 내역. 정렬: 거래일 내림차순, id 내림차순. 필터 from·to(거래일, 둘 다 포함, 둘 다 생략하면 전체)·userId·accountId·strategyId는 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 전체 거래 내역. 정렬: 거래일 내림차순, id 내림차순. 필터 from·to(거래일, 둘 다 포함, 둘 다 생략하면 전체)·userId·accountId·strategyId·direction·status는 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listTrades"];
         put?: never;
@@ -10098,6 +10098,8 @@ export interface operations {
                 userId?: string;
                 accountId?: string;
                 strategyId?: string;
+                direction?: "BUY" | "SELL";
+                status?: "PLANNED" | "SUBMITTING" | "PLACED" | "FILLED" | "PARTIALLY_FILLED" | "FAILED" | "CANCELLED";
                 cursor?: string;
                 size?: number;
             };

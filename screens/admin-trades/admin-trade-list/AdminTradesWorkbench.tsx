@@ -13,6 +13,7 @@ import { LoadingRow } from '@shared/ui/LoadingRow'
 import { AdminTradeFilterPanel } from './AdminTradeFilterPanel'
 import { AdminTradesTable } from './AdminTradesTable'
 import { SectionTitle } from '@shared/ui/SectionTitle'
+import type { OrderDirection, OrderStatus } from '@shared/lib/api-schema'
 
 interface Props {
   period: PeriodQuery
@@ -33,6 +34,9 @@ export function AdminTradesWorkbench({ period }: Props) {
   const [selectedBroker, setSelectedBroker] = useState('')
   const [selectedAccountId, setSelectedAccountId] = useState('')
   const [selectedStrategyId, setSelectedStrategyId] = useState('')
+  // 방향·상태는 사용자 체인과 독립된 주문 조건 — undefined면 전체
+  const [selectedDirection, setSelectedDirection] = useState<OrderDirection | undefined>(undefined)
+  const [selectedStatus, setSelectedStatus] = useState<OrderStatus | undefined>(undefined)
 
   // 필터 드롭다운 후보 — 가입일 내림차순 첫 200명(서버 size 상한).
   // ponytail: 첫 페이지만 — 사용자가 200명을 넘으면 검색형 선택으로 바꾼다
@@ -57,6 +61,8 @@ export function AdminTradesWorkbench({ period }: Props) {
     userId: selectedUserId || undefined,
     accountId: selectedAccountId || undefined,
     strategyId: selectedStrategyId || undefined,
+    direction: selectedDirection,
+    status: selectedStatus,
     size: PAGE_SIZE,
   })
 
@@ -77,7 +83,7 @@ export function AdminTradesWorkbench({ period }: Props) {
     ? accounts.filter((account) => account.broker === selectedBroker)
     : []
   const selectedStrategy = strategies.find((strategy) => strategy.id === selectedStrategyId) ?? null
-  const filtered = !!selectedUserId
+  const filtered = !!selectedUserId || !!selectedDirection || !!selectedStatus
 
   function handleUserChange(userId: string) {
     setSelectedUserId(userId)
@@ -120,11 +126,15 @@ export function AdminTradesWorkbench({ period }: Props) {
         selectedBroker={selectedBroker}
         selectedAccountId={selectedAccountId}
         selectedStrategyId={selectedStrategyId}
+        selectedDirection={selectedDirection}
+        selectedStatus={selectedStatus}
         strategyStatusPending={statusMutation.isPending}
         onUserChange={handleUserChange}
         onBrokerChange={handleBrokerChange}
         onAccountChange={handleAccountChange}
         onStrategyChange={handleStrategyChange}
+        onDirectionChange={setSelectedDirection}
+        onStatusChange={setSelectedStatus}
         onStrategyStatusToggle={handleStrategyStatusToggle}
       />
 
