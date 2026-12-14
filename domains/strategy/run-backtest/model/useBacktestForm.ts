@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { apiInlineMsg } from '@shared/api/errors'
+import { kstDateMinusDays } from '@shared/lib/date-range'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBacktestMutation } from '@domains/strategy/backtest/hooks/useBacktestMutation'
 import type { BacktestParams, BacktestType } from '@domains/strategy/backtest/model/types'
@@ -9,6 +10,8 @@ import { EMPTY_VR_RAMP } from '@domains/strategy/model/vrRamp'
 import { vrRampInvalidReason } from '@domains/strategy/model/poolLimitRamp'
 import type { CycleSeedType } from '@domains/strategy/model/types'
 import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
+
+const DEFAULT_RANGE_DAYS = 365
 
 // 운영 전략 등록과 같은 범위로 백테스트한다 — 분할 수·밴드 폭·주기·적립 모드의 선택지·기본값과 VR 램프 기본값표는 meta가 SSOT.
 // 사용자가 고르지 않은 값은 state에 복사하지 않고(null) 읽는 시점에 meta 기본값으로 파생한다(서버 상태를 useState에 미러링 금지)
@@ -18,8 +21,11 @@ export function useBacktestForm() {
 
   const [type, setTypeState] = useState<BacktestType>('INFINITE')
   const [tickerOverride, setTicker] = useState<string | null>(null)
-  const [from, setFrom] = useState('')
-  const [to, setTo] = useState('')
+  // 기간은 비워 두지 않는다 — 고르지 않으면 최근 1년(어제까지)으로 실행한다. 사용자가 지운 칸('')은 그대로 둔다
+  const [fromOverride, setFrom] = useState<string | null>(null)
+  const [toOverride, setTo] = useState<string | null>(null)
+  const from = fromOverride ?? kstDateMinusDays(DEFAULT_RANGE_DAYS + 1)
+  const to = toOverride ?? kstDateMinusDays(1)
   const [seed, setSeed] = useState<number | null>(null)
   const [avgPrice, setAvgPrice] = useState<number | null>(null)
   const [quantity, setQuantity] = useState<number | null>(null)
@@ -144,8 +150,8 @@ export function useBacktestForm() {
 
   function reset() {
     setType('INFINITE')
-    setFrom('')
-    setTo('')
+    setFrom(null)
+    setTo(null)
     setSeed(null)
     setAvgPrice(null)
     setQuantity(null)

@@ -22,9 +22,15 @@ interface Props {
 const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
 
 export function BacktestForm({ form }: Props) {
-  const { labelOf } = useMeta()
+  const { labelOf, findTicker } = useMeta()
+  // "USD"는 통화가 아니라 종목이다 — 티커 옆에 종목 설명을 붙여 단위와 헷갈리지 않게 한다
+  const tickerLabel = (code: string) => {
+    const description = findTicker(code)?.description
+    return description ? `${code} · ${description}` : code
+  }
   return (
-    <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
+    // overflow-clip — hidden과 달리 스크롤 상자를 만들지 않아 아래 실행 버튼 줄이 화면 아래에 붙는다
+    <Surface size="flush" className="flex flex-col gap-4 overflow-clip pt-4 text-sm">
       <div className="flex flex-col gap-5 px-4 pt-6">
         <div>
           <Label id="backtestTypeLabel" className={FIELD_LABEL_CLASS}>매매 전략</Label>
@@ -54,7 +60,7 @@ export function BacktestForm({ form }: Props) {
         <div>
           <Label className={FIELD_LABEL_CLASS}>종목</Label>
           <Select
-            items={form.availableTickers.map((code) => ({ value: code, label: code }))}
+            items={form.availableTickers.map((code) => ({ value: code, label: tickerLabel(code) }))}
             value={form.ticker}
             onValueChange={(value) => { if (value) form.setTicker(value) }}
           >
@@ -63,7 +69,7 @@ export function BacktestForm({ form }: Props) {
             </SelectTrigger>
             <SelectContent>
               {form.availableTickers.map((code) => (
-                <SelectItem key={code} value={code}>{code}</SelectItem>
+                <SelectItem key={code} value={code}>{tickerLabel(code)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -228,7 +234,8 @@ export function BacktestForm({ form }: Props) {
           <p role="alert" className="text-sm font-semibold text-status-error">{form.errorMessage}</p>
         )}
 
-        <div className="flex gap-2.5">
+        {/* 입력이 길어져도(VR 고급 설정) 스크롤 없이 누를 수 있게 화면 아래에 붙인다 */}
+        <div className="sticky bottom-0 z-10 -mx-4 flex gap-2.5 border-t border-border bg-card/95 px-4 py-3 backdrop-blur">
           <Button
             type="button"
             variant="outline"
