@@ -84,19 +84,14 @@ function CompactRow({ rowStart, summary, holidaySet }: CompactRowProps) {
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(rowStart, i)
     const ds = toDateStr(day)
-    const isSun = i === 0
-    const isSat = i === 6
-    const isWeekend = isSun || isSat
+    const isWeekend = i === 0 || i === 6
     const isHoliday = holidaySet.has(ds)
     const daySummary = summary.get(ds)
 
     return (
       <div key={ds} className="flex flex-col items-center gap-0.5 py-1">
-        {/* 일=빨강·토=파랑은 한국 달력 관례라 의도적으로 유지 — 매수/매도와 같은 토큰이지만 요일 숫자에만 쓰여 혼동 여지가 작다 */}
-        <span className={cn(
-          'text-xs',
-          isSun ? 'text-pos' : isSat ? 'text-neg' : 'text-muted-foreground',
-        )}>
+        {/* 주말 숫자는 중립색 — 빨강·파랑은 바로 아래 매수·매도 칩이 쓰는 색이라 요일에 쓰면 뜻이 섞인다 */}
+        <span className="text-xs text-muted-foreground">
           {day.getDate()}
         </span>
         {isHoliday && !isWeekend && (
@@ -123,16 +118,14 @@ function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasAccount 
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(weekStart, i)
     const ds = toDateStr(day)
-    const isSun = i === 0
-    const isSat = i === 6
-
     const isToday = ds === todayStr
     const isHoliday = holidaySet.has(ds)
-    const isWeekend = isSun || isSat
+    const isWeekend = i === 0 || i === 6
     const summary = tradeSummary.get(ds)
 
+    // 주말과 미국 휴장일은 같은 단어("휴장")로 쓰고 색으로만 구분한다 — 주말은 중립, 공휴일 휴장은 금색
     const closedLabel = isWeekend
-      ? <span className="text-xs px-1.5 py-[1px] rounded bg-muted text-muted-foreground">휴</span>
+      ? <span className="text-xs px-1.5 py-[1px] rounded bg-muted text-muted-foreground">휴장</span>
       : isHoliday
         ? <span className="text-xs font-semibold px-1.5 py-[1px] rounded bg-gold/15 text-gold">휴장</span>
         : null
@@ -153,8 +146,11 @@ function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasAccount 
     } else if (isToday && hasAccount) {
       badge = <span className="text-xs font-semibold px-1.5 py-[1px] rounded bg-info-bg text-info">대기</span>
       sub = <span className="text-xs text-muted-foreground">오늘</span>
-    } else {
+    } else if (hasAccount) {
+      // 계좌가 있을 때만 "체결 없음"(-)을 표시한다 — 비회원·계좌 없는 회원에겐 체결이라는 개념이 없어 뜻 없는 기호가 된다
       badge = <span className="text-xs text-muted-foreground">-</span>
+    } else {
+      badge = null
     }
 
     return (
@@ -170,8 +166,7 @@ function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasAccount 
           // 다크 --rose-500(#C77F63)은 흰 글자 대비 3.16이라 어두운 배경색 글자로 바꾼다
           isToday ? 'bg-rose-500 text-white dark:text-background font-bold' :
           isHoliday ? 'text-gold' :
-          isSun ? 'text-pos' :
-          isSat ? 'text-neg' :
+          isWeekend ? 'text-muted-foreground' :
           'text-foreground',
         )}>
           {day.getDate()}
@@ -230,13 +225,14 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
     addDays(nextWeekStart, 6),
   )
 
-  // 다음 휴장일 D-day — 조회된 휴일(표시 범위 달 범위) 중 오늘 이후 첫 날짜 (감사 A-05)
-  const nextHoliday = todayStr
-    ? ([...holidaySet].filter((d) => d >= todayStr).sort()[0] ?? null)
-    : null
-  const ddayCount = nextHoliday && todayStr
-    ? Math.round((new Date(nextHoliday + 'T00:00:00').getTime() - new Date(todayStr + 'T00:00:00').getTime()) / 86400000)
-    : null
+  // 다가오는 휴장일(최대 3개) D-day — 조회된 휴일(표시 범위 달 범위) 중 오늘 이후 날짜 (감사 A-05).
+  // PC에선 옆 게이지 카드 높이에 맞춰 카드 아래가 비므로 하나가 아니라 셋까지 보여 빈 자리를 정보로 채운다
+  const upcomingHolidays = todayStr
+    ? [...holidaySet].filter((d) => d >= todayStr).sort().slice(0, 3).map((d) => ({
+      date: d,
+      dday: Math.round((new Date(d + 'T00:00:00').getTime() - new Date(todayStr + 'T00:00:00').getTime()) / 86400000),
+    }))
+    : []
 
   return (
     <Surface size="compact" className="flex flex-col gap-1">
@@ -257,14 +253,8 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
       </div>
 
       <div className="grid grid-cols-7 text-center gap-0.5" aria-busy={anyFetching}>
-        {WEEKDAYS.map((d, i) => (
-          <div
-            key={d}
-            className={cn(
-              'text-xs font-medium py-0.5',
-              i === 0 ? 'text-pos' : i === 6 ? 'text-neg' : 'text-muted-foreground',
-            )}
-          >
+        {WEEKDAYS.map((d) => (
+          <div key={d} className="text-xs font-medium py-0.5 text-muted-foreground">
             {d}
           </div>
         ))}
@@ -289,10 +279,16 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
               매도
             </span>
             {hasAccount && (
-              <span className="flex items-center gap-1.5">
-                <span className="size-[7px] rounded bg-info shrink-0" />
-                대기
-              </span>
+              <>
+                <span className="flex items-center gap-1.5">
+                  <span className="size-[7px] rounded bg-info shrink-0" />
+                  대기
+                </span>
+                <span className="flex items-center gap-1.5">
+                  <span aria-hidden className="w-[7px] text-center leading-none">-</span>
+                  체결 없음
+                </span>
+              </>
             )}
           </>
         )}
@@ -303,12 +299,18 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
       )}
       {holidayFetchFailed ? (
         <p className="mt-auto pt-2 text-sm text-warn">휴장일 정보를 불러오지 못했습니다.</p>
-      ) : nextHoliday && ddayCount !== null && (
-        <p className="mt-auto pt-2 text-sm text-muted-foreground">
-          다음 휴장일{' '}
-          <span className="font-medium text-gold">{monthDayLabel(nextHoliday)}</span>
-          <span className="num">{ddayCount === 0 ? ' · 오늘' : ` · D-${ddayCount}`}</span>
-        </p>
+      ) : upcomingHolidays.length > 0 && (
+        <div className="mt-auto pt-2 text-sm text-muted-foreground">
+          <p>다가오는 휴장일</p>
+          <ul className="m-0 mt-1 list-none space-y-0.5 p-0">
+            {upcomingHolidays.map(({ date, dday }) => (
+              <li key={date}>
+                <span className="font-medium text-gold">{monthDayLabel(date)}</span>
+                <span className="num">{dday === 0 ? ' · 오늘' : ` · D-${dday}`}</span>
+              </li>
+            ))}
+          </ul>
+        </div>
       )}
     </Surface>
   )

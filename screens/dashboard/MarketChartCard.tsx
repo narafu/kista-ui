@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { asyncFallback } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import type { MarketChartCategory } from './marketChartCategories'
+import type { MarketChartRange } from './marketChartRange'
 
 const MarketChartCardInner = dynamic(() => import('./MarketChartCardInner'), {
   ssr: false,
@@ -12,12 +13,13 @@ const MarketChartCardInner = dynamic(() => import('./MarketChartCardInner'), {
 
 interface Props {
   category: MarketChartCategory
+  range: MarketChartRange
 }
 
-export function MarketChartCard({ category }: Props) {
+export function MarketChartCard({ category, range }: Props) {
   return (
     <Surface size="compact" className="flex flex-col gap-2">
-      <MarketChartCardInner category={category} />
+      <MarketChartCardInner category={category} range={range} />
     </Surface>
   )
 }
