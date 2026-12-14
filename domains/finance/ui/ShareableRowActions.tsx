@@ -53,7 +53,8 @@ function ShareButton({ canShare, hasGroupId, onShare, onUnshare, sharePending, u
       aria-label={hasGroupId ? '귀속' : '공유'}
       onClick={hasGroupId ? onUnshare : onShare}
       disabled={(hasGroupId ? unsharePending : sharePending) || shareDisabled}
-      title={shareDisabled ? lockTitle : undefined}
+      // 되돌리기 화살표만으로는 뜻이 불분명하다 — 마우스를 올리면 무엇을 하는지 문장으로 알린다
+      title={shareDisabled ? lockTitle : hasGroupId ? '개인 소유로 되돌리기' : '그룹에 공유하기'}
       className={cn(shareDisabled && DIMMED)}
     >
       {hasGroupId ? <Undo2 className="size-4" /> : <Share2 className="size-4" />}

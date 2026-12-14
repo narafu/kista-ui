@@ -89,6 +89,8 @@ function RowCheckbox({ snapshot, row, className }: { snapshot: AssetSnapshot; ro
 
 function DesktopRow({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowContext }) {
   const { labelOf } = row
+  const marketLine = [labelOf('markets', snapshot.market), labelOf('assetClasses', snapshot.assetClass)].filter(Boolean).join(' · ')
+  const ownerLine = [snapshot.accountOwner, snapshot.accountInstitution, snapshot.strategy].filter(Boolean).join(' · ')
   return (
     <tr className="border-t hover:bg-muted/30 transition-colors">
       <TableDataCell>
@@ -100,13 +102,19 @@ function DesktopRow({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
           <Badge tone={assetCategoryBadgeTone(snapshot.rootCategoryId)} size="sm">{snapshot.categoryName}</Badge>
           <GroupSharedBadge groupId={snapshot.groupId} />
         </span>
+        {/* 2xl 미만에서는 시장·자산군 열을 숨기고 카테고리 아래 보조 줄로 보인다 */}
+        <span className="mt-0.5 block text-xs text-muted-foreground 2xl:hidden">{marketLine}</span>
       </TableDataCell>
-      <TableDataCell className={cn('whitespace-nowrap', !snapshot.accountOwner && 'text-muted-foreground')}>{snapshot.accountOwner || '-'}</TableDataCell>
-      <TableDataCell className={cn('whitespace-nowrap', !snapshot.accountInstitution && 'text-muted-foreground')}>{snapshot.accountInstitution ?? '-'}</TableDataCell>
-      <TableDataCell className={cn('whitespace-nowrap', !snapshot.accountName && 'text-muted-foreground')}>{snapshot.accountName ?? '-'}</TableDataCell>
-      <TableDataCell className={cn('whitespace-nowrap', !snapshot.strategy && 'text-muted-foreground')}>{snapshot.strategy ?? '-'}</TableDataCell>
-      <TableDataCell>{labelOf('markets', snapshot.market)}</TableDataCell>
-      <TableDataCell>{labelOf('assetClasses', snapshot.assetClass)}</TableDataCell>
+      <TableDataCell className={cn('hidden 2xl:table-cell whitespace-nowrap', !snapshot.accountOwner && 'text-muted-foreground')}>{snapshot.accountOwner || '-'}</TableDataCell>
+      <TableDataCell className={cn('hidden 2xl:table-cell whitespace-nowrap', !snapshot.accountInstitution && 'text-muted-foreground')}>{snapshot.accountInstitution ?? '-'}</TableDataCell>
+      <TableDataCell className={cn('whitespace-nowrap', !snapshot.accountName && 'text-muted-foreground')}>
+        {snapshot.accountName ?? '-'}
+        {/* 2xl 미만에서는 소유자·기관·운용전략 열을 숨기고 계좌명 아래 보조 줄로 보인다 */}
+        {ownerLine && <span className="mt-0.5 block text-xs text-muted-foreground 2xl:hidden">{ownerLine}</span>}
+      </TableDataCell>
+      <TableDataCell className={cn('hidden 2xl:table-cell whitespace-nowrap', !snapshot.strategy && 'text-muted-foreground')}>{snapshot.strategy ?? '-'}</TableDataCell>
+      <TableDataCell className="hidden 2xl:table-cell">{labelOf('markets', snapshot.market)}</TableDataCell>
+      <TableDataCell className="hidden 2xl:table-cell">{labelOf('assetClasses', snapshot.assetClass)}</TableDataCell>
       {/* 부채는 카테고리 배지로 구분한다 — 금액을 빨강으로 칠하면 요약의 상승(text-pos)과 같은 색이 돼 뜻이 섞인다 */}
       <TableDataCell className="tabular-nums whitespace-nowrap">
         <Amount value={snapshot.amount} currency="KRW" />
@@ -134,8 +142,9 @@ interface TableProps {
 
 export function AssetRecordTable({ rows, row, sortKey, sortDirection, onSort, allSelected, someSelected, onToggleAll }: TableProps) {
   return (
+    // 1440px(사이드바 포함)에서도 작업 열이 잘리지 않게 덜 중요한 열(소유자·기관·운용전략·시장·자산군)은 2xl부터 열로 펼친다
     <div className="hidden overflow-x-auto lg:block rounded-xl border border-border" role="region" aria-label="자산 기록 표" tabIndex={0}>
-      <table className={cn('w-full min-w-[1200px] text-sm', evenColumnsClass(10))} aria-label="자산 기록">
+      <table className={cn('w-full min-w-[860px] 2xl:min-w-[1200px] text-sm', evenColumnsClass(10))} aria-label="자산 기록">
         <thead className="bg-muted/50">
           <tr>
             <TableHeadCell className="w-px">
@@ -150,12 +159,12 @@ export function AssetRecordTable({ rows, row, sortKey, sortDirection, onSort, al
             </TableHeadCell>
             <SortableHeadCell sortKey="entryDate" activeKey={sortKey} direction={sortDirection} onSort={onSort}>기준일</SortableHeadCell>
             <SortableHeadCell sortKey="category" activeKey={sortKey} direction={sortDirection} onSort={onSort}>카테고리</SortableHeadCell>
-            <SortableHeadCell sortKey="owner" activeKey={sortKey} direction={sortDirection} onSort={onSort}>소유자</SortableHeadCell>
-            <SortableHeadCell sortKey="institution" activeKey={sortKey} direction={sortDirection} onSort={onSort}>기관</SortableHeadCell>
+            <SortableHeadCell className="hidden 2xl:table-cell" sortKey="owner" activeKey={sortKey} direction={sortDirection} onSort={onSort}>소유자</SortableHeadCell>
+            <SortableHeadCell className="hidden 2xl:table-cell" sortKey="institution" activeKey={sortKey} direction={sortDirection} onSort={onSort}>기관</SortableHeadCell>
             <SortableHeadCell sortKey="accountName" activeKey={sortKey} direction={sortDirection} onSort={onSort}>계좌명</SortableHeadCell>
-            <SortableHeadCell sortKey="strategy" activeKey={sortKey} direction={sortDirection} onSort={onSort}>운용전략</SortableHeadCell>
-            <SortableHeadCell sortKey="market" activeKey={sortKey} direction={sortDirection} onSort={onSort}>시장</SortableHeadCell>
-            <SortableHeadCell sortKey="assetClass" activeKey={sortKey} direction={sortDirection} onSort={onSort}>자산군</SortableHeadCell>
+            <SortableHeadCell className="hidden 2xl:table-cell" sortKey="strategy" activeKey={sortKey} direction={sortDirection} onSort={onSort}>운용전략</SortableHeadCell>
+            <SortableHeadCell className="hidden 2xl:table-cell" sortKey="market" activeKey={sortKey} direction={sortDirection} onSort={onSort}>시장</SortableHeadCell>
+            <SortableHeadCell className="hidden 2xl:table-cell" sortKey="assetClass" activeKey={sortKey} direction={sortDirection} onSort={onSort}>자산군</SortableHeadCell>
             <SortableHeadCell numeric sortKey="amount" activeKey={sortKey} direction={sortDirection} onSort={onSort}>금액</SortableHeadCell>
             <SortableHeadCell sortKey="memo" activeKey={sortKey} direction={sortDirection} onSort={onSort}>메모</SortableHeadCell>
             <TableHeadCell className="w-px whitespace-nowrap">작업</TableHeadCell>

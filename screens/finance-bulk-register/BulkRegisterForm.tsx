@@ -13,6 +13,7 @@ import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
+import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
 import { digitsOnly, formatAmountDisplay, fmtKrw, fmtYearMonthKo, todayKst } from '@shared/lib/format'
@@ -105,6 +106,11 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
     [items],
   )
   const includedCount = allItems.filter((item) => rowState(item).included).length
+  // 원본(소스월) 금액에서 바꾼 줄 수 — 하단 요약 바에서 무엇을 손댔는지 확인하게 한다
+  const changedCount = allItems.filter((item) => {
+    const state = rowState(item)
+    return state.included && state.amount !== item.amount
+  }).length
 
   function handleSubmit() {
     // 대상월의 마지막 일자로 등록한다 — 월말 마감 시점 기준 자산·거래 기록이라는 성격에 맞춘다.
@@ -187,15 +193,19 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
             </div>
           )
         )}
-        <Input
-          inputMode="numeric"
-          value={formatAmountDisplay(String(state.amount))}
-          onChange={(e) => updateRow(item, { amount: Number(digitsOnly(e.target.value)) })}
-          onFocus={selectAllOnFocus}
-          disabled={!state.included}
-          className="h-9 w-32 ml-auto text-right tabular-nums shrink-0"
-          aria-label={`${rowLabel} 금액`}
-        />
+        <InputWithUnit unit="원" unitId={`${item.id}-unit`} className="ml-auto shrink-0">
+          <Input
+            inputMode="numeric"
+            value={formatAmountDisplay(String(state.amount))}
+            onChange={(e) => updateRow(item, { amount: Number(digitsOnly(e.target.value)) })}
+            onFocus={selectAllOnFocus}
+            disabled={!state.included}
+            // 원본과 다른 금액은 테두리로 표시한다(바꾼 줄을 한눈에 찾게)
+            data-changed={state.amount !== item.amount || undefined}
+            className="h-9 w-32 pr-7 text-right tabular-nums data-[changed]:border-brand-fg-soft"
+            aria-label={`${rowLabel} 금액`}
+          />
+        </InputWithUnit>
         <Switch
           checked={state.included}
           onCheckedChange={(next) => updateRow(item, { included: next })}
@@ -267,8 +277,6 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
 
   return (
     <div className="space-y-[18px]">
-      {/* PC 저장 버튼은 필터 행 우측 상단에 둔다 — 데이터가 길어지는 화면 하단부에 있으면
-          스크롤해야 보이는 위치라 눈에 잘 띄지 않는다는 피드백으로 상단으로 옮겼다. */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
           <YearMonthSelect value={sourceMonth} onValueChange={setSourceMonth} today={today} label="소스" />
@@ -276,9 +284,6 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           <YearMonthSelect value={targetMonth} onValueChange={setTargetMonth} today={today} label="대상" maxYear={currentYear + 1} />
           <span>모두 등록</span>
         </div>
-        <Button onClick={handleSubmit} disabled={submitDisabled} className="hidden sm:inline-flex">
-          일괄 등록하기
-        </Button>
       </div>
 
       {targetMonthClosed && (
@@ -314,10 +319,17 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
         </div>
       )}
 
-      {/* 모바일은 상단 버튼을 숨기고 목록 맨 끝에 둔다 */}
-      <Button onClick={handleSubmit} disabled={submitDisabled} size="form" className="sm:hidden w-full">
-        일괄 등록하기
-      </Button>
+      {/* 등록 버튼은 하단 고정 요약 바 하나에 둔다 — 목록이 길어 위·아래 어디에 두어도 스크롤해야 보였다.
+          건수·바꾼 줄 수를 버튼 옆에 같이 보여 무엇을 등록하는지 확인하고 누르게 한다 */}
+      <div className="sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-card">
+        <p className="text-sm" aria-live="polite">
+          <span className="font-semibold tabular-nums">{includedCount}건</span> 등록
+          {changedCount > 0 && <span className="text-muted-foreground"> · 금액 바꾼 줄 {changedCount}건</span>}
+        </p>
+        <Button onClick={handleSubmit} disabled={submitDisabled}>
+          일괄 등록하기
+        </Button>
+      </div>
     </div>
   )
 }

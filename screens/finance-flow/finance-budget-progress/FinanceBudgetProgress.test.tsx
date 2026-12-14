@@ -183,7 +183,7 @@ describe('FinanceBudgetProgress 예산 미설정 빠른 등록', () => {
     expect(within(dialog).getByLabelText('월 예산')).toHaveValue('')
 
     await user.type(within(dialog).getByLabelText('월 예산'), '80000')
-    await user.click(within(dialog).getByRole('button', { name: '추가' }))
+    await user.click(within(dialog).getByRole('button', { name: '등록' }))
 
     await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
     const posts = requests.filter((r) => r.method === 'POST')

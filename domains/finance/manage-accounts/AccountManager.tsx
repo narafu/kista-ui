@@ -90,7 +90,8 @@ export function AccountManager() {
   return (
     <Surface className="space-y-4">
       <div className="flex items-center justify-between">
-        <SectionTitle>계좌 관리</SectionTitle>
+        {/* 증권 계좌 메뉴("계좌")와 헷갈리지 않게 가계부 계좌임을 제목에 밝힌다 */}
+        <SectionTitle>가계부 계좌</SectionTitle>
         <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setFormTarget('new')}>
           <Plus className="size-3.5" />
           계좌 추가
