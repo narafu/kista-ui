@@ -57,7 +57,9 @@ test.describe('전략 (USER)', () => {
     const { seed, hasSeed } = await import('../scripts/shared/seed.mjs')
     test.skip(!hasSeed('capital'), 'MOCK 계좌에 진행 중 사이클이 있는 무한매수·DCA 전략 없음 — 투자금 버튼은 사이클 진행 중에만 보인다')
     await page.goto(`/accounts/${seed.capital.accountId}/strategies/${seed.capital.strategyId}`)
-    await page.getByRole('button', { name: '투자금 인출' }).click()
+    // 인출은 더보기 메뉴 안에 있다
+    await page.getByRole('button', { name: '더보기' }).click()
+    await page.getByRole('menuitem', { name: '투자금 인출' }).click()
     await expect(page.getByRole('dialog', { name: '투자금 인출' })).toBeVisible()
 
     await page.getByRole('button', { name: '인출', exact: true }).click()

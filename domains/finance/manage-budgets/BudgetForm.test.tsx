@@ -46,7 +46,7 @@ describe('BudgetForm', () => {
 
     await user.clear(screen.getByLabelText('적용 시작일'))
     await user.type(screen.getByLabelText('적용 시작일'), '2026-09-01')
-    await user.click(screen.getByRole('button', { name: '등록' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     const posts = requests.filter((r) => r.method === 'POST')
@@ -62,7 +62,7 @@ describe('BudgetForm', () => {
     renderApp(<BudgetForm type="EXPENSE" duplicateFrom={source} onDone={vi.fn()} />)
     await categoryLabel('식비')
     await screen.findByRole('switch', { name: '그룹으로 저장' })
-    await user.click(screen.getByRole('button', { name: '등록' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
     expect(requests.find((r) => r.method === 'POST')!.query.get('shareToGroup')).toBe('true')
   })
@@ -72,7 +72,7 @@ describe('BudgetForm', () => {
     const { requests } = setup({ 'POST /api/finance/budgets': source })
     renderApp(<BudgetForm type="EXPENSE" duplicateFrom={{ ...source, applyEndDate: '2026-12-31' }} onDone={vi.fn()} />)
     await categoryLabel('식비')
-    await user.click(screen.getByRole('button', { name: '등록' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
     expect(requests.find((r) => r.method === 'POST')!.body).toEqual({ categoryId: 'cat-food', amount: 100_000, applyStartDate: '2026-01-01', applyEndDate: '2026-12-31' })
   })
@@ -104,10 +104,10 @@ describe('BudgetForm', () => {
     renderApp(<BudgetForm type="EXPENSE" duplicateFrom={source} onDone={onDone} />)
     await categoryLabel('식비')
 
-    await user.click(screen.getByRole('button', { name: '등록' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
-    await waitFor(() => expect(screen.getByRole('button', { name: '등록' })).toBeEnabled())
+    await waitFor(() => expect(screen.getByRole('button', { name: '추가' })).toBeEnabled())
     expect(onDone).not.toHaveBeenCalled()
   })
 
@@ -127,7 +127,7 @@ describe('BudgetForm', () => {
 
     await user.clear(screen.getByLabelText('월 예산'))
     await user.type(screen.getByLabelText('월 예산'), '0')
-    await user.click(screen.getByRole('button', { name: '등록' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     expect(await screen.findByText('0보다 큰 금액을 입력하세요.')).toBeInTheDocument()
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
@@ -138,7 +138,7 @@ describe('BudgetForm', () => {
     const { requests } = setup({ 'POST /api/finance/budgets': source })
     renderApp(<BudgetForm type="EXPENSE" onDone={vi.fn()} />)
 
-    await user.click(screen.getByRole('button', { name: '등록' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     expect(await screen.findByText('카테고리를 선택하세요.')).toBeInTheDocument()
     expect(screen.getByText('금액을 입력하세요.')).toBeInTheDocument()
@@ -164,7 +164,7 @@ describe('BudgetForm', () => {
     await user.type(screen.getByLabelText('적용 종료일'), '2026-04-30')
 
     expect(screen.getByText('종료일은 시작일 이후여야 합니다.')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '등록' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '추가' })).toBeDisabled()
   })
 
   it('취소를 누르면 onDone을 부른다', async () => {

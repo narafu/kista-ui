@@ -82,10 +82,10 @@ export function TelegramSection({ hasTelegram, telegramBotUsername, currentChann
       {!hasTelegram && (
         <form onSubmit={form.submit} className="flex flex-col gap-3">
           <FormField control={form.control} name="botToken" id="bot-token" label="Bot Token" className="space-y-1">
-            {(f) => <Input {...f} placeholder="123456:ABC-DEF…" className="h-10 text-sm" disabled={form.isPending} maxLength={512} />}
+            {(f) => <Input {...f} placeholder="123456:ABC-DEF…" className="h-10" disabled={form.isPending} maxLength={512} />}
           </FormField>
           <FormField control={form.control} name="chatId" id="chat-id" label="Chat ID" className="space-y-1">
-            {(f) => <Input {...f} placeholder="-100123456789" className="h-10 text-sm" disabled={form.isPending} maxLength={50} />}
+            {(f) => <Input {...f} placeholder="-100123456789" className="h-10" disabled={form.isPending} maxLength={50} />}
           </FormField>
           <FormActions form={form} label="연결하기" pendingLabel="연결 중…" className="w-fit" />
         </form>

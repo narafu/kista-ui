@@ -202,8 +202,9 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
             disabled={!state.included}
             // 원본과 다른 금액은 테두리로 표시한다(바꾼 줄을 한눈에 찾게)
             data-changed={state.amount !== item.amount || undefined}
-            className="h-9 w-32 pr-7 text-right tabular-nums data-[changed]:border-brand-fg-soft"
+            className="h-9 w-32 pr-8 text-right tabular-nums data-[changed]:border-brand-fg-soft"
             aria-label={`${rowLabel} 금액`}
+            aria-describedby={`${item.id}-unit`}
           />
         </InputWithUnit>
         <Switch
@@ -322,8 +323,9 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
       {/* 등록 버튼은 하단 고정 요약 바 하나에 둔다 — 목록이 길어 위·아래 어디에 두어도 스크롤해야 보였다.
           건수·바꾼 줄 수를 버튼 옆에 같이 보여 무엇을 등록하는지 확인하고 누르게 한다 */}
       <div className="sticky bottom-2 z-10 flex items-center justify-between gap-3 rounded-xl border border-border bg-card px-4 py-3 shadow-card">
-        <p className="text-sm" aria-live="polite">
-          <span className="font-semibold tabular-nums">{includedCount}건</span> 등록
+        <p className="text-sm">
+          {/* 낭독은 건수만 — 금액을 고칠 때마다 문장 전체가 읽히지 않게 한다 */}
+          <span aria-live="polite" className="font-semibold tabular-nums">{includedCount}건</span> 등록
           {changedCount > 0 && <span className="text-muted-foreground"> · 금액 바꾼 줄 {changedCount}건</span>}
         </p>
         <Button onClick={handleSubmit} disabled={submitDisabled}>

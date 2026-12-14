@@ -164,9 +164,11 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
                   <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} overIsGood={type !== 'EXPENSE'} showUnused={showUnused} />
                 ))}
                 {unusedCount > 0 && (
-                  <Button type="button" variant="ghost" size="sm" aria-expanded={showUnused} onClick={() => setShowUnused((v) => !v)}>
-                    {showUnused ? '0원 항목 접기' : `0원 항목 ${unusedCount}개 더 보기`}
-                  </Button>
+                  <div className="flex justify-center pt-2">
+                    <Button type="button" variant="outline" aria-expanded={showUnused} onClick={() => setShowUnused((v) => !v)}>
+                      {showUnused ? '0원 항목 접기' : `0원 항목 ${unusedCount}개 더 보기`}
+                    </Button>
+                  </div>
                 )}
               </div>
             )}

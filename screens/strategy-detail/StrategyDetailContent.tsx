@@ -1,6 +1,9 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
+import Link from 'next/link'
+import { Menu } from '@base-ui/react/menu'
+import { MoreHorizontal } from 'lucide-react'
 
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -9,16 +12,14 @@ import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { CapitalForm, type CapitalKind } from '@domains/strategy/adjust-capital/CapitalForm'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { Button } from '@/components/ui/button'
-import { ActionMenu, type ActionMenuEntry } from '@shared/ui/ActionMenu'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { StrategyDetail } from './StrategyDetail'
 import { DcaStrategyDetail } from './DcaStrategyDetail'
 
 const CAPITAL_DIALOG = {
-  inject: { title: '투자금 추가', description: '진행 중인 사이클에 예수금을 추가합니다.' },
-  withdraw: { title: '투자금 인출', description: '진행 중인 사이클에서 예수금을 인출합니다.' },
+  inject: { title: '투자금 추가', description: '진행 중인 사이클에 예수금·주식을 추가합니다.' },
+  withdraw: { title: '투자금 인출', description: '진행 중인 사이클에서 예수금·주식을 인출합니다.' },
 } as const
-// VR은 주식도 옮기고 사이클을 새로 시작한다(폼 안 경고가 자세히 말한다)
-const VR_CAPITAL_DESCRIPTION = { inject: '전략에 주식·예수금을 추가합니다.', withdraw: '전략에서 주식·예수금을 인출합니다.' } as const
 
 interface Props {
   accountId: string
@@ -49,10 +50,10 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
   const reasonOf = (code: string) => labelOf('strategyActionBlockReasons', code)
 
   // 주 행동은 투자금 추가 하나(brand-soft), 나머지는 더보기 메뉴로 모은다 — 막힌 항목은 메뉴 안에서 사유와 함께 비활성
-  const menuEntry = (key: string, state: ActionState, label: string, enabled: Omit<ActionMenuEntry, 'key' | 'label'>): ActionMenuEntry[] =>
+  const menuEntry = (key: string, state: ActionState, label: string, enabled: { onSelect: () => void } | { href: string }): ActionMenuEntry[] =>
     state.kind === 'hidden' ? []
       : state.kind === 'blocked' ? [{ key, label, disabledReason: reasonOf(state.reasonCode) }]
-      : [{ key, label, ...enabled } as ActionMenuEntry]
+      : [{ key, label, ...enabled }]
   const menuEntries = [
     ...menuEntry('withdraw', withdraw, '투자금 인출', { onSelect: () => setCapital({ kind: 'withdraw', open: true }) }),
     ...menuEntry('edit', edit, '수정', { href: `${base}/edit` }),
@@ -92,10 +93,66 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
         open={capital.open}
         onClose={() => setCapital((c) => ({ ...c, open: false }))}
         title={CAPITAL_DIALOG[capital.kind].title}
-        description={strategy.type === 'VR' ? VR_CAPITAL_DESCRIPTION[capital.kind] : CAPITAL_DIALOG[capital.kind].description}
+        description={CAPITAL_DIALOG[capital.kind].description}
       >
         {(close) => <CapitalForm key={capital.kind} kind={capital.kind} strategy={strategy} currency={currency} onDone={close} />}
       </FormDialog>
     </div>
+  )
+}
+
+/**
+ * 상세 화면 헤더의 "더보기" 메뉴 — 주 행동 버튼 하나 옆에 나머지 행동을 모은다(docs/agents/ui.md 버튼 위계).
+ * 항목은 링크(href)·동작(onSelect)·막힘(disabledReason) 중 하나다. 막힌 항목은 메뉴 안에서 사유와 함께 비활성으로 보인다.
+ */
+type ActionMenuEntry =
+  | { key: string; label: string; href: string }
+  | { key: string; label: string; onSelect: () => void }
+  | { key: string; label: string; disabledReason: string }
+
+const ITEM_CLASS =
+  'flex w-full cursor-default flex-col items-start gap-0.5 rounded-md px-2.5 py-2 text-left text-sm outline-none select-none data-highlighted:bg-muted data-disabled:cursor-not-allowed data-disabled:text-muted-foreground'
+
+function ActionMenu({ entries, label = '더보기' }: { entries: ActionMenuEntry[]; label?: string }) {
+  const idPrefix = useId()
+  if (entries.length === 0) return null
+
+  return (
+    <Menu.Root>
+      <Menu.Trigger className={buttonVariants({ variant: 'ghost', size: 'sm' })}>
+        <MoreHorizontal aria-hidden="true" />
+        {label}
+      </Menu.Trigger>
+      <Menu.Portal>
+        <Menu.Positioner align="end" sideOffset={4} className="isolate z-50">
+          <Menu.Popup className="z-50 min-w-44 rounded-lg bg-popover p-1 text-popover-foreground shadow-lg ring-1 ring-border-strong outline-hidden dark:bg-secondary">
+            {entries.map((entry) => {
+              if ('href' in entry) {
+                return (
+                  <Menu.LinkItem key={entry.key} label={entry.label} className={ITEM_CLASS} render={<Link href={entry.href} />}>
+                    {entry.label}
+                  </Menu.LinkItem>
+                )
+              }
+              if ('onSelect' in entry) {
+                return (
+                  <Menu.Item key={entry.key} label={entry.label} className={ITEM_CLASS} onClick={entry.onSelect}>
+                    {entry.label}
+                  </Menu.Item>
+                )
+              }
+              const reasonId = `${idPrefix}-${entry.key}-reason`
+              return (
+                <Menu.Item key={entry.key} label={entry.label} className={ITEM_CLASS} disabled aria-describedby={reasonId}>
+                  {entry.label}
+                  {/* 이름에는 넣지 않고 설명으로만 읽힌다 */}
+                  <span id={reasonId} aria-hidden="true" className="text-xs">{entry.disabledReason}</span>
+                </Menu.Item>
+              )
+            })}
+          </Menu.Popup>
+        </Menu.Positioner>
+      </Menu.Portal>
+    </Menu.Root>
   )
 }

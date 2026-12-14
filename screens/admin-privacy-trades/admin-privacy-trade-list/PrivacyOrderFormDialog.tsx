@@ -56,7 +56,7 @@ function PrivacyOrderForm({ baseId, order, onDone }: { baseId: string; order?: A
   return (
     <form onSubmit={form.submit} className="space-y-4 py-2">
       <PrivacyOrderFields control={form.control as unknown as Control<FieldValues>} showKind={!order} disabled={form.isPending} />
-      <FormActions form={form} label={order ? '수정' : '추가'} onCancel={onDone} />
+      <FormActions sticky="dialog" form={form} label={order ? '저장' : '추가'} onCancel={onDone} />
     </form>
   )
 }

@@ -165,6 +165,8 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
         title="VR 전략을 재설정하시겠습니까?"
         description={`${changes.length > 0 ? `바뀌는 값: ${changes.join(', ')}. ` : ''}새 설정은 다음 롤오버부터 적용됩니다. 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다.`}
         confirmLabel="재설정 확정"
+        // 다음 롤오버부터 적용되는 설정 변경이라 파괴적 작업이 아니다
+        destructive={false}
         pendingLabel="재설정 중…"
         onConfirm={() => void form.submit()}
         pending={disabled}

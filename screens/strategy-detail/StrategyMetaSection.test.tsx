@@ -80,13 +80,13 @@ describe('StrategyMetaSection VrGrid', () => {
 
   it('다음 사이클 램프 변화량이 있으면 G·pool 상한 타일에 남은 기간과 함께 보인다', () => {
     renderSection(undefined, { vr: vrSummary({ ...ramp, nextGradient: 12, nextPoolLimitRate: 0.65 }) })
-    expect(tile('G')).toHaveTextContent('2주 후 +1')
-    expect(tile('pool 상한')).toHaveTextContent('70%(2주 후 -5%)')
+    expect(tile('G값')).toHaveTextContent('2주 후 +1')
+    expect(tile('Pool 한도')).toHaveTextContent('70%(2주 후 -5%)')
   })
 
   it('변화가 없거나 예정값이 없으면 알리지 않는다', () => {
     renderSection(undefined, { vr: vrSummary({ ...ramp, nextGradient: 11, nextPoolLimitRate: null }) })
     expect(screen.queryByText(/후/)).toBeNull()
-    expect(tile('pool 상한')).toHaveTextContent(/70%$/)
+    expect(tile('Pool 한도')).toHaveTextContent(/70%$/)
   })
 })

@@ -4,6 +4,7 @@ import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { NewAccountButton } from '@domains/account/create-account/NewAccountButton'
 import { DashboardMarkets } from '@screens/dashboard/DashboardMarkets'
 import { Surface } from '@shared/ui/Surface'
+import { SectionTitle } from '@shared/ui/SectionTitle'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 
@@ -30,7 +31,7 @@ const NOTIFICATION_CARD = {
 function GuestIntroCard() {
   return (
     <section aria-labelledby="dashboard-intro-title" className="rounded-xl border border-rose-200 bg-brand-soft p-5 mb-4">
-      <h2 id="dashboard-intro-title" className="text-base font-bold">해외주식 분할매매를 증권사 API로 자동 실행합니다</h2>
+      <SectionTitle id="dashboard-intro-title">해외주식 분할매매를 증권사 API로 자동 실행합니다</SectionTitle>
       <ul className="mt-4 grid gap-3 sm:grid-cols-3">
         {INTRO_FEATURES.map(({ icon: Icon, title, desc }) => (
           <li key={title} className="flex gap-2.5">
@@ -57,14 +58,14 @@ function FirstAccountCards() {
   return (
     <div className="grid gap-4 mb-4 lg:grid-cols-2">
       <div className="rounded-xl border border-rose-200 bg-brand-soft p-5 flex flex-col">
-        <h2 className="text-base font-bold mb-1.5">첫 계좌 등록</h2>
+        <SectionTitle className="mb-1.5">첫 계좌 등록</SectionTitle>
         <p className="text-sm text-muted-foreground leading-relaxed mb-4 flex-1">
           증권사 API 키를 연결하면 분할매매 자동화가 시작됩니다.
         </p>
         <NewAccountButton className="w-full sm:w-auto sm:self-start">계좌 등록하기</NewAccountButton>
       </div>
       <Surface size="compact" className="flex flex-col">
-        <h2 className="text-base font-bold mb-1.5">{NOTIFICATION_CARD.title}</h2>
+        <SectionTitle className="mb-1.5">{NOTIFICATION_CARD.title}</SectionTitle>
         <p className="text-sm text-muted-foreground leading-relaxed mb-4 flex-1">{NOTIFICATION_CARD.desc}</p>
         <Link
           href={NOTIFICATION_CARD.href}

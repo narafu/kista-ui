@@ -38,9 +38,12 @@ export function MarketChartGrid() {
         ))}
       </div>
       {isMobile && (
-        <Button type="button" variant="outline" className="w-full" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
-          {expanded ? '시장 차트 접기' : `시장 차트 ${MARKET_CHART_CATEGORIES.length - MOBILE_VISIBLE_COUNT}개 더 보기`}
-        </Button>
+        // 접힌 목록 펼치기는 앱의 다른 "더 보기"(AccountsGrid·LoadMoreButton)처럼 가운데 outline 버튼
+        <div className="flex justify-center">
+          <Button type="button" variant="outline" aria-expanded={expanded} onClick={() => setExpanded((v) => !v)}>
+            {expanded ? '시장 차트 접기' : `시장 차트 ${MARKET_CHART_CATEGORIES.length - MOBILE_VISIBLE_COUNT}개 더 보기`}
+          </Button>
+        </div>
       )}
     </section>
   )

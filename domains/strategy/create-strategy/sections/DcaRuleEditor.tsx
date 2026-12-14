@@ -62,7 +62,7 @@ export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel }: Pr
       <ConfirmDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
-        title="고친 내용을 버릴까요?"
+        title="고친 내용을 버리시겠습니까?"
         description="완료를 누르지 않은 규칙 변경은 저장되지 않습니다."
         confirmLabel="버리기"
         onConfirm={() => { setDiscardOpen(false); onCancel() }}

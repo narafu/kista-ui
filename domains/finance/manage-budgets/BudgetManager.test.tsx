@@ -233,7 +233,7 @@ describe('BudgetManager', () => {
       await user.click(within(dialog).getByLabelText('카테고리'))
       await user.click(await screen.findByRole('option', { name: '교통' }))
       await user.type(within(dialog).getByLabelText('월 예산'), '50000')
-      await user.click(within(dialog).getByRole('button', { name: '등록' }))
+      await user.click(within(dialog).getByRole('button', { name: '추가' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       const posts = requests.filter((r) => r.method === 'POST')
@@ -254,7 +254,7 @@ describe('BudgetManager', () => {
 
       await user.clear(within(dialog).getByLabelText('적용 시작일'))
       await user.type(within(dialog).getByLabelText('적용 시작일'), '2026-09-01')
-      await user.click(within(dialog).getByRole('button', { name: '등록' }))
+      await user.click(within(dialog).getByRole('button', { name: '추가' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       const posts = requests.filter((r) => r.method === 'POST')

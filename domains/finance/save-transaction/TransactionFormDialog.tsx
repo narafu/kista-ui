@@ -53,7 +53,7 @@ interface Props {
 
 export function TransactionFormDialog({ open, onClose, ...formProps }: Props) {
   return (
-    <FormDialog open={open} onClose={onClose} title={formProps.initial ? '거래내역 수정' : '거래내역 등록'} description="금액과 카테고리를 입력하세요. 날짜는 오늘로 채워 둡니다.">
+    <FormDialog open={open} onClose={onClose} title={formProps.initial ? '거래내역 수정' : '거래내역 등록'} description={formProps.initial || formProps.duplicateFrom ? '금액과 카테고리를 입력하세요.' : '금액과 카테고리를 입력하세요. 날짜는 오늘로 채워 둡니다.'}>
       {(close) => <TransactionForm {...formProps} onDone={close} />}
     </FormDialog>
   )
@@ -191,20 +191,27 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
 
       {monthClosed && <MonthClosedNotice />}
 
-      <FormActions sticky="dialog" form={form} onCancel={onDone} locked={locked} label={mode === 'edit' ? '저장' : '등록'} className="pt-2" />
-      {mode === 'create' && (
-        <Button
-          type="submit"
-          variant="ghost"
-          size="form"
-          className="w-full -mt-2"
-          disabled={form.isPending || locked}
-          data-keep-open="true"
-          onClick={() => { keepOpenRef.current = true }}
-        >
-          등록하고 하나 더
-        </Button>
-      )}
+      <FormActions
+        sticky="dialog"
+        form={form}
+        onCancel={onDone}
+        locked={locked}
+        label={mode === 'edit' ? '저장' : '등록'}
+        className="pt-2"
+        extra={mode === 'create' && (
+          <Button
+            type="submit"
+            variant="ghost"
+            size="form"
+            className="basis-full"
+            disabled={form.isPending || locked}
+            data-keep-open="true"
+            onClick={() => { keepOpenRef.current = true }}
+          >
+            등록하고 하나 더
+          </Button>
+        )}
+      />
     </form>
   )
 }

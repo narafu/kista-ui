@@ -19,7 +19,7 @@ import { cn } from '@shared/lib/utils'
 // 설정 구역이 한 페이지에 길게 이어져 원하는 구역까지 스크롤이 길다 — 맨 위에 구역 바로가기를 둔다
 const SECTION_LINKS = [
   { id: 'finance-settings-categories', label: '카테고리' },
-  { id: 'finance-settings-accounts', label: '계좌' },
+  { id: 'finance-settings-accounts', label: '가계부 계좌' },
   { id: 'finance-settings-strategies', label: '운용전략' },
   { id: 'finance-settings-group', label: '그룹' },
 ] as const

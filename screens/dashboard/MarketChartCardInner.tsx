@@ -2,13 +2,12 @@
 
 import { useEffect, useRef, useState } from 'react'
 import { createChart, CandlestickSeries, ColorType, LineSeries, LineStyle, TickMarkType, type IChartApi, type Time } from 'lightweight-charts'
-import { Info } from 'lucide-react'
 import { $api } from '@shared/api/client'
 import { CHART_CANDLE_COUNT } from '@domains/market/model/constants'
 import { cn } from '@shared/lib/utils'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { InfoPopover } from '@shared/ui/InfoPopover'
 import type { MarketChartCategory } from './marketChartCategories'
 import type { MarketChartRange } from './marketChartRange'
 import { fmtDate, fmtMonthDay, roundDecimal } from '@shared/lib/format'
@@ -27,7 +26,7 @@ const MA_LINES = [
 const RSI_COLOR_VAR = '--asset-series-4'
 const LINE_OPTIONS = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false } as const
 
-// RSI 단일 on/off 토글용 — SegmentedToggle은 택1 그룹이라 쓰지 않고, 대시보드 기간 토글(SegmentedToggle sm)과 같은 색·크기를 맞춘다
+// RSI 단일 on/off 토글용 — SegmentedToggle은 택1 그룹이라 쓰지 않고, 카드 헤더 토글(SegmentedToggle sm, 공포·탐욕 카드)과 같은 색·크기를 맞춘다
 function toggleButtonClass(active: boolean) {
   return cn(
     'text-xs px-1.5 py-1 rounded font-medium transition-colors',
@@ -257,12 +256,7 @@ export default function MarketChartCardInner({ category, range }: Props) {
           <span className="text-xs text-muted-foreground">일봉</span>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <Popover>
-            <PopoverTrigger aria-label={`${selected.label} 설명`} className="inline-flex size-6 -my-[5px] items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
-              <Info className="size-3.5" />
-            </PopoverTrigger>
-            <PopoverContent className="w-auto text-sm whitespace-nowrap">{selected.description}</PopoverContent>
-          </Popover>
+          <InfoPopover label={selected.label} contentClassName="w-auto whitespace-nowrap">{selected.description}</InfoPopover>
         </div>
       </div>
       <Select value={symbol} onValueChange={(value) => value && setSymbol(value)}>
