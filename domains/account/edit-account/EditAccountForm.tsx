@@ -12,6 +12,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { cn } from '@shared/lib/utils'
+import { fmtDate } from '@shared/lib/format'
 import { Surface } from '@shared/ui/Surface'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { FormActions } from '@shared/ui/FormActions'
@@ -55,6 +56,9 @@ export function EditAccountForm({ account }: Props) {
   })
 
   const deleteBlocked = deleteMutation.isPending || leaving
+  // 칸은 비워 두므로(위 defaultValues) 지금 저장된 만료일을 안내에 보여 빈칸이 "만료일 없음"으로 읽히지 않게 한다
+  const savedExpiry = account.apiKeyExpiry?.expiresOn
+  const expiryHint = `${savedExpiry ? `지금 만료일은 ${fmtDate(savedExpiry)}(추정)입니다. ` : ''}증권사에서 확인한 실제 만료일로 바꿀 때만 입력하세요`
 
   function handleDelete() {
     deleteMutation.mutate({ params: { path: { id: account.id } } }, {
@@ -90,7 +94,7 @@ export function EditAccountForm({ account }: Props) {
           )}
 
           {showExpiry && (
-            <FormField control={form.control} name="apiKeyExpiresOn" id="edit-expires-on" label="API 키 만료일" hint="증권사에서 확인한 실제 만료일을 입력하세요">
+            <FormField control={form.control} name="apiKeyExpiresOn" id="edit-expires-on" label="API 키 만료일" hint={expiryHint}>
               {(f) => <Input {...f} type="date" min={kstTomorrow()} className="h-12" disabled={form.isPending} />}
             </FormField>
           )}
@@ -99,7 +103,7 @@ export function EditAccountForm({ account }: Props) {
             전략은 계좌 상세 화면에서 등록·수정할 수 있습니다.
           </p>
 
-          <FormActions cancelHref={`/accounts/${account.id}`} form={form} label="저장" className="pt-2" />
+          <FormActions sticky="card" cancelHref={`/accounts/${account.id}`} form={form} label="저장" className="pt-2" />
         </form>
       </Surface>
 

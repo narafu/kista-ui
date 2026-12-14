@@ -61,7 +61,7 @@ export function CascadingCategorySelect({ levels, path, onPathChange, allowClear
               className={className}
               disabled={disabled}
             >
-              <SelectValue placeholder={!allowClear ? '카테고리 선택' : undefined} />
+              <SelectValue placeholder={!allowClear ? (levelIndex === 0 ? '카테고리 선택' : '하위 카테고리 선택') : undefined} />
             </SelectTrigger>
             <SelectContent>
               {allowClear && <SelectItem value={ALL_FILTER_VALUE}>전체</SelectItem>}

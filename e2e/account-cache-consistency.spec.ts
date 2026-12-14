@@ -90,7 +90,7 @@ async function createMockAccountThroughUi(page: Page, nickname: string) {
   const createResponsePromise = page.waitForResponse((response) =>
     response.request().method() === 'POST' && new URL(response.url()).pathname === '/api/accounts',
   )
-  await page.getByRole('button', { name: '계좌 연결', exact: true }).click()
+  await page.getByRole('button', { name: '계좌 등록', exact: true }).click()
   const createResponse = await createResponsePromise
   expect(createResponse.status(), `MOCK 계좌 UI 생성 실패: ${await createResponse.text()}`).toBe(201)
   const account = await createResponse.json() as TestAccount

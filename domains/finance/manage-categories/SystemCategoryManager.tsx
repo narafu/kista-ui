@@ -10,6 +10,7 @@ import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { categoryTypeOptions } from '@domains/finance/lib/categoryTypeOptions'
 import { collectSubtreeIds, sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
 import { CategoryRow } from './CategoryRow'
@@ -46,7 +47,7 @@ export function SystemCategoryManager() {
     <div className="space-y-4">
       <SegmentedToggle
         aria-label="카테고리 유형"
-        options={meta.financeCategoryTypes.map((t) => ({ value: t.code as FinanceCategoryType, label: t.label }))}
+        options={categoryTypeOptions(meta.financeCategoryTypes)}
         value={type}
         onChange={setType}
         className="grid w-full grid-cols-4 sm:w-96"

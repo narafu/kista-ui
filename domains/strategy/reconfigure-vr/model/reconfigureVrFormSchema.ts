@@ -34,7 +34,7 @@ export function createReconfigureVrFormSchema(current?: CurrentVrRamp) {
     const poolLimitFloor = data.poolLimitFloor ?? current?.poolLimitFloor
     addGMaxBelowInitialIssue(ctx, { initialGradient, gStepWeeks, gMax })
     if (poolLimitFloor != null && initialPoolLimitRate != null && poolLimitFloor > initialPoolLimitRate) {
-      ctx.addIssue({ code: 'custom', path: ['poolLimitFloor'], message: 'poolLimitRate 하한은 초기값 이하여야 합니다.' })
+      ctx.addIssue({ code: 'custom', path: ['poolLimitFloor'], message: 'Pool 한도 하한은 초기값 이하여야 합니다.' })
     }
     if (poolLimitFloor === 0 && pStepWeeks !== 0) {
       ctx.addIssue({ code: 'custom', path: ['poolLimitFloor'], message: POOL_LIMIT_FLOOR_ZERO_MESSAGE })

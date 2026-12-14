@@ -1,5 +1,5 @@
 import { HydrationBoundary, dehydrate } from '@tanstack/react-query'
-import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
 import { describe, expect, it, vi } from 'vitest'
 
@@ -111,73 +111,95 @@ describe('StrategyDetailContent', () => {
     renderApp(content(), { queryClient })
   }
 
-  it.each(['투자금 추가', '투자금 인출'])('allowed면 "%s" 버튼이 활성으로 보인다', (name) => {
+  const openMenu = async () => {
+    fireEvent.click(screen.getByRole('button', { name: '더보기' }))
+    return screen.findByRole('menu')
+  }
+
+  it('allowed면 투자금 추가는 주 버튼, 투자금 인출은 더보기 메뉴 항목으로 활성이다', async () => {
     setup({})
-    expect(screen.getByRole('button', { name })).toBeEnabled()
+    expect(screen.getByRole('button', { name: '투자금 추가' })).toBeEnabled()
+    expect(screen.queryByRole('button', { name: '투자금 인출' })).not.toBeInTheDocument()
+    const menu = await openMenu()
+    expect(within(menu).getByRole('menuitem', { name: '투자금 인출' })).not.toHaveAttribute('aria-disabled', 'true')
   })
 
-  it('allowed·blocked 어디에도 없으면(미지원·구버전 응답) 두 버튼을 렌더하지 않는다', () => {
+  it('allowed·blocked 어디에도 없으면(미지원·구버전 응답) 투자금 행동을 렌더하지 않는다', async () => {
     setup({ allowedActions: [], blockedActions: [] })
     expect(screen.queryByRole('button', { name: '투자금 추가' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '투자금 인출' })).not.toBeInTheDocument()
+    // 무한매수는 수정이 늘 남아 메뉴가 있다
+    const menu = await openMenu()
+    expect(within(menu).queryByRole('menuitem', { name: '투자금 인출' })).not.toBeInTheDocument()
+    expect(within(menu).getByRole('menuitem', { name: '수정' })).toBeInTheDocument()
   })
 
-  it('blocked면 버튼을 비활성으로 보이고 사유 라벨을 설명으로 연결하며 클릭해도 열리지 않는다', () => {
+  it('blocked 메뉴 항목은 비활성으로 보이고 사유를 설명으로 연결하며 눌러도 열리지 않는다', async () => {
     setup({
       allowedActions: ['INJECT_CAPITAL'],
       blockedActions: [{ action: 'WITHDRAW_CAPITAL', reasonCode: 'NO_WITHDRAWABLE_BALANCE' }],
     })
-    const button = screen.getByRole('button', { name: '투자금 인출' })
-    expect(button).toHaveAttribute('aria-disabled', 'true')
-    expect(button).toHaveAccessibleDescription('인출 가능한 예수금 없음')
-    expect(screen.getByText('인출 가능한 예수금 없음')).toBeVisible()
-    fireEvent.click(button)
+    const menu = await openMenu()
+    const item = within(menu).getByRole('menuitem', { name: '투자금 인출' })
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    expect(item).toHaveAccessibleDescription('인출 가능한 예수금 없음')
+    fireEvent.click(item)
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '투자금 추가' })).toBeEnabled()
   })
 
-  it('VR은 RESET_VR이 allowed면 재설정 링크를 보이고 수정은 숨긴다', () => {
-    setup({ type: 'VR', allowedActions: ['RESET_VR'] })
-    expect(screen.getByRole('link', { name: 'VR 재설정' })).toHaveAttribute('href', '/accounts/account-1/strategies/strategy-1/reconfigure-vr')
-    expect(screen.queryByRole('link', { name: '수정' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '수정' })).not.toBeInTheDocument()
-  })
-
-  it('VR도 INJECT_CAPITAL·WITHDRAW_CAPITAL이 allowed면 투자금 추가·인출 버튼을 보인다', () => {
-    setup({ type: 'VR', allowedActions: ['RESET_VR', 'INJECT_CAPITAL', 'WITHDRAW_CAPITAL'] })
-    expect(screen.getByRole('button', { name: '투자금 추가' })).toBeEnabled()
-    expect(screen.getByRole('button', { name: '투자금 인출' })).toBeEnabled()
-  })
-
-  it('종료된 VR은 재설정이 비활성 버튼이고 사유가 설명으로 연결된다', () => {
-    setup({ type: 'VR', allowedActions: [], blockedActions: [{ action: 'RESET_VR', reasonCode: 'ARCHIVED' }] })
-    expect(screen.queryByRole('link', { name: 'VR 재설정' })).not.toBeInTheDocument()
-    const button = screen.getByRole('button', { name: 'VR 재설정' })
+  it('투자금 추가가 막히면 주 버튼을 비활성으로 두고 사유를 보인다', () => {
+    setup({ allowedActions: [], blockedActions: [{ action: 'INJECT_CAPITAL', reasonCode: 'ARCHIVED' }] })
+    const button = screen.getByRole('button', { name: '투자금 추가' })
     expect(button).toHaveAttribute('aria-disabled', 'true')
     expect(button).toHaveAccessibleDescription('종료된 전략')
+    expect(screen.getByText('종료된 전략')).toBeVisible()
   })
 
-  it('종료된 무한매수는 수정까지 막고 같은 사유는 한 번만 보인다', () => {
+  it('VR은 RESET_VR이 allowed면 메뉴에 재설정 링크를 보이고 수정은 숨긴다', async () => {
+    setup({ type: 'VR', allowedActions: ['RESET_VR'] })
+    const menu = await openMenu()
+    expect(within(menu).getByRole('menuitem', { name: 'VR 재설정' })).toHaveAttribute('href', '/accounts/account-1/strategies/strategy-1/reconfigure-vr')
+    expect(within(menu).queryByRole('menuitem', { name: '수정' })).not.toBeInTheDocument()
+  })
+
+  it('VR도 INJECT_CAPITAL·WITHDRAW_CAPITAL이 allowed면 투자금 추가·인출을 보인다', async () => {
+    setup({ type: 'VR', allowedActions: ['RESET_VR', 'INJECT_CAPITAL', 'WITHDRAW_CAPITAL'] })
+    expect(screen.getByRole('button', { name: '투자금 추가' })).toBeEnabled()
+    const menu = await openMenu()
+    expect(within(menu).getByRole('menuitem', { name: '투자금 인출' })).toBeInTheDocument()
+  })
+
+  it('종료된 VR은 재설정이 비활성 메뉴 항목이고 사유가 설명으로 연결된다', async () => {
+    setup({ type: 'VR', allowedActions: [], blockedActions: [{ action: 'RESET_VR', reasonCode: 'ARCHIVED' }] })
+    const menu = await openMenu()
+    const item = within(menu).getByRole('menuitem', { name: 'VR 재설정' })
+    expect(item).not.toHaveAttribute('href')
+    expect(item).toHaveAttribute('aria-disabled', 'true')
+    expect(item).toHaveAccessibleDescription('종료된 전략')
+  })
+
+  it('종료된 무한매수는 수정까지 막는다', async () => {
     setup({
       allowedActions: [],
       blockedActions: (['INJECT_CAPITAL', 'WITHDRAW_CAPITAL', 'EDIT_SEED'] as const).map((action) => ({ action, reasonCode: 'ARCHIVED' })),
     })
-    expect(screen.queryByRole('link', { name: '수정' })).not.toBeInTheDocument()
-    for (const name of ['투자금 추가', '투자금 인출', '수정']) {
-      expect(screen.getByRole('button', { name })).toHaveAccessibleDescription('종료된 전략')
+    expect(screen.getByRole('button', { name: '투자금 추가' })).toHaveAccessibleDescription('종료된 전략')
+    const menu = await openMenu()
+    for (const name of ['투자금 인출', '수정']) {
+      expect(within(menu).getByRole('menuitem', { name })).toHaveAccessibleDescription('종료된 전략')
     }
-    expect(screen.getAllByText('종료된 전략')).toHaveLength(1)
   })
 
-  it('보유가 있어 시드 수정이 막혀도 무한매수의 수정 링크는 남는다', () => {
+  it('보유가 있어 시드 수정이 막혀도 무한매수의 수정 링크는 남는다', async () => {
     setup({ allowedActions: [], blockedActions: [{ action: 'EDIT_SEED', reasonCode: 'HAS_HOLDINGS' }] })
-    expect(screen.getByRole('link', { name: '수정' })).toBeInTheDocument()
+    const menu = await openMenu()
+    expect(within(menu).getByRole('menuitem', { name: '수정' })).toHaveAttribute('href', '/accounts/account-1/strategies/strategy-1/edit')
   })
 
-  it('DCA의 수정은 EDIT_DCA_CONFIG 판정을 따른다', () => {
+  it('DCA의 수정은 EDIT_DCA_CONFIG 판정을 따른다', async () => {
     setup({ type: 'DCA', allowedActions: [], blockedActions: [{ action: 'EDIT_DCA_CONFIG', reasonCode: 'ARCHIVED' }] })
-    expect(screen.queryByRole('link', { name: '수정' })).not.toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '수정' })).toHaveAccessibleDescription('종료된 전략')
+    const menu = await openMenu()
+    expect(within(menu).getByRole('menuitem', { name: '수정' })).toHaveAccessibleDescription('종료된 전략')
   })
 
   it.each([
@@ -189,7 +211,8 @@ describe('StrategyDetailContent', () => {
     queryClient.setQueryData(strategyKey(serverStrategy.id), { ...serverStrategy, ledgerDeposit: 500 })
     renderApp(content(), { queryClient })
 
-    fireEvent.click(screen.getByRole('button', { name }))
+    if (name === '투자금 추가') fireEvent.click(screen.getByRole('button', { name }))
+    else fireEvent.click(within(await openMenu()).getByRole('menuitem', { name }))
 
     const dialog = await screen.findByRole('dialog', { name })
     expect(dialog).toHaveTextContent(description)

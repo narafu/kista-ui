@@ -142,7 +142,7 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
         </FormField>
       ))}
 
-      <FormActions form={form} onCancel={onDone} label={c.action} className="pt-2" />
+      <FormActions sticky="dialog" form={form} onCancel={onDone} label={c.action} className="pt-2" />
 
       <ConfirmDialog
         open={confirmOpen}

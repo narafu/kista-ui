@@ -71,7 +71,11 @@ describe('DashboardContent', () => {
 
     const { queryClient } = renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated={false} />)
 
-    expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
+    // 비회원은 로그인 벽으로 끝나는 계좌 등록·알림 설정 대신 서비스 소개와 로그인 링크만 본다
+    expect(screen.getByRole('heading', { name: /분할매매를 증권사 API로 자동 실행/ })).toBeInTheDocument()
+    expect(screen.getByRole('link', { name: '로그인하고 시작하기' })).toHaveAttribute('href', '/login?next=/dashboard')
+    expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
+    expect(screen.queryByRole('link', { name: /알림 설정하기/ })).not.toBeInTheDocument()
     // 비회원에게는 오늘의 주문 구역도 없다
     expect(screen.queryByText('오늘의 주문')).not.toBeInTheDocument()
     // 쿼리는 비활성(idle)이고 데이터가 없다 — 요청이 늦게 나가는 게 아니라 아예 안 나간다

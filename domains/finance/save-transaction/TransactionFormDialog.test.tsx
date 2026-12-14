@@ -46,6 +46,23 @@ describe('TransactionFormDialog 제출 요청', () => {
     expect(posts[0].body).toEqual({ categoryId: 'cat-food', transactionDate: '2026-03-05', amount: 15_000, memo: '점심' })
   })
 
+  it('등록하고 하나 더는 저장 후 닫지 않고 금액·메모만 비운다(날짜·카테고리는 유지)', async () => {
+    const user = userEvent.setup()
+    const onClose = vi.fn()
+    const { requests } = setup({ 'POST /api/finance/transactions': source as never })
+    renderApp(<TransactionFormDialog open onClose={onClose} type="EXPENSE" duplicateFrom={source} />)
+    await categoryLabel('식비')
+
+    await user.click(screen.getByRole('button', { name: '등록하고 하나 더' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('거래내역을 등록했습니다'))
+    await waitFor(() => expect(screen.getByLabelText('금액')).toHaveValue(''))
+    expect(screen.getByLabelText('메모')).toHaveValue('')
+    expect(screen.getByLabelText('카테고리')).toHaveTextContent('식비')
+    expect(onClose).not.toHaveBeenCalled()
+    expect(requests.filter((r) => r.method === 'POST')).toHaveLength(1)
+  })
+
   it('그룹으로 저장 스위치를 끄면 shareToGroup 쿼리가 없다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({ 'POST /api/finance/transactions': source as never }, { groups: true })
@@ -66,7 +83,7 @@ describe('TransactionFormDialog 제출 요청', () => {
 
     expect(screen.queryByRole('switch', { name: '그룹으로 저장' })).not.toBeInTheDocument()
     await user.clear(screen.getByLabelText('메모', { exact: false }))
-    await user.click(screen.getByRole('button', { name: '수정' }))
+    await user.click(screen.getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('거래내역을 수정했습니다'))
     const puts = requests.filter((r) => r.method === 'PUT')
@@ -95,6 +112,6 @@ describe('TransactionFormDialog 제출 요청', () => {
     renderApp(<TransactionFormDialog open onClose={() => {}} type="EXPENSE" initial={source} />)
 
     expect(await screen.findByText(/기록 점검이 완료되어 잠겨 있습니다/)).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '수정' })).toBeDisabled()
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
   })
 })

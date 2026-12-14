@@ -64,7 +64,7 @@ const meta = (strategyTypes: StrategyTypeMeta[] = [
 // 첫 검증 응답 전에는 스켈레톤이다 — 제출 버튼이 보일 때까지 기다린다
 async function renderForm(initial?: Strategy, strategyTypes?: StrategyTypeMeta[]) {
   const r = renderApp(<StrategyForm accountId="a1" initial={initial} />, { meta: meta(strategyTypes) })
-  await screen.findByRole('button', { name: initial ? '수정' : '등록' })
+  await screen.findByRole('button', { name: initial ? '저장' : '등록' })
   return r
 }
 
@@ -146,7 +146,10 @@ describe('StrategyForm 섹션 구성', () => {
     // 같은 입력의 검증을 다시 받아 서버 답이 바뀐 것으로 친다
     state.validation = badRequest([{ field: 'ticker', detail: '이미 같은 종목의 전략이 있습니다.' }])
     await act(() => queryClient.refetchQueries({ queryKey: ['post'] }))
-    expect(await screen.findByText('이미 같은 종목의 전략이 있습니다.')).toHaveAttribute('data-submit-reason')
+    const tickerReason = await screen.findByText('이미 같은 종목의 전략이 있습니다.')
+    expect(tickerReason).toHaveAttribute('data-submit-reason')
+    // 하단이 아니라 종목 칩 바로 아래(같은 구역)에 보인다
+    expect(tickerReason.parentElement).toHaveTextContent('종목')
   })
 
   it('PRIVACY 최소 투자금 확인이 실패하면 다시 시도 버튼으로 검증을 다시 부른다', async () => {
@@ -260,10 +263,10 @@ describe('StrategyForm 통합 동작', () => {
     await renderForm()
     selectType('VR')
     fireEvent.change(seed(), { target: { value: '1000' } })
-    expect(screen.getByLabelText('초기 gradient(G)')).toHaveAttribute('placeholder', '자동')
-    expect(screen.getByLabelText('gradient 상한')).toHaveAttribute('placeholder', '자동')
+    expect(screen.getByLabelText('초기 G값')).toHaveAttribute('placeholder', '자동')
+    expect(screen.getByLabelText('G값 상한')).toHaveAttribute('placeholder', '자동')
     // 표가 있으면 막혔을 값(상한 < 표의 초기 gradient)도 교차검증 없이 서버에 맡긴다
-    fireEvent.change(screen.getByLabelText('gradient 상한'), { target: { value: '1' } })
+    fireEvent.change(screen.getByLabelText('G값 상한'), { target: { value: '1' } })
     fireEvent.click(submit())
     await waitFor(() => expect(created()).toBeDefined())
     expect(body()).toEqual({
@@ -296,7 +299,7 @@ describe('StrategyForm VR 숫자 칸 서버 400', () => {
 
   it('initialGradient 400은 접힌 고급 설정을 열고 그 칸에 문장·포커스를 둔다', async () => {
     const reject = await submitVr([{ field: 'initialGradient', detail: '초기 gradient가 너무 큽니다.' }])
-    const gradient = screen.getByLabelText('초기 gradient(G)')
+    const gradient = screen.getByLabelText('초기 G값')
     const details = gradient.closest('details')!
     expect(details.open).toBe(false)
     await reject()

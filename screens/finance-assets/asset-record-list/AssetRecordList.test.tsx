@@ -151,10 +151,11 @@ describe('AssetRecordList', () => {
     const cellTexts = within(dataRow).getAllByRole('cell').map((cell) => cell.textContent)
 
     // [체크박스, 기준일, 카테고리, 소유자, 기관, 계좌명, 운용전략, 시장, 자산군, 금액, 메모, 작업]
-    expect(cellTexts[2]).toBe('일반계좌')
+    // 카테고리·계좌명 칸에는 2xl 미만에서만 보이는 보조 줄(시장·자산군, 소유자·기관·운용전략)이 함께 들어 있다
+    expect(cellTexts[2]).toBe('일반계좌해외 · 주식')
     expect(cellTexts[3]).toBe('나')
     expect(cellTexts[4]).toBe('미래에셋')
-    expect(cellTexts[5]).toBe('미래에셋증권')
+    expect(cellTexts[5]).toBe('미래에셋증권나 · 미래에셋 · VR')
     expect(cellTexts[6]).toBe('VR')
     expect(cellTexts[7]).toBe('해외')
     expect(cellTexts[8]).toBe('주식')

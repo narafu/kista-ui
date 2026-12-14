@@ -1,10 +1,11 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
 import { Badge } from '@shared/ui/Badge'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
@@ -31,12 +32,15 @@ export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel }: Pr
 
   useEffect(() => { titleRef.current?.focus() }, [])
 
+  // 고친 내용이 있으면 버리기 전에 묻는다 — 말없이 사라지지 않게
+  const [discardOpen, setDiscardOpen] = useState(false)
+  // 칸마다 setValue로 바꾸는 입력이 있어 isDirty 대신 처음 값과 직접 비교한다
+  const changed = () => JSON.stringify(form.getValues()) !== JSON.stringify(initial)
+  const requestCancel = () => (changed() ? setDiscardOpen(true) : onCancel())
+
   return (
     <form onSubmit={form.handleSubmit((v) => onDone(v))}>
-      <button type="button" onClick={onCancel}
-        className="mb-1 text-sm font-semibold text-brand-fg-soft hover:underline">
-        ← 규칙 목록
-      </button>
+      {/* 페이지 위 뒤로 가기와 겹치지 않게 규칙 목록으로 돌아가기는 아래 "이전" 하나만 둔다 */}
       <h2 ref={titleRef} tabIndex={-1} className="flex items-center gap-2 pb-2 text-lg font-[800] outline-none">
         <Badge tone="none" size="md" className={directionBadgeClass(direction)}>{labelOf('orderDirections', direction)}</Badge>
         {' '}규칙
@@ -54,7 +58,16 @@ export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel }: Pr
           규칙 삭제
         </Button>
       )}
-      <FormActions onCancel={onCancel} cancelLabel="이전" label="완료" className="py-6" />
+      <FormActions sticky="page" onCancel={requestCancel} cancelLabel="이전" label="완료" className="mt-3" />
+      <ConfirmDialog
+        open={discardOpen}
+        onOpenChange={setDiscardOpen}
+        title="고친 내용을 버릴까요?"
+        description="완료를 누르지 않은 규칙 변경은 저장되지 않습니다."
+        confirmLabel="버리기"
+        onConfirm={() => { setDiscardOpen(false); onCancel() }}
+        pending={false}
+      />
     </form>
   )
 }

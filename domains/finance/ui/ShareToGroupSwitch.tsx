@@ -18,9 +18,13 @@ interface Props {
  */
 export function ShareToGroupSwitch({ checked, onCheckedChange, disabled, id }: Props) {
   return (
-    <div className="flex items-center justify-between">
-      <Label htmlFor={id}>그룹으로 저장</Label>
-      <Switch id={id} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
+    <div className="flex items-center justify-between gap-4">
+      <div className="min-w-0">
+        <Label htmlFor={id}>그룹으로 저장</Label>
+        {/* 스위치 이름만으로는 무엇이 달라지는지 알 수 없다 — 결과를 한 줄로 알린다 */}
+        <p id={`${id}-hint`} className="mt-0.5 text-sm text-muted-foreground">켜면 개인 기록이 아니라 그룹 소유로 저장해 그룹 구성원과 함께 봅니다.</p>
+      </div>
+      <Switch id={id} aria-describedby={`${id}-hint`} checked={checked} onCheckedChange={onCheckedChange} disabled={disabled} />
     </div>
   )
 }

@@ -8,11 +8,13 @@ import { Button } from '@/components/ui/button'
 
 interface Props {
   href?: string
+  // 계좌가 이미 있는 화면에서는 주 버튼이 아니다 — 대시보드는 outline으로 낮춘다
+  variant?: 'brand' | 'outline'
   className?: string
   children?: React.ReactNode
 }
 
-export function NewAccountButton({ href = '/accounts/new', className, children = '계좌 등록' }: Props) {
+export function NewAccountButton({ href = '/accounts/new', variant = 'brand', className, children = '계좌 등록' }: Props) {
   const router = useRouter()
   const [isPending, startTransition] = useTransition()
 
@@ -22,7 +24,7 @@ export function NewAccountButton({ href = '/accounts/new', className, children =
 
   return (
     <Button
-      variant="brand"
+      variant={variant}
       size="cta"
       onClick={handleClick}
       // native disabled면 포커스가 body로 빠져 이동 대기 중·모달을 닫은 뒤 이 버튼으로 복귀하지 못한다 —

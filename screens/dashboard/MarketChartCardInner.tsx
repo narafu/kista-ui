@@ -1,20 +1,17 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { createChart, CandlestickSeries, ColorType, LineSeries, LineStyle, type IChartApi } from 'lightweight-charts'
+import { createChart, CandlestickSeries, ColorType, LineSeries, LineStyle, TickMarkType, type IChartApi, type Time } from 'lightweight-charts'
 import { Info } from 'lucide-react'
 import { $api } from '@shared/api/client'
 import { CHART_CANDLE_COUNT } from '@domains/market/model/constants'
 import { cn } from '@shared/lib/utils'
 import { AsyncSection } from '@shared/ui/AsyncSection'
-import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
 import type { MarketChartCategory } from './marketChartCategories'
-import { roundDecimal } from '@shared/lib/format'
-
-const CANDLE_OPTIONS = [400, 200, 120, 50] as const
-type CandleCount = (typeof CANDLE_OPTIONS)[number]
+import type { MarketChartRange } from './marketChartRange'
+import { fmtDate, fmtMonthDay, roundDecimal } from '@shared/lib/format'
 
 const CHART_HEIGHT = 280
 const RSI_PANE_HEIGHT = 100
@@ -30,7 +27,7 @@ const MA_LINES = [
 const RSI_COLOR_VAR = '--asset-series-4'
 const LINE_OPTIONS = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false } as const
 
-// RSI 단일 on/off 토글용 — SegmentedToggle은 택1 그룹이라 쓰지 않고, 같은 카드의 SegmentedToggle(sm) 항목과 같은 색·크기를 맞춘다
+// RSI 단일 on/off 토글용 — SegmentedToggle은 택1 그룹이라 쓰지 않고, 대시보드 기간 토글(SegmentedToggle sm)과 같은 색·크기를 맞춘다
 function toggleButtonClass(active: boolean) {
   return cn(
     'text-xs px-1.5 py-1 rounded font-medium transition-colors',
@@ -40,6 +37,30 @@ function toggleButtonClass(active: boolean) {
 
 interface Props {
   category: MarketChartCategory
+  // 표시 기간(거래일 수) — 대시보드 시장 구역 제목 옆 한 곳에서 모든 카드에 일괄 적용한다
+  range: MarketChartRange
+}
+
+// 서버 캔들 날짜('YYYY-MM-DD')는 차트 안에서 BusinessDay 객체로 바뀌어 돌아온다 — 세 형태를 모두 'YYYY-MM-DD'로 되돌린다
+function timeToDateStr(time: Time): string {
+  if (typeof time === 'string') return time
+  if (typeof time === 'number') return new Date(time * 1000).toISOString().slice(0, 10)
+  return `${time.year}-${String(time.month).padStart(2, '0')}-${String(time.day).padStart(2, '0')}`
+}
+
+// 축 눈금을 앱의 다른 차트(공포탐욕 "11. 15.")와 같은 한글 표기로 맞춘다 — 기본값은 영어 월(Nov·Dec)이다
+function tickMarkLabel(time: Time, type: TickMarkType): string {
+  const dateStr = timeToDateStr(time)
+  if (type === TickMarkType.Year) return `${dateStr.slice(0, 4)}년`
+  if (type === TickMarkType.Month) return `${Number(dateStr.slice(5, 7))}월`
+  return fmtMonthDay(dateStr)
+}
+
+// 가격 자릿수는 가격대로 정한다 — 800.00처럼 큰 값의 소수 2자리는 축을 무겁게 하고 아래 눈금이 잘린다
+function pricePrecision(lastClose: number): number {
+  if (lastClose >= 1000) return 0
+  if (lastClose >= 100) return 1
+  return 2
 }
 
 // Chrome 111+에서 getComputedStyle이 oklch를 lab() 형태로 반환하며 lightweight-charts가 파싱하지 못함.
@@ -66,7 +87,8 @@ function readVar(varName: string, prop: 'color' | 'background-color' = 'color'):
 
 function readChartColors() {
   return {
-    background: readVar('--background', 'background-color'),
+    // 카드(Surface)와 같은 배경 — --background를 쓰면 다크에서 카드 안에 더 어두운 사각형이 생긴다
+    background: readVar('--card', 'background-color'),
     foreground: readVar('--foreground'),
     mutedForeground: readVar('--muted-foreground'),
     border: readVar('--border'),
@@ -77,9 +99,8 @@ function readChartColors() {
   }
 }
 
-export default function MarketChartCardInner({ category }: Props) {
+export default function MarketChartCardInner({ category, range }: Props) {
   const [symbol, setSymbol] = useState(category.options[0].symbol)
-  const [candleCount, setCandleCount] = useState<CandleCount>(50)
   const [showRsi, setShowRsi] = useState(true)
   const selected = category.options.find((o) => o.symbol === symbol) ?? category.options[0]
   // 이평선·RSI의 선행 구간을 채우려고 항상 최대치로 조회하고, 캔들 개수 선택은 보이는 범위로만 반영한다
@@ -105,17 +126,27 @@ export default function MarketChartCardInner({ category }: Props) {
       layout: {
         background: { type: ColorType.Solid, color: background },
         textColor: foreground,
+        // 창 구분선(가격·RSI 사이)도 격자와 같은 border 토큰 — 기본값은 다크에서 흰 선으로 튄다
+        panes: { separatorColor: border, separatorHoverColor: border },
       },
       grid: {
         vertLines: { color: border },
         horzLines: { color: border },
       },
-      timeScale: { borderColor: border },
-      rightPriceScale: { borderColor: border },
+      localization: {
+        locale: 'ko-KR',
+        timeFormatter: (time: Time) => fmtDate(timeToDateStr(time)),
+      },
+      timeScale: { borderColor: border, tickMarkFormatter: tickMarkLabel },
+      // 위아래 여백을 넉넉히 둬 가장 낮은 가격 눈금이 잘리지 않게 한다
+      rightPriceScale: { borderColor: border, scaleMargins: { top: 0.1, bottom: 0.12 } },
     })
     chartRef.current = chart
 
+    const sorted = candles.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
+    const precision = pricePrecision(sorted[sorted.length - 1]?.close ?? 0)
     const series = chart.addSeries(CandlestickSeries, {
+      priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision },
       upColor: pos,
       downColor: neg,
       borderVisible: false,
@@ -123,7 +154,6 @@ export default function MarketChartCardInner({ category }: Props) {
       wickDownColor: neg,
     })
 
-    const sorted = candles.slice().sort((a, b) => (a.date < b.date ? -1 : a.date > b.date ? 1 : 0))
     series.setData(
       sorted.map((c) => ({ time: c.date, open: c.open, high: c.high, low: c.low, close: c.close })),
     )
@@ -143,7 +173,7 @@ export default function MarketChartCardInner({ category }: Props) {
       }))
 
     const maSeries = MA_LINES.map(({ key }, index) => {
-      const line = chart.addSeries(LineSeries, { ...LINE_OPTIONS, color: maLines[index] })
+      const line = chart.addSeries(LineSeries, { ...LINE_OPTIONS, color: maLines[index], priceFormat: { type: 'price', precision, minMove: 1 / 10 ** precision } })
       line.setData(toLineData((c) => c[key]))
       return line
     })
@@ -184,7 +214,11 @@ export default function MarketChartCardInner({ category }: Props) {
     const themeObserver = new MutationObserver(() => {
       const colors = readChartColors()
       chart.applyOptions({
-        layout: { background: { type: ColorType.Solid, color: colors.background }, textColor: colors.foreground },
+        layout: {
+          background: { type: ColorType.Solid, color: colors.background },
+          textColor: colors.foreground,
+          panes: { separatorColor: colors.border, separatorHoverColor: colors.border },
+        },
         grid: { vertLines: { color: colors.border }, horzLines: { color: colors.border } },
         timeScale: { borderColor: colors.border },
         rightPriceScale: { borderColor: colors.border },
@@ -205,15 +239,15 @@ export default function MarketChartCardInner({ category }: Props) {
     }
   }, [candles, showChart, showRsi])
 
-  // 캔들 개수 선택 = 최근 N봉만 보이게 범위 지정 (차트를 다시 만들지 않는다)
+  // 기간 선택 = 최근 N봉만 보이게 범위 지정 (차트를 다시 만들지 않는다)
   useEffect(() => {
     const chart = chartRef.current
     if (!chart || !candles?.length) return
     chart.timeScale().setVisibleLogicalRange({
-      from: Math.max(0, candles.length - candleCount) - 0.5,
+      from: Math.max(0, candles.length - range) - 0.5,
       to: candles.length - 0.5,
     })
-  }, [candleCount, candles, showChart, showRsi])
+  }, [range, candles, showChart, showRsi])
 
   return (
     <>
@@ -223,13 +257,6 @@ export default function MarketChartCardInner({ category }: Props) {
           <span className="text-xs text-muted-foreground">일봉</span>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <SegmentedToggle
-            aria-label={`${category.title} 표시 캔들 수`}
-            options={CANDLE_OPTIONS.map((n) => ({ value: n, label: String(n) }))}
-            value={candleCount}
-            onChange={setCandleCount}
-            size="sm"
-          />
           <Popover>
             <PopoverTrigger aria-label={`${selected.label} 설명`} className="inline-flex size-6 -my-[5px] items-center justify-center text-muted-foreground hover:text-foreground transition-colors">
               <Info className="size-3.5" />

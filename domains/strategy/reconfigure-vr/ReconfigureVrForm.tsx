@@ -11,6 +11,7 @@ import { useReconfigureVrMutation } from '@domains/strategy/hooks/useStrategyMut
 import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
 import type { ReconfigureVrRequest } from '@domains/strategy/model/types'
 import { createReconfigureVrFormSchema, type ReconfigureVrFormValues } from './model/reconfigureVrFormSchema'
+import { describeVrChanges } from './model/reconfigureVrChanges'
 import type { ReconfigureVrStrategy } from './model/reconfigureVrStrategy'
 import { ParamsSection, RampSection, initialRecurringMode } from './ReconfigureVrSections'
 
@@ -134,6 +135,9 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     () => focusFirstInvalid(formRef.current!),
   )
 
+  // 확인 단계에 무엇이 바뀌는지 전후로 보인다 — 다이얼로그가 열린 동안만 계산한다
+  const changes = confirmOpen ? describeVrChanges(toReconfigureVrRequest(form.formState.defaultValues as ReconfigureVrFormValues), toReconfigureVrRequest(form.getValues())) : []
+
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
       <div className="flex items-start gap-2.5 rounded-sm bg-warn-bg text-warn px-4 py-3 text-sm font-medium">
@@ -148,7 +152,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
       <div aria-live="polite">{serverError && <p ref={serverErrorRef} tabIndex={-1} className="text-sm font-semibold text-warn">{serverError.detail}</p>}</div>
       <StrategyValidationWarnings warnings={validation.current?.warnings ?? []} unavailable={validation.isError} />
 
-      <FormActions
+      <FormActions sticky="page"
         form={form}
         onCancel={handleDone}
         label="재설정"
@@ -159,7 +163,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="VR 전략을 재설정하시겠습니까?"
-        description="새 설정은 다음 롤오버부터 적용됩니다. 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다."
+        description={`${changes.length > 0 ? `바뀌는 값: ${changes.join(', ')}. ` : ''}새 설정은 다음 롤오버부터 적용됩니다. 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다.`}
         confirmLabel="재설정 확정"
         pendingLabel="재설정 중…"
         onConfirm={() => void form.submit()}
