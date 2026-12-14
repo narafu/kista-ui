@@ -1,0 +1,12 @@
+# Dockerfile 베이스 이미지(node:22-alpine@sha256:…)의 digest 갱신 PR — 병합은 사람이 고른다(병합이 곧 배포)
+version: 2
+updates:
+  - package-ecosystem: docker
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: chore(docker)
+    open-pull-requests-limit: 2
