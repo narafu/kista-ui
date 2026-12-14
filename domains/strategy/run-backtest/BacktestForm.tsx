@@ -234,8 +234,8 @@ export function BacktestForm({ form }: Props) {
           <p role="alert" className="text-sm font-semibold text-status-error">{form.errorMessage}</p>
         )}
 
-        {/* 입력이 길어져도(VR 고급 설정) 스크롤 없이 누를 수 있게 화면 아래에 붙인다 */}
-        <div className="sticky bottom-0 z-10 -mx-4 flex gap-2.5 border-t border-border bg-card/95 px-4 py-3 backdrop-blur">
+        {/* 입력이 길어져도(VR 고급 설정) 스크롤 없이 누를 수 있게 화면 아래에 붙인다 — FormActions sticky와 같은 모양(테두리 없음)·같은 표식(data-sticky-actions: 포커스 가림 방지 여백) */}
+        <div data-sticky-actions className="sticky bottom-0 z-10 -mx-4 flex gap-2.5 bg-card/95 px-4 py-3 backdrop-blur">
           <Button
             type="button"
             variant="outline"
