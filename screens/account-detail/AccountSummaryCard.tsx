@@ -10,7 +10,7 @@ import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { Account, AccountLedgerTotals } from '@domains/account/model/types'
 
-// 모든 타일을 같은 글씨 크기로 — 모바일 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 하고, 더 길면 타일 밖으로 넘치지 않게 줄바꿈한다
+// 금액 타일 글씨 크기 — 모바일 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 하고, 더 길면 타일 밖으로 넘치지 않게 줄바꿈한다
 const TILE_VALUE = 'text-base sm:text-xl lg:text-2xl tabular-nums break-keep [overflow-wrap:anywhere]'
 
 interface Props {
@@ -37,24 +37,24 @@ export function AccountSummaryCard({ account, deposit, posEvalUsd, ledgerTotals,
           계좌 요약
           {expiry && <Badge tone={expiry === 'EXPIRED' ? 'error' : 'warn'} size="sm">{labelOf('apiKeyExpiryStatuses', expiry)}</Badge>}
         </SectionTitle>
+        {/* 증권사·계좌번호는 식별 정보라 머리 보조 줄에 두고, 큰 타일은 금액에만 쓴다 */}
+        <p className="mt-1 flex flex-wrap items-center gap-x-2 gap-y-1 text-sm text-muted-foreground">
+          <span>{brokerLabel}</span>
+          {account.accountNoMasked != null && (
+            <>
+              <span aria-hidden="true">·</span>
+              <RevealableValue
+                value={account.accountNo ?? account.accountNoMasked}
+                hiddenDisplay={account.accountNoMasked}
+                className="whitespace-nowrap tabular-nums"
+              />
+            </>
+          )}
+        </p>
       </div>
       <div className="px-4 pb-6 sm:px-6">
         <div className="grid grid-cols-2 gap-3 [&>div]:p-3 sm:[&>div]:p-5">
-          {account.accountNoMasked != null && (
-            <KpiCard
-              label="계좌번호"
-              value={
-                <RevealableValue
-                  value={account.accountNo ?? account.accountNoMasked}
-                  hiddenDisplay={account.accountNoMasked}
-                  className="whitespace-nowrap"
-                />
-              }
-              valueClassName={TILE_VALUE}
-            />
-          )}
-          <KpiCard label="증권사" className={account.accountNoMasked == null ? 'col-span-2' : undefined} value={brokerLabel} valueClassName={TILE_VALUE} />
-          <p className="col-span-2 mt-1 text-xs font-medium text-muted-foreground">전략 기준</p>
+          <p className="col-span-2 text-xs font-medium text-muted-foreground">전략 기준</p>
           <KpiCard label="예수금" value={<Amount value={ledgerTotals?.deposit} currency={ledgerCurrency} />} valueClassName={TILE_VALUE} />
           <KpiCard label="평가금" value={<Amount value={ledgerTotals?.evaluation} currency={ledgerCurrency} />} valueClassName={TILE_VALUE} />
           {ledgerTotalsError && (
