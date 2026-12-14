@@ -280,7 +280,7 @@ describe('useBacktestForm', () => {
       result.current.setVrInitialValue(5000)
       result.current.setVrRampField('gMax', 5)
     })
-    expect(result.current.submitDisabledReason).toBe('gradient 상한은 초기값 이상이어야 합니다.')
+    expect(result.current.submitDisabledReason).toBe('G값 상한은 초기값 이상이어야 합니다.')
   })
 
   it('마지막 실행 입력과 현재 입력이 다르면 결과를 낡음으로 표시한다', async () => {
@@ -313,7 +313,7 @@ describe('useBacktestForm', () => {
       result.current.setTo('2026-06-01')
       result.current.setVrRampField('initialGradient', 10.5)
     })
-    expect(result.current.submitDisabledReason).toBe('gradient와 주 단위 값은 정수로 입력하세요.')
+    expect(result.current.submitDisabledReason).toBe('G값과 주 단위 값은 정수로 입력하세요.')
   })
 
   it('사이클 연속 정책은 INFINITE·PRIVACY에만 전달하고 VR에선 생략한다', async () => {

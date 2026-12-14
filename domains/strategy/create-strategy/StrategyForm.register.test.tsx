@@ -130,8 +130,8 @@ describe('전략 등록 화면의 입력값 경고', () => {
     await renderForm()
     selectType('VR')
     fireEvent.change(seed(), { target: { value: '1000' } })
-    const gradient = screen.getByLabelText('초기 gradient(G)')
-    const grace = screen.getByLabelText('poolLimitRate 유예')
+    const gradient = screen.getByLabelText('초기 G값')
+    const grace = screen.getByLabelText('Pool 한도 유예')
     fireEvent.change(gradient, { target: { value: '0' } })
     fireEvent.change(grace, { target: { value: '-1' } })
     const details = gradient.closest('details')!

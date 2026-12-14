@@ -70,18 +70,18 @@ describe('ReconfigureVrForm', () => {
 
   it('램프 필드 초깃값을 gradient/poolLimit이 아닌 initialGradient/initialPoolLimitRate에서 채운다', () => {
     renderForm(strategy)
-    const initialGradientInput = screen.getByLabelText('초기 gradient(G)') as HTMLInputElement
-    const initialPoolLimitRateInput = screen.getByLabelText('초기 poolLimitRate') as HTMLInputElement
+    const initialGradientInput = screen.getByLabelText('초기 G값') as HTMLInputElement
+    const initialPoolLimitRateInput = screen.getByLabelText('초기 Pool 한도') as HTMLInputElement
     expect(initialGradientInput.value).toBe('10')
     // initialPoolLimitRate는 0~1 비율로 저장되지만 화면엔 %로 환산해 표시(0.75 → 75)
     expect(initialPoolLimitRateInput.value).toBe('75')
   })
 
-  it('gradient 단계주기를 0으로 바꾸면 상한·유예가 0으로 비활성되고, 0에서 벗어나면 빈 칸으로 리셋된다', () => {
+  it('G값 단계 주기를 0으로 바꾸면 상한·유예가 0으로 비활성되고, 0에서 벗어나면 빈 칸으로 리셋된다', () => {
     renderForm(strategy)
-    const step = screen.getByLabelText('gradient 단계주기') as HTMLInputElement
-    const gMax = screen.getByLabelText('gradient 상한') as HTMLInputElement
-    const grace = screen.getByLabelText('gradient 유예') as HTMLInputElement
+    const step = screen.getByLabelText('G값 단계 주기') as HTMLInputElement
+    const gMax = screen.getByLabelText('G값 상한') as HTMLInputElement
+    const grace = screen.getByLabelText('G값 유예') as HTMLInputElement
     fireEvent.change(step, { target: { value: '0' } })
     expect(gMax).toBeDisabled()
     expect(gMax.value).toBe('0')
@@ -93,11 +93,11 @@ describe('ReconfigureVrForm', () => {
     expect(grace.value).toBe('')
   })
 
-  it('poolLimitRate 단계주기를 0으로 바꾸면 하한·유예가 0으로 비활성되고, 0에서 벗어나면 빈 칸으로 리셋된다', () => {
+  it('Pool 한도 단계 주기를 0으로 바꾸면 하한·유예가 0으로 비활성되고, 0에서 벗어나면 빈 칸으로 리셋된다', () => {
     renderForm(strategy)
-    const step = screen.getByLabelText('poolLimitRate 단계주기') as HTMLInputElement
-    const floor = screen.getByLabelText('poolLimitRate 하한') as HTMLInputElement
-    const grace = screen.getByLabelText('poolLimitRate 유예') as HTMLInputElement
+    const step = screen.getByLabelText('Pool 한도 단계 주기') as HTMLInputElement
+    const floor = screen.getByLabelText('Pool 한도 하한') as HTMLInputElement
+    const grace = screen.getByLabelText('Pool 한도 유예') as HTMLInputElement
     fireEvent.change(step, { target: { value: '0' } })
     expect(floor).toBeDisabled()
     expect(floor.value).toBe('0')
@@ -150,8 +150,8 @@ describe('ReconfigureVrForm', () => {
 
   it.each([
     ['bandWidth', '밴드 폭'], ['intervalWeeks', '리밸런싱 주기'], ['recurringAmount', '적립금(+)/인출금(-)'],
-    ['initialGradient', '초기 gradient(G)'], ['gGraceWeeks', 'gradient 유예'], ['gMax', 'gradient 상한'], ['gStepWeeks', 'gradient 단계주기'],
-    ['initialPoolLimitRate', '초기 poolLimitRate'], ['pGraceWeeks', 'poolLimitRate 유예'], ['poolLimitFloor', 'poolLimitRate 하한'], ['pStepWeeks', 'poolLimitRate 단계주기'],
+    ['initialGradient', '초기 G값'], ['gGraceWeeks', 'G값 유예'], ['gMax', 'G값 상한'], ['gStepWeeks', 'G값 단계 주기'],
+    ['initialPoolLimitRate', '초기 Pool 한도'], ['pGraceWeeks', 'Pool 한도 유예'], ['poolLimitFloor', 'Pool 한도 하한'], ['pStepWeeks', 'Pool 한도 단계 주기'],
   ])('서버 400 fieldErrors %s는 그 칸(%s)에 붙고 포커스가 간다', async (field, label) => {
     const sentence = '서버 거절 문장입니다.'
     renderForm(strategy, PASSED, apiError(400, { detail: '입력값이 올바르지 않습니다.', fieldErrors: [{ field, detail: sentence }] }))
@@ -176,6 +176,13 @@ describe('ReconfigureVrForm', () => {
 
     fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '12' } })
     await waitFor(() => expect(screen.queryByText(sentence)).not.toBeInTheDocument())
+  })
+
+  it('확인 단계에 바뀌는 값을 전후로 보인다', async () => {
+    renderForm(strategy, PASSED)
+    fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+    expect(await screen.findByText(/바뀌는 값: 밴드 폭 15% → 20%\./)).toBeInTheDocument()
   })
 
   it('재설정이 실패하면 확인 다이얼로그를 닫아 칸 오류가 보이게 한다', async () => {
@@ -305,11 +312,11 @@ describe('ReconfigureVrForm', () => {
 
   it('gMax가 initialGradient보다 작으면 확인 다이얼로그를 열지 않는다', async () => {
     renderForm(strategy)
-    fireEvent.change(screen.getByLabelText('gradient 상한'), { target: { value: '5' } }) // initialGradient=10보다 작음
+    fireEvent.change(screen.getByLabelText('G값 상한'), { target: { value: '5' } }) // initialGradient=10보다 작음
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
 
-    await blockedAt('gradient 상한')
-    expect(screen.getByText('gradient 상한은 초기값 이상이어야 합니다.')).toBeInTheDocument()
+    await blockedAt('G값 상한')
+    expect(screen.getByText('G값 상한은 초기값 이상이어야 합니다.')).toBeInTheDocument()
 
     expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument()
     expect(submitted()).toBeUndefined()
@@ -318,12 +325,12 @@ describe('ReconfigureVrForm', () => {
   it.each([
     ['밴드 폭', '0'],
     ['리밸런싱 주기', '0'],
-    ['초기 gradient(G)', '0'],
-    ['gradient 유예', '-1'],
-    ['gradient 단계주기', '-1'],
-    ['초기 poolLimitRate', '150'],
-    ['poolLimitRate 유예', '-1'],
-    ['poolLimitRate 단계주기', '-1'],
+    ['초기 G값', '0'],
+    ['G값 유예', '-1'],
+    ['G값 단계 주기', '-1'],
+    ['초기 Pool 한도', '150'],
+    ['Pool 한도 유예', '-1'],
+    ['Pool 한도 단계 주기', '-1'],
   ])('%s 칸의 오류를 표시하고 막힌 제출은 그 칸으로 포커스를 옮긴다', async (label, value) => {
     renderForm(strategy)
     const input = screen.getByLabelText(label)

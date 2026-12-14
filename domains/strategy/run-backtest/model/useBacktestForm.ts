@@ -95,11 +95,11 @@ export function useBacktestForm() {
       if (vrRecurringMode !== 'HOLD' && !vrRecurringAmountAbs) return '적립금/인출금을 입력하세요.'
       // 서버 Integer 필드 — 소수 입력은 보존하고 여기서 차단(전략 등록 폼과 같은 방식)
       const integerRampFields = [vrRamp.initialGradient, vrRamp.gGraceWeeks, vrRamp.gStepWeeks, vrRamp.gMax, vrRamp.pGraceWeeks, vrRamp.pStepWeeks]
-      if (integerRampFields.some((v) => v != null && !Number.isInteger(v))) return 'gradient와 주 단위 값은 정수로 입력하세요.'
+      if (integerRampFields.some((v) => v != null && !Number.isInteger(v))) return 'G값과 주 단위 값은 정수로 입력하세요.'
       // 램프 검증 — 전략 등록(isInvalidVr)·서버 validateVrCommand와 같은 규칙
       const effectiveInitialGradient = vrRamp.initialGradient ?? rampDefaults.initialGradient
       const effectiveInitialPoolLimitRate = vrRamp.initialPoolLimitRate ?? rampDefaults.initialPoolLimitRate
-      if (effectiveInitialPoolLimitRate > 1) return '초기 poolLimitRate는 100% 이하여야 합니다.'
+      if (effectiveInitialPoolLimitRate > 1) return '초기 Pool 한도는 100% 이하여야 합니다.'
       const rampReason = vrRampInvalidReason({
         gStepWeeks: vrRamp.gStepWeeks, gMax: vrRamp.gMax, pStepWeeks: vrRamp.pStepWeeks, poolLimitFloor: vrRamp.poolLimitFloor,
         initialGradient: effectiveInitialGradient, initialPoolLimitRate: effectiveInitialPoolLimitRate,

@@ -213,6 +213,7 @@ export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }
               loading={form.isPending}
               onTickerChange={(code) => form.setValue('ticker', code)}
               customizable={model.tickerCustomizable}
+              error={fieldError('ticker')}
             />
 
             {!initial && <InitialHoldingsSection loading={form.isPending} error={form.formState.errors.initialAvgPrice || form.formState.errors.initialHoldings ? undefined : fieldError('holdings')} />}
