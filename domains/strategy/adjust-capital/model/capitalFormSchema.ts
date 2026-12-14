@@ -1,10 +1,10 @@
 import { z } from 'zod'
 import { fmtMoney } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
+import { VR_INTEGER as INTEGER, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 
 // 투자금 조정 — 모든 전략이 같은 칸을 쓴다. 칸 이름은 요청 바디 이름 그대로(서버 fieldErrors가 같은 칸에 붙는다). 빈 칸(null)은 바디에서 빠진다
-const POSITIVE = '0보다 크게 입력하세요.'
-const shares = () => z.number().int('올바른 정수를 입력하세요.').positive(POSITIVE).nullable()
+const shares = () => z.number().int(INTEGER).positive(POSITIVE).nullable()
 // 서버 DTO가 @Positive라 0은 보내지 않는다 — 0을 넣으면 칸에서 막는다
 const amount = () => z.number().positive(POSITIVE).nullable()
 
