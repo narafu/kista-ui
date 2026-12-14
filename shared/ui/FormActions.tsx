@@ -44,7 +44,7 @@ export function FormActions({ onCancel, cancelHref, cancelLabel = '취소', form
   return (
     <>
     <FormServerError form={form} />
-    <div className={cn('flex gap-3', extra && 'flex-wrap', sticky && ['sticky bottom-0 z-10 py-3 backdrop-blur', STICKY_CLASS[sticky]], className)}>
+    <div data-sticky-actions={sticky ? '' : undefined} className={cn('flex gap-3', extra && 'flex-wrap', sticky && ['sticky bottom-0 z-10 py-3 backdrop-blur', STICKY_CLASS[sticky]], className)}>
       {cancelHref ? (
         <Link href={cancelHref} className={cancelClassName}>{cancelLabel}</Link>
       ) : onCancel ? (
