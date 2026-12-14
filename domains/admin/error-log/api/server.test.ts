@@ -31,6 +31,25 @@ describe('reportServerError', () => {
     expect(init.body).not.toContain('secret')
   })
 
+  it.each([
+    [Object.assign(new Error(''), { name: 'ResponseAborted' }), '/api/[[...path]]'],
+    [new Error('failed to pipe response'), '/api/trades/stream'],
+  ])('skips expected disconnects (%s on %s)', async (error, routePath) => {
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+    await reportServerError(error, request, { routePath, routeType: 'route' })
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('still reports pipe failures outside the trade stream', async () => {
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
+    const fetchMock = vi.fn().mockResolvedValue(new Response(null))
+    vi.stubGlobal('fetch', fetchMock)
+    await reportServerError(new Error('failed to pipe response'), request, { routePath: '/api/[[...path]]', routeType: 'route' })
+    expect(fetchMock).toHaveBeenCalledTimes(1)
+  })
+
   it('does nothing without API_BASE_URL', async () => {
     vi.stubEnv('API_BASE_URL', '')
     vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', '')
