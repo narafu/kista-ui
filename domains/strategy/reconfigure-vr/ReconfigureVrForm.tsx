@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { serverErrorFieldNames, useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
@@ -140,10 +139,8 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
-      <div className="flex items-start gap-2.5 rounded-sm bg-warn-bg text-warn px-4 py-3 text-sm font-medium">
-        <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-        <p>설정을 바꾸면 다음 롤오버부터 새 설정으로 주문합니다. 진행 중인 사이클과 오늘 접수된 주문은 그대로 두며, 아직 시작 전인 전략은 바로 새 설정으로 바뀝니다.</p>
-      </div>
+      {/* 진행 중인 사이클·주문을 건드리지 않아 경고가 아니라 안내다 — 투자금 폼 VR 안내와 같은 표현 */}
+      <p className="text-sm text-muted-foreground">설정을 바꾸면 다음 롤오버부터 새 설정으로 주문합니다. 진행 중인 사이클과 오늘 접수된 주문은 그대로 두며, 아직 시작 전인 전략은 바로 새 설정으로 바뀝니다.</p>
 
       <ParamsSection form={form} vr={vr} disabled={disabled} />
 
