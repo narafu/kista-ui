@@ -132,7 +132,8 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
         </FormField>
       ))}
 
-      <FormActions form={form} onCancel={onDone} label={c.action} submitVariant={isVr ? 'destructive' : undefined} className="pt-2" />
+      {/* 폼 버튼은 보통 단계로 두고 무엇이 일어나는지 이름에 담는다 — 되돌릴 수 없다는 경고는 다음 확인 단계가 맡는다 */}
+      <FormActions form={form} onCancel={onDone} label={isVr ? `${c.action}하고 새 사이클 시작` : c.action} className="pt-2" />
 
       <ConfirmDialog
         open={confirmOpen}

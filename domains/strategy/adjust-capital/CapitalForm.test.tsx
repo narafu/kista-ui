@@ -127,8 +127,10 @@ describe('CapitalForm 종류별 안내', () => {
 describe('CapitalForm(VR)', () => {
   const vr: Strategy = { ...strategy, type: 'VR', currentHoldings: 20 }
   const set = (label: string, value: string) => fireEvent.change(screen.getByLabelText(label), { target: { value } })
+  // VR 폼 버튼은 무엇이 일어나는지 이름에 담는다
+  const vrSubmit = (action: string) => `${action}하고 새 사이클 시작`
   async function submit(action: string) {
-    fireEvent.click(screen.getByRole('button', { name: action }))
+    fireEvent.click(screen.getByRole('button', { name: vrSubmit(action) }))
     fireEvent.click(await screen.findByRole('button', { name: `${action} 확정` }))
   }
 
@@ -171,7 +173,7 @@ describe('CapitalForm(VR)', () => {
   ] as const)('%s 검증: 입력 %o → %s 칸에 오류, 요청 없음', async (kind, action, inputs, label, message) => {
     const { requests } = renderForm(kind, {}, vr)
     for (const [l, value] of Object.entries(inputs)) set(l, value)
-    fireEvent.click(screen.getByRole('button', { name: action }))
+    fireEvent.click(screen.getByRole('button', { name: vrSubmit(action) }))
     expect(await screen.findByText(message)).toBeInTheDocument()
     await waitFor(() => expect(screen.getByLabelText(label)).toHaveAttribute('aria-invalid', 'true'))
     expect(requests).toHaveLength(0)
@@ -200,7 +202,7 @@ describe('CapitalForm(VR)', () => {
     renderForm('inject', {}, vr)
     set('편입 주식 수', '10')
     set('매수단가', '45.5')
-    fireEvent.click(screen.getByRole('button', { name: '추가' }))
+    fireEvent.click(screen.getByRole('button', { name: vrSubmit('추가') }))
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('주식 10주(매수단가 $45.50)')
     expect(dialog).not.toHaveTextContent('예수금')

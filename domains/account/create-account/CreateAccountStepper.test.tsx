@@ -179,7 +179,7 @@ describe('CreateAccountStepper 단계', () => {
     await fillKeys(user, 'short', 'short')
     await user.click(screen.getByRole('button', { name: '연결 테스트' }))
     expect(await screen.findByText('유효한 Client ID를 입력하세요.')).toBeInTheDocument()
-    expect(screen.getByText('유효한 Client Secret를 입력하세요.')).toBeInTheDocument()
+    expect(screen.getByText('유효한 Client Secret을 입력하세요.')).toBeInTheDocument()
     expect(posts(requests, '/api/accounts/connection-tests')).toHaveLength(0)
   })
 

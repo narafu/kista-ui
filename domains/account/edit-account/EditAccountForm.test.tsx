@@ -24,7 +24,7 @@ describe('EditAccountForm', () => {
     expect(screen.queryByLabelText('계좌번호')).not.toBeInTheDocument()
   })
 
-  it('키 재등록은 새 App Key·App Secret를 보낸다', async () => {
+  it('키 재등록은 새 App Key·App Secret을 보낸다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': { id: 'm1' } as never })
     renderApp(<EditAccountForm account={meritzAccount} />)
     await userEvent.type(screen.getByLabelText('App Key'), 'new-key-1234')

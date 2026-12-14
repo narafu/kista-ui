@@ -147,7 +147,7 @@ function Footer({ model, onCancel, initial, seedInputShown }: { model: Model; on
         form={model.form}
         onCancel={onCancel}
         locked={model.runtimeConfigUnavailable}
-        label={initial ? '수정' : '등록'}
+        label={initial ? '저장' : '등록'}
         className="py-6"
       />
     </>

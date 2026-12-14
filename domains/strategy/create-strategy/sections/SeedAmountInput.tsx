@@ -33,7 +33,7 @@ function SeedStatusLines({ value, deposit, minSeed, belowMinSeed, cashWarning }:
     return (
       <>
         {below && (
-          <p className="mt-2 text-sm text-warn tabular-nums">
+          <p className="mt-2 text-sm text-status-error tabular-nums">
             <span className="font-bold">최소 투자금 미달</span> {minText}
           </p>
         )}
@@ -55,18 +55,21 @@ function SeedStatus({ id, ...rest }: StatusProps) {
 export function SeedAmountInput({ value, onChange, deposit, minSeed, belowMinSeed, cashWarning, disabled }: Props) {
   const { text, handleChange } = useDecimalAmountText({ value, onChange, maxDecimals: CURRENCY_SCALE.USD })
   const statusId = useId()
+  // 최소 투자금 미달은 제출을 막는 오류라 칸도 오류로 보인다(가용 예수금 초과는 저장되는 경고라 칸은 그대로)
+  const invalid = belowMinSeed && minSeed !== null
 
   return (
     <div className="min-w-0">
       <div
         className={cn(
           'min-w-0 rounded-lg border bg-card flex items-center px-3.5 h-11',
-          // 상시 rose 테두리는 강조라 포커스와 구분되지 않는다 — 포커스는 공용 Input과 같은 ring을 덧씌운다
-          disabled ? 'opacity-50' : 'border-rose-400 shadow-[0_0_0_3px_rgba(203,131,106,0.18)] focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50',
+          // 강조 테두리는 포커스·오류 때만 — 상시 켜 두면 포커스나 오류처럼 보인다. 포커스는 공용 Input과 같은 ring
+          disabled ? 'border-input opacity-50'
+            : invalid ? 'border-destructive focus-within:ring-3 focus-within:ring-destructive/20'
+            : 'border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50',
         )}
       >
-        <span className="text-sm font-extrabold text-rose-600 mr-1.5">$</span>
-        {/* 단위·기호를 품은 컨테이너가 테두리·포커스를 그리므로 안쪽은 공용 Input이 아닌 투명 raw input */}
+        {/* 통화는 뒤의 USD 하나로만 보인다. 단위를 품은 컨테이너가 테두리·포커스를 그리므로 안쪽은 공용 Input이 아닌 투명 raw input */}
         <input
           type="text"
           inputMode="decimal"

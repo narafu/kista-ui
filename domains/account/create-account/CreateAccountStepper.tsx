@@ -30,7 +30,7 @@ const schema = z.object({
   const api = BROKER_CONFIG[v.broker as keyof typeof BROKER_CONFIG]
   if (api) {
     if (v.apiKey.length < api.minLen) issue('apiKey', `유효한 ${api.keyLabel}를 입력하세요.`)
-    if (v.apiSecret.length < api.minLen) issue('apiSecret', `유효한 ${api.secretLabel}를 입력하세요.`)
+    if (v.apiSecret.length < api.minLen) issue('apiSecret', `유효한 ${api.secretLabel}을 입력하세요.`)
   }
   const account = ACCOUNT_CONFIG[v.broker as keyof typeof ACCOUNT_CONFIG]
   if (account && !account.pattern.test(v.accountNo)) issue('accountNo', `올바른 계좌번호 형식으로 입력하세요. (예: ${account.placeholder})`)

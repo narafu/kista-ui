@@ -64,7 +64,7 @@ const meta = (strategyTypes: StrategyTypeMeta[] = [
 // 첫 검증 응답 전에는 스켈레톤이다 — 제출 버튼이 보일 때까지 기다린다
 async function renderForm(initial?: Strategy, strategyTypes?: StrategyTypeMeta[]) {
   const r = renderApp(<StrategyForm accountId="a1" initial={initial} />, { meta: meta(strategyTypes) })
-  await screen.findByRole('button', { name: initial ? '수정' : '등록' })
+  await screen.findByRole('button', { name: initial ? '저장' : '등록' })
   return r
 }
 
