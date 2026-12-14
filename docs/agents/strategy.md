@@ -72,7 +72,7 @@
 #### 투자금 추가·인출 (`strategy/adjust-capital`)
 
 - **구조**: `CapitalForm kind='inject'|'withdraw'` — 추가·인출은 요청 필드·문구·한도만 다른 한 폼이다
-  - 대상: PRIVACY·INFINITE·DCA 진행 중 사이클
+  - 대상: PRIVACY·INFINITE·DCA·VR 진행 중 사이클(VR은 아래 "추가"의 VR 항목처럼 주식 편입·인출 칸이 더 붙는다)
   - 진입은 전략 상세 헤더의 "투자금 추가"·"투자금 인출" 버튼이고 `FormDialog` 하나로 그 자리에서 연다
   - 활성 여부는 전략 응답 `allowedActions`/`blockedActions`(`actionState`)가 결정한다 — allowed=활성, blocked=비활성+메타 `strategyActionBlockReasons` 사유, 둘 다 없음=숨김
   - 제출 후 AlertDialog 확인이 다이얼로그 안에 한 번 더 뜬다
@@ -178,7 +178,7 @@
 
 - **`strategy-detail`**: 주문 미리보기는 `$api.useQuery('get', '/api/trading-cycles/{id}/preview', …)`, 분할/리버스모드 배지 규칙 고정
   - 헤더 버튼은 서버 행위 판정을 따른다 — "VR 재설정"은 `RESET_VR`, DCA "수정"은 `EDIT_DCA_CONFIG`, INFINITE·PRIVACY "수정"은 `blockedActions`에 `ARCHIVED` 사유가 있을 때만 차단하고, VR에는 "수정"이 없다
-  - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 시작금액), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
+  - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 예수금 `vr.currentPool` — 최신 포지션 기준이라 개장 pool(`initialDeposit`)·시작 금액과 다르다), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
   - `isScheduledStart(strategy)`가 true면 상태 배지 그룹에 "N월 N일 시작예정" 배지(`--info`/`--info-bg` 토큰)를 추가한다
   - 주문 내역의 방향·유형·상태 Select는 모바일에서 동일 너비 3열, PC에서 한 행으로 배치해 가로 넘침을 만들지 않는다
   - 필터는 기간 조회 결과에 AND 조건으로 적용한 뒤 서버가 걸러 "더 보기"로 잇고, 원본 주문 없음과 필터 결과 없음을 서로 다른 빈 상태로 표시한다
