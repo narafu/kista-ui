@@ -143,12 +143,12 @@ function Footer({ model, onCancel, initial, seedInputShown }: { model: Model; on
       </div>
       <StrategyValidationWarnings warnings={seedInputShown ? withoutCashWarning(model.warnings) : model.warnings} unavailable={model.validationUnavailable} />
       {/* 제출 400 중 칸에 붙지 않는 문장(root.server)은 FormActions가 버튼 위에 그린다 */}
-      <FormActions
+      <FormActions sticky="page"
         form={model.form}
         onCancel={onCancel}
         locked={model.runtimeConfigUnavailable}
         label={initial ? '저장' : '등록'}
-        className="py-6"
+        className="mt-3"
       />
     </>
   )

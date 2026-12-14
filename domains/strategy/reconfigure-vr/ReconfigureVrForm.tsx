@@ -152,7 +152,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
       <div aria-live="polite">{serverError && <p ref={serverErrorRef} tabIndex={-1} className="text-sm font-semibold text-warn">{serverError.detail}</p>}</div>
       <StrategyValidationWarnings warnings={validation.current?.warnings ?? []} unavailable={validation.isError} />
 
-      <FormActions
+      <FormActions sticky="page"
         form={form}
         onCancel={handleDone}
         label="재설정"

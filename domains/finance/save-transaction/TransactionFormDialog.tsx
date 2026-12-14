@@ -191,7 +191,7 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
 
       {monthClosed && <MonthClosedNotice />}
 
-      <FormActions form={form} onCancel={onDone} locked={locked} label={mode === 'edit' ? '저장' : '등록'} className="pt-2" />
+      <FormActions sticky="dialog" form={form} onCancel={onDone} locked={locked} label={mode === 'edit' ? '저장' : '등록'} className="pt-2" />
       {mode === 'create' && (
         <Button
           type="submit"

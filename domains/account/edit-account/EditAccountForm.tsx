@@ -103,7 +103,7 @@ export function EditAccountForm({ account }: Props) {
             전략은 계좌 상세 화면에서 등록·수정할 수 있습니다.
           </p>
 
-          <FormActions cancelHref={`/accounts/${account.id}`} form={form} label="저장" className="pt-2" />
+          <FormActions sticky="card" cancelHref={`/accounts/${account.id}`} form={form} label="저장" className="pt-2" />
         </form>
       </Surface>
 

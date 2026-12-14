@@ -58,7 +58,7 @@ export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel }: Pr
           규칙 삭제
         </Button>
       )}
-      <FormActions onCancel={requestCancel} cancelLabel="이전" label="완료" className="py-6" />
+      <FormActions sticky="page" onCancel={requestCancel} cancelLabel="이전" label="완료" className="mt-3" />
       <ConfirmDialog
         open={discardOpen}
         onOpenChange={setDiscardOpen}
