@@ -1,7 +1,6 @@
 'use client'
 
-import Link from 'next/link'
-import { useState, type ReactNode } from 'react'
+import { useState } from 'react'
 
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -10,7 +9,7 @@ import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { CapitalForm, type CapitalKind } from '@domains/strategy/adjust-capital/CapitalForm'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { Button } from '@/components/ui/button'
-import { buttonVariants } from '@/components/ui/button-variants'
+import { ActionMenu, type ActionMenuEntry } from '@shared/ui/ActionMenu'
 import { StrategyDetail } from './StrategyDetail'
 import { DcaStrategyDetail } from './DcaStrategyDetail'
 
@@ -46,20 +45,19 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
     : strategy.type === 'DCA' ? actionState(strategy, 'EDIT_DCA_CONFIG')
     : strategy.blockedActions.some((b) => b.reasonCode === 'ARCHIVED') ? { kind: 'blocked', reasonCode: 'ARCHIVED' }
     : { kind: 'allowed' }
-  // 같은 사유는 한 번만 보인다
-  const blockedReasons = [...new Set([resetVr, inject, withdraw, edit].flatMap((s) => (s.kind === 'blocked' ? [s.reasonCode] : [])))]
+  const base = `/accounts/${accountId}/strategies/${strategyId}`
+  const reasonOf = (code: string) => labelOf('strategyActionBlockReasons', code)
 
-  const actionButton = (state: ActionState, label: string, allowed: ReactNode) => {
-    if (state.kind === 'hidden') return null
-    if (state.kind === 'allowed') return allowed
-    return <Button type="button" variant="ghost" size="sm" disabled focusableWhenDisabled aria-describedby={`blocked-reason-${state.reasonCode}`}>{label}</Button>
-  }
-  const capitalButton = (state: ActionState, kind: CapitalKind, label: string) =>
-    actionButton(state, label,
-      <Button type="button" variant="ghost" size="sm" onClick={() => setCapital({ kind, open: true })}>{label}</Button>)
-  const linkButton = (state: ActionState, path: string, label: string) =>
-    actionButton(state, label,
-      <Link href={`/accounts/${accountId}/strategies/${strategyId}/${path}`} className={buttonVariants({ variant: 'ghost', size: 'sm' })}>{label}</Link>)
+  // 주 행동은 투자금 추가 하나(brand-soft), 나머지는 더보기 메뉴로 모은다 — 막힌 항목은 메뉴 안에서 사유와 함께 비활성
+  const menuEntry = (key: string, state: ActionState, label: string, enabled: Omit<ActionMenuEntry, 'key' | 'label'>): ActionMenuEntry[] =>
+    state.kind === 'hidden' ? []
+      : state.kind === 'blocked' ? [{ key, label, disabledReason: reasonOf(state.reasonCode) }]
+      : [{ key, label, ...enabled } as ActionMenuEntry]
+  const menuEntries = [
+    ...menuEntry('withdraw', withdraw, '투자금 인출', { onSelect: () => setCapital({ kind: 'withdraw', open: true }) }),
+    ...menuEntry('edit', edit, '수정', { href: `${base}/edit` }),
+    ...menuEntry('reset-vr', resetVr, 'VR 재설정', { href: `${base}/reconfigure-vr` }),
+  ]
 
   return (
     <div className="space-y-4">
@@ -70,18 +68,17 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
         actions={
           <div className="flex flex-col gap-1 sm:items-end">
             <div className="flex flex-wrap items-center gap-2">
-              {linkButton(resetVr, 'reconfigure-vr', 'VR 재설정')}
-              {capitalButton(inject, 'inject', '투자금 추가')}
-              {capitalButton(withdraw, 'withdraw', '투자금 인출')}
-              {linkButton(edit, 'edit', '수정')}
+              {inject.kind === 'allowed' && (
+                <Button type="button" variant="brand-soft" size="sm" onClick={() => setCapital({ kind: 'inject', open: true })}>투자금 추가</Button>
+              )}
+              {inject.kind === 'blocked' && (
+                <Button type="button" variant="brand-soft" size="sm" disabled focusableWhenDisabled aria-describedby="blocked-reason-inject">투자금 추가</Button>
+              )}
+              <ActionMenu entries={menuEntries} />
             </div>
-            {blockedReasons.length > 0 && (
-              <div className="flex flex-wrap gap-x-2 text-xs text-muted-foreground">
-                {/* 시각 사용자에게도 사유를 보이되, aria-hidden으로 가려 aria-describedby 설명과 중복 낭독되지 않게 한다 */}
-                {blockedReasons.map((code) => (
-                  <span key={code} id={`blocked-reason-${code}`} aria-hidden="true">{labelOf('strategyActionBlockReasons', code)}</span>
-                ))}
-              </div>
+            {inject.kind === 'blocked' && (
+              // 시각 사용자에게도 사유를 보이되, aria-hidden으로 가려 aria-describedby 설명과 중복 낭독되지 않게 한다
+              <span id="blocked-reason-inject" aria-hidden="true" className="text-xs text-muted-foreground">{reasonOf(inject.reasonCode)}</span>
             )}
           </div>
         }
