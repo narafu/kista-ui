@@ -46,8 +46,6 @@ export function FlowPageView({ type }: { type: FlowCategoryType }) {
       />
       <FinanceBudgetProgress
         type={type}
-        categoryTree={categoryTree}
-        index={categoryIndex}
         period={period}
         isLoading={isPeriodPending || isCategoriesLoading}
         isError={isCategoriesError}

@@ -20,7 +20,9 @@ export function KpiCard({ label, value, sub, className, valueClassName, skeleton
       )}
     >
       <div className="flex items-center justify-between">
-        <span className="min-w-0 text-base font-semibold tracking-widest uppercase text-brand-fg-soft">
+        {/* 라벨은 숫자보다 작게 — 모바일에서 라벨이 값과 같은 크기면 핵심 숫자가 눈에 들어오지 않는다.
+            uppercase는 영문 약어(pool 등)만 대문자로 바꿔 한글 라벨과 표기가 섞여 쓰지 않는다 */}
+        <span className="min-w-0 text-sm font-semibold text-brand-fg-soft">
           {label}
         </span>
       </div>
@@ -32,7 +34,7 @@ export function KpiCard({ label, value, sub, className, valueClassName, skeleton
         ) : value}
       </div>
       {sub && (
-        <div className="text-base text-muted-foreground">
+        <div className="text-sm text-muted-foreground">
           {sub}
         </div>
       )}

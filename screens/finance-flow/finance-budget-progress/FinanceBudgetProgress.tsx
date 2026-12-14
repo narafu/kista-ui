@@ -1,7 +1,7 @@
 'use client'
 
 import { MeterBar } from '@shared/ui/MeterBar'
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -12,19 +12,13 @@ import { LoadingRow } from '@shared/ui/LoadingRow'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { flowCategoryColor } from '@domains/finance/lib/colors'
-import { sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import { useBudgetProgressQuery } from '@domains/finance/hooks/useFinanceQueries'
-import type { BudgetProgressNode, FinanceCategory } from '@domains/finance/model/types'
-import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
+import type { BudgetProgressNode } from '@domains/finance/model/types'
 import type { FlowType } from '@domains/finance/lib/budgetRoutes'
 import type { Period } from '@domains/finance/lib/period'
 
 interface Props {
   type: FlowType
-  // 행 색상(루트 카테고리 순번) 계산용 카테고리 트리·인덱스 — 예산 대비 집계 자체는 서버가 한다.
-  categoryTree: FinanceCategory[]
-  index: CategoryIndex
   period: Period
   // 부모 쪽 준비 전(카테고리 로딩·기간 미확정) — 로딩으로 그리고 집계 조회도 미룬다.
   isLoading: boolean
@@ -40,7 +34,6 @@ interface BreakdownBarProps {
   allocated: number
   remaining: number
   percent: number
-  color: string
   // 자체 예산이 없는 그룹(중간 카테고리) 행 — 하위 예산 합만 보여준다. 라벨은 굵게, 막대는 무채색, 숫자에 Σ.
   isGroup?: boolean
   // 소비는 예산을 넘으면 경고(빨강 "초과")지만, 수입·저축은 목표를 넘긴 것이라 좋은 신호다("초과 달성", 초록).
@@ -48,7 +41,15 @@ interface BreakdownBarProps {
 }
 
 // 자산 화면(asset-overview/AssetOverviewParts)의 BreakdownBar와 막대(MeterBar)만 같고, 우측은 예산 대비(실적/할당, 잔여·초과)다.
-function BreakdownBar({ label, actual, allocated, remaining, percent, color, isGroup = false, overIsGood }: BreakdownBarProps) {
+// 막대 색은 의미로만 정한다 — 진행은 브랜드 한 가지(--progress), 소비 초과만 위험색, 수입·저축 초과 달성은 성공색.
+// 카테고리별 색이나 파랑을 쓰면 시세의 하락(파랑)과 뜻이 섞이고, 초과 항목이 정상 항목과 같은 색이 돼 눈에 띄지 않는다.
+function barFillClass(isGroup: boolean, isOver: boolean, overIsGood: boolean): string {
+  if (isGroup) return 'bg-muted-foreground/40'
+  if (!isOver) return 'bg-progress'
+  return overIsGood ? 'bg-status-ok' : 'bg-status-error'
+}
+
+function BreakdownBar({ label, actual, allocated, remaining, percent, isGroup = false, overIsGood }: BreakdownBarProps) {
   const isOver = remaining < 0
   // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 금액 열이 폭을 다 써서 막대가 거의 사라진다.
   return (
@@ -56,9 +57,8 @@ function BreakdownBar({ label, actual, allocated, remaining, percent, color, isG
       <span className={cn('min-w-0 flex-1 truncate text-sm sm:w-24 sm:flex-none sm:shrink-0', isGroup ? 'font-medium text-foreground' : 'text-muted-foreground')}>{label}</span>
       <MeterBar
         percent={percent}
-        color={isGroup ? undefined : color}
         className="order-last basis-full sm:order-none sm:flex-1"
-        fillClassName={isGroup ? 'bg-muted-foreground/40' : undefined}
+        fillClassName={barFillClass(isGroup, isOver, overIsGood)}
       />
       <span className="flex w-auto min-w-[9rem] shrink-0 flex-col items-end">
         <span className="text-sm font-medium tabular-nums">
@@ -91,13 +91,22 @@ const ROW_BUTTON_CLASS = 'block w-full rounded-md px-1 py-0.5 text-left transiti
 
 interface BudgetTreeRowProps {
   node: BudgetProgressNode
-  orderedRootIds: string[]
-  index: CategoryIndex
   onSelect: (categoryId: string) => void
   overIsGood: boolean
+  showUnused: boolean
 }
 
-function BudgetTreeRow({ node, orderedRootIds, index, onSelect, overIsGood }: BudgetTreeRowProps) {
+// 실적이 0원인 서브트리(자기와 모든 하위가 0원) — 기본으로 접어 쓴 항목이 먼저 보이게 한다
+function isUnused(node: BudgetProgressNode): boolean {
+  return node.actual === 0 && node.children.every(isUnused)
+}
+
+function countUnused(nodes: BudgetProgressNode[]): number {
+  return nodes.reduce((sum, node) => sum + (isUnused(node) ? 1 : countUnused(node.children)), 0)
+}
+
+function BudgetTreeRow({ node, onSelect, overIsGood, showUnused }: BudgetTreeRowProps) {
+  if (!showUnused && isUnused(node)) return null
   return (
     <>
       <button
@@ -111,30 +120,31 @@ function BudgetTreeRow({ node, orderedRootIds, index, onSelect, overIsGood }: Bu
           allocated={node.allocated}
           remaining={node.remaining}
           percent={Math.min(node.usageRatio * 100, 100)}
-          color={flowCategoryColor(orderedRootIds, index.get(node.categoryId)?.rootId ?? '')}
           isGroup={node.isGroup}
           overIsGood={overIsGood}
         />
         <span className="sr-only">내역 보기</span>
       </button>
       {node.children.map((child) => (
-        <BudgetTreeRow key={child.categoryId} node={child} orderedRootIds={orderedRootIds} index={index} onSelect={onSelect} overIsGood={overIsGood} />
+        <BudgetTreeRow key={child.categoryId} node={child} onSelect={onSelect} overIsGood={overIsGood} showUnused={showUnused} />
       ))}
     </>
   )
 }
 
-export function FinanceBudgetProgress({ type, categoryTree, index, period, isLoading, isError, onCategorySelect }: Props) {
+export function FinanceBudgetProgress({ type, period, isLoading, isError, onCategorySelect }: Props) {
   const { labelOf } = useMeta()
   // 예산 미설정 카테고리 빠른 등록 대상 — 닫힘 애니메이션 동안 본문이 바뀌지 않게 닫혀도 남겨 둔다
   const [addCategoryId, setAddCategoryId] = useState<string>()
   const [addOpen, setAddOpen] = useState(false)
+  // 0원(아직 안 쓴) 예산 항목 펼침 — 그 순간만 의미 있는 화면 상태라 URL이 아니라 useState
+  const [showUnused, setShowUnused] = useState(false)
 
   // 예산 카테고리 트리(자체 예산 노드·하위 합계 그룹 노드)와 예산 미설정 실적을 서버가 표시 순서대로 준다.
   const progressQuery = useBudgetProgressQuery(type, period, { enabled: !isLoading })
   const budgetTree = progressQuery.data?.nodes ?? []
   const unbudgeted = progressQuery.data?.unbudgeted ?? []
-  const orderedRootIds = useMemo(() => sortCategoryTree(categoryTree).map((c) => c.id), [categoryTree])
+  const unusedCount = countUnused(budgetTree)
 
   return (
     <Surface size="compact" className="flex flex-col gap-4 overflow-hidden text-sm">
@@ -151,8 +161,13 @@ export function FinanceBudgetProgress({ type, categoryTree, index, period, isLoa
             ) : (
               <div className="space-y-2">
                 {budgetTree.map((node) => (
-                  <BudgetTreeRow key={node.categoryId} node={node} orderedRootIds={orderedRootIds} index={index} onSelect={onCategorySelect} overIsGood={type !== 'EXPENSE'} />
+                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} overIsGood={type !== 'EXPENSE'} showUnused={showUnused} />
                 ))}
+                {unusedCount > 0 && (
+                  <Button type="button" variant="ghost" size="sm" aria-expanded={showUnused} onClick={() => setShowUnused((v) => !v)}>
+                    {showUnused ? '0원 항목 접기' : `0원 항목 ${unusedCount}개 더 보기`}
+                  </Button>
+                )}
               </div>
             )}
 
