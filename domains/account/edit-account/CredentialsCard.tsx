@@ -55,7 +55,7 @@ export function CredentialsCard({ account }: Props) {
           {(f) => <Input {...f} type="password" className="h-12" onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} maxLength={512} autoComplete="off" />}
         </FormField>
         {showExpiry && (
-          <FormField control={form.control} name="apiKeyExpiresOn" id="credential-expires-on" label="API 키 만료일" hint="증권사에서 확인한 실제 만료일을 입력하세요. 비우면 키를 바꾼 경우 오늘부터 1년으로 계산하고, 같은 키면 기존 만료일을 유지합니다">
+          <FormField control={form.control} name="apiKeyExpiresOn" id="credential-expires-on" label="새 키 만료일" hint="새로 받은 키의 실제 만료일을 아는 경우에만 입력하세요. 비우면 키를 바꾼 경우 오늘부터 1년으로 계산하고, 같은 키면 기존 만료일을 유지합니다">
             {(f) => <Input {...f} type="date" min={kstTomorrow()} className="h-12" disabled={form.isPending} />}
           </FormField>
         )}

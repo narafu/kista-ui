@@ -47,7 +47,9 @@ const STEPS = ['API 키', '계좌 정보', '확인']
 const KEY_ONLY_STEPS = ['API 키', '계좌 별칭', '확인']
 const MOCK_STEPS = ['계좌 별칭', '확인']
 
-type StepContext = { form: StepForm; error: unknown; next: (fields: StepField[]) => Promise<void>; back: () => void; selectBroker: (broker: BrokerCode) => void }
+type StepContext = { form: StepForm; error: unknown; next: (fields: StepField[]) => Promise<void>; back: () => void; selectBroker: (broker: BrokerCode) => void; edit: (target: EditTarget) => void }
+// 확인 단계에서 항목을 고치러 돌아갈 단계. 증권사는 바꾸면 키·계좌번호를 비우므로 여기서 다루지 않고 '이전'으로만 간다
+export type EditTarget = 'api' | 'account'
 type StepRenderer = (ctx: StepContext) => React.ReactNode
 
 // step 번호가 흐름마다 다른 컴포넌트를 의미하는 걸 막기 위해, 흐름별로 렌더러를 순서대로 나열한 배열 하나로 관리한다
@@ -55,12 +57,12 @@ const DEFAULT_FLOW: StepRenderer[] = [
   ({ selectBroker }) => <BrokerStep onSelect={selectBroker} />,
   ({ form, next, back }) => <ApiStep form={form} onNext={next} onBack={back} />,
   ({ form, next, back }) => <AccountInfoStep control={form.control} onNext={next} onBack={back} />,
-  ({ form, error, back }) => <ConfirmStep form={form} error={error} onBack={back} />,
+  ({ form, error, back, edit }) => <ConfirmStep form={form} error={error} onBack={back} onEdit={edit} />,
 ]
 const MOCK_FLOW: StepRenderer[] = [
   ({ selectBroker }) => <BrokerStep onSelect={selectBroker} />,
   ({ form, next, back }) => <AccountInfoStep control={form.control} onNext={next} onBack={back} />,
-  ({ form, error, back }) => <ConfirmStep form={form} error={error} onBack={back} />,
+  ({ form, error, back, edit }) => <ConfirmStep form={form} error={error} onBack={back} onEdit={edit} />,
 ]
 
 export function CreateAccountStepper() {
@@ -136,6 +138,12 @@ export function CreateAccountStepper() {
     setStep((s) => Math.max(1, s - 1))
   }
 
+  const edit = (target: EditTarget) => {
+    leave()
+    // 모의투자는 API 단계가 없어 계좌 정보가 2단계다
+    setStep(target === 'api' || isMock ? 2 : 3)
+  }
+
   const flow = isMock ? MOCK_FLOW : DEFAULT_FLOW
   // 계좌번호가 없는 broker(메리츠)는 흐름은 같고 3번째 스텝이 별칭만 받는다
   const steps = ['증권사', ...(isMock ? MOCK_STEPS : isKeyOnlyBroker(broker) ? KEY_ONLY_STEPS : STEPS)]
@@ -145,7 +153,7 @@ export function CreateAccountStepper() {
       <div className="mb-8">
         <Stepper steps={steps} current={step} />
       </div>
-      {flow[step - 1]?.({ form, error: create.error, next, back, selectBroker })}
+      {flow[step - 1]?.({ form, error: create.error, next, back, selectBroker, edit })}
     </div>
   )
 }
