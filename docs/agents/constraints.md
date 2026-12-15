@@ -31,4 +31,4 @@
 
 ## 구현 quirk
 
-- kista-api 경로가 바뀌면 `gen:types` 뒤 `shared/lib/proxy/upstream.ts` 표와 typecheck가 가리키는 `$api` 호출부를 고친다(호출부가 경로를 직접 쓴다)
+- API 경로를 추가·변경하면(`gen:types`로 생성했든 생성 타입을 손으로 맞췄든) `shared/lib/proxy/upstream.ts` 표와 typecheck가 가리키는 `$api` 호출부를 고친다(호출부가 경로를 직접 쓴다). 표 누락은 `shared/lib/proxy/upstream.test.ts`가 `openapi.json`의 경로·메서드를 돌며 잡는다 — 브라우저가 부르지 않는 경로는 그 파일의 예외 목록에 이유와 함께 더한다
