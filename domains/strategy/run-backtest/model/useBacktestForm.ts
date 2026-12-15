@@ -1,13 +1,12 @@
 'use client'
 
 import { useState } from 'react'
+import { $api } from '@shared/api/client'
 import { apiInlineMsg } from '@shared/api/errors'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBacktestMutation } from '@domains/strategy/backtest/hooks/useBacktestMutation'
-import { useDcaFearGreedStart } from '@domains/strategy/backtest/hooks/useDcaFearGreedStart'
 import type { BacktestParams, BacktestRunParams, BacktestType, DcaBacktestParams, DcaCashFlowMode } from '@domains/strategy/backtest/model/types'
-import { toDcaRuleRequest } from '@domains/strategy/create-strategy/model/buildDcaPayload'
-import { MAX_DCA_RULES, type DcaRuleFormValues } from '@domains/strategy/create-strategy/model/dcaRuleSchema'
+import { MAX_DCA_RULES, toDcaRuleRequest, type DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
 import { EMPTY_VR_RAMP } from '@domains/strategy/model/vrRamp'
 import { vrRampInvalidReason } from '@domains/strategy/model/poolLimitRamp'
 import type { CycleSeedType } from '@domains/strategy/model/types'
@@ -54,7 +53,10 @@ export function useBacktestForm() {
   const isDca = type === 'DCA'
   // 공포탐욕 조건은 저장된 지수 이력 시작일 이후로만 판정할 수 있다(decisions.md "DCA 백테스트" D9)
   const usesFearGreed = isDca && dcaRules.some((r) => r.conditions.some((c) => c.indicator === 'FEAR_GREED'))
-  const fearGreedStart = useDcaFearGreedStart(usesFearGreed)
+  const fearGreedStart = $api.useQuery('get', '/api/backtest/dca/coverage', {}, {
+    enabled: usesFearGreed,
+    select: (d) => d.fearGreedFrom ?? null,
+  })
   const dcaMinFrom = usesFearGreed ? (fearGreedStart.data ?? null) : null
 
   function addDcaRule(rule: DcaRuleFormValues) {

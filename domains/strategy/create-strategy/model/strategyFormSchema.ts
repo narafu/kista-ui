@@ -1,7 +1,7 @@
 import { z } from 'zod'
 import { todayKst } from '@shared/lib/format'
 import type { StrategyTypeMeta } from '@domains/meta/model/types'
-import { dcaFormShape, refineDcaForm, ruleToFormValue } from './dcaRuleSchema'
+import { dcaRuleSchema, MAX_DCA_RULES, ruleToFormValue } from '@domains/strategy/model/dcaRuleSchema'
 import { addGMaxBelowInitialIssue, vrRampShape } from '@domains/strategy/model/vrRampSchema'
 import { VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 import { type Strategy } from '@domains/strategy/model/types'
@@ -11,6 +11,42 @@ export const divisionCountSchema = z.number().int().positive()
 export type DivisionCount = z.infer<typeof divisionCountSchema>
 
 const nonnegativeInt = () => z.number().int(INTEGER).nonnegative(NONNEGATIVE).nullable().optional()
+
+// DCA 가지의 칸 모양·교차검증 — 아래 판별 유니언의 DCA 가지. 규칙 하나의 스키마는 domains/strategy/model/dcaRuleSchema
+export const dcaFormShape = {
+  ticker: z.string().min(1, '종목을 선택하세요'),
+  scheduledStartDate: z.string().nullable(),
+  initialDeposit: z.number().nullable(), // 등록 시 시작 원장 예수금(계좌 통화) — 0에서 시작, 비워도 0. 수정 모드는 항상 null
+  initialHoldings: z.number().nullable(), // 등록 시 보유 시작값 — 수정 모드는 항상 null(payload에 안 쓴다)
+  initialAvgPrice: z.number().nullable(),
+  rules: z.array(dcaRuleSchema)
+    .min(1, '규칙을 추가하세요.')
+    .max(MAX_DCA_RULES, `규칙은 최대 ${MAX_DCA_RULES}개입니다.`),
+}
+
+export function refineDcaForm(
+  v: { scheduledStartDate: string | null, initialHoldings: number | null, initialAvgPrice: number | null },
+  ctx: z.RefinementCtx,
+) {
+  // 등록 화면을 자정(KST) 넘겨 열어두면 기본값(오늘)이 어제가 된다 — 서버는 과거 날짜를 거부. 수정 모드는 null
+  if (v.scheduledStartDate && v.scheduledStartDate < todayKst()) {
+    ctx.addIssue({ code: 'custom', path: ['scheduledStartDate'], message: '시작예정일은 오늘 이후여야 합니다.' })
+  }
+  const { initialHoldings: q, initialAvgPrice: p } = v
+  if (p != null && p < 0) {
+    ctx.addIssue({ code: 'custom', path: ['initialAvgPrice'], message: '평단가는 0 이상이어야 합니다.' })
+  }
+  if (q != null && q < 0) {
+    ctx.addIssue({ code: 'custom', path: ['initialHoldings'], message: '수량은 0 이상이어야 합니다.' })
+  } else if (q != null && !Number.isInteger(q)) {
+    ctx.addIssue({ code: 'custom', path: ['initialHoldings'], message: '수량은 정수여야 합니다.' })
+  }
+  if (q != null && q > 0 && (p == null || p <= 0)) {
+    ctx.addIssue({ code: 'custom', path: ['initialAvgPrice'], message: '보유 수량을 입력하면 평단가는 0보다 커야 합니다.' })
+  } else if (p != null && p > 0 && (q == null || q <= 0)) {
+    ctx.addIssue({ code: 'custom', path: ['initialHoldings'], message: '평단가를 입력하면 수량은 0보다 커야 합니다.' })
+  }
+}
 
 // ── 판별 유니언(type) — 폼 값 이름은 요청 바디 이름과 같다 ──
 

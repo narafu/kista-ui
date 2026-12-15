@@ -1,23 +1,15 @@
-import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
 import { fmtUsd, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
-import { cn } from '@shared/lib/utils'
 import type { BacktestDcaStats, BacktestSummary } from '@domains/strategy/backtest/model/types'
+import { backtestSummaryCard as card } from './BacktestSummaryCards'
 
 interface Props {
   summary: BacktestSummary
   dca: BacktestDcaStats
 }
 
-// BacktestSummaryCards와 같은 크기·줄바꿈 규칙
-const CARD_CLASS = 'min-w-0'
-const VALUE_CLASS = 'text-lg sm:text-xl lg:text-2xl tabular-nums break-keep'
-
 // DCA 결과 요약 — 넣은 돈 대비 결과(원금 대비 수익률)와, 입금 효과를 뺀 운용 성과(시간가중 수익률·낙폭)를 나란히 둔다.
 // 서버 summary의 수익률·MDD는 DCA에서 시간가중 지수 기준이다(decisions.md "DCA 백테스트" D2)
 export function DcaBacktestSummaryCards({ summary, dca }: Props) {
-  const card = (label: string, value: string, valueClassName?: string, sub?: string) => (
-    <KpiCard label={label} value={value} sub={sub} className={CARD_CLASS} valueClassName={cn(VALUE_CLASS, valueClassName)} />
-  )
   const principalRate = dca.principalReturnRate
   const deposited = dca.cashFlowMode === 'DEPOSIT_PER_ROUND' ? `회차 입금 $${fmtUsd(dca.totalDeposited)}` : undefined
 

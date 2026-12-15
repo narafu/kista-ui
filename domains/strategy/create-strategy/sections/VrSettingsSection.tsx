@@ -2,7 +2,7 @@
 
 import { useEffect, useId, useRef, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import type { VrFields } from '../model/vrFields'
 import { type StrategyFieldSettings } from '@domains/meta/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'

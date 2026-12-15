@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { strategy, VR_RAMP_DEFAULTS_FIXTURE } from '@domains/strategy/model/fixtures'
-import type { DcaRuleFormValues } from './dcaRuleSchema'
+import type { DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
 import type { StrategyFormValues } from './strategyFormSchema'
 import { toStrategySubmission, type SubmissionContext } from './strategySubmission'
 

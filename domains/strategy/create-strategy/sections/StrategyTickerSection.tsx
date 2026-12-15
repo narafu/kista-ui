@@ -1,7 +1,7 @@
 'use client'
 
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import { fmtUsd } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import type { Strategy } from '@domains/strategy/model/types'

@@ -3,7 +3,7 @@ import { act, waitFor } from '@testing-library/react'
 import { mockApi, type ApiHandlers, type ApiRequest } from '@testing/mockApi'
 import { renderAppHook } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
-import type { DcaRuleFormValues } from '@domains/strategy/create-strategy/model/dcaRuleSchema'
+import type { DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
 import type { BacktestParams } from '@domains/strategy/backtest/model/types'
 import { useBacktestForm } from './useBacktestForm'
 

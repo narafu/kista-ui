@@ -3,7 +3,7 @@ import { strategy, dcaRule as buildDcaRule, VR_RAMP_DEFAULTS_FIXTURE } from '@do
 import type { StrategyTypeMeta } from '@domains/meta/model/types'
 import { todayKst } from '@shared/lib/format'
 import { createStrategyFormSchema, strategyFormDefaults } from './strategyFormSchema'
-import { buildDcaRuleDefaults } from './dcaRuleSchema'
+import { buildDcaRuleDefaults } from '@domains/strategy/model/dcaRuleSchema'
 
 const strategyFormSchema = createStrategyFormSchema(VR_RAMP_DEFAULTS_FIXTURE)
 

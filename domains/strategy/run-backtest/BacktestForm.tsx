@@ -14,7 +14,8 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { CycleSeedType } from '@domains/strategy/model/types'
 import { ChoiceButton, OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
-import { DcaBacktestRules, useDcaRuleEditing } from './DcaBacktestRules'
+import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
+import { DcaBacktestRules } from './DcaBacktestRules'
 
 interface Props {
   form: UseBacktestFormResult
@@ -24,7 +25,13 @@ const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
 
 export function BacktestForm({ form }: Props) {
   const { labelOf } = useMeta()
-  const dcaEditing = useDcaRuleEditing(form)
+  const dcaEditing = useDcaRuleEditor({
+    ruleAt: (i) => form.dcaRules[i],
+    count: form.dcaRules.length,
+    add: form.addDcaRule,
+    update: form.updateDcaRule,
+    remove: form.removeDcaRule,
+  })
 
   // DCA 규칙 편집 중이면 폼 자리를 규칙 편집 화면으로 바꾼다(전략 등록과 같은 흐름)
   if (dcaEditing.editor) {

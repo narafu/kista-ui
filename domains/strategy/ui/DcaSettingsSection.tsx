@@ -8,7 +8,7 @@ import { AmountInput } from '@shared/ui/AmountInput'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { STOCK_WEEKDAYS, WEEKDAY_LABEL } from '@domains/strategy/model/dcaFormat'
 import { type DcaWeekday } from '@domains/strategy/model/types'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from './StrategyFieldLabel'
 import { DAY_OPTIONS, LAST_DAY, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
 interface Props {

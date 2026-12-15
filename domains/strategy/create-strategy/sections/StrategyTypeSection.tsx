@@ -2,7 +2,7 @@
 
 import { Zap, Activity } from 'lucide-react'
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import type { Strategy } from '@domains/strategy/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { StrategyTypeMeta } from '@domains/meta/model/types'

@@ -9,7 +9,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { dcaIndicatorLabel } from '@domains/strategy/model/dcaFormat'
 import { type DcaIndicator, type DcaOperator } from '@domains/strategy/model/types'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from './StrategyFieldLabel'
 import { MAX_DCA_CONDITIONS, type DcaConditionFormValue, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
 interface Props {

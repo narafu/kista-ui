@@ -3,7 +3,7 @@
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { Switch } from '@/components/ui/switch'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 
 interface Props {
   autoStart: boolean
