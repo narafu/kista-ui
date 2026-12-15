@@ -172,6 +172,11 @@
 - **전송 규칙**: 램프 8필드는 미입력이면 `vr*` 파라미터를 생략해 서버(`VrRampParams.withDefaults()`)가 운영과 같은 기본값을 채운다. 초기 V도 선택(비우면 서버가 첫 거래일 종가×보유수량으로 산출)
   - 전략 유형 `enabled`는 백테스트에서 보지 않는다(비활성 전략도 실험 가능)
   - 사이클 연속(`cycleSeedType`, 라벨은 `meta.cycleSeedTypes`)은 INFINITE·PRIVACY에만 전송하고 기본 `MAX`(서버 생략 시 기본값과 동일)
+- **DCA**: 규칙 목록을 본문으로 보내야 해서 `POST /api/backtest/dca`로 따로 돈다(나머지는 `GET /api/backtest`, 응답 모양은 같다). 실행 입력은 `type: 'DCA'` 표지를 붙인 `BacktestRunParams`이고 전송 전에 표지를 뗀다
+  - 규칙 목록·편집 화면(`DcaRuleList`·`DcaRuleEditor`)과 규칙 직렬화(`toDcaRuleRequest`)는 전략 등록과 공유한다 — 편집 화면은 등록처럼 폼 자리를 바꾸고 브라우저 이력 한 칸을 쌓는다(`run-backtest/DcaBacktestRules.tsx`)
+  - 현금 흐름(`meta.dcaCashFlowModes`)은 기본 "매수 회차마다 입금"이라 예수금·보유 없이 실행할 수 있다. "시작 예수금만 사용"은 다른 전략처럼 예수금 또는 보유가 필요하다
+  - 공포탐욕 조건이 있을 때만 `GET /api/backtest/dca/coverage`로 이력 시작일을 읽어 시작일 `min`과 제출 사유로 막는다(서버도 400)
+  - 결과는 원금 대비 수익률(`dca.principalReturnRate`)과 입금 효과를 뺀 시간가중 수익률·낙폭(`summary`)을 나란히 보이고, 건너뛴 사유(`meta.dcaSkipReasons`)·규칙별 집계를 아래에 둔다
 - **결과**: 마지막 실행 입력(`mutation.variables`)과 현재 입력이 다르면 결과를 지우지 않고 `isResultStale` 안내만 띄운다. `summary.cagr`는 365일 미만 구간이면 null이다
 
 ## 화면·카드

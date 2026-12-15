@@ -97,6 +97,10 @@ export const testMeta = {
     { code: 'PARTIAL', label: '가용만큼 주문' },
     { code: 'REJECT', label: '주문하지 않음' },
   ],
+  dcaCashFlowModes: [
+    { code: 'SEED_ONLY', label: '시작 예수금만 사용' },
+    { code: 'DEPOSIT_PER_ROUND', label: '매수 회차마다 입금' },
+  ],
   dcaIndicators: [
     { code: 'AVG_PRICE', label: '평단가', description: '전일 종가 vs 평단가 × (1 + n%)', smaPeriods: [] },
     { code: 'SMA', label: '이동평균선', description: '전일 종가 vs SMA(기간)', smaPeriods: [20, 50, 120, 200] },

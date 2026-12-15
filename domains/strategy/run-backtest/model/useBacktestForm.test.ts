@@ -1,8 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { mockApi } from '@testing/mockApi'
+import { mockApi, type ApiHandlers, type ApiRequest } from '@testing/mockApi'
 import { renderAppHook } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
+import type { DcaRuleFormValues } from '@domains/strategy/create-strategy/model/dcaRuleSchema'
 import { useBacktestForm } from './useBacktestForm'
 
 const META = {
@@ -32,13 +33,31 @@ const META = {
         WITHDRAW: { initialGradient: 40, gGraceWeeks: 52, gStepWeeks: 26, gMax: 50, initialPoolLimitRate: 0.1, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.1 },
       },
     }),
+    strategyTypeMeta({
+      code: 'DCA', availableTickers: ['UPRO', 'QLD'],
+      fields: { ticker: { customizable: true, allowedValues: ['UPRO', 'QLD'], defaultValue: 'UPRO' } },
+    }),
   ],
+}
+
+// 매일 종가 $200 매수 — 규칙 편집 화면이 검증해 넘기는 값과 같은 모양
+const BUY_RULE: DcaRuleFormValues = {
+  ruleKey: null, direction: 'BUY', orderType: 'MOC', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null,
+  sizingType: 'AMOUNT', amount: 200, percent: null, shortfall: 'PARTIAL', conditions: [],
+}
+const FEAR_GREED_RULE: DcaRuleFormValues = {
+  ...BUY_RULE,
+  conditions: [{ indicator: 'FEAR_GREED', operator: 'LT', threshold: 25, smaPeriod: null }],
 }
 
 // 백테스트 실행은 GET /api/backtest(mutation) — 응답은 오지 않게 둔다(폼 hook은 보낸 입력·진행 상태만 다룬다).
 // mutate에 넘긴 입력은 hook이 내놓는 resultParams(mutation.variables)로 본다
-function setup() {
-  const { requests } = mockApi({ 'GET /api/backtest': () => new Promise<never>(() => {}) })
+function setup(extra: ApiHandlers = {}) {
+  const { requests } = mockApi({
+    'GET /api/backtest': () => new Promise<never>(() => {}),
+    'POST /api/backtest/dca': () => new Promise<never>(() => {}),
+    ...extra,
+  })
   const { result } = renderAppHook(() => useBacktestForm(), { meta: META })
   // n번째 실행 요청이 나간 뒤 hook이 기록한 마지막 실행 입력
   const sent = async (n = 1) => {
@@ -324,5 +343,103 @@ describe('useBacktestForm', () => {
       result.current.run()
     })
     expect((await sent(2)).cycleSeedType).toBeUndefined()
+  })
+})
+
+describe('useBacktestForm DCA', () => {
+  // DCA는 규칙 목록을 본문으로 보내는 POST — 실행 요청만 센다(공포탐욕 범위 조회 제외)
+  const dcaRuns = (requests: ApiRequest[]) =>
+    requests.filter((r) => r.method === 'POST' && r.path === '/api/backtest/dca')
+
+  it('회차마다 입금이 기본이라 예수금 없이 규칙만으로 실행하고, 규칙을 운영 등록과 같은 모양으로 보낸다', async () => {
+    const { result, requests } = setup()
+
+    act(() => {
+      result.current.setType('DCA')
+      result.current.setFrom('2025-01-02')
+      result.current.setTo('2025-06-30')
+    })
+    expect(result.current.submitDisabledReason).toBe('규칙을 추가하세요.')
+
+    act(() => {
+      result.current.addDcaRule(BUY_RULE)
+    })
+    expect(result.current.dcaCashFlowMode).toBe('DEPOSIT_PER_ROUND')
+    expect(result.current.submitDisabledReason).toBeNull()
+
+    act(() => {
+      result.current.run()
+    })
+    await waitFor(() => expect(dcaRuns(requests)).toHaveLength(1))
+    expect(dcaRuns(requests)[0].body).toEqual({
+      ticker: 'UPRO',
+      from: '2025-01-02',
+      to: '2025-06-30',
+      seed: 0,
+      cashFlowMode: 'DEPOSIT_PER_ROUND',
+      rules: [{
+        direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOC',
+        sizing: { type: 'AMOUNT', amount: 200, percent: null }, shortfall: 'PARTIAL', conditions: [],
+      }],
+    })
+    expect(result.current.resultParams?.type).toBe('DCA')
+  })
+
+  it('시작 예수금만 쓰는 방식은 예수금이나 보유가 있어야 실행할 수 있다', () => {
+    const { result } = setup()
+
+    act(() => {
+      result.current.setType('DCA')
+      result.current.setFrom('2025-01-02')
+      result.current.setTo('2025-06-30')
+      result.current.addDcaRule(BUY_RULE)
+      result.current.setDcaCashFlowMode('SEED_ONLY')
+    })
+    expect(result.current.submitDisabledReason).toBe('예수금 또는 평단가·수량 중 하나는 입력하세요.')
+
+    act(() => {
+      result.current.setSeed(1000)
+    })
+    expect(result.current.submitDisabledReason).toBeNull()
+  })
+
+  it('공포탐욕 조건이 있으면 지수 이력 시작일 이전 시작을 막고 그 날짜를 최소 시작일로 준다', async () => {
+    const { result, requests } = setup({ 'GET /api/backtest/dca/coverage': { fearGreedFrom: '2021-01-23' } })
+
+    act(() => {
+      result.current.setType('DCA')
+      result.current.setFrom('2021-01-04')
+      result.current.setTo('2021-06-30')
+      result.current.addDcaRule(BUY_RULE)
+    })
+    // 공포탐욕 조건이 없으면 범위를 조회하지 않는다
+    expect(requests).toHaveLength(0)
+    expect(result.current.dcaMinFrom).toBeNull()
+
+    act(() => {
+      result.current.updateDcaRule(0, FEAR_GREED_RULE)
+    })
+    await waitFor(() => expect(result.current.dcaMinFrom).toBe('2021-01-23'))
+    expect(result.current.submitDisabledReason).toBe('공포탐욕 조건이 있으면 시작일은 2021-01-23 이후여야 합니다.')
+
+    act(() => {
+      result.current.setFrom('2021-01-23')
+    })
+    expect(result.current.submitDisabledReason).toBeNull()
+  })
+
+  it('reset()은 DCA 규칙과 현금 흐름 방식도 되돌린다', () => {
+    const { result } = setup()
+
+    act(() => {
+      result.current.setType('DCA')
+      result.current.addDcaRule(BUY_RULE)
+      result.current.setDcaCashFlowMode('SEED_ONLY')
+    })
+    act(() => {
+      result.current.reset()
+    })
+    expect(result.current.dcaRules).toEqual([])
+    expect(result.current.dcaCashFlowMode).toBe('DEPOSIT_PER_ROUND')
   })
 })

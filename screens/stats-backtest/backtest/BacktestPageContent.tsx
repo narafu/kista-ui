@@ -9,6 +9,8 @@ import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
 import { Surface } from '@shared/ui/Surface'
 import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
 import { BacktestSummaryCards } from './BacktestSummaryCards'
+import { DcaBacktestSummaryCards } from './DcaBacktestSummaryCards'
+import { DcaBacktestBreakdown } from './DcaBacktestBreakdown'
 
 export function BacktestPageContent() {
   const form = useBacktestForm()
@@ -38,10 +40,14 @@ export function BacktestPageContent() {
               입력값이 바뀌었습니다. 아래 결과는 이전 입력 기준이며, 다시 실행하면 갱신됩니다.
             </p>
           )}
-          <BacktestSummaryCards
-            summary={result.summary}
-            excludesRecurringFlows={form.resultParams?.type === 'VR' && !!form.resultParams.vrRecurringAmount}
-          />
+          {result.dca ? (
+            <DcaBacktestSummaryCards summary={result.summary} dca={result.dca} />
+          ) : (
+            <BacktestSummaryCards
+              summary={result.summary}
+              excludesRecurringFlows={form.resultParams?.type === 'VR' && !!form.resultParams.vrRecurringAmount}
+            />
+          )}
           <Surface>
             <EquityLineChart
               title="백테스트 자산 추이"
@@ -56,6 +62,7 @@ export function BacktestPageContent() {
               markerLabel="사이클 시작"
             />
           </Surface>
+          {result.dca && <DcaBacktestBreakdown dca={result.dca} />}
           <BacktestWarnings warnings={result.warnings} />
         </div>
       ) : (

@@ -14,6 +14,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { CycleSeedType } from '@domains/strategy/model/types'
 import { ChoiceButton, OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
+import { DcaBacktestRules, useDcaRuleEditing } from './DcaBacktestRules'
 
 interface Props {
   form: UseBacktestFormResult
@@ -23,14 +24,24 @@ const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
 
 export function BacktestForm({ form }: Props) {
   const { labelOf } = useMeta()
+  const dcaEditing = useDcaRuleEditing(form)
+
+  // DCA 규칙 편집 중이면 폼 자리를 규칙 편집 화면으로 바꾼다(전략 등록과 같은 흐름)
+  if (dcaEditing.editor) {
+    return (
+      <Surface size="flush" className="overflow-hidden px-4 pt-6 text-sm">
+        {dcaEditing.editor}
+      </Surface>
+    )
+  }
+
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
       <div className="flex flex-col gap-5 px-4 pt-6">
         <div>
           <Label id="backtestTypeLabel" className={FIELD_LABEL_CLASS}>매매 전략</Label>
           <div role="group" aria-labelledby="backtestTypeLabel" className="grid grid-cols-2 gap-2.5">
-            {/* 백엔드 백테스트는 DCA 미지원(spec 3.5) — 지원 추가 시 필터 제거 */}
-            {form.meta.strategyTypes.filter((t) => t.code !== 'DCA').map((t) => {
+            {form.meta.strategyTypes.map((t) => {
               const selected = form.type === t.code
               const singleTicker = (t.availableTickers?.length ?? 0) <= 1
               return (
@@ -72,7 +83,8 @@ export function BacktestForm({ form }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="backtestFrom" className={FIELD_LABEL_CLASS}>시작일</Label>
-            <Input id="backtestFrom" type="date" value={form.from} onChange={(e) => form.setFrom(e.target.value)} disabled={form.isLoading} />
+            {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력은 제출 사유로 막는다 */}
+            <Input id="backtestFrom" type="date" value={form.from} min={form.dcaMinFrom ?? undefined} onChange={(e) => form.setFrom(e.target.value)} disabled={form.isLoading} />
           </div>
           <div>
             <Label htmlFor="backtestTo" className={FIELD_LABEL_CLASS}>종료일</Label>
@@ -138,7 +150,9 @@ export function BacktestForm({ form }: Props) {
           </div>
         )}
 
-        {form.type !== 'VR' && form.meta.cycleSeedTypes.length > 0 && (
+        {form.type === 'DCA' && <DcaBacktestRules form={form} editing={dcaEditing} />}
+
+        {(form.type === 'INFINITE' || form.type === 'PRIVACY') && form.meta.cycleSeedTypes.length > 0 && (
           <div>
             <Label id="backtestCycleSeedLabel" className={FIELD_LABEL_CLASS}>사이클 연속</Label>
             <div role="group" aria-labelledby="backtestCycleSeedLabel" className="grid grid-cols-3 gap-2">
