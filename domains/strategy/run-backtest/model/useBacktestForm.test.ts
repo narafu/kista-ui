@@ -4,6 +4,7 @@ import { mockApi, type ApiHandlers, type ApiRequest } from '@testing/mockApi'
 import { renderAppHook } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { DcaRuleFormValues } from '@domains/strategy/create-strategy/model/dcaRuleSchema'
+import type { BacktestParams } from '@domains/strategy/backtest/model/types'
 import { useBacktestForm } from './useBacktestForm'
 
 const META = {
@@ -59,13 +60,15 @@ function setup(extra: ApiHandlers = {}) {
     ...extra,
   })
   const { result } = renderAppHook(() => useBacktestForm(), { meta: META })
-  // n번째 실행 요청이 나간 뒤 hook이 기록한 마지막 실행 입력
-  const sent = async (n = 1) => {
+  // n번째 실행 요청이 나간 뒤 hook이 기록한 마지막 실행 입력 — DCA가 아닌 전략(GET /api/backtest) 입력으로 좁혀 돌려준다
+  const sent = async (n = 1): Promise<BacktestParams> => {
     await waitFor(() => {
       expect(requests).toHaveLength(n)
       expect(result.current.resultParams).toBeDefined()
     })
-    return result.current.resultParams!
+    const params = result.current.resultParams!
+    if (params.type === 'DCA') throw new Error('DCA가 아닌 전략의 실행 입력을 기대했다')
+    return params
   }
   return { result, requests, sent }
 }
