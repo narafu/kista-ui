@@ -62,7 +62,9 @@ export function BacktestPageContent() {
               markerLabel="사이클 시작"
             />
           </Surface>
-          {result.dca && <DcaBacktestBreakdown dca={result.dca} />}
+          {result.dca && (
+            <DcaBacktestBreakdown dca={result.dca} rules={form.resultParams?.type === 'DCA' ? form.resultParams.rules : undefined} />
+          )}
           <BacktestWarnings warnings={result.warnings} />
         </div>
       ) : (

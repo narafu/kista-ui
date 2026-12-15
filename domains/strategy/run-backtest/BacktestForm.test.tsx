@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
+import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { BacktestForm } from './BacktestForm'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
 
@@ -19,10 +19,7 @@ function makeForm(codes: string[], over: Partial<UseBacktestFormResult> = {}): U
     meta: {
       cycleSeedTypes: [],
       strategyTypes: codes.map((code) => ({ code, availableTickers: ['TQQQ', 'SOXL'] })),
-      dcaCashFlowModes: [
-        { code: 'SEED_ONLY', label: '시작 예수금만 사용' },
-        { code: 'DEPOSIT_PER_ROUND', label: '매수 회차마다 입금' },
-      ],
+      dcaCashFlowModes: testMeta.dcaCashFlowModes,
     },
     type: 'INFINITE',
     setType: vi.fn(),
@@ -60,16 +57,15 @@ describe('BacktestForm DCA', () => {
       meta: {
         cycleSeedTypes: [{ code: 'MAX', label: '전액 이월' }],
         strategyTypes: [{ code: 'DCA', availableTickers: ['UPRO'] }],
-        dcaCashFlowModes: [
-          { code: 'SEED_ONLY', label: '시작 예수금만 사용' },
-          { code: 'DEPOSIT_PER_ROUND', label: '매수 회차마다 입금' },
-        ],
+        dcaCashFlowModes: testMeta.dcaCashFlowModes,
       },
     } as unknown as Partial<UseBacktestFormResult>)
     renderApp(<BacktestForm form={form} />, { meta: META })
 
     expect(screen.getByRole('group', { name: '현금 흐름' })).toBeInTheDocument()
-    expect(screen.getByText('매수 회차마다 입금')).toBeInTheDocument()
+    for (const mode of testMeta.dcaCashFlowModes) {
+      expect(screen.getByRole('button', { name: mode.label })).toBeInTheDocument()
+    }
     expect(screen.getByRole('button', { name: /매수 규칙 추가/ })).toBeInTheDocument()
     expect(screen.queryByText('사이클 연속')).not.toBeInTheDocument()
   })

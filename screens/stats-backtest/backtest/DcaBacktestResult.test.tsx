@@ -42,4 +42,19 @@ describe('DCA 백테스트 결과', () => {
     expect(screen.getByText('규칙 1')).toBeInTheDocument()
     expect(screen.getByText('주문 5 · 체결 4 · 건너뜀 2')).toBeInTheDocument()
   })
+
+  it('실행 입력의 규칙이 있으면 규칙 목록과 같은 요약 문구를 순번 옆에 보인다', () => {
+    renderApp(
+      <DcaBacktestBreakdown
+        dca={DCA}
+        rules={[{
+          direction: 'BUY', frequency: 'WEEKLY', dayOfWeek: 'MONDAY', dayOfMonth: null, orderType: 'MOC',
+          sizing: { type: 'HOLDING_PERCENT', amount: null, percent: 10 }, shortfall: 'PARTIAL', conditions: [],
+        }]}
+      />,
+    )
+
+    expect(screen.getByText('규칙 1')).toBeInTheDocument()
+    expect(screen.getByText('매수 · 매주 월요일 · MOC(종가시장가) · 보유 10%')).toBeInTheDocument()
+  })
 })
