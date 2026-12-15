@@ -2408,7 +2408,7 @@ export interface paths {
         };
         /**
          * 계좌 목록 조회
-         * @description [페이지형] 소유자 닉네임과 전략 목록을 포함한 계좌 목록. 정렬: 생성 시각 내림차순, id 내림차순. 필터 from·to(생성일 KST, 둘 다 포함)·userId·broker·strategyType(해당 종류의 전략 보유 — 상태 무관, 삭제 제외)은 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 소유자 닉네임과 전략 목록, 원장 금액(계좌 예수금·평가금 합, 전략별 보유수량·평단가·예수금·평가금)을 포함한 계좌 목록. 평가금은 공용 시세 기준이며 시세 조회 실패면 null. 정렬: 생성 시각 내림차순, id 내림차순. 필터 from·to(생성일 KST, 둘 다 포함)·userId·broker·strategyType(해당 종류의 전략 보유 — 상태 무관, 삭제 제외)은 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["listAccounts"];
         put?: never;
@@ -5499,6 +5499,8 @@ export interface components {
             broker?: string | null;
             /** @description 계좌에 등록된 전략 목록 */
             strategies: components["schemas"]["AdminStrategyResponse"][];
+            /** @description 원장 합계 (예수금·평가금) — 계좌 목록 조회에서만 채우고 그 외 응답은 null */
+            ledger?: components["schemas"]["AdminAccountLedgerResponse"] | null;
         };
         AdminStrategyResponse: {
             /**
@@ -5527,6 +5529,30 @@ export interface components {
              * @example NONE
              */
             cycleSeedType: string;
+            /** @description 최신 원장 (보유·평단가·예수금·평가금) — 계좌 목록 조회에서만 채우고 그 외 응답은 null */
+            ledger?: components["schemas"]["AdminStrategyLedgerResponse"] | null;
+        };
+        AdminStrategyLedgerResponse: {
+            /** @description 보유 수량 (원장 없음이면 0) */
+            holdings: number;
+            /** @description 평단가 (원장 없음·보유 0이면 null) */
+            avgPrice?: number | null;
+            /** @description 원장 예수금 (원장 없음이면 0) */
+            deposit: number;
+            /** @description 평가금 — 보유 × 현재가 (보유 0이면 0, 시세 조회 실패·누락이면 null) */
+            evaluation?: number | null;
+        };
+        AdminAccountLedgerResponse: {
+            /**
+             * @description 계좌 통화
+             * @example USD
+             * @enum {string}
+             */
+            currency: "KRW" | "USD";
+            /** @description 예수금 합 — 종료 제외 전략들의 최신 원장 예수금 합 */
+            deposit: number;
+            /** @description 평가금 합 — 원장 보유 × 현재가 합 (시세 조회 실패·누락이면 null) */
+            evaluation?: number | null;
         };
         ItemsAdminAccountResponse: {
             items: components["schemas"]["AdminAccountResponse"][];

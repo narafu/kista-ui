@@ -7,6 +7,8 @@ import { Badge } from '@shared/ui/Badge'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { cn } from '@shared/lib/utils'
+import { fmtMoneyOrDash, fmtShares } from '@shared/lib/format'
+import type { Currency } from '@shared/lib/api-schema'
 
 const HEAD_CLASS = 'whitespace-nowrap'
 
@@ -20,18 +22,42 @@ function StrategyBadge({ strategy, statusLabel }: { strategy: AdminStrategy; sta
   )
 }
 
+// 계좌 통화 — 원장이 없으면(이 목록 외 응답) 달러로 본다
+function currencyOf(account: AdminAccount): Currency {
+  return account.ledger?.currency ?? 'USD'
+}
+
+// 전략 한 줄 — 배지 옆에 최신 원장(보유·평단가·예수금·평가금). 원장이 없는 응답이면 배지만
+function StrategyLine({ strategy, statusLabel, currency }: { strategy: AdminStrategy; statusLabel: string; currency: Currency }) {
+  const ledger = strategy.ledger
+  return (
+    <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+      <StrategyBadge strategy={strategy} statusLabel={statusLabel} />
+      {ledger && (
+        <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
+          {fmtShares(ledger.holdings)} · 평단 {fmtMoneyOrDash(ledger.avgPrice, currency)} · 예수금 {fmtMoneyOrDash(ledger.deposit, currency)} · 평가 {fmtMoneyOrDash(ledger.evaluation, currency)}
+        </span>
+      )}
+    </li>
+  )
+}
+
 export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
   const { labelOf } = useMeta()
 
   return (
     <div className="rounded-xl border border-border overflow-x-auto" role="region" aria-label="계좌 목록" tabIndex={0}>
-      <table className={cn('min-w-[720px] w-full text-sm', evenColumnsClass(5))}>
+      <table className={cn('min-w-[1080px] w-full text-sm', evenColumnsClass(7))}>
         <thead className="bg-muted/50 border-b border-border">
           <tr>
             <TableHeadCell className={HEAD_CLASS}>소유자</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>계좌명</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>증권사</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>계좌번호</TableHeadCell>
+            {/* 합계는 종료 전략을 뺀 원장 기준 — 사용자 계좌 상세 "전략 합산"과 같은 값 */}
+            <TableHeadCell className={HEAD_CLASS} numeric>예수금</TableHeadCell>
+            <TableHeadCell className={HEAD_CLASS} numeric>평가금</TableHeadCell>
+            {/* 전략·원장 줄은 균등 폭보다 넓어 내용 폭을 유지한다 */}
             <TableHeadCell className={HEAD_CLASS}>전략</TableHeadCell>
           </tr>
         </thead>
@@ -43,13 +69,15 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
               <TableDataCell className="text-muted-foreground">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</TableDataCell>
               {/* 서버가 이미 마스킹해 내려주는 번호라 공개 토글이 없다 */}
               <TableDataCell className="text-muted-foreground font-mono">{acc.accountNoMasked || '-'}</TableDataCell>
-              <TableDataCell>
+              <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.deposit, currencyOf(acc))}</TableDataCell>
+              <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.evaluation, currencyOf(acc))}</TableDataCell>
+              <TableDataCell className="text-left">
                 {acc.strategies.length > 0 ? (
-                  <div className="flex flex-wrap justify-center gap-1">
+                  <ul className="flex flex-col gap-1">
                     {acc.strategies.map((s) => (
-                      <StrategyBadge key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} />
+                      <StrategyLine key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} currency={currencyOf(acc)} />
                     ))}
-                  </div>
+                  </ul>
                 ) : (
                   <span className="text-muted-foreground">-</span>
                 )}
