@@ -55,6 +55,6 @@ describe('DCA 백테스트 결과', () => {
     )
 
     expect(screen.getByText('규칙 1')).toBeInTheDocument()
-    expect(screen.getByText('매수 · 매주 월요일 · MOC(종가시장가) · 보유 10%')).toBeInTheDocument()
+    expect(screen.getByText('매수 · 매주 월요일 · MOC · 보유 10%')).toBeInTheDocument()
   })
 })
