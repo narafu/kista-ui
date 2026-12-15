@@ -466,6 +466,13 @@ describe('useBacktestForm DCA', () => {
     expect(result.current.dcaMinFrom).toBeNull()
   })
 
+  it('현금 흐름 방식은 고르기 전까지 meta 기본값을 따른다', () => {
+    mockApi({})
+    const { result } = renderAppHook(() => useBacktestForm(), { meta: { ...META, dcaCashFlowModeDefault: 'SEED_ONLY' } })
+
+    expect(result.current.dcaCashFlowMode).toBe('SEED_ONLY')
+  })
+
   it('reset()은 DCA 규칙과 현금 흐름 방식도 되돌린다', () => {
     const { result } = setup()
 

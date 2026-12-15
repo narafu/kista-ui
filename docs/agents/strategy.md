@@ -177,7 +177,7 @@
   - 전략 등록과 공유하는 조각은 두 슬라이스 밖에 둔다 — 컴포넌트(`DcaRuleList`·`DcaRuleEditor`와 그 하위 `DcaSettingsSection`·`DcaConditionsSection`·`StrategyFieldLabel`, 편집 hook `useDcaRuleEditor`)는 `domains/strategy/ui/`, 규칙 스키마·직렬화(`dcaRuleSchema`·`toDcaRuleRequest`)는 `domains/strategy/model/dcaRuleSchema.ts`. 폼 가지 스키마(`dcaFormShape`·`refineDcaForm`)는 등록 전용이라 `create-strategy/model/strategyFormSchema.ts`에 있다
   - 편집 화면은 등록처럼 폼 자리를 바꾸고 브라우저 이력 한 칸을 쌓는다(`BacktestForm`이 `useDcaRuleEditor`를 `useBacktestForm`의 규칙 state로 부른다)
   - 제출 사유는 입력 형식만 본다: 다른 전략과 같은 종목·기간·보유 쌍 형식과 "규칙 0개". 업무 규칙(현금 흐름 방식별 시작 자금, 규칙 개수 상한, 공포탐욕 시작일)은 서버 400이 판정하고 그 detail이 폼 안 오류(`errorMessage` = `apiInlineMsg`)로 보인다(ui-api-contract)
-  - 현금 흐름(`meta.dcaCashFlowModes`) 기본값은 상수 `DEFAULT_DCA_CASH_FLOW_MODE`("매수 회차마다 입금", 서버 생략 시 기본과 같음)다. meta `EnumMeta`에 기본값 표시가 없어 화면에서 선택돼 보일 버튼을 정할 근거가 이것뿐이라 남겼다 — meta에 기본값 표시가 생기면 그 값으로 바꾼다
+  - 현금 흐름(`meta.dcaCashFlowModes`)은 사용자가 고르기 전까지 `meta.dcaCashFlowModeDefault`(서버가 `cashFlowMode` 생략 시 쓰는 값)로 파생한다
   - 공포탐욕 조건이 있을 때만 `GET /api/backtest/dca/coverage`(`useBacktestForm` 안의 `$api.useQuery`)로 이력 시작일을 읽어 시작일 입력의 `min`으로만 둔다. 직접 입력한 이른 날짜는 서버 400이 거부한다. 응답이 null(이력 없음)이면 공포탐욕 조건을 쓸 수 없다는 고정 안내를 규칙 목록 아래에 보인다
   - 결과는 원금 대비 수익률(`dca.principalReturnRate`)과 입금 효과를 뺀 시간가중 수익률·낙폭(`summary`)을 나란히 보이고, 건너뛴 사유(`meta.dcaSkipReasons`)·규칙별 집계를 아래에 둔다. 규칙별 집계는 서버 `ruleNumber`(요청 순번) 옆에 결과를 낸 실행 입력(`resultParams`)의 규칙을 규칙 목록과 같은 요약 문구(`formatDcaRuleWhen`·`formatDcaSizing`)로 함께 보인다. 요약 카드는 `BacktestSummaryCards`의 `backtestSummaryCard`를 함께 쓴다
 - **결과**: 마지막 실행 입력(`mutation.variables`)과 현재 입력이 다르면 결과를 지우지 않고 `isResultStale` 안내만 띄운다. `summary.cagr`는 365일 미만 구간이면 null이다

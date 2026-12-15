@@ -12,10 +12,6 @@ import { vrRampInvalidReason } from '@domains/strategy/model/poolLimitRamp'
 import type { CycleSeedType } from '@domains/strategy/model/types'
 import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
 
-// 기본은 매수 회차마다 입금 — 적립식의 실제 모습(매번 새 돈을 넣는다)을 그대로 본다(decisions.md "DCA 백테스트" D1).
-// 서버 기본값(cashFlowMode 생략 시)과 같은 값이다. meta dcaCashFlowModes에 기본값 표시가 없어 화면에서 선택돼 보일 버튼을 정할 근거가 이것뿐이다
-const DEFAULT_DCA_CASH_FLOW_MODE: DcaCashFlowMode = 'DEPOSIT_PER_ROUND'
-
 // 운영 전략 등록과 같은 범위로 백테스트한다 — 분할 수·밴드 폭·주기·적립 모드의 선택지·기본값과 VR 램프 기본값표는 meta가 SSOT.
 // 사용자가 고르지 않은 값은 state에 복사하지 않고(null) 읽는 시점에 meta 기본값으로 파생한다(서버 상태를 useState에 미러링 금지)
 export function useBacktestForm() {
@@ -39,7 +35,7 @@ export function useBacktestForm() {
   const [vrRamp, setVrRamp] = useState<VrRampValues>(EMPTY_VR_RAMP)
   // DCA 규칙 — 규칙 편집 화면(DcaRuleEditor)이 zod로 검증한 값만 들어온다. 전략 전환에도 남겨 두고 초기화에서만 비운다
   const [dcaRules, setDcaRules] = useState<DcaRuleFormValues[]>([])
-  const [dcaCashFlowMode, setDcaCashFlowMode] = useState<DcaCashFlowMode>(DEFAULT_DCA_CASH_FLOW_MODE)
+  const [dcaCashFlowModeOverride, setDcaCashFlowMode] = useState<DcaCashFlowMode | null>(null)
 
   const typeMeta = meta.strategyTypes.find((t) => t.code === type)
   const settings = typeMeta?.fields
@@ -51,6 +47,8 @@ export function useBacktestForm() {
   const vrIntervalWeeks = intervalWeeksOverride ?? settings?.intervalWeeks?.defaultValue ?? null
   const vrRecurringMode: VrRecurringMode = recurringModeOverride ?? settings?.recurringMode?.defaultValue ?? 'HOLD'
   const rampDefaults = typeMeta?.vrRampDefaults?.[vrRecurringMode]
+  // 고르지 않았으면 서버가 cashFlowMode 생략 시 쓰는 기본값(meta)
+  const dcaCashFlowMode = dcaCashFlowModeOverride ?? meta.dcaCashFlowModeDefault
   const isDca = type === 'DCA'
   // 공포탐욕 조건은 저장된 지수 이력 시작일 이후로만 판정할 수 있다(decisions.md "DCA 백테스트" D9).
   // 시작일 입력의 min과 이력이 없을 때의 안내에만 쓴다 — 이른 시작일 거부는 서버 400이 판정하고 errorMessage로 보인다
@@ -205,7 +203,7 @@ export function useBacktestForm() {
     setAvgPrice(null)
     setQuantity(null)
     setDcaRules([])
-    setDcaCashFlowMode(DEFAULT_DCA_CASH_FLOW_MODE)
+    setDcaCashFlowMode(null)
     mutation.reset()
   }
 
