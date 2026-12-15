@@ -55,13 +55,14 @@ const ETF_BENCHMARKS: EtfBenchmarkContent[] = [
   },
 ]
 
+// 표에 없는 심볼은 API가 UI보다 먼저 새 ETF를 내린 경우다 — 소개 없이 심볼만 보인다
 export function getEtfBenchmarkContent(symbol: string): EtfBenchmarkContent {
   const normalizedSymbol = symbol.trim().toUpperCase() as EtfBenchmarkSymbol
   return ETF_BENCHMARKS.find((item) => item.symbol === normalizedSymbol) ?? {
     symbol: normalizedSymbol,
     label: normalizedSymbol,
-    fullName: '사용자 설정 ETF',
-    riskChipLabel: '사용자 설정',
-    description: '관리자 설정에 등록된 ETF 벤치마크 자산입니다.',
+    fullName: 'ETF',
+    riskChipLabel: '-',
+    description: '아직 소개가 준비되지 않은 ETF입니다.',
   }
 }

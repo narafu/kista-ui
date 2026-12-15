@@ -2,7 +2,7 @@ import type { Currency, Schema } from '@shared/lib/api-schema'
 import type { paths } from '@shared/lib/api-types'
 import type { PeriodQuery } from '@shared/lib/date-range'
 
-// 허용 ETF는 관리자 운영 설정(meta.benchmarkEtf)이라 런타임 문자열이다 — 요청 경계에서만 스펙 enum으로 좁힌다(EtfRequestSymbol)
+// 스펙은 ETF 심볼을 enum으로 고정하지만, API가 새 심볼을 먼저 배포하면 UI 생성 타입보다 앞선 값이 meta.benchmarkEtf로 온다 — 화면은 문자열로 받고 요청 경계에서만 스펙 enum으로 좁힌다(EtfRequestSymbol)
 export type EtfBenchmarkSymbol = string
 export type EtfRequestSymbol = NonNullable<NonNullable<paths['/api/stats/housing-benchmark/etf-series']['get']['parameters']['query']>['symbol']>
 

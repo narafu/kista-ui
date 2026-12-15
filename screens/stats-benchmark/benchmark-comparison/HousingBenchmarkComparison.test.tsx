@@ -369,12 +369,12 @@ describe('HousingBenchmarkComparison', () => {
 
   it('meta에만 있는 ETF 심볼도 일반 ETF 옵션으로 표시한다', async () => {
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
-      // 스펙 enum 밖 심볼(배포 사이 낡은 메타 등)도 표가 모르는 ETF로 그린다
+      // API가 UI 생성 타입보다 먼저 새 ETF를 내리면 스펙 enum 밖 심볼이 온다
       benchmarkEtf: { allowedValues: ['VOO'], defaultValue: 'VOO' } as unknown as MetaBundle['benchmarkEtf'],
     })
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '벤치마크 자산' }))
-    expect(await screen.findByRole('option', { name: 'VOO (사용자 설정 ETF)' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'VOO (ETF)' })).toBeInTheDocument()
     await expectBenchmarkContaining({
       benchmarkType: 'ETF',
       symbol: 'VOO',
