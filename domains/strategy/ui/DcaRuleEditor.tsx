@@ -18,11 +18,12 @@ interface Props {
   onDone: (v: DcaRuleFormValues) => void
   onDelete?: () => void
   onCancel: () => void
+  backtest?: boolean
 }
 
 // 규칙 하나의 편집 화면 — 자체 초안 폼이라 "이전"은 부모 규칙 목록을 건드리지 않는다.
 // 부모 <form> 밖에서 렌더해야 한다(중첩 form이면 Enter·완료가 부모 제출로 이어진다)
-export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel }: Props) {
+export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel, backtest }: Props) {
   const { findStrategyType, labelOf } = useMeta()
   const typeMeta = findStrategyType('DCA')
   const form = useForm<DcaRuleFormValues>({ resolver: zodResolver(dcaRuleSchema), defaultValues: initial })
@@ -48,7 +49,7 @@ export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel }: Pr
         frequencies={typeMeta?.frequencies ?? []}
       />
       <DcaConditionsSection form={form} indicators={typeMeta?.conditionIndicators ?? []} direction={direction} />
-      <DcaSizingSection form={form} />
+      <DcaSizingSection form={form} backtest={backtest} />
       {!isNew && onDelete && (
         <Button type="button" variant="destructive" size="form" className="mt-6 w-full" onClick={onDelete}>
           규칙 삭제

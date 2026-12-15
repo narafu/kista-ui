@@ -31,6 +31,7 @@ export function BacktestForm({ form }: Props) {
     add: form.addDcaRule,
     update: form.updateDcaRule,
     remove: form.removeDcaRule,
+    backtest: true,
   })
 
   // DCA 규칙 편집 중이면 폼 자리를 규칙 편집 화면으로 바꾼다(전략 등록과 같은 흐름)

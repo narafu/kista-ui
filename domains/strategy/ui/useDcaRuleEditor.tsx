@@ -16,12 +16,13 @@ interface DcaRuleStore {
   add: (rule: DcaRuleFormValues) => void
   update: (index: number, rule: DcaRuleFormValues) => void
   remove: (index: number) => void
+  backtest?: boolean
 }
 
 // 규칙 하나의 편집 화면 상태 — 호출부는 편집 중이면 폼 자리에 editor를 그리고, 목록은 listRef 안에 registerRowRef로 줄을 등록한다.
 // 편집 화면은 브라우저 이력 한 칸을 쌓아 뒤로가기가 목록으로 돌아가게 하고, 돌아오면 편집하던 줄(없으면 그 방향 추가 버튼)로 포커스한다.
 // 전략 등록(DcaSection)과 DCA 백테스트(BacktestForm)가 함께 쓴다
-export function useDcaRuleEditor({ ruleAt, count, add, update, remove }: DcaRuleStore) {
+export function useDcaRuleEditor({ ruleAt, count, add, update, remove, backtest }: DcaRuleStore) {
   const [editing, setEditing] = useState<{ index: number | null; direction: DcaDirection } | null>(null)
   const rowRefs = useRef(new Map<number, HTMLButtonElement>())
   const listRef = useRef<HTMLFieldSetElement>(null)
@@ -60,6 +61,7 @@ export function useDcaRuleEditor({ ruleAt, count, add, update, remove }: DcaRule
       <DcaRuleEditor
         initial={index == null ? buildDcaRuleDefaults(direction) : ruleAt(index)}
         isNew={index == null}
+        backtest={backtest}
         onCancel={() => exit(() => {})}
         onDone={(v) => exit(() => {
           if (index == null) {
