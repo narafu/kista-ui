@@ -49,6 +49,9 @@ export function DcaBacktestRules({ form, editing }: Props) {
           registerRowRef={editing.registerRowRef}
         />
       </fieldset>
+      {form.dcaFearGreedUnavailable && (
+        <p className="text-sm text-status-error">공포탐욕 지수 이력이 없어 공포탐욕 조건은 쓸 수 없습니다.</p>
+      )}
     </>
   )
 }

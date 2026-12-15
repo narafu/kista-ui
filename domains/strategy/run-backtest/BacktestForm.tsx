@@ -90,7 +90,7 @@ export function BacktestForm({ form }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="backtestFrom" className={FIELD_LABEL_CLASS}>시작일</Label>
-            {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력은 제출 사유로 막는다 */}
+            {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력한 이른 날짜는 서버 400이 거부한다 */}
             <Input id="backtestFrom" type="date" value={form.from} min={form.dcaMinFrom ?? undefined} onChange={(e) => form.setFrom(e.target.value)} disabled={form.isLoading} />
           </div>
           <div>

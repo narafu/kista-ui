@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { act, waitFor } from '@testing-library/react'
-import { mockApi, type ApiHandlers, type ApiRequest } from '@testing/mockApi'
+import { apiError, mockApi, type ApiHandlers, type ApiRequest } from '@testing/mockApi'
 import { renderAppHook } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
@@ -388,8 +388,12 @@ describe('useBacktestForm DCA', () => {
     expect(result.current.resultParams?.type).toBe('DCA')
   })
 
-  it('시작 예수금만 쓰는 방식은 예수금이나 보유가 있어야 실행할 수 있다', () => {
-    const { result } = setup()
+  // 시작 자금 요건(현금 흐름 방식·매수 규칙 유무)은 서버가 판정한다 — 폼은 막지 않고 400 detail을 폼 안 오류로 보인다
+  it('시작 예수금만 쓰는 방식에서 예수금이 없어도 실행 요청을 보내고, 서버 400의 detail을 오류 문구로 보인다', async () => {
+    const detail = '시작 예수금만 사용하는 방식은 예수금이나 보유 수량이 있어야 합니다.'
+    const { result, requests } = setup({
+      'POST /api/backtest/dca': apiError(400, { status: 400, title: 'Bad Request', detail }),
+    })
 
     act(() => {
       result.current.setType('DCA')
@@ -398,16 +402,33 @@ describe('useBacktestForm DCA', () => {
       result.current.addDcaRule(BUY_RULE)
       result.current.setDcaCashFlowMode('SEED_ONLY')
     })
-    expect(result.current.submitDisabledReason).toBe('예수금 또는 평단가·수량 중 하나는 입력하세요.')
+    expect(result.current.submitDisabledReason).toBeNull()
 
     act(() => {
-      result.current.setSeed(1000)
+      result.current.run()
+    })
+    await waitFor(() => expect(result.current.errorMessage).toBe(detail))
+    expect(dcaRuns(requests)[0].body).toMatchObject({ seed: 0, cashFlowMode: 'SEED_ONLY' })
+  })
+
+  it('매도 규칙만 있어도 예수금 요건은 폼이 판정하지 않는다', () => {
+    const { result } = setup()
+
+    act(() => {
+      result.current.setType('DCA')
+      result.current.setFrom('2025-01-02')
+      result.current.setTo('2025-06-30')
+      result.current.addDcaRule({ ...BUY_RULE, direction: 'SELL' })
     })
     expect(result.current.submitDisabledReason).toBeNull()
   })
 
-  it('공포탐욕 조건이 있으면 지수 이력 시작일 이전 시작을 막고 그 날짜를 최소 시작일로 준다', async () => {
-    const { result, requests } = setup({ 'GET /api/backtest/dca/coverage': { fearGreedFrom: '2021-01-23' } })
+  it('공포탐욕 조건이 있으면 지수 이력 시작일을 최소 시작일로 주고, 더 이른 시작일 거부는 서버 400 detail로 보인다', async () => {
+    const detail = '공포탐욕 조건이 있으면 시작일은 2021-01-23 이후여야 합니다.'
+    const { result, requests } = setup({
+      'GET /api/backtest/dca/coverage': { fearGreedFrom: '2021-01-23' },
+      'POST /api/backtest/dca': apiError(400, { status: 400, title: 'Bad Request', detail }),
+    })
 
     act(() => {
       result.current.setType('DCA')
@@ -423,12 +444,26 @@ describe('useBacktestForm DCA', () => {
       result.current.updateDcaRule(0, FEAR_GREED_RULE)
     })
     await waitFor(() => expect(result.current.dcaMinFrom).toBe('2021-01-23'))
-    expect(result.current.submitDisabledReason).toBe('공포탐욕 조건이 있으면 시작일은 2021-01-23 이후여야 합니다.')
+    expect(result.current.dcaFearGreedUnavailable).toBe(false)
+    // 시작일 제한은 날짜 입력의 min으로만 안내하고 제출은 막지 않는다
+    expect(result.current.submitDisabledReason).toBeNull()
 
     act(() => {
-      result.current.setFrom('2021-01-23')
+      result.current.run()
     })
-    expect(result.current.submitDisabledReason).toBeNull()
+    await waitFor(() => expect(result.current.errorMessage).toBe(detail))
+    expect(dcaRuns(requests)).toHaveLength(1)
+  })
+
+  it('공포탐욕 이력이 없으면 공포탐욕 조건을 쓸 수 없다고 알린다', async () => {
+    const { result } = setup({ 'GET /api/backtest/dca/coverage': { fearGreedFrom: null } })
+
+    act(() => {
+      result.current.setType('DCA')
+      result.current.addDcaRule(FEAR_GREED_RULE)
+    })
+    await waitFor(() => expect(result.current.dcaFearGreedUnavailable).toBe(true))
+    expect(result.current.dcaMinFrom).toBeNull()
   })
 
   it('reset()은 DCA 규칙과 현금 흐름 방식도 되돌린다', () => {

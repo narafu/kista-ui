@@ -6,13 +6,14 @@ import { apiInlineMsg } from '@shared/api/errors'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBacktestMutation } from '@domains/strategy/backtest/hooks/useBacktestMutation'
 import type { BacktestParams, BacktestRunParams, BacktestType, DcaBacktestParams, DcaCashFlowMode } from '@domains/strategy/backtest/model/types'
-import { MAX_DCA_RULES, toDcaRuleRequest, type DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
+import { toDcaRuleRequest, type DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
 import { EMPTY_VR_RAMP } from '@domains/strategy/model/vrRamp'
 import { vrRampInvalidReason } from '@domains/strategy/model/poolLimitRamp'
 import type { CycleSeedType } from '@domains/strategy/model/types'
 import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
 
-// 기본은 매수 회차마다 입금 — 적립식의 실제 모습(매번 새 돈을 넣는다)을 그대로 본다(decisions.md "DCA 백테스트" D1)
+// 기본은 매수 회차마다 입금 — 적립식의 실제 모습(매번 새 돈을 넣는다)을 그대로 본다(decisions.md "DCA 백테스트" D1).
+// 서버 기본값(cashFlowMode 생략 시)과 같은 값이다. meta dcaCashFlowModes에 기본값 표시가 없어 화면에서 선택돼 보일 버튼을 정할 근거가 이것뿐이다
 const DEFAULT_DCA_CASH_FLOW_MODE: DcaCashFlowMode = 'DEPOSIT_PER_ROUND'
 
 // 운영 전략 등록과 같은 범위로 백테스트한다 — 분할 수·밴드 폭·주기·적립 모드의 선택지·기본값과 VR 램프 기본값표는 meta가 SSOT.
@@ -51,13 +52,16 @@ export function useBacktestForm() {
   const vrRecurringMode: VrRecurringMode = recurringModeOverride ?? settings?.recurringMode?.defaultValue ?? 'HOLD'
   const rampDefaults = typeMeta?.vrRampDefaults?.[vrRecurringMode]
   const isDca = type === 'DCA'
-  // 공포탐욕 조건은 저장된 지수 이력 시작일 이후로만 판정할 수 있다(decisions.md "DCA 백테스트" D9)
+  // 공포탐욕 조건은 저장된 지수 이력 시작일 이후로만 판정할 수 있다(decisions.md "DCA 백테스트" D9).
+  // 시작일 입력의 min과 이력이 없을 때의 안내에만 쓴다 — 이른 시작일 거부는 서버 400이 판정하고 errorMessage로 보인다
   const usesFearGreed = isDca && dcaRules.some((r) => r.conditions.some((c) => c.indicator === 'FEAR_GREED'))
   const fearGreedStart = $api.useQuery('get', '/api/backtest/dca/coverage', {}, {
     enabled: usesFearGreed,
     select: (d) => d.fearGreedFrom ?? null,
   })
   const dcaMinFrom = usesFearGreed ? (fearGreedStart.data ?? null) : null
+  // 조회는 성공했는데 이력이 없음 — 실패·조회 중과 구분해 안내한다
+  const dcaFearGreedUnavailable = usesFearGreed && fearGreedStart.isSuccess && fearGreedStart.data == null
 
   function addDcaRule(rule: DcaRuleFormValues) {
     setDcaRules((prev) => [...prev, rule])
@@ -99,12 +103,12 @@ export function useBacktestForm() {
     if (quantity != null && quantity < 0) return '수량은 0 이상이어야 합니다.'
     const hasSeed = seed != null && seed > 0
     const hasHoldings = quantity != null && quantity > 0
-    // DCA 회차마다 입금은 첫 매수 회차에 돈이 들어오므로 예수금·보유 없이 시작할 수 있다
-    const needsStartingCapital = !isDca || dcaCashFlowMode === 'SEED_ONLY'
-    if (needsStartingCapital && !hasSeed && !hasHoldings) return '예수금 또는 평단가·수량 중 하나는 입력하세요.'
+    // DCA의 시작 자금 요건(현금 흐름 방식·매수 규칙 유무에 따름)은 서버가 판정한다(ui-api-contract — 업무 규칙은 API가 유일한 관문)
+    if (!isDca && !hasSeed && !hasHoldings) return '예수금 또는 평단가·수량 중 하나는 입력하세요.'
     if (hasHoldings && (avgPrice == null || avgPrice <= 0)) return '수량을 입력했다면 평단가도 입력하세요.'
     if (avgPrice != null && avgPrice > 0 && !hasHoldings) return '평단가를 입력했다면 수량도 입력하세요.'
-    if (isDca) return getDcaDisabledReason()
+    // 규칙 개수 상한·공포탐욕 시작일 같은 업무 규칙은 서버 400으로 판정하고, 폼은 보낼 규칙이 있는지만 본다
+    if (isDca) return dcaRules.length === 0 ? '규칙을 추가하세요.' : null
     if (type === 'INFINITE' && divisionCountOptions.length > 0 && divisionCount == null) {
       return '분할 수를 선택하세요.'
     }
@@ -131,16 +135,6 @@ export function useBacktestForm() {
       })
       if (rampReason) return rampReason
     }
-    return null
-  }
-  function getDcaDisabledReason(): string | null {
-    if (dcaRules.length === 0) return '규칙을 추가하세요.'
-    if (dcaRules.length > MAX_DCA_RULES) return `규칙은 최대 ${MAX_DCA_RULES}개입니다.`
-    if (!usesFearGreed) return null
-    if (fearGreedStart.isError) return '공포탐욕 데이터 범위를 불러오지 못했습니다. 새로고침 후 다시 시도해주세요.'
-    if (fearGreedStart.isPending) return '공포탐욕 데이터 범위를 확인하고 있습니다.'
-    if (dcaMinFrom == null) return '공포탐욕 이력이 없어 공포탐욕 조건을 쓸 수 없습니다.'
-    if (from < dcaMinFrom) return `공포탐욕 조건이 있으면 시작일은 ${dcaMinFrom} 이후여야 합니다.`
     return null
   }
   const submitDisabledReason = getSubmitDisabledReason()
@@ -259,6 +253,8 @@ export function useBacktestForm() {
     setDcaCashFlowMode,
     /** 공포탐욕 조건이 있을 때 고를 수 있는 가장 이른 시작일 — 없으면 제한 없음 */
     dcaMinFrom,
+    /** 공포탐욕 조건을 넣었는데 저장된 지수 이력이 없다 — 폼이 안내를 보인다 */
+    dcaFearGreedUnavailable,
     submitDisabledReason,
     run,
     reset,

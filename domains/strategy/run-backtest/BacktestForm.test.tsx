@@ -38,6 +38,7 @@ function makeForm(codes: string[], over: Partial<UseBacktestFormResult> = {}): U
     dcaRules: [],
     dcaCashFlowMode: 'DEPOSIT_PER_ROUND',
     dcaMinFrom: null,
+    dcaFearGreedUnavailable: false,
     ...over,
   } as unknown as UseBacktestFormResult
 }
@@ -77,5 +78,11 @@ describe('BacktestForm DCA', () => {
     renderApp(<BacktestForm form={makeForm(['DCA'], { type: 'DCA', dcaMinFrom: '2021-01-23' })} />, { meta: META })
 
     expect(screen.getByLabelText('시작일')).toHaveAttribute('min', '2021-01-23')
+  })
+
+  it('공포탐욕 이력이 없으면 공포탐욕 조건을 쓸 수 없다고 안내한다', () => {
+    renderApp(<BacktestForm form={makeForm(['DCA'], { type: 'DCA', dcaFearGreedUnavailable: true })} />, { meta: META })
+
+    expect(screen.getByText('공포탐욕 지수 이력이 없어 공포탐욕 조건은 쓸 수 없습니다.')).toBeInTheDocument()
   })
 })
