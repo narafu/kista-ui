@@ -1,6 +1,6 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
-import { ensurePushRegistered, hasPushPermission } from './index'
+import { ensurePushRegistered, hasPushPermission, pushFailureMessage } from './index'
 
 const { getTokenMock, getFirebaseMessagingMock } = vi.hoisted(() => ({
   getTokenMock: vi.fn(),
@@ -50,9 +50,12 @@ describe('푸시 등록', () => {
     expect(requestPermission).toHaveBeenCalledTimes(1)
   })
 
-  it('prompt=false이고 권한이 default면 권한 요청·서버 호출 없이 denied', async () => {
-    stubBrowser('default')
-    expect(await ensurePushRegistered({ prompt: false })).toBe('denied')
+  it.each([
+    ['default', 'needs-prompt'],
+    ['denied', 'denied'],
+  ])('prompt=false이고 권한이 %s면 권한 요청·서버 호출 없이 %s', async (permission, expected) => {
+    stubBrowser(permission)
+    expect(await ensurePushRegistered({ prompt: false })).toBe(expected)
     expect(requestPermission).not.toHaveBeenCalled()
     expect(register).not.toHaveBeenCalled()
     expect(requests).toHaveLength(0)
@@ -154,5 +157,26 @@ describe('unregisterPush', () => {
     await unregisterPush()
     expect(requests).toHaveLength(0)
     expect(requestPermission).not.toHaveBeenCalled()
+  })
+})
+
+describe('미지원 안내 문구', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+    vi.restoreAllMocks()
+  })
+
+  const IPHONE = 'Mozilla/5.0 (iPhone; CPU iPhone OS 17_0 like Mac OS X) AppleWebKit/605.1.15'
+  const MAC = 'Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15'
+  it.each([
+    [IPHONE, 0, false, '홈 화면에 추가'],
+    [MAC, 5, false, '홈 화면에 추가'], // iPadOS는 Mac UA + 터치
+    [IPHONE, 0, true, 'iOS 16.4 이상'],
+    [MAC, 0, false, '최신 Chrome'],
+  ])('%s (터치 %i, standalone %s) → "%s"', (ua, touchPoints, standalone, expected) => {
+    vi.spyOn(navigator, 'userAgent', 'get').mockReturnValue(ua)
+    Object.defineProperty(navigator, 'maxTouchPoints', { configurable: true, value: touchPoints })
+    vi.stubGlobal('matchMedia', () => ({ matches: standalone }))
+    expect(pushFailureMessage('unsupported')).toContain(expected)
   })
 })

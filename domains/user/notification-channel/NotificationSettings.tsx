@@ -3,8 +3,7 @@
 import { useState } from 'react'
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
-import { ensurePushRegistered, unregisterPush } from '@domains/user/fcm/api'
-import type { PushRegistration } from '@domains/user/fcm/api'
+import { ensurePushRegistered, pushFailureMessage, unregisterPush } from '@domains/user/fcm/api'
 import type { NotificationChannel } from '@domains/user/model/types'
 import { Spinner } from '@shared/ui/Spinner'
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
@@ -15,13 +14,6 @@ const NOTIFICATION_CHANNELS: { value: NotificationChannel; label: string; desc: 
   { value: 'TELEGRAM', label: '텔레그램', desc: '텔레그램 봇 알림' },
   { value: 'ALL', label: '모두', desc: '텔레그램 + 푸시 동시 수신' },
 ]
-
-const PUSH_FAILURE_MESSAGES: Record<Exclude<PushRegistration, 'registered'>, string> = {
-  unsupported: '이 기기/브라우저에서는 푸시 알림이 지원되지 않습니다. 데스크탑 브라우저를 이용하세요.',
-  denied: '알림이 차단되어 있습니다. 브라우저 설정 > 알림에서 허용 후 다시 시도해주세요.',
-  'token-failed': '푸시 알림 토큰 발급에 실패했습니다. 잠시 후 다시 시도해주세요.',
-  'register-failed': '푸시 알림 등록에 실패했습니다',
-}
 
 interface Props {
   currentChannel: NotificationChannel
@@ -52,7 +44,7 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
         if (result !== 'registered') {
           // 기존 동작: 차단·토큰 발급 실패만 문단을 남기고 미지원·서버 등록 실패는 토스트만
           setPushIssue(result === 'denied' ? 'denied' : result === 'token-failed' ? 'error' : null)
-          toast.error(PUSH_FAILURE_MESSAGES[result])
+          toast.error(pushFailureMessage(result))
           return
         }
         setPushIssue(null)
