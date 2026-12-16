@@ -13,6 +13,7 @@ import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
 import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
+import { useMarketSessionQuery } from '@domains/market/hooks/useMarketQueries'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE, SKIP_REASON_LABELS } from '@domains/strategy/order/model/skipReason'
 import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel'
@@ -61,20 +62,21 @@ function PlannedOrders({ preview, labelOf, showDate }: { preview: NextOrderPrevi
   )
 }
 
-type OrderStatusProps = { strategy: Strategy; preview: PreviewState | undefined; labelOf: LabelOf; today: string; closedTradeDate: string | null }
+type OrderStatusProps = { strategy: Strategy; preview: PreviewState | undefined; labelOf: LabelOf; tradeDate: string; closedTradeDate: string | null; isLoading: boolean }
 
-function OrderStatus({ strategy, preview, labelOf, today, closedTradeDate }: OrderStatusProps): ReactNode {
+function OrderStatus({ strategy, preview, labelOf, tradeDate, closedTradeDate, isLoading }: OrderStatusProps): ReactNode {
+  if (isLoading) return '확인 중…'
   if (strategy.type === 'DCA') {
     const next = earliestNextExecution(strategy.dca?.rules ?? [])?.nextExecution
     if (!next) return '다음 판정 미정'
-    return next.kstTradeDate === today ? '오늘 판정' : `다음 판정 ${fmtDate(next.kstTradeDate)}`
+    return next.kstTradeDate === tradeDate ? '오늘 판정' : `다음 판정 ${fmtDate(next.kstTradeDate)}`
   }
   const data = preview?.data
-  if (!data) return preview?.isError ? '주문 정보를 불러오지 못했습니다.' : '확인 중…'
+  if (!data) return '주문 정보를 불러오지 못했습니다.'
   if (data.warnings.length > 0) {
     return labelOf('orderPreviewWarningCodes', topOrderWarning(data.warnings)?.code ?? data.warnings[0].code)
   }
-  switch (todayOrderTier(strategy, data, today)) {
+  switch (todayOrderTier(strategy, data, tradeDate)) {
     case 'placed': return executedHeaderLabel(data.todayOrders)
     case 'planned': return <PlannedOrders preview={data} labelOf={labelOf} showDate={data.marketClosedToday && data.tradeDate !== closedTradeDate} />
     default: return skipLabel(data)?.split('\n')[0] ?? '예정된 주문이 없습니다.'
@@ -92,23 +94,32 @@ function skipLabel({ skipReason, marketClosedToday }: NextOrderPreview): string 
 export function TodayOrdersSection() {
   const titleId = useId()
   const { labelOf } = useMeta()
-  const today = todayKst()
   const strategiesQuery = $api.useQuery('get', '/api/trading-cycles')
   // 계좌 조회는 DashboardContent가 맡는다 — 여기서 켜면 계좌 조회 실패 시 이 구역이 마운트될 때마다
   // 실패한 쿼리를 다시 불러 pending↔error(스켈레톤↔안내)가 반복된다. 캐시만 구독해 별칭을 읽는다
   const { data: accounts } = useAccountsQuery({ enabled: false })
 
   const active = strategiesQuery.data?.items.filter((s) => s.status === 'ACTIVE') ?? []
+  // DCA 판정일은 서버 거래일과 비교한다 — KST 달력 날짜는 새벽 미국 장 마감 뒤 하루 늦어 오늘 밤 판정할 DCA를 접는다.
+  // 서버가 인증 시 prefetch하고, 캐시가 없거나 오래됐으면 DCA가 있을 때만 클라이언트가 조회한다.
+  // 받지 못하면(실패·구버전 null) 달력 날짜로 폴백한다
+  const hasDca = active.some((s) => s.type === 'DCA')
+  const { session, loading: sessionLoading } = useMarketSessionQuery({ enabled: hasDca })
+  const tradeDate = session?.tradeDateKst ?? todayKst()
+  const isDcaPending = sessionLoading && !session
   // DCA는 미리보기를 조회하지 않는다(D10)
   const previewIds = active.filter((s) => s.type !== 'DCA').map((s) => s.id)
   const previewQueries = useQueries({
     queries: previewIds.map((id) => $api.queryOptions('get', '/api/trading-cycles/{id}/preview', { params: { path: { id } } })),
   })
   const previews = new Map<string, PreviewState>(previewIds.map((id, i) => [id, previewQueries[i]]))
-  // 미리보기를 못 받은 행은 상태를 모르니 막힘과 같이 위로 올린다(로딩 중은 그대로)
+  // 상태를 아직 모르는 행 — 미리보기(DCA는 서버 거래일)를 받는 중이다
+  const isLoadingRow = (s: Strategy) => (s.type === 'DCA' ? isDcaPending : previews.get(s.id)?.isPending === true)
+  // 받는 중인 행은 소제목 없이 펼친 목록에 두고, 미리보기를 못 받은 행은 상태를 모르니 막힘과 같이 위로 올린다
   const tierOf = (s: Strategy): TodayOrderTier => {
+    if (isLoadingRow(s)) return 'none'
     const p = previews.get(s.id)
-    return p?.isError && !p.data ? 'blocked' : todayOrderTier(s, p?.data, today)
+    return p?.isError && !p.data ? 'blocked' : todayOrderTier(s, p?.data, tradeDate)
   }
   const rows = sortByTier(active, tierOf)
   // 휴장이면 예정 주문이 나갈 거래일 — 예정 행만 본다(주문 없는 행의 날짜로 제목 줄이 주문을 약속하지 않게). 전략마다 다르면 행마다 붙인다
@@ -117,8 +128,8 @@ export function TodayOrdersSection() {
     return data?.marketClosedToday && tierOf(s) === 'planned' ? [data.tradeDate] : []
   }))
   const closedTradeDate = closedDates.size === 1 ? [...closedDates][0] : null
-  // 주문 없는 전략은 접어 둔다 — 미리보기를 아직 받는 중인 행은 상태를 모르니 펼친 목록에 둔다
-  const isIdle = (s: Strategy) => tierOf(s) === 'none' && !(s.type !== 'DCA' && previews.get(s.id)?.isPending)
+  // 주문 없는 전략은 접어 둔다 — 받는 중인 행은 상태를 모르니 펼친 목록에 둔다
+  const isIdle = (s: Strategy) => tierOf(s) === 'none' && !isLoadingRow(s)
   const shown = rows.filter((s) => !isIdle(s))
   const idle = rows.filter(isIdle)
   // 막힘 행의 막대 색 — 서버 경고 중 가장 높은 tone, 미리보기 실패는 warn
@@ -131,7 +142,7 @@ export function TodayOrdersSection() {
     const tone = g.tier === 'blocked' ? (items.some((s) => blockedTone(s) === 'error') ? 'text-status-error' : 'text-warn') : GROUP_TEXT[g.tier]
     return { ...g, items, tone }
   }).filter((g) => g.items.length > 0)
-  // 미리보기를 받는 중인 행은 상태를 모르니 소제목 없이 그룹 뒤에 둔다
+  // 미리보기(DCA는 서버 거래일)를 받는 중인 행은 상태를 모르니 소제목 없이 그룹 뒤에 둔다
   const pending = shown.filter((s) => tierOf(s) === 'none')
 
   const fallback = asyncFallback({
@@ -170,7 +181,7 @@ export function TodayOrdersSection() {
               tier === 'blocked' ? cn('font-semibold', topTone === 'error' ? 'text-status-error' : 'text-warn') : STATUS_TEXT[tier],
             )}
           >
-            <OrderStatus strategy={s} preview={preview} labelOf={labelOf} today={today} closedTradeDate={closedTradeDate} />
+            <OrderStatus strategy={s} preview={preview} labelOf={labelOf} tradeDate={tradeDate} closedTradeDate={closedTradeDate} isLoading={isLoadingRow(s)} />
           </span>
           <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-fg-soft lg:col-start-5 lg:row-start-1" />
           {warnings.length > 0 && (

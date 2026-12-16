@@ -11,7 +11,7 @@ export function useMonthlyHolidaysQuery(year: number, month: number) {
 }
 
 // 서버 거래일(KST)·거래일 여부. 공개 엔드포인트
-export function useMarketSessionQuery() {
-  const { data, isFetching, isError } = $api.useQuery('get', '/api/market/session')
+export function useMarketSessionQuery({ enabled = true }: { enabled?: boolean } = {}) {
+  const { data, isFetching, isError } = $api.useQuery('get', '/api/market/session', undefined, { enabled })
   return { session: data, loading: isFetching, isError }
 }
