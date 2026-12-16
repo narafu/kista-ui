@@ -20,7 +20,8 @@ vi.mock('sonner', () => ({
   toast: toastMock,
 }))
 
-vi.mock('@domains/user/fcm/api', () => ({
+vi.mock('@domains/user/fcm/api', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@domains/user/fcm/api')>()),
   ensurePushRegistered: ensurePushRegisteredMock,
   unregisterPush: unregisterPushMock,
 }))

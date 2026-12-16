@@ -1,20 +1,68 @@
 'use client'
 
 import { useEffect } from 'react'
-import { ensurePushRegistered } from '../api'
+import { toast } from 'sonner'
+import { ensurePushRegistered, pushFailureMessage, type PushRegistration } from '../api'
 import type { NotificationChannel } from '@shared/lib/api-schema'
 
 interface Props {
   notificationChannel: NotificationChannel
 }
 
-// 푸시 알림 채널 사용자: 이미 허용된 기기에서만 FCM 토큰을 자동 등록한다.
-// 미결정(default) 기기는 설정 화면의 채널 변경(사용자 제스처)에서 권한을 요청한다 — 진입 즉시 권한 팝업 금지.
+const TOAST_ID = 'fcm-auto-register'
+// 안내를 닫으면(닫기 버튼·스와이프) 이 기간 동안 다시 띄우지 않는다
+const SNOOZE_KEY = 'kista-push-prompt-snoozed-at'
+const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
+
+function isSnoozed(): boolean {
+  const at = Number(localStorage.getItem(SNOOZE_KEY))
+  return at > 0 && Date.now() - at < SNOOZE_MS
+}
+
+function snooze() {
+  try {
+    localStorage.setItem(SNOOZE_KEY, String(Date.now()))
+  } catch {}
+}
+
+// 토스트 action 클릭(사용자 제스처) 안에서 권한을 묻는다 — iOS는 제스처 밖 requestPermission을 막는다
+async function enableFromToast() {
+  const result = await ensurePushRegistered({ prompt: true }).catch((): PushRegistration => 'token-failed')
+  if (result === 'registered') toast.success('푸시 알림을 등록했습니다')
+  else toast.error(pushFailureMessage(result))
+}
+
+// isMounted: 채널 변경 등으로 언마운트되며 닫힌 토스트는 사용자가 닫은 게 아니라 숨김 기간을 두지 않는다
+function notify(result: PushRegistration, isMounted: () => boolean) {
+  // 토큰 발급·서버 등록 실패는 일시적일 수 있어 다음 진입에서 다시 시도한다
+  if (result === 'registered' || result === 'token-failed' || result === 'register-failed' || isSnoozed()) return
+  const common = { id: TOAST_ID, duration: Infinity, closeButton: true, onDismiss: () => isMounted() && snooze() }
+  if (result === 'needs-prompt') {
+    toast.info('이 기기에서 푸시 알림이 꺼져 있습니다', {
+      ...common,
+      description: '알림을 받으려면 권한을 허용해주세요.',
+      action: { label: '푸시 알림 켜기', onClick: () => void enableFromToast() },
+    })
+  } else {
+    toast.warning('이 기기에서 푸시 알림을 받을 수 없습니다', { ...common, description: pushFailureMessage(result) })
+  }
+}
+
+// 푸시 알림 채널 사용자: 이 기기의 FCM 토큰을 자동 등록한다(권한 팝업 없이).
+// 등록할 수 없으면(미결정·차단·미지원) 토스트로 알리고, 미결정이면 토스트 버튼(사용자 제스처)으로 권한을 요청한다.
 export function FcmAutoRegister({ notificationChannel }: Props) {
   useEffect(() => {
     if (notificationChannel !== 'FCM' && notificationChannel !== 'ALL') return
 
-    ensurePushRegistered({ prompt: false }).catch(() => {})
+    let mounted = true
+    ensurePushRegistered({ prompt: false })
+      .then((result) => mounted && notify(result, () => mounted))
+      .catch(() => {})
+    // 채널을 바꾸면(텔레그램 전환·ALL 재등록) 낡은 안내를 거둔다
+    return () => {
+      mounted = false
+      toast.dismiss(TOAST_ID)
+    }
   }, [notificationChannel])
 
   return null
