@@ -27,15 +27,16 @@ function currencyOf(account: AdminAccount): Currency {
   return account.ledger?.currency ?? 'USD'
 }
 
-// 전략 한 줄 — 배지 옆에 최신 원장(보유·평단가·예수금·평가금). 원장이 없는 응답이면 배지만
+// 전략 한 줄 — 배지 옆에 최신 원장(보유·평단가·예수금·평가금). 원장이 없는 응답이면 배지만.
+// 종료 전략은 계좌 합계에서 빠지므로 원장 줄 없이 배지만 그린다(합계와 전략 줄의 예수금이 어긋나 보이지 않게)
 function StrategyLine({ strategy, statusLabel, currency }: { strategy: AdminStrategy; statusLabel: string; currency: Currency }) {
-  const ledger = strategy.ledger
+  const ledger = strategy.status === 'ARCHIVED' ? null : strategy.ledger
   return (
-    <li className="flex flex-wrap items-center gap-x-2 gap-y-0.5">
+    <li className="flex items-center gap-x-2">
       <StrategyBadge strategy={strategy} statusLabel={statusLabel} />
       {ledger && (
         <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
-          {fmtShares(ledger.holdings)} · 평단 {fmtMoneyOrDash(ledger.avgPrice, currency)} · 예수금 {fmtMoneyOrDash(ledger.deposit, currency)} · 평가 {fmtMoneyOrDash(ledger.evaluation, currency)}
+          {fmtShares(ledger.holdings)} · 평단가 {fmtMoneyOrDash(ledger.avgPrice, currency)} · 예수금 {fmtMoneyOrDash(ledger.deposit, currency)} · 평가금 {fmtMoneyOrDash(ledger.evaluation, currency)}
         </span>
       )}
     </li>
@@ -54,7 +55,7 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
             <TableHeadCell className={HEAD_CLASS}>계좌명</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>증권사</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>계좌번호</TableHeadCell>
-            {/* 합계는 종료 전략을 뺀 원장 기준 — 사용자 계좌 상세 "전략 합산"과 같은 값 */}
+            {/* 합계는 종료 전략을 뺀 원장 기준 — 사용자 계좌 상세 "전략 기준"과 같은 값 */}
             <TableHeadCell className={HEAD_CLASS} numeric>예수금</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS} numeric>평가금</TableHeadCell>
             {/* 전략·원장 줄은 균등 폭보다 넓어 내용 폭을 유지한다 */}
@@ -71,9 +72,9 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
               <TableDataCell className="text-muted-foreground font-mono">{acc.accountNoMasked || '-'}</TableDataCell>
               <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.deposit, currencyOf(acc))}</TableDataCell>
               <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.evaluation, currencyOf(acc))}</TableDataCell>
-              <TableDataCell className="text-left">
+              <TableDataCell>
                 {acc.strategies.length > 0 ? (
-                  <ul className="flex flex-col gap-1">
+                  <ul className="flex flex-col gap-1 text-left">
                     {acc.strategies.map((s) => (
                       <StrategyLine key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} currency={currencyOf(acc)} />
                     ))}

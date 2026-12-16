@@ -21,7 +21,7 @@ describe('AdminAccountsTable', () => {
     expect(screen.getByRole('columnheader', { name: '예수금' })).toBeInTheDocument()
     expect(screen.getByRole('columnheader', { name: '평가금' })).toBeInTheDocument()
     expect(screen.getAllByText('$1,200.50')[0]).toBeInTheDocument()
-    expect(screen.getByText('10주 · 평단 $28.12 · 예수금 $1,200.50 · 평가 $300.00')).toBeInTheDocument()
+    expect(screen.getByText('10주 · 평단가 $28.12 · 예수금 $1,200.50 · 평가금 $300.00')).toBeInTheDocument()
   })
 
   it('시세를 못 받아 평가금이 없으면 대시로 보여준다', () => {
@@ -30,7 +30,7 @@ describe('AdminAccountsTable', () => {
       ledger: { currency: 'USD', deposit: 50, evaluation: null },
       strategies: [{ ...account.strategies[0], ledger: { holdings: 0, avgPrice: null, deposit: 50, evaluation: null } }],
     }]} />)
-    expect(screen.getByText('0주 · 평단 - · 예수금 $50.00 · 평가 -')).toBeInTheDocument()
+    expect(screen.getByText('0주 · 평단가 - · 예수금 $50.00 · 평가금 -')).toBeInTheDocument()
     expect(screen.getAllByRole('cell', { name: '-' }).length).toBeGreaterThan(0)
   })
 
@@ -39,6 +39,19 @@ describe('AdminAccountsTable', () => {
       ...account, ledger: null, strategies: [{ ...account.strategies[0], ledger: null }],
     }]} />)
     expect(screen.getByText('I-SOXL')).toBeInTheDocument()
-    expect(screen.queryByText(/평단/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/평단가/)).not.toBeInTheDocument()
+  })
+
+  it('종료 전략은 원장이 있어도 배지만 보이고 금액 줄이 없다', () => {
+    renderApp(<AdminAccountsTable accounts={[{
+      ...account,
+      strategies: [
+        account.strategies[0],
+        { ...account.strategies[0], id: 's2', status: 'ARCHIVED', ticker: 'TQQQ', ledger: { holdings: 3, avgPrice: 50, deposit: 999, evaluation: 150 } },
+      ],
+    }]} />)
+    expect(screen.getByText(/I-TQQQ/)).toBeInTheDocument()
+    expect(screen.getAllByText(/평단가/)).toHaveLength(1)
+    expect(screen.queryByText(/\$999\.00/)).not.toBeInTheDocument()
   })
 })
