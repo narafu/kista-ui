@@ -7,6 +7,7 @@ import { dcaRule, strategy } from '@domains/strategy/model/fixtures'
 import { $api } from '@shared/api/client'
 import { fmtDate, todayKst } from '@shared/lib/format'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { TodayOrdersSection } from './TodayOrdersSection'
 
@@ -23,10 +24,12 @@ const previewKey = (id: string) => $api.queryOptions('get', '/api/trading-cycles
 
 const sessionKey = $api.queryOptions('get', '/api/market/session').queryKey
 
-// DCA 판정일은 서버 거래일(/api/market/session)과 비교한다 — 기본은 달력 날짜와 같은 거래일
-function renderSection(strategies: Strategy[], previews: Record<string, NextOrderPreview>, session = { tradeDateKst: todayKst(), tradingDay: true }) {
+type Session = { tradeDateKst: string; tradingDay: boolean }
+
+// DCA 판정일은 서버 거래일(/api/market/session)과 비교한다 — 기본은 달력 날짜와 같은 거래일, null이면 캐시에 심지 않아 클라이언트가 조회한다
+function renderSection(strategies: Strategy[], previews: Record<string, NextOrderPreview>, session: Session | null = { tradeDateKst: todayKst(), tradingDay: true }) {
   const queryClient = createQueryClient()
-  queryClient.setQueryData(sessionKey, session)
+  if (session) queryClient.setQueryData(sessionKey, session)
   queryClient.setQueryData($api.queryOptions('get', '/api/trading-cycles').queryKey, { items: strategies })
   queryClient.setQueryData($api.queryOptions('get', '/api/accounts').queryKey, { items: [account] })
   for (const [id, p] of Object.entries(previews)) queryClient.setQueryData(previewKey(id), p)
@@ -109,6 +112,22 @@ describe('TodayOrdersSection', () => {
     expect(screen.getByRole('heading', { name: '예정 1' })).toBeInTheDocument()
     expect(within(rowOf('QLD')).getByText('오늘 판정')).toBeInTheDocument()
     expect(screen.queryByText(/^오늘 주문 없는 전략/)).not.toBeInTheDocument()
+  })
+
+  it('서버 거래일을 받는 중인 DCA는 확인 중으로 펼쳐 둔다', () => {
+    mockApi({ 'GET /api/market/session': () => new Promise(() => {}) })
+    const laterRule = dcaRule({ nextExecution: { usSessionDate: '2099-01-01', kstTradeDate: '2099-01-01' } })
+    renderSection([strategy({ id: 's-1', ticker: 'QQQ', type: 'DCA', dca: { rules: [laterRule] } as Strategy['dca'] })], {}, null)
+    expect(within(rowOf('QQQ')).getByText('확인 중…')).toBeInTheDocument()
+    expect(rowOf('QQQ').closest('details')).toBeNull()
+  })
+
+  it('서버 거래일 조회가 실패하면 달력 날짜로 폴백해 DCA 오늘 판정을 보인다', async () => {
+    mockApi({ 'GET /api/market/session': apiError(500) })
+    const todayRule = dcaRule({ nextExecution: { usSessionDate: todayKst(), kstTradeDate: todayKst() } })
+    renderSection([strategy({ id: 's-1', ticker: 'VOO', type: 'DCA', dca: { rules: [todayRule] } as Strategy['dca'] })], {}, null)
+    expect(await screen.findByRole('heading', { name: '예정 1' })).toBeInTheDocument()
+    expect(within(rowOf('VOO')).getByText('오늘 판정')).toBeInTheDocument()
   })
 
   it('휴장이면 주문 거래일을 제목 줄에 한 번만 적는다', () => {
