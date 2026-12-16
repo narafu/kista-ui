@@ -128,6 +128,26 @@ describe('AdminAccountsTable', () => {
     expect(linkTickers).toEqual(['I-SOXL', 'I-UPRO', 'I-TQQQ'])
   })
 
+  it('일시중지 전략은 이름과 상태를 별도 배지로 보이고, 운영중 전략에는 상태 배지가 없다', async () => {
+    const user = userEvent.setup()
+    const paused = { ...soxl, id: 's3', ticker: 'TQQQ', status: 'PAUSED' } as AdminStrategy
+    renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [soxl, paused] }]} />)
+
+    // 접힌 행: 이름 배지와 상태 배지가 각자의 요소다
+    expect(screen.getByText('I-TQQQ')).toHaveTextContent(/^I-TQQQ$/)
+    expect(screen.getByText('일시중지')).toHaveTextContent(/^일시중지$/)
+    expect(screen.getByText('I-SOXL')).toHaveTextContent(/^I-SOXL$/)
+    expect(screen.getAllByText('일시중지')).toHaveLength(1)
+
+    await user.click(toggleOf())
+
+    // 펼친 표: 상태 배지는 일시중지 링크 안에만 있고 링크 이름은 띄어 쓴다
+    const pausedLink = screen.getByRole('link', { name: 'I-TQQQ 일시중지 거래 내역' })
+    expect(within(pausedLink).getByText('I-TQQQ')).not.toBe(within(pausedLink).getByText('일시중지'))
+    const activeLink = screen.getByRole('link', { name: 'I-SOXL 거래 내역' })
+    expect(within(activeLink).queryByText('운영중')).not.toBeInTheDocument()
+  })
+
   it('전략 링크는 사용자·증권사·계좌·전략을 거래 화면 주소에 싣는다', async () => {
     const user = userEvent.setup()
     renderApp(<AdminAccountsTable accounts={[account]} />)

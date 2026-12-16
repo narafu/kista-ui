@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { strategyStatusAccent, strategyTypeShort } from '@domains/strategy/model/badges'
+import { strategyTypeShort } from '@domains/strategy/model/badges'
 import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import { Badge } from '@shared/ui/Badge'
 import { IconButton } from '@shared/ui/IconButton'
@@ -20,13 +20,19 @@ const DETAILS_HEAD_CLASS = 'px-3 py-1 text-xs lg:text-xs font-medium normal-case
 const DETAILS_CELL_CLASS = 'px-3 py-1 text-xs'
 const DETAILS_NUMBER_CLASS = cn(DETAILS_CELL_CLASS, 'tabular-nums whitespace-nowrap')
 
-function StrategyBadge({ strategy, statusLabel, className }: { strategy: AdminStrategy; statusLabel?: string; className?: string }) {
-  const color = strategyStatusAccent(strategy.status)
+// 이름 배지는 상태와 상관없이 같은 모양이고, 일시중지만 상태 배지를 따로 붙인다 — 사용자 화면 StrategyCard의 유형·상태 배지와 같은 짝
+// 둘을 한 묶음(inline-flex)으로 둬 줄바꿈으로 갈라지지 않게 한다. {' '}은 링크 이름("VR-TQQQ 일시중지 거래 내역")의 띄어쓰기용
+function StrategyBadge({ strategy, statusLabel }: { strategy: AdminStrategy; statusLabel?: string }) {
   return (
-    <Badge tone='none' size='sm' className={cn('border bg-muted/40 font-bold', className)} style={{ borderColor: color, color }}>
-      {strategyTypeShort(strategy.type)}-{strategy.ticker}
-      {statusLabel && strategy.status !== 'ACTIVE' && ` · ${statusLabel}`}
-    </Badge>
+    <span className="inline-flex items-center gap-1 whitespace-nowrap">
+      <Badge tone="brand" size="sm">{strategyTypeShort(strategy.type)}-{strategy.ticker}</Badge>
+      {statusLabel && strategy.status === 'PAUSED' && (
+        <>
+          {' '}
+          <Badge tone="neutral" size="sm">{statusLabel}</Badge>
+        </>
+      )}
+    </span>
   )
 }
 
@@ -146,7 +152,8 @@ function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; o
         <TableDataCell>
           {expandable ? (
             // 접힌 행의 배지는 링크가 아니다 — 행 클릭(펼치기)과 겹치지 않게 링크는 펼친 영역에만 둔다
-            <div className="flex flex-wrap items-center justify-center gap-1">
+            // 전략 사이 간격(gap-x-3)을 이름·상태 배지 묶음 안 간격(gap-1)보다 넓혀 어느 상태가 어느 전략의 것인지 갈리게 한다
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
               {live.map((s) => (
                 <StrategyBadge key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} />
               ))}
