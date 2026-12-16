@@ -4,7 +4,7 @@
 F="$BATS_TEST_DIRNAME/../../Dockerfile"
 
 @test "모든 FROM이 태그@sha256 digest로 고정되고 단계끼리 같은 이미지다" {
-  froms=$(grep -E '^FROM ' "$F" | awk '{print $2}')
+  froms=$(grep -iE '^[[:space:]]*FROM ' "$F" | awk '{print $2}') # Docker는 소문자 from·앞 공백도 받는다
   [ "$(wc -l <<<"$froms")" -ge 1 ]
   while read -r img; do
     [[ "$img" =~ ^[a-z0-9./-]+:[A-Za-z0-9._-]+@sha256:[0-9a-f]{64}$ ]] || { echo "고정 안 됨: $img"; false; }

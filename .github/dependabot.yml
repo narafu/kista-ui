@@ -10,3 +10,8 @@ updates:
     commit-message:
       prefix: chore(docker)
     open-pull-requests-limit: 2
+    # 메이저 업그레이드(22-alpine → 24-alpine 등)는 CI node-version과 런타임이 어긋나고 병합이 곧 배포라 막는다 — 메이저는 손으로 올린다
+    ignore:
+      - dependency-name: node
+        update-types:
+          - version-update:semver-major
