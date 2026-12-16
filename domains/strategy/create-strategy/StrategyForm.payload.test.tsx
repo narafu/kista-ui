@@ -51,7 +51,7 @@ const meta = {
 // 첫 검증 응답 전에는 스켈레톤이다 — 제출 버튼이 보일 때까지 기다린다
 async function renderForm(initial?: Strategy) {
   renderApp(<StrategyForm accountId="a1" initial={initial} />, { meta })
-  await screen.findByRole('button', { name: initial ? '수정' : '등록' })
+  await screen.findByRole('button', { name: initial ? '저장' : '등록' })
 }
 
 const seed = () => screen.getByLabelText('예수금 (USD)')
@@ -123,7 +123,7 @@ describe('전략 폼 제출 바디 고정', () => {
   it('INFINITE 수정: 자동 시작 끄기 → update 바디 고정', async () => {
     await renderForm({ ...baseStrategy, type: 'INFINITE', cycleSeedType: 'MAX', divisionCount: 40 } as Strategy)
     fireEvent.click(screen.getByRole('switch', { name: '다음 사이클 자동 시작' }))
-    clickSubmit('수정')
+    clickSubmit('저장')
     await waitFor(() => expect(sent(UPDATE)).toBeDefined())
     expect(sent(UPDATE)!.params).toEqual({ id: 's1' })
     expect(body(UPDATE)).toEqual({ type: 'INFINITE', ticker: 'TQQQ', cycleSeedType: 'NONE' })
@@ -160,7 +160,7 @@ describe('전략 폼 제출 바디 고정', () => {
     fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '250' } })
     fireEvent.click(screen.getByRole('button', { name: '완료' }))
     await screen.findByRole('button', { name: /\$250/ })
-    clickSubmit('수정')
+    clickSubmit('저장')
     await waitFor(() => expect(sent(RECONFIGURE)).toBeDefined())
     expect(body(RECONFIGURE)).toEqual({
       rules: [{

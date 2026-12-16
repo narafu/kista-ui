@@ -5,6 +5,7 @@ import { renderAppHook } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
 import type { BacktestParams } from '@domains/strategy/backtest/model/types'
+import { kstDateMinusDays } from '@shared/lib/date-range'
 import { useBacktestForm } from './useBacktestForm'
 
 const META = {
@@ -74,6 +75,19 @@ function setup(extra: ApiHandlers = {}) {
 }
 
 describe('useBacktestForm', () => {
+  it('기간을 고르지 않으면 최근 1년(어제까지)으로 채우고, 지운 칸은 비워 둔다', () => {
+    const { result } = setup()
+    expect(result.current.from).toBe(kstDateMinusDays(366))
+    expect(result.current.to).toBe(kstDateMinusDays(1))
+
+    act(() => {
+      result.current.setFrom('')
+      result.current.setSeed(1000)
+    })
+    expect(result.current.from).toBe('')
+    expect(result.current.submitDisabledReason).toBe('기간을 선택하세요.')
+  })
+
   it('전략 타입 전환 시 종목·VR 필드가 새 타입의 meta 기본값으로 초기화된다', async () => {
     const { result } = setup()
 
@@ -247,8 +261,8 @@ describe('useBacktestForm', () => {
 
     expect(result.current.type).toBe('INFINITE')
     expect(result.current.ticker).toBe('MAGX')
-    expect(result.current.from).toBe('')
-    expect(result.current.to).toBe('')
+    expect(result.current.from).toBe(kstDateMinusDays(366))
+    expect(result.current.to).toBe(kstDateMinusDays(1))
     expect(result.current.seed).toBeNull()
     expect(result.current.vrBandWidth).toBeNull()
     // mutation.reset() — 실행 입력·결과가 지워진다
@@ -288,7 +302,7 @@ describe('useBacktestForm', () => {
       result.current.setVrInitialValue(5000)
       result.current.setVrRampField('gMax', 5)
     })
-    expect(result.current.submitDisabledReason).toBe('gradient 상한은 초기값 이상이어야 합니다.')
+    expect(result.current.submitDisabledReason).toBe('G값 상한은 초기값 이상이어야 합니다.')
   })
 
   it('마지막 실행 입력과 현재 입력이 다르면 결과를 낡음으로 표시한다', async () => {
@@ -321,7 +335,7 @@ describe('useBacktestForm', () => {
       result.current.setTo('2026-06-01')
       result.current.setVrRampField('initialGradient', 10.5)
     })
-    expect(result.current.submitDisabledReason).toBe('gradient와 주 단위 값은 정수로 입력하세요.')
+    expect(result.current.submitDisabledReason).toBe('G값과 주 단위 값은 정수로 입력하세요.')
   })
 
   it('사이클 연속 정책은 INFINITE·PRIVACY에만 전달하고 VR에선 생략한다', async () => {

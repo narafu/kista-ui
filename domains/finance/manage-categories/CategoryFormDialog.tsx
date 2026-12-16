@@ -10,6 +10,7 @@ import { FormField } from '@shared/ui/form/FormField'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { getCascadeLevels } from '@domains/finance/lib/categoryTree'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@domains/finance/model/types'
 import { ParentCategoryField } from './CategoryParentField'
@@ -35,7 +36,9 @@ interface Props {
 
 // 그룹 스코프 카테고리와 관리자 시스템 카테고리가 겸용하는 추가·수정 대화상자 — 차이는 system 하나뿐이다
 export function CategoryFormDialog({ open, onClose, type, l1Categories, category, system = false }: Props) {
-  const noun = system ? '가계부 공통 카테고리' : '카테고리'
+  const { labelOf } = useMeta()
+  // 제목에 유형을 넣는다 — 다이얼로그만 보고도 어느 유형(자산·수입·소비·저축)에 추가하는지 알 수 있게
+  const noun = `${labelOf('financeCategoryTypes', type)} ${system ? '공통 카테고리' : '카테고리'}`
   const createDescription = system ? '모든 그룹에 공통으로 노출되는 카테고리를 추가합니다.' : '새 카테고리를 추가합니다.'
   return (
     <FormDialog
@@ -116,7 +119,7 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
         <p className="text-xs text-muted-foreground">개인 카테고리 하위에는 그룹 공유 카테고리를 만들 수 없습니다.</p>
       )}
 
-      <FormActions form={form} onCancel={onDone} label="저장" className="pt-2" />
+      <FormActions sticky="dialog" form={form} onCancel={onDone} label={mode === 'edit' ? '저장' : '추가'} className="pt-2" />
     </form>
   )
 }

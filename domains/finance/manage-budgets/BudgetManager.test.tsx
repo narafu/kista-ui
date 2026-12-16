@@ -277,7 +277,7 @@ describe('BudgetManager', () => {
 
       await user.clear(within(dialog).getByLabelText('월 예산'))
       await user.type(within(dialog).getByLabelText('월 예산'), '70000')
-      await user.click(within(dialog).getByRole('button', { name: '수정' }))
+      await user.click(within(dialog).getByRole('button', { name: '저장' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
       const puts = requests.filter((r) => r.method === 'PUT')

@@ -49,7 +49,8 @@ function summaryDeltaLabel(delta: number, { isLiability = false }: { isLiability
   )
 }
 
-const KPI_VALUE_CLASS = 'break-words text-base sm:text-2xl lg:text-3xl'
+// 모바일 2열 격자에서도 숫자가 라벨(text-sm)보다 크게 읽히도록 text-xl부터 시작한다
+const KPI_VALUE_CLASS = 'break-words text-xl sm:text-2xl lg:text-3xl'
 
 export function SummaryKpis({ summary, previousSummary, labelOf }: {
   summary: Summary
@@ -57,7 +58,7 @@ export function SummaryKpis({ summary, previousSummary, labelOf }: {
   labelOf: LabelOf
 }) {
   return (
-    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
       <KpiCard
         label="순자산"
         value={<Amount value={summary.netWorth} currency="KRW" />}

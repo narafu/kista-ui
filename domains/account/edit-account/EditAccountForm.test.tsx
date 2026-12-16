@@ -24,7 +24,7 @@ describe('EditAccountForm', () => {
     expect(screen.queryByLabelText('계좌번호')).not.toBeInTheDocument()
   })
 
-  it('키 재등록은 새 App Key·App Secret를 보낸다', async () => {
+  it('키 재등록은 새 App Key·App Secret을 보낸다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': { id: 'm1' } as never })
     renderApp(<EditAccountForm account={meritzAccount} />)
     await userEvent.type(screen.getByLabelText('App Key'), 'new-key-1234')
@@ -50,10 +50,11 @@ describe('EditAccountForm', () => {
   it('추정 만료일 broker(TOSS)는 만료일 입력란을 보여주고 내일(KST)을 min으로 둔다', () => {
     mockApi({})
     renderApp(<EditAccountForm account={account} />)
-    const inputs = screen.getAllByLabelText(expiryLabel)
-    expect(inputs).toHaveLength(2) // 계좌 정보 수정 + 키 재등록
-    expect(inputs[0]).toHaveAttribute('min', kstTomorrow())
-    expect(inputs[0]).toHaveValue('')
+    // 계좌 정보의 만료일은 하나, 키 재등록 카드는 "새 키 만료일"로 따로 부른다
+    const input = screen.getByLabelText(expiryLabel)
+    expect(input).toHaveAttribute('min', kstTomorrow())
+    expect(input).toHaveValue('')
+    expect(screen.getByLabelText(/^새 키 만료일/)).toBeInTheDocument()
   })
 
   it('만료일을 입력하지 않으면 저장 바디에 apiKeyExpiresOn이 없다', async () => {
@@ -67,7 +68,7 @@ describe('EditAccountForm', () => {
   it('만료일을 입력하면 저장 바디에 포함한다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}': account as never })
     renderApp(<EditAccountForm account={account} />)
-    await userEvent.type(screen.getAllByLabelText(expiryLabel)[0], '2027-03-01')
+    await userEvent.type(screen.getByLabelText(expiryLabel), '2027-03-01')
     await userEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
     expect(requests.find((r) => r.method === 'PUT')?.body).toEqual({ nickname: '메인 계좌', apiKeyExpiresOn: '2027-03-01' })
@@ -86,7 +87,7 @@ describe('EditAccountForm', () => {
     await waitFor(() => expect(screen.getByLabelText('Client ID')).toHaveValue(''))
     await userEvent.type(screen.getByLabelText('Client ID'), 'new-key-1234')
     await userEvent.type(screen.getByLabelText('Client Secret'), 'new-secret-1234')
-    await userEvent.type(screen.getAllByLabelText(expiryLabel)[1], '2027-03-01')
+    await userEvent.type(screen.getByLabelText(/^새 키 만료일/), '2027-03-01')
     await userEvent.click(screen.getByRole('button', { name: 'API 키 재등록' }))
     await waitFor(() => expect(puts()).toHaveLength(2))
     expect(puts()[1].body).toEqual({ appKey: 'new-key-1234', secretKey: 'new-secret-1234', apiKeyExpiresOn: '2027-03-01' })

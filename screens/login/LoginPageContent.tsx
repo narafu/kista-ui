@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { useSearchParams } from 'next/navigation'
 import Image from 'next/image'
+import Link from 'next/link'
 import { GlassCard } from '@shared/ui/glass-card/GlassCard'
 import { Spinner } from '@shared/ui/Spinner'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
@@ -75,14 +76,9 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
           >
             KISTA
           </h1>
-          <div
-            className="mt-1 text-sm font-bold tracking-[1.6px] uppercase text-rose-500"
-          >
-            Key Investment Strategy &amp; Trading Automation
-          </div>
         </div>
-        <p className="text-sm text-muted-foreground text-center leading-snug mt-1">
-          정밀한 투자 전략을 기반으로<br />다중 증권사 통합 자동매매 인프라
+        <p className="text-sm text-muted-foreground text-center">
+          해외주식 분할매매를 증권사 API로 자동 실행합니다
         </p>
       </div>
 
@@ -130,6 +126,14 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
       <div className="mt-2 text-center text-sm text-muted-foreground">
         가입 시 서비스 약관 및 개인정보 처리방침에 동의합니다.
       </div>
+
+      {/* 비회원도 시장 패널은 볼 수 있다 — 로그인 화면이 막다른 길이 되지 않게 대시보드로 돌아가는 길을 둔다 */}
+      <Link
+        href="/dashboard"
+        className="mt-4 block text-center text-sm font-semibold text-brand-fg-soft underline-offset-4 hover:underline"
+      >
+        로그인 없이 둘러보기
+      </Link>
     </GlassCard>
   )
 }

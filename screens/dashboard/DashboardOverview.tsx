@@ -18,7 +18,7 @@ export function DashboardOverview({ initialWeekStartDate, isAuthenticated, notic
           eyebrow="대시보드"
           title="개요"
           actions={
-            <NewAccountButton>계좌 등록</NewAccountButton>
+            <NewAccountButton variant="outline">계좌 등록</NewAccountButton>
           }
         />
       </div>

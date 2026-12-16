@@ -1,3 +1,4 @@
+import type { ReactNode } from 'react'
 import Link from 'next/link'
 import { cn } from '@shared/lib/utils'
 import { Button } from '@/components/ui/button'
@@ -19,20 +20,31 @@ interface Props {
   locked?: boolean
   label: string
   pendingLabel?: string
-  // 되돌릴 수 없는 작업(VR 재설정 등)은 destructive로 위계를 표시한다
-  submitVariant?: 'default' | 'destructive'
+  // 버튼 줄 아래 줄에 놓이는 보조 제출(예: "등록하고 하나 더", basis-full로 줄을 바꾼다) — sticky일 때 함께 붙어 있어야 해서 여기로 받는다
+  extra?: ReactNode
+  // 긴 폼은 버튼 줄을 스크롤 영역 아래에 붙인다(sticky). 값은 폼이 놓인 바탕 — 뒤로 지나가는 내용을 같은 색으로 가린다
+  sticky?: StickySurface
   className?: string
 }
 
-// 폼 맨 끝에 놓이는 취소(outline) + 제출(spinner) 버튼 행 — 모바일·PC 모두 화면에 띄우지(fixed) 않고
-// 콘텐츠 흐름 안에 둔다. AssetForm·StrategyForm·EditAccountForm·ReconfigureVrForm이 공유한다.
-export function FormActions({ onCancel, cancelHref, cancelLabel = '취소', form, locked = false, label, pendingLabel = `${label} 중…`, submitVariant = 'default', className }: Props) {
+type StickySurface = 'page' | 'card' | 'dialog'
+
+const STICKY_CLASS: Record<StickySurface, string> = {
+  page: 'bg-background/95',
+  card: 'bg-card/95',
+  // 모바일 전체 화면 시트는 스크롤 영역이 홈 표시줄까지 내려가므로 그만큼 띄운다
+  dialog: 'bg-popover/95 pb-[max(0.75rem,env(safe-area-inset-bottom))]',
+}
+
+// 폼 맨 끝에 놓이는 취소(outline) + 제출(spinner) 버튼 행 — fixed로 띄우지 않고 콘텐츠 흐름 안에 둔다.
+// sticky를 주면 폼이 화면보다 길 때만 스크롤 영역 아래에 붙고, 짧은 폼에서는 제자리에 그대로 있다.
+export function FormActions({ onCancel, cancelHref, cancelLabel = '취소', form, locked = false, label, pendingLabel = `${label} 중…`, extra, sticky, className }: Props) {
   const isPending = form?.isPending ?? false
   const cancelClassName = cn(buttonVariants({ variant: 'outline', size: 'form' }), 'flex-1')
   return (
     <>
     <FormServerError form={form} />
-    <div className={cn('flex gap-3', className)}>
+    <div data-sticky-actions={sticky ? '' : undefined} className={cn('flex gap-3', extra && 'flex-wrap', sticky && ['sticky bottom-0 z-10 py-3 backdrop-blur', STICKY_CLASS[sticky]], className)}>
       {cancelHref ? (
         <Link href={cancelHref} className={cancelClassName}>{cancelLabel}</Link>
       ) : onCancel ? (
@@ -40,7 +52,7 @@ export function FormActions({ onCancel, cancelHref, cancelLabel = '취소', form
           {cancelLabel}
         </button>
       ) : null}
-      <Button type="submit" variant={submitVariant} size="form" className="flex-1" disabled={isPending || locked}>
+      <Button type="submit" size="form" className="flex-1" disabled={isPending || locked}>
         {isPending ? (
           <>
             <Spinner size={14} />
@@ -48,6 +60,7 @@ export function FormActions({ onCancel, cancelHref, cancelLabel = '취소', form
           </>
         ) : label}
       </Button>
+      {extra}
     </div>
     </>
   )

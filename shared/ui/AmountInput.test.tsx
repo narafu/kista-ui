@@ -100,12 +100,12 @@ describe('AmountInput', () => {
   it('reads the unit as a description, not as part of the label name', () => {
     render(
       <>
-        <label htmlFor="grace">gradient 유예(주)</label>
+        <label htmlFor="grace">G값 유예(주)</label>
         <AmountInput id="grace" value={null} onChange={() => {}} unit="주" disabled={false} />
       </>,
     )
 
-    const input = screen.getByRole('textbox', { name: 'gradient 유예(주)' })
+    const input = screen.getByRole('textbox', { name: 'G값 유예(주)' })
     expect(input).toHaveAccessibleDescription('주')
   })
 

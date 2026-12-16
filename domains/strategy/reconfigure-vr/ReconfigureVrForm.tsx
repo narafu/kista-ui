@@ -2,7 +2,6 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
-import { AlertTriangle } from 'lucide-react'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { serverErrorFieldNames, useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
@@ -11,6 +10,7 @@ import { useReconfigureVrMutation } from '@domains/strategy/hooks/useStrategyMut
 import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
 import type { ReconfigureVrRequest } from '@domains/strategy/model/types'
 import { createReconfigureVrFormSchema, type ReconfigureVrFormValues } from './model/reconfigureVrFormSchema'
+import { describeVrChanges } from './model/reconfigureVrChanges'
 import type { ReconfigureVrStrategy } from './model/reconfigureVrStrategy'
 import { ParamsSection, RampSection, initialRecurringMode } from './ReconfigureVrSections'
 
@@ -44,7 +44,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
 
   const backHref = `/accounts/${accountId}/strategies/${strategy.id}`
   const handleDone = () => router.push(backHref)
-  // 사이클 교체·미체결 취소로 낡는 조회(주문·이력·원장 합산·통계)는 hook이 다시 받은 뒤 이 콜백이 돈다
+  // 새 설정 버전으로 바뀌는 조회(전략 상세·다음 롤오버 미리보기 등)는 hook이 다시 받은 뒤 이 콜백이 돈다
   const handleReconfigureSuccess = () => handleDone()
 
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -134,12 +134,13 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     () => focusFirstInvalid(formRef.current!),
   )
 
+  // 확인 단계에 무엇이 바뀌는지 전후로 보인다 — 다이얼로그가 열린 동안만 계산한다
+  const changes = confirmOpen ? describeVrChanges(toReconfigureVrRequest(form.formState.defaultValues as ReconfigureVrFormValues), toReconfigureVrRequest(form.getValues())) : []
+
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
-      <div className="flex items-start gap-2.5 rounded-sm bg-warn-bg text-warn px-4 py-3 text-sm font-medium">
-        <AlertTriangle className="size-4 shrink-0 mt-0.5" />
-        <p>설정을 하나라도 변경하면 진행 중인 사이클이 즉시 종료되고 새 사이클이 시작되며, 오늘 접수된 미체결 주문이 모두 취소됩니다.</p>
-      </div>
+      {/* 진행 중인 사이클·주문을 건드리지 않아 경고가 아니라 안내다 — 투자금 폼 VR 안내와 같은 표현 */}
+      <p className="text-sm text-muted-foreground">설정을 바꾸면 다음 롤오버부터 새 설정으로 주문합니다. 진행 중인 사이클과 오늘 접수된 주문은 그대로 두며, 아직 시작 전인 전략은 바로 새 설정으로 바뀝니다.</p>
 
       <ParamsSection form={form} vr={vr} disabled={disabled} />
 
@@ -148,11 +149,10 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
       <div aria-live="polite">{serverError && <p ref={serverErrorRef} tabIndex={-1} className="text-sm font-semibold text-warn">{serverError.detail}</p>}</div>
       <StrategyValidationWarnings warnings={validation.current?.warnings ?? []} unavailable={validation.isError} />
 
-      <FormActions
+      <FormActions sticky="page"
         form={form}
         onCancel={handleDone}
         label="재설정"
-        submitVariant="destructive"
         className="pt-2"
       />
 
@@ -160,8 +160,10 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="VR 전략을 재설정하시겠습니까?"
-        description="진행 중인 사이클이 즉시 종료되고 새 사이클이 시작됩니다. 오늘 접수된 미체결 주문은 모두 취소됩니다. 이 작업은 되돌릴 수 없습니다."
+        description={`${changes.length > 0 ? `바뀌는 값: ${changes.join(', ')}. ` : ''}새 설정은 다음 롤오버부터 적용됩니다. 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다.`}
         confirmLabel="재설정 확정"
+        // 다음 롤오버부터 적용되는 설정 변경이라 파괴적 작업이 아니다
+        destructive={false}
         pendingLabel="재설정 중…"
         onConfirm={() => void form.submit()}
         pending={disabled}

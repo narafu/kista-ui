@@ -6,13 +6,9 @@ import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FinanceBudgetProgress } from './FinanceBudgetProgress'
 import type { BudgetProgressNode, FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
-import type { CategoryIndex, CategoryIndexEntry } from '@domains/finance/lib/categoryIndex'
 
 function cat(id: string, name: string, children: FinanceCategory[] = []): FinanceCategory {
   return { id, type: 'EXPENSE', name, sortOrder: 0, system: false, children }
-}
-function idx(id: string, name: string): [string, CategoryIndexEntry] {
-  return [id, { type: 'EXPENSE', rootId: 'food', name, path: [{ id, name, sortOrder: 0 }], sortOrder: 0 }]
 }
 function budget(id: string, categoryId: string, amount: number): FinanceBudget {
   return { id, categoryId, applyStartDate: '2026-01-01', amount }
@@ -45,8 +41,6 @@ function mockProgress(nodes: BudgetProgressNode[], unbudgeted: { categoryId: str
 const PERIOD = { month: '2026-08', mode: 'monthly' } as const
 
 function renderWidget(props: {
-  categoryTree: FinanceCategory[]
-  index: CategoryIndex
   isLoading?: boolean
   isError?: boolean
   onCategorySelect?: (categoryId: string) => void
@@ -54,8 +48,6 @@ function renderWidget(props: {
   return renderApp(
     <FinanceBudgetProgress
       type="EXPENSE"
-      categoryTree={props.categoryTree}
-      index={props.index}
       period={PERIOD}
       isLoading={props.isLoading ?? false}
       isError={props.isError ?? false}
@@ -67,14 +59,14 @@ function renderWidget(props: {
 describe('FinanceBudgetProgress 조회·상태', () => {
   it('유형·기간으로 서버 예산 대비를 조회하고, 부모 준비 전엔 조회를 미루고 로딩을 그린다', async () => {
     const { requests } = mockProgress([])
-    const { unmount } = renderWidget({ categoryTree: [], index: new Map(), isLoading: true })
+    const { unmount } = renderWidget({ isLoading: true })
     expect(screen.getByText('불러오는 중…')).toBeInTheDocument()
     // 부모가 준비하기 전엔 요청 자체가 나가지 않는다
     await new Promise((resolve) => setTimeout(resolve, 20))
     expect(requests).toHaveLength(0)
     unmount()
 
-    renderWidget({ categoryTree: [], index: new Map() })
+    renderWidget({})
     await screen.findByText('설정한 예산이 없습니다. 예산 관리에서 예산을 등록하세요.')
     expect(requests).toHaveLength(1)
     expect(requests[0].path).toBe('/api/finance/transactions/budget-progress')
@@ -83,33 +75,26 @@ describe('FinanceBudgetProgress 조회·상태', () => {
 
   it('조회 실패 시 에러 섹션을 표시한다', async () => {
     mockApi({ 'GET /api/finance/transactions/budget-progress': apiError(500) })
-    renderWidget({ categoryTree: [], index: new Map() })
+    renderWidget({})
     expect(await screen.findByText('예산 대비 실적을 불러오지 못했습니다.')).toBeInTheDocument()
   })
 
   it('예산 노드가 없으면 빈 상태 안내를 표시한다', async () => {
     mockProgress([])
-    renderWidget({ categoryTree: [], index: new Map() })
+    renderWidget({})
     expect(await screen.findByText('설정한 예산이 없습니다. 예산 관리에서 예산을 등록하세요.')).toBeInTheDocument()
   })
 })
 
 describe('FinanceBudgetProgress 중간 카테고리 소계', () => {
   it('자체 예산 없는 중간 카테고리를 Σ 소계 그룹 행으로 보여주고 하위를 중첩한다', async () => {
-    const categoryTree = [
-      cat('food', '식비', [
-        cat('dining', '외식', [cat('lunch', '점심'), cat('dinner', '저녁')]),
-        cat('grocery', '장보기'),
-      ]),
-    ]
-    const index: CategoryIndex = new Map([idx('food', '식비'), idx('dining', '외식'), idx('lunch', '점심'), idx('dinner', '저녁'), idx('grocery', '장보기')])
     mockProgress([
       group('food', '식비', [
         group('dining', '외식', [node('lunch', '점심', 200, 180, [], 2), node('dinner', '저녁', 150, 90, [], 2)], 1),
         node('grocery', '장보기', 200, 200, [], 1),
       ]),
     ])
-    renderWidget({ categoryTree, index })
+    renderWidget({})
 
     // 식비: 하위 예산 합 (200+150+200) / 실적 (180+90+200)
     expect(await screen.findByText('470원 / 550원')).toBeInTheDocument()
@@ -126,10 +111,8 @@ describe('FinanceBudgetProgress 중간 카테고리 소계', () => {
   })
 
   it('중간 카테고리에 자체 예산이 있으면 Σ 없이 그 예산 숫자로 보여준다', async () => {
-    const categoryTree = [cat('food', '식비', [cat('lunch', '점심')])]
-    const index: CategoryIndex = new Map([idx('food', '식비'), idx('lunch', '점심')])
     mockProgress([node('food', '식비', 600, 190, [node('lunch', '점심', 200, 180, [], 1)])])
-    renderWidget({ categoryTree, index })
+    renderWidget({})
 
     // 식비 자체 예산: 서브트리 실적 190 / 예산 600, Σ 접두 없음
     expect(await screen.findByText('190원 / 600원')).toBeInTheDocument()
@@ -141,21 +124,15 @@ describe('FinanceBudgetProgress 중간 카테고리 소계', () => {
 describe('FinanceBudgetProgress 예산 초과 표현', () => {
   it('소비는 예산을 넘으면 경고색 "초과"로 표시한다', async () => {
     mockProgress([node('food', '식비', 100, 150)])
-    renderWidget({
-      categoryTree: [cat('food', '식비')],
-      index: new Map([idx('food', '식비')]),
-    })
+    renderWidget({})
     expect(await screen.findByText('초과 50원')).toHaveClass('text-destructive')
   })
 
   it('저축·수입은 목표를 넘기면 좋은 신호라 "초과 달성"으로 경고색 없이 표시한다', async () => {
-    const entry: CategoryIndexEntry = { type: 'SAVING', rootId: 'fund', name: '펀드', path: [{ id: 'fund', name: '펀드', sortOrder: 0 }], sortOrder: 0 }
     mockProgress([node('fund', '펀드', 100, 150)])
     renderApp(
       <FinanceBudgetProgress
         type="SAVING"
-        categoryTree={[{ ...cat('fund', '펀드'), type: 'SAVING' }]}
-        index={new Map([['fund', entry]])}
         period={PERIOD}
         isLoading={false}
         isError={false}
@@ -164,6 +141,20 @@ describe('FinanceBudgetProgress 예산 초과 표현', () => {
     )
     const over = await screen.findByText('초과 달성 50원')
     expect(over).not.toHaveClass('text-destructive')
+  })
+})
+
+describe('FinanceBudgetProgress 막대 색·0원 항목', () => {
+  it('0원 항목은 접어 두고 "0원 항목 N개 더 보기"로 펼친다', async () => {
+    const user = userEvent.setup()
+    mockProgress([node('food', '식비', 100, 50), node('rent', '월세', 100, 0), node('gift', '선물', 50, 0)])
+    renderWidget({})
+
+    expect(await screen.findByText('식비')).toBeInTheDocument()
+    expect(screen.queryByText('월세')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '0원 항목 2개 더 보기' }))
+    expect(screen.getByText('월세')).toBeInTheDocument()
+    expect(screen.getByText('선물')).toBeInTheDocument()
   })
 })
 
@@ -184,10 +175,7 @@ describe('FinanceBudgetProgress 예산 미설정 빠른 등록', () => {
       'GET /api/finance/groups': { items: [] },
       'POST /api/finance/budgets': budget('b-new', 'food', 80_000),
     })
-    renderWidget({
-      categoryTree: [food],
-      index: new Map([idx('food', '식비')]),
-    })
+    renderWidget({})
 
     await user.click(await screen.findByRole('button', { name: '식비 예산 추가' }))
     const dialog = await screen.findByRole('dialog', { name: '예산 추가' })
@@ -212,11 +200,7 @@ describe('FinanceBudgetProgress 행 클릭', () => {
       [group('house', '주거비', [node('fee', '관리비', 100, 50, [], 1), node('rent', '월세', 100, 0, [], 1)])],
       [{ categoryId: 'food', categoryName: '식비', amount: 30 }],
     )
-    renderWidget({
-      categoryTree: [cat('house', '주거비', [cat('fee', '관리비'), cat('rent', '월세')]), cat('food', '식비')],
-      index: new Map([idx('house', '주거비'), idx('fee', '관리비'), idx('rent', '월세'), idx('food', '식비')]),
-      onCategorySelect,
-    })
+    renderWidget({ onCategorySelect })
 
     fireEvent.click(await screen.findByRole('button', { name: /^주거비.*내역 보기$/ }))
     fireEvent.click(screen.getByRole('button', { name: /^관리비.*내역 보기$/ }))

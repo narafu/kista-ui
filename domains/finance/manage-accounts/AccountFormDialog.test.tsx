@@ -22,7 +22,7 @@ describe('AccountFormDialog 제출 요청', () => {
 
     await user.type(screen.getByLabelText('계좌 이름'), ' 새 계좌 ')
     await user.type(screen.getByLabelText('계좌번호', { exact: false }), '12ab-34')
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 추가했습니다'))
     const posts = requests.filter((r) => r.method === 'POST')
@@ -37,7 +37,7 @@ describe('AccountFormDialog 제출 요청', () => {
     renderApp(<AccountFormDialog open onClose={() => {}} />)
     await user.click(await screen.findByRole('switch', { name: '그룹으로 저장' }))
     await user.type(screen.getByLabelText('계좌 이름'), '새 계좌')
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
     expect(requests.find((r) => r.method === 'POST')!.query.has('shareToGroup')).toBe(false)
@@ -54,7 +54,7 @@ describe('AccountFormDialog 제출 요청', () => {
     const user = userEvent.setup()
     const { requests } = setup()
     renderApp(<AccountFormDialog open onClose={() => {}} />)
-    await user.click(await screen.findByRole('button', { name: '저장' }))
+    await user.click(await screen.findByRole('button', { name: '추가' }))
     expect(await screen.findByText('계좌 이름을 입력하세요.')).toBeInTheDocument()
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
   })

@@ -313,7 +313,7 @@
 | G-41 | VR 램프 공식 프론트 재구현 없음 (미리보기 없음) | specs/archive/2026-07-26-vr-ramp-reconfigure-design.md:19 | 범위 밖 | 도메인 |
 | G-42 | VR 재설정은 수정 페이지 제출 로직과 분리된 별도 플로우 (수정 페이지 VR 필드는 읽기 전용) | specs/archive/2026-07-26-vr-ramp-reconfigure-design.md:215 | 이유 기재 | 도메인 |
 | G-43 | VR 상세 `poolLimit`은 USD 금액 그대로 (비율 환산 제외) | specs/archive/2026-07-26-vr-strategy-detail-pool-recurring-design.md:11 | 범위 밖 | 도메인 |
-| G-44 | VR 상세에서 "시작금액" 카드 미표시 (pool 카드가 겸함). 가용 Pool 별도 카드 미추가 (잔고 이력 확인 가능) | specs/archive/2026-07-26-vr-strategy-detail-pool-recurring-design.md:46, :51 | 이유 기재 | 도메인 |
+| G-44 | VR 상세에서 "시작금액" 카드 미표시 (pool 카드는 현재 예수금 `vr.currentPool`을 보여 시작금액과 다르다). 가용 Pool 별도 카드 미추가 (잔고 이력 확인 가능) | specs/archive/2026-07-26-vr-strategy-detail-pool-recurring-design.md:46, :51 | 이유 기재 | 도메인 |
 | G-45 | 투자금 추가 입력 중 주식 편입은 2026-11 제거. VR 재설정은 편입 유지 | strategy.md:26 | 이유 기재 | 도메인 |
 | G-46 | 투자금 추가·인출 성공 시 `orderKeys.preview`, 잔고 이력·성과 무효화 필수 (잔고 이력 staleTime 5분) | strategy.md:26-27 | 빠뜨리면 결과 미반영 | 도메인 |
 | G-47 | DCA 투자금 추가는 반영 시점을 "다음 회차"로 표기, 효과 문구 없음 | strategy.md:26 | 이유 기재 | 도메인 |

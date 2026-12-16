@@ -57,7 +57,7 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
   const previewCash = preview.data == null ? null : Math.max(0, preview.data)
   const availableCash = model.hasValidationDerived ? model.availableCash : previewCash
 
-  const reason = (slot: 'holdings' | 'scheduledStart' | 'rules') => (model.submitDisabledField === slot ? model.submitDisabledReason ?? undefined : undefined)
+  const reason = (slot: 'holdings' | 'scheduledStart' | 'rules' | 'ticker') => (model.submitDisabledField === slot ? model.submitDisabledReason ?? undefined : undefined)
   const needsHoldingsHint = values.rules.some((r) => r.direction === 'SELL' || r.conditions.some((c) => c.indicator === 'AVG_PRICE'))
   const rulesError = errors.rules
   const rulesErrorMessage = rulesError?.root?.message ?? rulesError?.message ?? (rulesError ? '규칙 입력값을 확인하세요.' : undefined)
@@ -79,6 +79,7 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
           loading={pending}
           onTickerChange={(code) => setValue('ticker', code)}
           customizable={model.tickerCustomizable}
+          error={reason('ticker')}
         />
         {!initial && (
           <InitialHoldingsSection

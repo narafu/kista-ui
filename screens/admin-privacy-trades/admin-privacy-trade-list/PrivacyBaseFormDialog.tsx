@@ -139,7 +139,7 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
         </div>
       )}
 
-      <FormActions form={form} label={base ? '수정' : '등록'} onCancel={onDone} />
+      <FormActions sticky="dialog" form={form} label={base ? '저장' : '등록'} onCancel={onDone} />
     </form>
   )
 }

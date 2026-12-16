@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
-import { Surface } from '@shared/ui/Surface'
 import { StrategyTradesTab } from '@domains/strategy/cycle-history/StrategyTradesTab'
 import { useManageStrategyMutations } from '@domains/strategy/manage-strategy/useManageStrategyMutations'
 import { $api } from '@shared/api/client'
@@ -13,6 +12,7 @@ import { StrategyMetaSection } from './StrategyMetaSection'
 import { NextOrderCard } from './NextOrderCard'
 import { CloseStrategyDialog } from './CloseStrategyDialog'
 import { StrategyToggleButton } from './StrategyToggleButton'
+import { StrategyLifecycleSection } from './StrategyLifecycleSection'
 import { StrategyOrderHistory } from './StrategyOrderHistory'
 
 interface Props {
@@ -95,24 +95,22 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
         </div>
       </div>
 
-      <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
-        <div className="p-5 grid grid-cols-2 items-start gap-x-3 gap-y-1">
-          <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel} onClick={handleToggle} />
+      <StrategyLifecycleSection>
+        <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel} onClick={handleToggle} />
 
-          <CloseStrategyDialog
-            open={closeOpen}
-            onOpenChange={setCloseOpen}
-            ticker={strategy.ticker}
-            broker={broker}
-            hasHoldings={!!strategy.currentHoldings}
-            onArchive={() => archive(strategy)}
-            onDelete={() => remove(strategy)}
-            disabled={loading}
-            isArchiving={isArchiving}
-            isDeleting={isDeleting}
-          />
-        </div>
-      </Surface>
+        <CloseStrategyDialog
+          open={closeOpen}
+          onOpenChange={setCloseOpen}
+          ticker={strategy.ticker}
+          broker={broker}
+          hasHoldings={!!strategy.currentHoldings}
+          onArchive={() => archive(strategy)}
+          onDelete={() => remove(strategy)}
+          disabled={loading}
+          isArchiving={isArchiving}
+          isDeleting={isDeleting}
+        />
+      </StrategyLifecycleSection>
     </div>
   )
 }

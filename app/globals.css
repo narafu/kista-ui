@@ -80,12 +80,16 @@
   --color-avg-gap-1-bg: var(--avg-gap-1-bg);
   --color-avg-gap-2: var(--avg-gap-2);
   --color-avg-gap-2-bg: var(--avg-gap-2-bg);
+  --color-progress: var(--progress);
   --shadow-card: var(--sh-card);
   --shadow-rose: var(--sh-rose);
 }
 
 /* ── KISTA Light Mode ───────────────────────────────────────── */
 :root {
+  /* 기본 스크롤바·날짜 입력 아이콘 같은 브라우저 기본 요소의 테마 — 다크는 아래 .dark에서 덮는다 */
+  color-scheme: light;
+
   /* Rose-gold palette */
   /* 주의: rose-300~400은 다크 오버라이드 없음 — 다크 화면 배경/텍스트에 직접 사용 금지. rose-500~700은 다크 오버라이드 있음(292행 부근) */
   --rose-50:  #FCEFE8;
@@ -194,6 +198,10 @@
   /* Border tokens */
   --border-strong: oklch(0.86 0.018 50);
 
+  /* 진행·예산 막대 — 시세의 상승(빨강)·하락(파랑)과 뜻이 섞이지 않게 브랜드 톤 한 가지로 칠한다.
+     초과처럼 경고가 필요한 상태만 --status-error, 목표 달성은 --status-ok를 쓴다 */
+  --progress: #B66951;
+
   /* Status: error (반려/거절) */
   --status-error: #C03F36;
   --status-error-bg: rgba(200, 68, 58, 0.08);
@@ -202,6 +210,7 @@
 
 /* ── KISTA Dark Mode ────────────────────────────────────────── */
 .dark {
+  color-scheme: dark;
   --background:         #131416;
   --foreground:         #E8E6E3;
   --card:               #1B1C1F;
@@ -279,6 +288,8 @@
   --rose-700: #D6A98E;
   --gold: #D9B375;
 
+  --progress: #C99780;
+
   /* Status: error — 다크모드에서 더 밝게 */
   --status-error: #F87171;
   --status-error-bg: rgba(248, 113, 113, 0.10);
@@ -302,6 +313,16 @@
   }
   html {
     font-family: var(--font-sans);
+  }
+  /* 안쪽 스크롤 영역(주문 목록·모바일 main 등)의 스크롤바를 테마 색으로 — color-scheme만으로는
+     크롬의 막대 색이 회색 기본값이라 다크 카드 위에서 밝게 튄다 */
+  * {
+    scrollbar-color: var(--border-strong) transparent;
+  }
+  /* 하단 고정 버튼 줄(FormActions sticky)이 있는 스크롤 영역은 그 높이만큼 아래를 비워 둔다 —
+     Tab으로 옮긴 포커스나 오류 칸 스크롤이 버튼 줄 밑에 가려지지 않게(WCAG 2.4.11) */
+  :where(html, [data-scroll-root], [data-slot="dialog-content"]):has([data-sticky-actions]) {
+    scroll-padding-bottom: 6rem;
   }
   button:not(:disabled):not([aria-disabled="true"]),
   [role="button"]:not([aria-disabled="true"]),
@@ -360,11 +381,13 @@
 .bg-warn-bg      { background-color: var(--warn-bg); }
 
 
-/* 모바일 가독성: text-xs/text-sm을 한 단계씩 올림 (line-height는 unitless 비율이라 자동 재계산) */
+/* 모바일 가독성: text-xs/text-sm을 반 단계씩 올림 (line-height는 unitless 비율이라 자동 재계산).
+   xs 13px · sm 15px · base 16px로 한 단계씩 차이를 남긴다 — 예전 값(xs 14px·sm 16px)은 sm이 base와 같아져
+   보조 설명이 본문만큼 커지고 제목·설명 위계가 굵기에만 기대게 됐다. */
 @media (max-width: 1023px) {
   :root {
-    --text-xs: 0.875rem;
-    --text-sm: 1rem;
+    --text-xs: 0.8125rem;
+    --text-sm: 0.9375rem;
   }
 }
 

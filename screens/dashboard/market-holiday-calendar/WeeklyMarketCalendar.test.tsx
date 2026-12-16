@@ -1,4 +1,4 @@
-import { screen } from '@testing-library/react'
+import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import type { Schema } from '@shared/lib/api-schema'
 import { account } from '@domains/account/model/fixtures'
@@ -43,7 +43,12 @@ describe('WeeklyMarketCalendar', () => {
     calendarApi()
     renderCalendar()
 
-    const holidayText = (await screen.findAllByText('휴장')).find((node) => node.className.includes('text-xs'))
+    // 주말 칸도 같은 단어("휴장")를 중립색으로 쓰므로 공휴일 배지(font-semibold)만 고른다
+    let holidayText: HTMLElement | undefined
+    await waitFor(() => {
+      holidayText = screen.getAllByText('휴장').find((node) => node.className.includes('font-semibold'))
+      expect(holidayText).toBeDefined()
+    })
     const holidayCell = holidayText?.parentElement
 
     expect(holidayText).toHaveClass('text-gold')
@@ -66,12 +71,33 @@ describe('WeeklyMarketCalendar', () => {
     expect(todayContainer).toHaveClass('dark:border-rose-400/35')
   })
 
+  it('주말은 공휴일과 같은 "휴장"을 중립색으로 쓰고, 계좌가 없으면 체결 없음(-)을 그리지 않는다', async () => {
+    calendarApi()
+    renderCalendar(false)
+
+    const labels = await screen.findAllByText('휴장')
+    const weekendLabel = labels.find((node) => node.className.includes('bg-muted'))
+    expect(weekendLabel).toHaveClass('text-muted-foreground')
+    expect(screen.queryByText('-')).not.toBeInTheDocument()
+    expect(screen.queryByText('체결 없음')).not.toBeInTheDocument()
+  })
+
+  it('다가오는 휴장일을 D-day와 함께 보인다', async () => {
+    calendarApi({
+      'GET /api/market/holidays': (req) => ({ items: req.query.get('month') === '7' ? ['2026-07-01', '2026-07-03'] : [] }),
+    })
+    renderCalendar()
+
+    expect(await screen.findByText('다가오는 휴장일')).toBeInTheDocument()
+    expect(screen.getByText('7월 3일')).toBeInTheDocument()
+  })
+
   it('shows a holiday-data error instead of treating every weekday as open', async () => {
     calendarApi({ 'GET /api/market/holidays': apiError(500) })
     renderCalendar()
 
     expect(await screen.findByText('휴장일 정보를 불러오지 못했습니다.')).toBeInTheDocument()
-    expect(screen.queryByText('다음 휴장일')).not.toBeInTheDocument()
+    expect(screen.queryByText('다가오는 휴장일')).not.toBeInTheDocument()
   })
 
   it('derives account ids from the accounts query cache instead of a prop', async () => {

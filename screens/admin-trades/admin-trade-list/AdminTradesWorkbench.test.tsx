@@ -5,6 +5,7 @@ import { describe, expect, it } from 'vitest'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import type { AdminAccount, AdminStrategy, AdminTrade, AdminUser } from '@domains/admin/model/types'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { AdminTradesWorkbench } from './AdminTradesWorkbench'
 
 const trades: AdminTrade[] = [
@@ -260,6 +261,23 @@ describe('AdminTradesWorkbench', () => {
     expect(await screen.findByText('NVDA')).toBeInTheDocument()
     expect(pathsOf(requests, 'GET', '/api/admin/trades').at(-1)!.query.get('cursor')).toBe('c1')
     expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
+  })
+
+  it('방향·상태는 사용자 선택 없이 서버 조건으로 실리고 전체로 되돌리면 빠진다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup()
+    const lastTradeQuery = () => Object.fromEntries(pathsOf(requests, 'GET', '/api/admin/trades').at(-1)!.query)
+    const labelOf = (category: 'orderDirections' | 'orderStatuses', code: string) => testMeta[category].find((i) => i.code === code)!.label
+
+    renderWorkbench()
+    await screen.findByText('TSLA')
+
+    await pick(user, '방향 선택', labelOf('orderDirections', 'SELL'))
+    await pick(user, '상태 선택', labelOf('orderStatuses', 'FILLED'))
+    await waitFor(() => expect(lastTradeQuery()).toMatchObject({ direction: 'SELL', status: 'FILLED' }))
+
+    await pick(user, '방향 선택', '전체')
+    await waitFor(() => expect(lastTradeQuery()).toEqual({ status: 'FILLED', size: '10' }))
   })
 
   it('조건에 맞는 거래가 없으면 안내한다', async () => {

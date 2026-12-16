@@ -264,7 +264,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     await userEvent.type(within(dialog).getByLabelText('가격'), '101.5')
     await userEvent.clear(within(dialog).getByLabelText(/^수량/))
     await userEvent.type(within(dialog).getByLabelText(/^수량/), '3')
-    await userEvent.click(within(dialog).getByRole('button', { name: '수정' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('주문을 수정했습니다'))
     const patches = bodiesOf(requests, 'PATCH')
@@ -313,7 +313,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     await userEvent.clear(within(dialog).getByLabelText('평단가 (없으면 비움)'))
     await userEvent.clear(within(dialog).getByLabelText('보유'))
     await userEvent.type(within(dialog).getByLabelText('보유'), '9')
-    await userEvent.click(within(dialog).getByRole('button', { name: '수정' }))
+    await userEvent.click(within(dialog).getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('P 매매표를 수정했습니다'))
     const patches = bodiesOf(requests, 'PATCH')

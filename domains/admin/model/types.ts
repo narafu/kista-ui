@@ -1,5 +1,5 @@
 import type { PeriodQuery } from '@shared/lib/date-range'
-import type { BrokerCode, Schema, StrategyType, UserStatus } from '@shared/lib/api-schema'
+import type { BrokerCode, OrderDirection, OrderStatus, Schema, StrategyType, UserStatus } from '@shared/lib/api-schema'
 
 export type AdminUser = Schema<'AdminUserResponse'>
 
@@ -32,6 +32,8 @@ export interface AdminTradesQueryParams extends ListRange {
   userId?: string
   accountId?: string
   strategyId?: string
+  direction?: OrderDirection
+  status?: OrderStatus
 }
 
 export interface AdminAccountsQueryParams extends ListRange {

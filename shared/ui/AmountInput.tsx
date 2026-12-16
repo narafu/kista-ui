@@ -101,7 +101,7 @@ export function AmountInput({
         type="text"
         inputMode={maxDecimals === 0 ? 'numeric' : 'decimal'}
         aria-label={ariaLabel}
-        // 단위는 이름이 아니라 설명으로 읽힌다 — 감싸는 label에 포함되면 "gradient 유예(주) 주"처럼 이름에 겹쳐 붙는다
+        // 단위는 이름이 아니라 설명으로 읽힌다 — 감싸는 label에 포함되면 "G값 유예(주) 주"처럼 이름에 겹쳐 붙는다
         aria-describedby={[unit && unitId, errorId].filter(Boolean).join(' ') || undefined}
         aria-invalid={errorId ? true : undefined}
         value={text}
