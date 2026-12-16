@@ -183,6 +183,18 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
           <div className="divide-y divide-border">
             <StrategyBlock
               control={control}
+              strategy="PRIVACY"
+              label={labelOf('strategyTypes', 'PRIVACY')}
+              summary={`종목 ${draft.strategies.PRIVACY.fields.ticker.defaultValue}`}
+              hasError={hasError('PRIVACY')}
+            >
+              <Controller control={control} name="strategies.PRIVACY.fields.ticker" render={({ field }) => (
+                <FieldEditor id="privacy-ticker" label="종목" fixed field={field.value} onChange={field.onChange} />
+              )} />
+            </StrategyBlock>
+
+            <StrategyBlock
+              control={control}
               strategy="INFINITE"
               label={labelOf('strategyTypes', 'INFINITE')}
               summary={`종목 ${draft.strategies.INFINITE.fields.ticker.defaultValue} · 분할 ${draft.strategies.INFINITE.fields.divisionCount?.defaultValue ?? '-'}`}
@@ -209,18 +221,6 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
                   normalize={normalizeNumber}
                   onChange={field.onChange}
                 />
-              )} />
-            </StrategyBlock>
-
-            <StrategyBlock
-              control={control}
-              strategy="PRIVACY"
-              label={labelOf('strategyTypes', 'PRIVACY')}
-              summary={`종목 ${draft.strategies.PRIVACY.fields.ticker.defaultValue}`}
-              hasError={hasError('PRIVACY')}
-            >
-              <Controller control={control} name="strategies.PRIVACY.fields.ticker" render={({ field }) => (
-                <FieldEditor id="privacy-ticker" label="종목" fixed field={field.value} onChange={field.onChange} />
               )} />
             </StrategyBlock>
 

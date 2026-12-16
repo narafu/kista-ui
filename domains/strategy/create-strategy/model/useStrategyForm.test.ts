@@ -132,8 +132,8 @@ beforeEach(() => {
 
 type HookOptions = Parameters<typeof useStrategyForm>[0]
 // 렌더 후 검증이 지금 입력까지 끝나기를 기다린다(첫 바디는 바로, 예수금 대역이 바꾼 바디는 디바운스 뒤에 나간다)
-async function renderForm(options: HookOptions, { settle = true } = {}) {
-  const rendered = renderAppHook(() => useFormUnderTest(options), { meta: hookMeta() })
+async function renderForm(options: HookOptions, { settle = true, meta = hookMeta() } = {}) {
+  const rendered = renderAppHook(() => useFormUnderTest(options), { meta })
   const { result, queryClient } = rendered
   const settled = async () => {
     await waitFor(() => {
@@ -1523,6 +1523,51 @@ describe('useStrategyForm 유형 전환 값 누수', () => {
     const sent = mockCreateMutate.mock.calls.at(-1)![0]
     expect(sent).toMatchObject({ type: 'VR', gStepWeeks: 26, gMax: 5 })
     for (const key of ['initialGradient', 'initialPoolLimitRate', 'poolLimitFloor']) expect(sent).not.toHaveProperty(key)
+  })
+})
+
+// 새 enum 선언순(P → 무한매수법 → VR) 메타 — 등록 폼 기본 유형은 그 계좌가 쓸 수 있는 첫 유형이다
+describe('useStrategyForm default type by meta order', () => {
+  const metaInNewOrder = (): Partial<MetaBundle> => {
+    const [infinite, privacy, vr] = hookMeta().strategyTypes!
+    return { ...hookMeta(), strategyTypes: [{ ...privacy, supportedBrokers: ['MERITZ', 'MOCK'] }, infinite, vr] }
+  }
+
+  // 앞 describe가 바꾼 대역 상태(예수금 자동 채움 끔 등)를 되돌린다
+  beforeEach(() => {
+    seed.value = 1200
+    seed.auto = true
+    mockCreateMutate.mockClear()
+    seedPreviewState.data.minSeed = 500
+    seedPreviewState.data.skipReason = null
+    validationState.fieldErrors = []
+    validationState.isError = false
+  })
+
+  it.each([
+    ['MERITZ', 'PRIVACY', 'SOXL'],
+    ['MOCK', 'PRIVACY', 'SOXL'],
+    ['TOSS', 'INFINITE', 'TSLA'],
+  ] as const)('%s 계좌는 %s가 기본 유형이고 종목은 %s다', async (broker, type, ticker) => {
+    const { result } = await renderForm({ accountId: 'account-1', broker }, { meta: metaInNewOrder() })
+
+    expect(result.current.enabledStrategyTypes[0]).toBe(type)
+    expect(result.current.form.getValues('type')).toBe(type)
+    expect(result.current.form.getValues('ticker')).toBe(ticker)
+  })
+
+  it('P전략이 기본이면 SOXL 고정 종목으로 등록 바디를 보낸다', async () => {
+    const { result } = await renderForm({ accountId: 'account-1', broker: 'MERITZ' }, { meta: metaInNewOrder() })
+
+    await act(async () => { result.current.onSubmit({ preventDefault() {} } as React.FormEvent<HTMLFormElement>) })
+    await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled())
+    expect(mockCreateMutate).toHaveBeenCalledWith({
+      scheduledStartDate: todayKst(),
+      type: 'PRIVACY',
+      ticker: 'SOXL',
+      cycleSeedType: 'MAX',
+      initialDeposit: 1200,
+    })
   })
 })
 
