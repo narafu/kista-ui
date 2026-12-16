@@ -39,16 +39,18 @@ function tradesHref(account: AdminAccount, strategy: AdminStrategy): string {
   return `/admin/trades?${params.toString()}`
 }
 
-// 전략 배지 링크 — 배지는 inline-flex라 링크의 밑줄이 번지지 않아 배지 글자에 group-hover로 준다
-// relative: sr-only 글자(absolute)가 표 스크롤 영역 밖에 놓여 페이지 폭이 늘어나지 않게 링크 안에 붙잡는다
+// 전략 배지 링크 — 접힌 행의 배지와 똑같이 생겨 hover가 없는 터치 화면에서도 링크로 보이도록 밑줄 친 "거래 내역"을 늘 보인다
+// 배지와 글자를 한 링크로 묶어 줄바꿈 없이 한 덩어리로 둔다. {' '}은 링크 이름("I-SOXL 거래 내역")의 띄어쓰기용
 function StrategyTradesLink({ account, strategy, statusLabel }: { account: AdminAccount; strategy: AdminStrategy; statusLabel?: string }) {
   return (
     <Link
       href={tradesHref(account, strategy)}
-      className="group relative inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <StrategyBadge strategy={strategy} statusLabel={statusLabel} className="group-hover:underline" />{' '}
-      <span className="sr-only">거래 내역</span>
+      <StrategyBadge strategy={strategy} statusLabel={statusLabel} />{' '}
+      <span className="text-xs font-medium text-brand-fg-soft underline underline-offset-4 transition-colors group-hover:text-foreground">
+        거래 내역
+      </span>
     </Link>
   )
 }
@@ -162,7 +164,8 @@ function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; o
             {live.length > 0 && <StrategyLedgerTable account={acc} strategies={live} />}
             {archived.length > 0 && (
               // 왼쪽 정렬: 가운데 정렬이면 좁은 화면(390px)에서 묶음이 스크롤 영역 밖에 놓여 펼친 칸이 비어 보인다
-              <div className={cn('flex flex-wrap items-center justify-start gap-2 text-xs', live.length > 0 && 'mt-2')}>
+              // 링크마다 "거래 내역" 글자가 붙어 넓어지므로 전략끼리 가로 간격을 넓혀 어느 글자가 어느 배지의 것인지 갈리게 한다
+              <div className={cn('flex flex-wrap items-center justify-start gap-x-4 gap-y-2 text-xs', live.length > 0 && 'mt-2')}>
                 <span className="text-muted-foreground whitespace-nowrap">종료 {archived.length}개</span>
                 {archived.map((s) => <StrategyTradesLink key={s.id} account={acc} strategy={s} />)}
               </div>

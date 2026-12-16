@@ -36,12 +36,17 @@ describe('AdminAccountsTable', () => {
   it('펼치면 전략별 보유·평단가·예수금·평가금이 보인다', async () => {
     const user = userEvent.setup()
     renderApp(<AdminAccountsTable accounts={[account]} />)
+    expect(screen.queryByText('거래 내역')).not.toBeInTheDocument()
 
     await user.click(toggleOf())
 
     expect(toggleOf()).toHaveAttribute('aria-expanded', 'true')
     const details = document.getElementById(toggleOf().getAttribute('aria-controls')!)!
-    const row = within(details).getByRole('link', { name: 'I-SOXL 거래 내역' }).closest('tr')!
+    const link = within(details).getByRole('link', { name: 'I-SOXL 거래 내역' })
+    // 터치 화면에서도 링크임을 알도록 "거래 내역"은 화면에 보이는 글자다
+    expect(within(link).getByText('거래 내역')).toBeVisible()
+    expect(within(link).getByText('거래 내역')).not.toHaveClass('sr-only')
+    const row = link.closest('tr')!
     expect(within(row).getByText('10주')).toBeInTheDocument()
     expect(within(row).getByText('$28.12')).toBeInTheDocument()
     expect(within(row).getByText('$1,200.50')).toBeInTheDocument()
