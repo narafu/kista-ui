@@ -32,7 +32,7 @@ function currencyOf(account: AdminAccount): Currency {
 function StrategyLine({ strategy, statusLabel, currency }: { strategy: AdminStrategy; statusLabel: string; currency: Currency }) {
   const ledger = strategy.status === 'ARCHIVED' ? null : strategy.ledger
   return (
-    <li className="flex items-center gap-x-2">
+    <li className="flex items-center justify-center gap-x-2">
       <StrategyBadge strategy={strategy} statusLabel={statusLabel} />
       {ledger && (
         <span className="text-xs text-muted-foreground tabular-nums whitespace-nowrap">
@@ -74,7 +74,7 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
               <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.evaluation, currencyOf(acc))}</TableDataCell>
               <TableDataCell>
                 {acc.strategies.length > 0 ? (
-                  <ul className="flex flex-col gap-1 text-left">
+                  <ul className="flex flex-col gap-1">
                     {acc.strategies.map((s) => (
                       <StrategyLine key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} currency={currencyOf(acc)} />
                     ))}
