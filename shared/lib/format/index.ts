@@ -56,11 +56,13 @@ export function fmtDate(dateStr: string): string {
   return fmtKoDate(new Date(dateStr), dateOnly ? 'UTC' : undefined)
 }
 
-/** 날짜+시각 (ko-KR 로케일) */
+/** 날짜+시각 → "2026. 8. 1. 오전 6:05:09" — 오전/오후 표기는 CLDR 버전마다 달라(CLDR 48은 'AM') fmtKoDate처럼 직접 조립한다 */
 export function fmtDateTime(dateStr: string): string {
   const date = new Date(dateStr)
   if (Number.isNaN(date.getTime())) return 'Invalid Date'
-  return `${fmtKoDate(date)} ${date.toLocaleTimeString('ko-KR')}`
+  const hours = date.getHours()
+  const [minutes, seconds] = [date.getMinutes(), date.getSeconds()].map((n) => String(n).padStart(2, '0'))
+  return `${fmtKoDate(date)} ${hours < 12 ? '오전' : '오후'} ${hours % 12 || 12}:${minutes}:${seconds}`
 }
 
 /** M월 D일 축약형 — 차트 축 등 */

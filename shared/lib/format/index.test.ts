@@ -138,8 +138,13 @@ describe('fmtDate', () => {
 })
 
 describe('fmtDateTime', () => {
-  it('CLDR 버전과 무관하게 "YYYY. M. D. 오전 h:mm:ss"로 쓴다', () => {
-    expect(fmtDateTime('2026-08-01T06:05:09Z')).toBe('2026. 8. 1. 오전 6:05:09')
+  it.each([
+    ['2026-08-01T06:05:09Z', '2026. 8. 1. 오전 6:05:09'],
+    ['2026-08-01T00:00:00Z', '2026. 8. 1. 오전 12:00:00'],
+    ['2026-08-01T12:00:00Z', '2026. 8. 1. 오후 12:00:00'],
+    ['2026-08-01T23:59:59Z', '2026. 8. 1. 오후 11:59:59'],
+  ])('CLDR 버전과 무관하게 "YYYY. M. D. 오전/오후 h:mm:ss"로 쓴다: %s', (input, expected) => {
+    expect(fmtDateTime(input)).toBe(expected)
   })
 })
 

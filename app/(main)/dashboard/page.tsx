@@ -42,8 +42,10 @@ export default async function DashboardPage() {
     const previewOptions = (accountId: string) =>
       serverApi.queryOptions('get', '/api/accounts/{accountId}/trading-cycles/previews', { params: { path: { accountId } } })
     const accountIds = accounts?.items.map((a) => a.id) ?? []
-    const [, ...previewMaps] = await Promise.all([
+    const [, , ...previewMaps] = await Promise.all([
       queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/trading-cycles')).catch(() => undefined),
+      // DCA 오늘 판정의 기준인 서버 거래일
+      queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/market/session')).catch(() => undefined),
       // 미리보기 배치는 증권사 조회를 포함해 느릴 수 있다 — 상한을 넘으면 심지 않고 클라이언트가 전략별로 조회한다
       ...accountIds.map((id) =>
         Promise.race([
