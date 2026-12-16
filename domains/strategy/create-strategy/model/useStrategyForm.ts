@@ -48,7 +48,7 @@ const sameSeedScope = (a: ValidationBody, b: ValidationBody) =>
   a?.type === b?.type && a?.ticker === b?.ticker && a?.divisionCount === b?.divisionCount
 
 // 메타에 있는 티커를 쓸 수 있는 유형만 — 유형별 availableTickers가 SSOT.
-// 숨겨진 유형이 기본 선택되지 않도록 활성 유형 자체를 거른다(폼 기본값이 첫 활성 유형을 고른다)
+// 숨겨진 유형이 기본 선택되지 않도록 활성 유형 자체를 거른다(폼 기본값은 무한매수법, 쓸 수 없으면 첫 활성 유형)
 export function usableStrategyTypes(
   meta: Pick<MetaBundle, 'strategyTypes' | 'tickers'>,
   broker: BrokerCode | undefined,
@@ -188,7 +188,10 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     (ticker) => meta.tickers.some((t) => t.code === ticker),
     (findStrategyType(code)?.divisionCounts.length ?? 0) > 0,
   )
-  const defaultType = initial?.type ?? enabledStrategyTypes[0] ?? ''
+  // 목록 첫 항목(P전략) 대신 무한매수법이 기본 — P전략이 기본이면 매매표가 없는 날 폼을 열자마자 등록 불가 안내부터 보인다
+  const defaultType = initial?.type
+    ?? (enabledStrategyTypes.includes('INFINITE') ? 'INFINITE' : enabledStrategyTypes[0])
+    ?? ''
 
   // gMax 교차검증의 초기 gradient 대체값 — 메타 VR 유형의 램프표(없으면 교차검증을 건너뛴다)
   const vrRampTable = findStrategyType('VR')?.vrRampDefaults ?? undefined
