@@ -19,7 +19,7 @@
 
 ## 폼·실행
 
-- **`create-account/steps/BrokerStep`**: TOSS / MERITZ / MOCK 선택. `BrokerCode`는 `@shared/lib/api-schema`
+- **`create-account/steps/BrokerStep`**: MERITZ / TOSS / MOCK 선택(메타 `brokers` 순서, 모의계좌는 맨 뒤). `BrokerCode`는 `@shared/lib/api-schema`
   - `BROKER_UI`에 없는 코드는 카드가 렌더되지 않으므로(`return null`) 신규 브로커 추가 시 반드시 항목을 추가한다
 - **`create-account/steps/ApiStep`**: 모든 broker는 연결 테스트(`POST /api/accounts/connection-tests`, 인라인 `$api.useMutation`, `invalidate:false`·`silent`) 통과가 다음 단계 조건이다
   - 거래소 오류 코드 문구는 `@domains/account`의 `brokerErrorMessage`

@@ -14,7 +14,8 @@ const tickerState = { INFINITE: [] as string[], DCA: [] as string[], ETF: [] as 
 // testMeta.strategyTypes는 비어 있어 이름이 필요한 전략 유형만 라벨을 준다
 const metaOverride = (): Partial<MetaBundle> => ({
   strategyTypes: [
-    strategyTypeMeta({ code: 'INFINITE', availableTickers: tickerState.INFINITE }),
+    strategyTypeMeta({ code: 'PRIVACY', label: 'Fanding P전략' }),
+    strategyTypeMeta({ code: 'INFINITE', label: '무한매수법', availableTickers: tickerState.INFINITE }),
     strategyTypeMeta({ code: 'DCA', label: '적립식 분할매매', availableTickers: tickerState.DCA }),
     strategyTypeMeta({ code: 'VR', label: '밸류리밸런싱' }),
   ],
@@ -221,6 +222,16 @@ describe('AdminSettingsForm', () => {
     await user.click(screen.getByRole('switch', { name: '밸류리밸런싱' }))
     expect(screen.getByRole('button', { name: /변경 저장/ })).toBeDisabled()
     expect(puts()).toHaveLength(0)
+  })
+
+  it('전략 생성 토글은 P전략 → 무한매수법 → VR → DCA 순이다', () => {
+    renderForm()
+    // 켜진 전략은 필드 토글이 사이에 끼므로 전략 토글끼리의 문서 순서만 본다
+    const strategySwitches = ['Fanding P전략', '무한매수법', '밸류리밸런싱', '적립식 분할매매']
+      .map((name) => screen.getByRole('switch', { name }))
+    strategySwitches.slice(1).forEach((next, i) => {
+      expect(strategySwitches[i].compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
+    })
   })
 
   it('renders a toggle for the MOCK broker last', () => {

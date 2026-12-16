@@ -4,7 +4,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { strategyStatusAccent, strategyTypeShort } from '@domains/strategy/model/badges'
+import { strategyTypeShort } from '@domains/strategy/model/badges'
 import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import { Badge } from '@shared/ui/Badge'
 import { IconButton } from '@shared/ui/IconButton'
@@ -20,14 +20,16 @@ const DETAILS_HEAD_CLASS = 'px-3 py-1 text-xs lg:text-xs font-medium normal-case
 const DETAILS_CELL_CLASS = 'px-3 py-1 text-xs'
 const DETAILS_NUMBER_CLASS = cn(DETAILS_CELL_CLASS, 'tabular-nums whitespace-nowrap')
 
-function StrategyBadge({ strategy, statusLabel, className }: { strategy: AdminStrategy; statusLabel?: string; className?: string }) {
-  const color = strategyStatusAccent(strategy.status)
-  return (
-    <Badge tone='none' size='sm' className={cn('border bg-muted/40 font-bold', className)} style={{ borderColor: color, color }}>
-      {strategyTypeShort(strategy.type)}-{strategy.ticker}
-      {statusLabel && strategy.status !== 'ACTIVE' && ` · ${statusLabel}`}
-    </Badge>
-  )
+// 이름 배지는 상태와 상관없이 같은 모양이다 — 상태는 사용자 화면 StrategyCard처럼 별도 배지로 보인다
+function StrategyNameBadge({ strategy }: { strategy: AdminStrategy }) {
+  return <Badge tone="brand" size="sm">{strategyTypeShort(strategy.type)}-{strategy.ticker}</Badge>
+}
+
+// 운영중은 흐린 글자, 그 외는 회색 배지. 종료는 메타 라벨이 길어 접힌 행의 "종료 N개"와 같은 말로 줄인다
+function StrategyStatus({ strategy }: { strategy: AdminStrategy }) {
+  const { labelOf } = useMeta()
+  if (strategy.status === 'ACTIVE') return <span className="text-muted-foreground whitespace-nowrap">{labelOf('strategyStatuses', strategy.status)}</span>
+  return <Badge tone="neutral" size="sm">{strategy.status === 'ARCHIVED' ? '종료' : labelOf('strategyStatuses', strategy.status)}</Badge>
 }
 
 // 거래 화면은 네 필터를 URL로 받는다 — 기간은 넘기지 않고 거래 화면 기본값을 쓴다
@@ -39,16 +41,18 @@ function tradesHref(account: AdminAccount, strategy: AdminStrategy): string {
   return `/admin/trades?${params.toString()}`
 }
 
-// 전략 배지 링크 — 배지는 inline-flex라 링크의 밑줄이 번지지 않아 배지 글자에 group-hover로 준다
-// relative: sr-only 글자(absolute)가 표 스크롤 영역 밖에 놓여 페이지 폭이 늘어나지 않게 링크 안에 붙잡는다
-function StrategyTradesLink({ account, strategy, statusLabel }: { account: AdminAccount; strategy: AdminStrategy; statusLabel?: string }) {
+// 전략 배지 링크 — 접힌 행의 배지와 똑같이 생겨 hover가 없는 터치 화면에서도 링크로 보이도록 밑줄 친 "거래 내역"을 늘 보인다
+// 배지와 글자를 한 링크로 묶어 줄바꿈 없이 한 덩어리로 둔다. {' '}은 링크 이름("I-SOXL 거래 내역")의 띄어쓰기용
+function StrategyTradesLink({ account, strategy }: { account: AdminAccount; strategy: AdminStrategy }) {
   return (
     <Link
       href={tradesHref(account, strategy)}
-      className="group relative inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
-      <StrategyBadge strategy={strategy} statusLabel={statusLabel} className="group-hover:underline" />{' '}
-      <span className="sr-only">거래 내역</span>
+      <StrategyNameBadge strategy={strategy} />{' '}
+      <span className="text-xs font-medium text-brand-fg-soft underline underline-offset-4 transition-colors group-hover:text-foreground">
+        거래 내역
+      </span>
     </Link>
   )
 }
@@ -58,16 +62,14 @@ function currencyOf(account: AdminAccount): Currency {
   return account.ledger?.currency ?? 'USD'
 }
 
-// 종료 전략은 계좌 합계에서 빠지므로 금액 없이 개수로만 묶는다
-// live는 운영중을 먼저, 일시중지를 뒤에 둔다 — 같은 상태 안에서는 서버 순서를 지킨다
-function splitStrategies(strategies: AdminStrategy[]) {
-  return {
-    live: [
-      ...strategies.filter((s) => s.status === 'ACTIVE'),
-      ...strategies.filter((s) => s.status !== 'ACTIVE' && s.status !== 'ARCHIVED'),
-    ],
-    archived: strategies.filter((s) => s.status === 'ARCHIVED'),
-  }
+function statusRank(status: AdminStrategy['status']): number {
+  if (status === 'ACTIVE') return 0
+  return status === 'ARCHIVED' ? 2 : 1
+}
+
+// 운영중 → 일시중지 → 종료 순. sort는 안정 정렬이라 같은 상태 안에서는 서버 순서가 지켜진다
+function sortByStatus(strategies: AdminStrategy[]): AdminStrategy[] {
+  return [...strategies].sort((a, b) => statusRank(a.status) - statusRank(b.status))
 }
 
 export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
@@ -111,7 +113,10 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
 
 function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; open: boolean; onToggle: () => void }) {
   const { labelOf } = useMeta()
-  const { live, archived } = splitStrategies(acc.strategies)
+  const strategies = sortByStatus(acc.strategies)
+  // 접힌 행에서 종료 전략은 계좌 합계에서 빠지므로 배지 없이 개수로만 보인다
+  const live = strategies.filter((s) => s.status !== 'ARCHIVED')
+  const archivedCount = strategies.length - live.length
   // 전략이 없으면 펼칠 내용이 없어 버튼도 행 클릭도 두지 않는다
   const expandable = acc.strategies.length > 0
   const detailsId = `admin-account-${acc.id}-strategies`
@@ -144,11 +149,15 @@ function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; o
         <TableDataCell>
           {expandable ? (
             // 접힌 행의 배지는 링크가 아니다 — 행 클릭(펼치기)과 겹치지 않게 링크는 펼친 영역에만 둔다
-            <div className="flex flex-wrap items-center justify-center gap-1">
+            // 일시중지 배지는 이름 앞에 붙여 한 묶음(gap-1)으로 두고, 전략 사이 간격(gap-x-3)은 그보다 넓혀 어느 상태가 어느 전략의 것인지 갈리게 한다
+            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
               {live.map((s) => (
-                <StrategyBadge key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} />
+                <span key={s.id} className="inline-flex items-center gap-1 whitespace-nowrap">
+                  {s.status !== 'ACTIVE' && <StrategyStatus strategy={s} />}
+                  <StrategyNameBadge strategy={s} />
+                </span>
               ))}
-              {archived.length > 0 && <span className="text-xs text-muted-foreground whitespace-nowrap">종료 {archived.length}개</span>}
+              {archivedCount > 0 && <span className="text-xs text-muted-foreground whitespace-nowrap">종료 {archivedCount}개</span>}
             </div>
           ) : (
             <span className="text-muted-foreground">-</span>
@@ -159,14 +168,7 @@ function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; o
         <tr id={detailsId} className="bg-muted/10">
           <td></td>
           <td colSpan={7} className="px-4 py-3">
-            {live.length > 0 && <StrategyLedgerTable account={acc} strategies={live} />}
-            {archived.length > 0 && (
-              // 왼쪽 정렬: 가운데 정렬이면 좁은 화면(390px)에서 묶음이 스크롤 영역 밖에 놓여 펼친 칸이 비어 보인다
-              <div className={cn('flex flex-wrap items-center justify-start gap-2 text-xs', live.length > 0 && 'mt-2')}>
-                <span className="text-muted-foreground whitespace-nowrap">종료 {archived.length}개</span>
-                {archived.map((s) => <StrategyTradesLink key={s.id} account={acc} strategy={s} />)}
-              </div>
-            )}
+            <StrategyLedgerTable account={acc} strategies={strategies} />
           </td>
         </tr>
       )}
@@ -174,14 +176,14 @@ function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; o
   )
 }
 
-// 종료되지 않은 전략의 최신 원장. 합계 행은 두지 않는다 — 계좌 행의 예수금·평가금이 합계다
+// 전략별 최신 원장. 합계 행은 두지 않는다 — 계좌 행의 예수금·평가금이 합계다
 function StrategyLedgerTable({ account, strategies }: { account: AdminAccount; strategies: AdminStrategy[] }) {
-  const { labelOf } = useMeta()
   const currency = currencyOf(account)
   return (
-    <table className={cn('w-full text-xs', evenColumnsClass(5))}>
+    <table className={cn('w-full text-xs', evenColumnsClass(6))}>
       <thead>
         <tr>
+          <TableHeadCell className={DETAILS_HEAD_CLASS}>상태</TableHeadCell>
           <TableHeadCell className={DETAILS_HEAD_CLASS}>전략</TableHeadCell>
           <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>보유</TableHeadCell>
           <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>평단가</TableHeadCell>
@@ -190,17 +192,24 @@ function StrategyLedgerTable({ account, strategies }: { account: AdminAccount; s
         </tr>
       </thead>
       <tbody>
-        {strategies.map((s) => (
-          <tr key={s.id}>
-            <TableDataCell className={DETAILS_CELL_CLASS}>
-              <StrategyTradesLink account={account} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} />
-            </TableDataCell>
-            <TableDataCell className={DETAILS_NUMBER_CLASS}>{s.ledger ? fmtShares(s.ledger.holdings) : '-'}</TableDataCell>
-            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(s.ledger?.avgPrice, currency)}</TableDataCell>
-            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(s.ledger?.deposit, currency)}</TableDataCell>
-            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(s.ledger?.evaluation, currency)}</TableDataCell>
-          </tr>
-        ))}
+        {strategies.map((s) => {
+          // 종료 전략은 계좌 합계에 들지 않아 원장 값이 있어도 금액을 보이지 않는다
+          const ledger = s.status === 'ARCHIVED' ? null : s.ledger
+          return (
+            <tr key={s.id}>
+              <TableDataCell className={DETAILS_CELL_CLASS}>
+                <StrategyStatus strategy={s} />
+              </TableDataCell>
+              <TableDataCell className={DETAILS_CELL_CLASS}>
+                <StrategyTradesLink account={account} strategy={s} />
+              </TableDataCell>
+              <TableDataCell className={DETAILS_NUMBER_CLASS}>{ledger ? fmtShares(ledger.holdings) : '-'}</TableDataCell>
+              <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.avgPrice, currency)}</TableDataCell>
+              <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.deposit, currency)}</TableDataCell>
+              <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.evaluation, currency)}</TableDataCell>
+            </tr>
+          )
+        })}
       </tbody>
     </table>
   )

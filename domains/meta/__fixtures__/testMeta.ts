@@ -7,9 +7,9 @@ export const testMeta = {
   strategyTypes: [],
   tickers: [],
   brokers: [
+    { code: 'MERITZ', label: '메리츠증권', description: '메리츠', currency: 'USD', apiKeyExpirySource: 'ESTIMATED', enabled: true },
     { code: 'TOSS', label: '토스증권', description: '토스', currency: 'USD', apiKeyExpirySource: 'ESTIMATED', enabled: true },
     { code: 'MOCK', label: '모의계좌', description: '모의', currency: 'USD', apiKeyExpirySource: 'NONE', enabled: true },
-    { code: 'MERITZ', label: '메리츠증권', description: '메리츠', currency: 'USD', apiKeyExpirySource: 'ESTIMATED', enabled: true },
   ],
   strategyStatuses: [
     { code: 'ACTIVE', label: '운영중' },
