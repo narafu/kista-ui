@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { groupConsecutiveBy, toSelectValue } from './utils'
+import { groupConsecutiveBy, isUuid, toSelectValue } from './utils'
 
 describe('toSelectValue', () => {
   const items = [{ value: 'a' }, { value: 'b' }]
@@ -25,5 +25,17 @@ describe('groupConsecutiveBy', () => {
       { key: 'a', items: ['a3'] },
     ])
     expect(groupConsecutiveBy([], (s: string) => s)).toEqual([])
+  })
+})
+
+describe('isUuid', () => {
+  it('UUID 형식만 통과시킨다', () => {
+    expect(isUuid('0f8fad5b-d9cb-469f-a165-70867728950e')).toBe(true)
+    expect(isUuid('0F8FAD5B-D9CB-469F-A165-70867728950E')).toBe(true)
+    expect(isUuid('user-1')).toBe(false)
+    expect(isUuid('0f8fad5b-d9cb-469f-a165-70867728950e ')).toBe(false)
+    expect(isUuid('')).toBe(false)
+    expect(isUuid(null)).toBe(false)
+    expect(isUuid(undefined)).toBe(false)
   })
 })

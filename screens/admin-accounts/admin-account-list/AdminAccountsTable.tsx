@@ -1,63 +1,207 @@
 'use client'
 
+import { useState } from 'react'
+import Link from 'next/link'
+import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { strategyStatusAccent, strategyTypeShort } from '@domains/strategy/model/badges'
 import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import { Badge } from '@shared/ui/Badge'
+import { IconButton } from '@shared/ui/IconButton'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { cn } from '@shared/lib/utils'
+import { fmtMoneyOrDash, fmtShares } from '@shared/lib/format'
+import type { Currency } from '@shared/lib/api-schema'
 
 const HEAD_CLASS = 'whitespace-nowrap'
+// 펼친 영역의 작은 표 — 계좌 행보다 한 단계 작은 글씨
+const DETAILS_HEAD_CLASS = 'px-3 py-1 text-xs lg:text-xs font-medium normal-case tracking-normal text-muted-foreground'
+const DETAILS_CELL_CLASS = 'px-3 py-1 text-xs'
+const DETAILS_NUMBER_CLASS = cn(DETAILS_CELL_CLASS, 'tabular-nums whitespace-nowrap')
 
-function StrategyBadge({ strategy, statusLabel }: { strategy: AdminStrategy; statusLabel: string }) {
+function StrategyBadge({ strategy, statusLabel, className }: { strategy: AdminStrategy; statusLabel?: string; className?: string }) {
   const color = strategyStatusAccent(strategy.status)
   return (
-    <Badge tone='none' size='sm' className="border bg-muted/40 font-bold" style={{ borderColor: color, color }}>
+    <Badge tone='none' size='sm' className={cn('border bg-muted/40 font-bold', className)} style={{ borderColor: color, color }}>
       {strategyTypeShort(strategy.type)}-{strategy.ticker}
-      {strategy.status !== 'ACTIVE' && ` · ${statusLabel}`}
+      {statusLabel && strategy.status !== 'ACTIVE' && ` · ${statusLabel}`}
     </Badge>
   )
 }
 
+// 거래 화면은 네 필터를 URL로 받는다 — 기간은 넘기지 않고 거래 화면 기본값을 쓴다
+function tradesHref(account: AdminAccount, strategy: AdminStrategy): string {
+  const params = new URLSearchParams({ user: account.userId })
+  if (account.broker) params.set('broker', account.broker)
+  params.set('account', account.id)
+  params.set('strategy', strategy.id)
+  return `/admin/trades?${params.toString()}`
+}
+
+// 전략 배지 링크 — 배지는 inline-flex라 링크의 밑줄이 번지지 않아 배지 글자에 group-hover로 준다
+// relative: sr-only 글자(absolute)가 표 스크롤 영역 밖에 놓여 페이지 폭이 늘어나지 않게 링크 안에 붙잡는다
+function StrategyTradesLink({ account, strategy, statusLabel }: { account: AdminAccount; strategy: AdminStrategy; statusLabel?: string }) {
+  return (
+    <Link
+      href={tradesHref(account, strategy)}
+      className="group relative inline-flex rounded-full outline-none focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      <StrategyBadge strategy={strategy} statusLabel={statusLabel} className="group-hover:underline" />{' '}
+      <span className="sr-only">거래 내역</span>
+    </Link>
+  )
+}
+
+// 계좌 통화 — 원장이 없으면(이 목록 외 응답) 달러로 본다
+function currencyOf(account: AdminAccount): Currency {
+  return account.ledger?.currency ?? 'USD'
+}
+
+// 종료 전략은 계좌 합계에서 빠지므로 금액 없이 개수로만 묶는다
+// live는 운영중을 먼저, 일시중지를 뒤에 둔다 — 같은 상태 안에서는 서버 순서를 지킨다
+function splitStrategies(strategies: AdminStrategy[]) {
+  return {
+    live: [
+      ...strategies.filter((s) => s.status === 'ACTIVE'),
+      ...strategies.filter((s) => s.status !== 'ACTIVE' && s.status !== 'ARCHIVED'),
+    ],
+    archived: strategies.filter((s) => s.status === 'ARCHIVED'),
+  }
+}
+
 export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
-  const { labelOf } = useMeta()
+  // 펼침은 그 순간만 의미 있는 상태라 URL에 두지 않는다
+  const [expanded, setExpanded] = useState<Set<string>>(new Set())
+
+  function toggle(id: string) {
+    setExpanded((prev) => {
+      const next = new Set(prev)
+      if (next.has(id)) next.delete(id)
+      else next.add(id)
+      return next
+    })
+  }
 
   return (
     <div className="rounded-xl border border-border overflow-x-auto" role="region" aria-label="계좌 목록" tabIndex={0}>
-      <table className={cn('min-w-[720px] w-full text-sm', evenColumnsClass(5))}>
+      <table className={cn('min-w-[880px] w-full text-sm', evenColumnsClass(7))}>
         <thead className="bg-muted/50 border-b border-border">
           <tr>
+            <TableHeadCell className="w-px px-2"><span className="sr-only">펼치기</span></TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>소유자</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>계좌명</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>증권사</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>계좌번호</TableHeadCell>
+            {/* 합계는 종료 전략을 뺀 원장 기준 — 사용자 계좌 상세 "전략 기준"과 같은 값 */}
+            <TableHeadCell className={HEAD_CLASS} numeric>예수금</TableHeadCell>
+            <TableHeadCell className={HEAD_CLASS} numeric>평가금</TableHeadCell>
             <TableHeadCell className={HEAD_CLASS}>전략</TableHeadCell>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
           {accounts.map((acc) => (
-            <tr key={acc.id} className="hover:bg-muted/30 transition-colors">
-              <TableDataCell className="font-medium">{acc.ownerNickname ?? '-'}</TableDataCell>
-              <TableDataCell className="whitespace-nowrap">{acc.nickname || '-'}</TableDataCell>
-              <TableDataCell className="text-muted-foreground">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</TableDataCell>
-              {/* 서버가 이미 마스킹해 내려주는 번호라 공개 토글이 없다 */}
-              <TableDataCell className="text-muted-foreground font-mono">{acc.accountNoMasked || '-'}</TableDataCell>
-              <TableDataCell>
-                {acc.strategies.length > 0 ? (
-                  <div className="flex flex-wrap justify-center gap-1">
-                    {acc.strategies.map((s) => (
-                      <StrategyBadge key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} />
-                    ))}
-                  </div>
-                ) : (
-                  <span className="text-muted-foreground">-</span>
-                )}
-              </TableDataCell>
-            </tr>
+            <AccountRow key={acc.id} account={acc} open={expanded.has(acc.id)} onToggle={() => toggle(acc.id)} />
           ))}
         </tbody>
       </table>
     </div>
+  )
+}
+
+function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; open: boolean; onToggle: () => void }) {
+  const { labelOf } = useMeta()
+  const { live, archived } = splitStrategies(acc.strategies)
+  // 전략이 없으면 펼칠 내용이 없어 버튼도 행 클릭도 두지 않는다
+  const expandable = acc.strategies.length > 0
+  const detailsId = `admin-account-${acc.id}-strategies`
+  const accountName = [acc.ownerNickname, acc.nickname, acc.accountNoMasked].filter(Boolean).join(' ')
+
+  return (
+    <>
+      <tr className={cn('hover:bg-muted/30 transition-colors', expandable && 'cursor-pointer')} onClick={expandable ? onToggle : undefined}>
+        <TableDataCell className="px-2 py-3 text-muted-foreground">
+          {expandable && (
+            // 행 높이를 키우지 않도록 IconButton 기본 44px 대신 32px로 줄인다 — 행 전체 클릭으로도 펼쳐져 터치 영역은 그 이상이다
+            <IconButton
+              className="-my-1 size-8"
+              onClick={(e) => { e.stopPropagation(); onToggle() }}
+              aria-expanded={open}
+              aria-controls={open ? detailsId : undefined}
+              aria-label={`${accountName} 전략별 금액`}
+            >
+              {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+            </IconButton>
+          )}
+        </TableDataCell>
+        <TableDataCell className="font-medium whitespace-nowrap">{acc.ownerNickname ?? '-'}</TableDataCell>
+        <TableDataCell className="whitespace-nowrap">{acc.nickname || '-'}</TableDataCell>
+        <TableDataCell className="text-muted-foreground whitespace-nowrap">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</TableDataCell>
+        {/* 서버가 이미 마스킹해 내려주는 번호라 공개 토글이 없다 */}
+        <TableDataCell className="text-muted-foreground font-mono">{acc.accountNoMasked || '-'}</TableDataCell>
+        <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.deposit, currencyOf(acc))}</TableDataCell>
+        <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.evaluation, currencyOf(acc))}</TableDataCell>
+        <TableDataCell>
+          {expandable ? (
+            // 접힌 행의 배지는 링크가 아니다 — 행 클릭(펼치기)과 겹치지 않게 링크는 펼친 영역에만 둔다
+            <div className="flex flex-wrap items-center justify-center gap-1">
+              {live.map((s) => (
+                <StrategyBadge key={s.id} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} />
+              ))}
+              {archived.length > 0 && <span className="text-xs text-muted-foreground whitespace-nowrap">종료 {archived.length}개</span>}
+            </div>
+          ) : (
+            <span className="text-muted-foreground">-</span>
+          )}
+        </TableDataCell>
+      </tr>
+      {open && expandable && (
+        <tr id={detailsId} className="bg-muted/10">
+          <td></td>
+          <td colSpan={7} className="px-4 py-3">
+            {live.length > 0 && <StrategyLedgerTable account={acc} strategies={live} />}
+            {archived.length > 0 && (
+              // 왼쪽 정렬: 가운데 정렬이면 좁은 화면(390px)에서 묶음이 스크롤 영역 밖에 놓여 펼친 칸이 비어 보인다
+              <div className={cn('flex flex-wrap items-center justify-start gap-2 text-xs', live.length > 0 && 'mt-2')}>
+                <span className="text-muted-foreground whitespace-nowrap">종료 {archived.length}개</span>
+                {archived.map((s) => <StrategyTradesLink key={s.id} account={acc} strategy={s} />)}
+              </div>
+            )}
+          </td>
+        </tr>
+      )}
+    </>
+  )
+}
+
+// 종료되지 않은 전략의 최신 원장. 합계 행은 두지 않는다 — 계좌 행의 예수금·평가금이 합계다
+function StrategyLedgerTable({ account, strategies }: { account: AdminAccount; strategies: AdminStrategy[] }) {
+  const { labelOf } = useMeta()
+  const currency = currencyOf(account)
+  return (
+    <table className={cn('w-full text-xs', evenColumnsClass(5))}>
+      <thead>
+        <tr>
+          <TableHeadCell className={DETAILS_HEAD_CLASS}>전략</TableHeadCell>
+          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>보유</TableHeadCell>
+          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>평단가</TableHeadCell>
+          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>예수금</TableHeadCell>
+          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>평가금</TableHeadCell>
+        </tr>
+      </thead>
+      <tbody>
+        {strategies.map((s) => (
+          <tr key={s.id}>
+            <TableDataCell className={DETAILS_CELL_CLASS}>
+              <StrategyTradesLink account={account} strategy={s} statusLabel={labelOf('strategyStatuses', s.status)} />
+            </TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{s.ledger ? fmtShares(s.ledger.holdings) : '-'}</TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(s.ledger?.avgPrice, currency)}</TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(s.ledger?.deposit, currency)}</TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(s.ledger?.evaluation, currency)}</TableDataCell>
+          </tr>
+        ))}
+      </tbody>
+    </table>
   )
 }
