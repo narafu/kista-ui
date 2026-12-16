@@ -88,6 +88,8 @@ export const STALE_TIMES: ReadonlyArray<readonly [path: string, staleTime: numbe
   ['/api/market/candles', 10 * MINUTE],
   // 수집(KST 07:00·12:00)이 고르지 않아 짧게 둔다. 서버 max-age와 같은 값(프록시는 Cache-Control 미전달)
   ['/api/market/fear-greed', 10 * MINUTE],
+  // DCA 백테스트의 공포탐욕 이력 시작일 — 과거 이력 첫날이라 사실상 바뀌지 않는다
+  ['/api/backtest/dca/coverage', 60 * MINUTE],
   // 운영 설정 편집 화면. 앱 전역 소비는 meta(getMetaBundle, no-store)
   ['/api/admin/settings', 0],
   // 거래 판단에 쓰는 라이브 값 — 마운트마다 다시 읽는다(시세, 추가·인출·등록으로 바뀌는 DCA 가용 예수금)

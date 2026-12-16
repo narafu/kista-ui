@@ -192,7 +192,7 @@ describe('computeSubmitDisabled messages', () => {
     const f = vrFields({ intervalWeeks: 4, bandWidth: 15, initialGradient: 10, gMax: 5 })
     expect(computeSubmitDisabled({
       ...create, isVr: true, vrFields: f, recurringMode: 'HOLD', ...derive(f, 'HOLD', 2000),
-    })?.message ?? null).toBe('gradient 상한은 초기값 이상이어야 합니다.')
+    })?.message ?? null).toBe('G값 상한은 초기값 이상이어야 합니다.')
   })
 
   it('reports the quantity-integer message before checking VR/seed', () => {

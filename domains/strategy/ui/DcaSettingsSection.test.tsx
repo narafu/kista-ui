@@ -7,12 +7,12 @@ import { DcaSettingsSection, DcaSizingSection } from './DcaSettingsSection'
 import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 
-function Harness({ defaults }: { defaults?: Partial<DcaRuleFormValues> }) {
+function Harness({ defaults, backtest }: { defaults?: Partial<DcaRuleFormValues>; backtest?: boolean }) {
   const form = useForm<DcaRuleFormValues>({ defaultValues: { ...buildDcaRuleDefaults('BUY'), ...defaults } })
   return (
     <MetaProvider meta={testMeta}>
       <DcaSettingsSection form={form} orderTypes={['MOO', 'MOC']} frequencies={['DAILY', 'WEEKLY', 'MONTHLY']} />
-      <DcaSizingSection form={form} />
+      <DcaSizingSection form={form} backtest={backtest} />
     </MetaProvider>
   )
 }
@@ -28,6 +28,13 @@ describe('DcaSettingsSection', () => {
   it('29~31일 선택 시 말일 보정 캡션', () => {
     render(<Harness defaults={{ frequency: 'MONTHLY', dayOfMonth: '31' }} />)
     expect(screen.getByText('해당 날짜가 없는 달은 말일에 실행')).toBeInTheDocument()
+  })
+  it('증권사 잔고 기준 안내는 실전략에만 보인다', () => {
+    const { unmount } = render(<Harness />)
+    expect(screen.getByText(/증권사 주문가능 달러/)).toBeInTheDocument()
+    unmount()
+    render(<Harness backtest />)
+    expect(screen.queryByText(/증권사 주문가능 달러/)).not.toBeInTheDocument()
   })
   it('방향 선택 UI가 없다(방향은 편집 화면 제목이 보여 준다)', () => {
     render(<Harness />)

@@ -36,7 +36,7 @@ describe('CategoryFormDialog(그룹 스코프) 제출 요청', () => {
 
     await user.type(screen.getByLabelText('이름'), ' 식비 ')
     await user.clear(screen.getByLabelText('정렬순서'))
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리를 추가했습니다'))
     const posts = requests.filter((r) => r.method === 'POST')
@@ -50,12 +50,12 @@ describe('CategoryFormDialog(그룹 스코프) 제출 요청', () => {
     const { requests } = setup({ 'POST /api/finance/categories': existing })
     renderGroup(null)
     await user.click(await screen.findByRole('switch', { name: '그룹으로 저장' }))
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
     expect(await screen.findByText('이름을 입력하세요.')).toBeInTheDocument()
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
 
     await user.type(screen.getByLabelText('이름'), '식비')
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
     expect(requests.find((r) => r.method === 'POST')!.query.has('shareToGroup')).toBe(false)
   })
@@ -74,7 +74,7 @@ describe('CategoryFormDialog(그룹 스코프) 제출 요청', () => {
     // 하위가 있는 부모를 고르면 2단계 Select에 단계 이름이 붙는다
     expect(screen.getByRole('combobox', { name: '상위 카테고리 2단계' })).toBeInTheDocument()
     await user.type(screen.getByLabelText('이름'), '식비')
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
     const post = requests.find((r) => r.method === 'POST')!
@@ -126,7 +126,7 @@ describe('CategoryFormDialog(시스템 스코프) 제출 요청', () => {
     await user.type(screen.getByLabelText('이름'), '식비')
     await user.clear(screen.getByLabelText('정렬순서'))
     await user.type(screen.getByLabelText('정렬순서'), '0')
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리를 추가했습니다'))
     const posts = requests.filter((r) => r.method === 'POST')
@@ -143,7 +143,7 @@ describe('CategoryFormDialog(시스템 스코프) 제출 요청', () => {
     renderSystem(null)
     await waitFor(() => expect(document.activeElement?.id).toBe('systemCategoryParentId'))
 
-    await user.click(screen.getByRole('button', { name: '저장' }))
+    await user.click(screen.getByRole('button', { name: '추가' }))
 
     expect(await screen.findByText('이름을 입력하세요.')).toBeInTheDocument()
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)

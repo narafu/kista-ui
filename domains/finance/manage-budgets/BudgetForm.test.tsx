@@ -86,7 +86,7 @@ describe('BudgetForm', () => {
 
     await user.clear(screen.getByLabelText('월 예산'))
     await user.type(screen.getByLabelText('월 예산'), '120000')
-    await user.click(screen.getByRole('button', { name: '수정' }))
+    await user.click(screen.getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(onDone).toHaveBeenCalledTimes(1))
     const puts = requests.filter((r) => r.method === 'PUT')

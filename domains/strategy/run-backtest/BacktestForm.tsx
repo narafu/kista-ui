@@ -14,6 +14,8 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { CycleSeedType } from '@domains/strategy/model/types'
 import { ChoiceButton, OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
+import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
+import { DcaBacktestRules } from './DcaBacktestRules'
 
 interface Props {
   form: UseBacktestFormResult
@@ -22,15 +24,38 @@ interface Props {
 const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
 
 export function BacktestForm({ form }: Props) {
-  const { labelOf } = useMeta()
+  const { labelOf, findTicker } = useMeta()
+  // "USD"는 통화가 아니라 종목이다 — 티커 옆에 종목 설명을 붙여 단위와 헷갈리지 않게 한다
+  const tickerLabel = (code: string) => {
+    const description = findTicker(code)?.description
+    return description ? `${code} · ${description}` : code
+  }
+  const dcaEditing = useDcaRuleEditor({
+    ruleAt: (i) => form.dcaRules[i],
+    count: form.dcaRules.length,
+    add: form.addDcaRule,
+    update: form.updateDcaRule,
+    remove: form.removeDcaRule,
+    backtest: true,
+  })
+
+  // DCA 규칙 편집 중이면 폼 자리를 규칙 편집 화면으로 바꾼다(전략 등록과 같은 흐름)
+  if (dcaEditing.editor) {
+    return (
+      <Surface size="flush" className="overflow-clip px-4 pt-6 text-sm">
+        {dcaEditing.editor}
+      </Surface>
+    )
+  }
+
   return (
-    <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
+    // overflow-clip — hidden과 달리 스크롤 상자를 만들지 않아 아래 실행 버튼 줄이 화면 아래에 붙는다
+    <Surface size="flush" className="flex flex-col gap-4 overflow-clip pt-4 text-sm">
       <div className="flex flex-col gap-5 px-4 pt-6">
         <div>
           <Label id="backtestTypeLabel" className={FIELD_LABEL_CLASS}>매매 전략</Label>
           <div role="group" aria-labelledby="backtestTypeLabel" className="grid grid-cols-2 gap-2.5">
-            {/* 백엔드 백테스트는 DCA 미지원(spec 3.5) — 지원 추가 시 필터 제거 */}
-            {form.meta.strategyTypes.filter((t) => t.code !== 'DCA').map((t) => {
+            {form.meta.strategyTypes.map((t) => {
               const selected = form.type === t.code
               const singleTicker = (t.availableTickers?.length ?? 0) <= 1
               return (
@@ -54,7 +79,7 @@ export function BacktestForm({ form }: Props) {
         <div>
           <Label className={FIELD_LABEL_CLASS}>종목</Label>
           <Select
-            items={form.availableTickers.map((code) => ({ value: code, label: code }))}
+            items={form.availableTickers.map((code) => ({ value: code, label: tickerLabel(code) }))}
             value={form.ticker}
             onValueChange={(value) => { if (value) form.setTicker(value) }}
           >
@@ -63,7 +88,7 @@ export function BacktestForm({ form }: Props) {
             </SelectTrigger>
             <SelectContent>
               {form.availableTickers.map((code) => (
-                <SelectItem key={code} value={code}>{code}</SelectItem>
+                <SelectItem key={code} value={code}>{tickerLabel(code)}</SelectItem>
               ))}
             </SelectContent>
           </Select>
@@ -72,7 +97,8 @@ export function BacktestForm({ form }: Props) {
         <div className="grid grid-cols-2 gap-3">
           <div>
             <Label htmlFor="backtestFrom" className={FIELD_LABEL_CLASS}>시작일</Label>
-            <Input id="backtestFrom" type="date" value={form.from} onChange={(e) => form.setFrom(e.target.value)} disabled={form.isLoading} />
+            {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력한 이른 날짜는 서버 400이 거부한다 */}
+            <Input id="backtestFrom" type="date" value={form.from} min={form.dcaMinFrom ?? undefined} onChange={(e) => form.setFrom(e.target.value)} disabled={form.isLoading} />
           </div>
           <div>
             <Label htmlFor="backtestTo" className={FIELD_LABEL_CLASS}>종료일</Label>
@@ -138,7 +164,9 @@ export function BacktestForm({ form }: Props) {
           </div>
         )}
 
-        {form.type !== 'VR' && form.meta.cycleSeedTypes.length > 0 && (
+        {form.type === 'DCA' && <DcaBacktestRules form={form} editing={dcaEditing} />}
+
+        {(form.type === 'INFINITE' || form.type === 'PRIVACY') && form.meta.cycleSeedTypes.length > 0 && (
           <div>
             <Label id="backtestCycleSeedLabel" className={FIELD_LABEL_CLASS}>사이클 연속</Label>
             <div role="group" aria-labelledby="backtestCycleSeedLabel" className="grid grid-cols-3 gap-2">
@@ -228,7 +256,8 @@ export function BacktestForm({ form }: Props) {
           <p role="alert" className="text-sm font-semibold text-status-error">{form.errorMessage}</p>
         )}
 
-        <div className="flex gap-2.5">
+        {/* 입력이 길어져도(VR 고급 설정) 스크롤 없이 누를 수 있게 화면 아래에 붙인다 — FormActions sticky와 같은 모양(테두리 없음)·같은 표식(data-sticky-actions: 포커스 가림 방지 여백) */}
+        <div data-sticky-actions className="sticky bottom-0 z-10 -mx-4 flex gap-2.5 bg-card/95 px-4 py-3 backdrop-blur">
           <Button
             type="button"
             variant="outline"

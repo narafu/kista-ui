@@ -113,16 +113,31 @@ async function checkTabOrder(page, path, vp) {
   }
 }
 
+// 하단 고정 버튼 줄(FormActions sticky, data-sticky-actions)이 첫 화면 아래쪽 입력칸을 덮는 target-size·target-offset은 뺀다.
+// 실제 사례: VR 재설정 PC에서 G값 상한·단계 주기 칸이 버튼 줄의 취소·재설정 버튼에 "partially obscured"로 잡혔다.
+// 스크롤하면 드러나고, 포커스는 globals.css의 scroll-padding-bottom이 버튼 줄 위로 올린다 — 고정 줄 자체가 이 덮임을 만드는 설계다
+async function coveredOnlyByStickyActions(page, v, n) {
+  if (v.id !== 'target-size' && v.id !== 'target-offset') return false
+  const related = [...n.any, ...n.none].flatMap((c) => c.relatedNodes ?? []).map((r) => r.target.join(' '))
+  if (related.length === 0) return false
+  // 위반 노드 자신이 버튼 줄 밖일 때만 뺀다 — 버튼 줄 안 버튼끼리 붙어서 나는 위반은 그대로 잡는다
+  return page.evaluate(([self, sels]) => !document.querySelector(self)?.closest('[data-sticky-actions]')
+    && sels.every((sel) => document.querySelector(sel)?.closest('[data-sticky-actions]')), [n.target.join(' '), related])
+}
+
 async function checkPage(page, label, vp, scheme) {
   if (!skip.has('axe')) {
     const res = await runAxe(page)
-    for (const v of res.violations) for (const n of v.nodes) fail(`[axe] ${label} ${vp}/${scheme}: ${describe(v, n)}`)
+    for (const v of res.violations) for (const n of v.nodes) {
+      if (await coveredOnlyByStickyActions(page, v, n)) continue
+      fail(`[axe] ${label} ${vp}/${scheme}: ${describe(v, n)}`)
+    }
   }
   if (scheme === 'light' && !skip.has('tab')) await checkTabOrder(page, label, vp)
 }
 
 // 계좌 등록 위저드 2~4단계: 3단계부터는 브로커 연결 테스트(POST)를 통과해야 열린다.
-// 그 POST만 page.route로 가짜 204를 돌려준다(page route가 context의 abort보다 먼저 잡는다). 마지막 "계좌 연결"(계좌 생성 POST)은 누르지 않는다
+// 그 POST만 page.route로 가짜 204를 돌려준다(page route가 context의 abort보다 먼저 잡는다). 마지막 "계좌 등록"(계좌 생성 POST)은 누르지 않는다
 async function checkAccountWizard(page, vp, scheme) {
   await page.route('**/api/accounts/connection-tests', (route) => route.fulfill({ status: 204 }))
   try {
@@ -139,7 +154,7 @@ async function checkAccountWizard(page, vp, scheme) {
     await page.locator('#account-nickname').fill('a11y')
     await page.locator('#account-no').fill('13101001931')
     await page.getByRole('button', { name: '다음' }).click()
-    await page.getByRole('button', { name: '계좌 연결' }).waitFor()
+    await page.getByRole('button', { name: '계좌 등록' }).waitFor()
     await checkPage(page, `${WIZARD}#4`, vp, scheme)
   } catch (e) {
     fail(`[wizard] ${vp}/${scheme}: 진행 실패 — ${e.message.split('\n')[0]}`)

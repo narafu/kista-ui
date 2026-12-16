@@ -19,6 +19,7 @@ import { HoldingGrid, TILE } from './HoldingGrid'
 import { StrategyInfoCard } from './StrategyMetaSection'
 import { CloseStrategyDialog } from './CloseStrategyDialog'
 import { StrategyToggleButton } from './StrategyToggleButton'
+import { StrategyLifecycleSection } from './StrategyLifecycleSection'
 import { DcaExecutionHistory } from './DcaExecutionHistory'
 
 interface Props {
@@ -121,24 +122,22 @@ export function DcaStrategyDetail({ accountId, broker, strategy }: Props) {
         </div>
       </div>
 
-      <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
-        <div className="p-5 grid grid-cols-2 items-start gap-x-3 gap-y-1">
-          <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel}
-            onClick={() => (strategy.status === 'ACTIVE' ? pause(strategy) : resume(strategy))} />
-          <CloseStrategyDialog
-            open={closeOpen}
-            onOpenChange={setCloseOpen}
-            ticker={strategy.ticker}
-            broker={broker}
-            hasHoldings={!!dca?.currentHoldings}
-            onArchive={() => archive(strategy)}
-            onDelete={() => remove(strategy)}
-            disabled={loading}
-            isArchiving={isArchiving}
-            isDeleting={isDeleting}
-          />
-        </div>
-      </Surface>
+      <StrategyLifecycleSection>
+        <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel}
+          onClick={() => (strategy.status === 'ACTIVE' ? pause(strategy) : resume(strategy))} />
+        <CloseStrategyDialog
+          open={closeOpen}
+          onOpenChange={setCloseOpen}
+          ticker={strategy.ticker}
+          broker={broker}
+          hasHoldings={!!dca?.currentHoldings}
+          onArchive={() => archive(strategy)}
+          onDelete={() => remove(strategy)}
+          disabled={loading}
+          isArchiving={isArchiving}
+          isDeleting={isDeleting}
+        />
+      </StrategyLifecycleSection>
     </div>
   )
 }

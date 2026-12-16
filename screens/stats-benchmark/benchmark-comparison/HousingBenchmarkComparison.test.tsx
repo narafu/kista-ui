@@ -375,7 +375,7 @@ describe('HousingBenchmarkComparison', () => {
     })
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '벤치마크 자산' }))
-    expect(await screen.findByRole('option', { name: 'VOO (사용자 설정 ETF)' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'VOO (ETF)' })).toBeInTheDocument()
     await expectBenchmarkContaining({
       benchmarkType: 'ETF',
       symbol: 'VOO',

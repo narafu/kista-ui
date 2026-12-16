@@ -38,7 +38,7 @@ export function FormDialog({ open, onClose, title, description, children }: Prop
   }
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) close() }}>
-      <DialogContent className="top-0 left-0 h-dvh max-w-none translate-x-0 translate-y-0 content-start overflow-y-auto rounded-none pb-[max(1rem,env(safe-area-inset-bottom))] sm:top-1/2 sm:left-1/2 sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:p-6">
+      <DialogContent className="top-0 h-dvh max-h-none content-start rounded-none sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:overflow-y-auto sm:rounded-xl sm:p-6">
         <DialogHeader className="pr-8">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}

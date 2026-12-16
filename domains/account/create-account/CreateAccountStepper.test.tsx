@@ -31,7 +31,7 @@ describe('CreateAccountStepper MOCK broker', () => {
     await user.click(screen.getByRole('button', { name: '다음' }))
 
     // 바로 확인 화면(ConfirmStep)으로 진입 — API Key/계좌번호 행 없음
-    expect(screen.getByRole('button', { name: '계좌 연결' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '계좌 등록' })).toBeInTheDocument()
     expect(screen.queryByText('계좌번호')).not.toBeInTheDocument()
     expect(screen.queryByText('API Key')).not.toBeInTheDocument()
   })
@@ -68,6 +68,24 @@ describe('CreateAccountStepper 요청 바디', () => {
     await user.click(screen.getByRole('button', { name: '다음' }))
   }
 
+  it('확인 단계의 항목별 수정은 그 값을 입력한 단계로 돌아간다', async () => {
+    mockCreate()
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    await user.click(screen.getByRole('button', { name: /토스증권/ }))
+    await passApiStep(user, /Client ID/, /Client Secret/, '2027-03-01')
+    await user.type(screen.getByLabelText(/계좌 별칭/), '메인 계좌')
+    await user.type(screen.getByLabelText(/계좌번호/), '13101001931')
+    await user.click(screen.getByRole('button', { name: '다음' }))
+
+    await user.click(screen.getByRole('button', { name: '별칭 수정' }))
+    expect(screen.getByLabelText(/계좌 별칭/)).toHaveValue('메인 계좌')
+    await user.click(screen.getByRole('button', { name: '다음' }))
+
+    await user.click(screen.getByRole('button', { name: 'API Key 수정' }))
+    expect(screen.getByLabelText(/Client ID/)).toHaveValue('app-key-1234')
+  })
+
   it('토스: 키·계좌번호·만료일을 채워 제출하면 그 값이 바디로 나간다', async () => {
     const { requests } = mockCreate()
     const user = userEvent.setup()
@@ -77,7 +95,7 @@ describe('CreateAccountStepper 요청 바디', () => {
     await user.type(screen.getByLabelText(/계좌 별칭/), ' 메인 계좌 ')
     await user.type(screen.getByLabelText(/계좌번호/), '13101001931')
     await user.click(screen.getByRole('button', { name: '다음' }))
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await waitFor(() => expect(createBody(requests)).toBeDefined())
     expect(createBody(requests)).toEqual({
       nickname: '메인 계좌',
@@ -97,7 +115,7 @@ describe('CreateAccountStepper 요청 바디', () => {
     await passApiStep(user, /App Key/, /App Secret/)
     await user.type(screen.getByLabelText(/계좌 별칭/), '메리츠')
     await user.click(screen.getByRole('button', { name: '다음' }))
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await waitFor(() => expect(createBody(requests)).toBeDefined())
     expect(createBody(requests)).toEqual({ nickname: '메리츠', appKey: 'app-key-1234', secretKey: 'app-secret-1234', broker: 'MERITZ' })
   })
@@ -109,7 +127,7 @@ describe('CreateAccountStepper 요청 바디', () => {
     await user.click(screen.getByRole('button', { name: /모의계좌/ }))
     await user.type(screen.getByLabelText(/계좌 별칭/), '모의 계좌')
     await user.click(screen.getByRole('button', { name: '다음' }))
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await waitFor(() => expect(createBody(requests)).toBeDefined())
     expect(createBody(requests)).toEqual({ nickname: '모의 계좌', broker: 'MOCK' })
   })
@@ -126,7 +144,7 @@ describe('CreateAccountStepper 요청 바디', () => {
     await passApiStep(user, /App Key/, /App Secret/)
     await user.type(screen.getByLabelText(/계좌 별칭/), '메리츠')
     await user.click(screen.getByRole('button', { name: '다음' }))
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await waitFor(() => expect(createBody(requests)).toBeDefined())
     expect(createBody(requests)).toMatchObject({ appKey: 'app-key-1234', broker: 'MERITZ' })
   })
@@ -179,7 +197,7 @@ describe('CreateAccountStepper 단계', () => {
     await fillKeys(user, 'short', 'short')
     await user.click(screen.getByRole('button', { name: '연결 테스트' }))
     expect(await screen.findByText('유효한 Client ID를 입력하세요.')).toBeInTheDocument()
-    expect(screen.getByText('유효한 Client Secret를 입력하세요.')).toBeInTheDocument()
+    expect(screen.getByText('유효한 Client Secret을 입력하세요.')).toBeInTheDocument()
     expect(posts(requests, '/api/accounts/connection-tests')).toHaveLength(0)
   })
 
@@ -266,7 +284,7 @@ describe('CreateAccountStepper 단계', () => {
     await user.type(screen.getByLabelText(/계좌번호/), '123')
     await user.click(screen.getByRole('button', { name: '다음' }))
     expect(await screen.findByText(/올바른 계좌번호 형식으로 입력하세요/)).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: '계좌 연결' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '계좌 등록' })).not.toBeInTheDocument()
   })
 
   it('모의계좌: 빈 별칭으로 다음을 누르면 오류를 보이고, Enter로는 등록하지 않는다', async () => {
@@ -277,7 +295,7 @@ describe('CreateAccountStepper 단계', () => {
     await user.click(screen.getByRole('button', { name: '다음' }))
     expect(await screen.findByText('별칭을 입력하세요.')).toBeInTheDocument()
     await user.type(screen.getByLabelText(/계좌 별칭/), '모의 계좌{Enter}')
-    expect(screen.queryByRole('button', { name: '계좌 연결' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '계좌 등록' })).not.toBeInTheDocument()
     expect(posts(requests, '/api/accounts')).toHaveLength(0)
   })
 
@@ -286,7 +304,7 @@ describe('CreateAccountStepper 단계', () => {
     const user = userEvent.setup()
     renderApp(<CreateAccountStepper />)
     await toConfirmStep(user)
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await waitFor(() => expect(posts(requests, '/api/accounts')).toHaveLength(1))
     expect(posts(requests, '/api/accounts')[0]).toMatchObject({
       body: {
@@ -321,7 +339,7 @@ describe('CreateAccountStepper 단계', () => {
     const user = userEvent.setup()
     renderApp(<CreateAccountStepper />)
     await toConfirmStep(user)
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     expect(await screen.findByText('이미 등록된 계좌번호입니다.')).toBeInTheDocument()
   })
 
@@ -330,7 +348,7 @@ describe('CreateAccountStepper 단계', () => {
     const user = userEvent.setup()
     renderApp(<CreateAccountStepper />)
     await toConfirmStep(user)
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     expect(await screen.findByText(/Toss 자격증명 인증에 실패했습니다\. Client ID와 Client Secret을 확인하세요/)).toBeInTheDocument()
   })
 
@@ -343,7 +361,7 @@ describe('CreateAccountStepper 단계', () => {
       cachedAtPush = queryClient.getQueriesData({ queryKey: ['get', '/api/accounts'] }).map(([, d]) => d)
     })
     await toConfirmStep(user)
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/accounts/account-1'))
     expect(JSON.stringify(cachedAtPush)).toContain('account-1')
   })
@@ -353,7 +371,7 @@ describe('CreateAccountStepper 단계', () => {
     const user = userEvent.setup()
     renderApp(<CreateAccountStepper />)
     await toConfirmStep(user)
-    await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await screen.findByText('이미 등록된 계좌번호입니다.')
     await user.click(screen.getByRole('button', { name: '이전' }))
     await user.click(screen.getByRole('button', { name: '다음' }))
@@ -389,7 +407,7 @@ describe('CreateAccountStepper 단계', () => {
       await user.type(screen.getByLabelText(/계좌번호/), '13101001931')
       await user.click(screen.getByRole('button', { name: '다음' }))
       vi.setSystemTime(new Date('2026-12-07T00:30:00+09:00'))
-      await user.click(screen.getByRole('button', { name: '계좌 연결' }))
+      await user.click(screen.getByRole('button', { name: '계좌 등록' }))
       expect(await screen.findByText('내일 이후 날짜를 입력하세요.')).toBeInTheDocument()
     } finally {
       vi.useRealTimers()

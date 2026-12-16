@@ -34,7 +34,10 @@ export interface paths {
             cookie?: never;
         };
         get?: never;
-        /** VR 전략 운영 중 재설정 */
+        /**
+         * VR 전략 운영 중 재설정
+         * @description 새 설정 버전만 발급하고 현재 사이클·미체결 주문은 그대로 둔다. 다음 롤오버부터 반영된다(시작 전이면 바로 반영)
+         */
         put: operations["reconfigureVr"];
         post?: never;
         delete?: never;
@@ -364,7 +367,7 @@ export interface paths {
         put?: never;
         /**
          * 진행 중 사이클 투자금 인출
-         * @description VR 전략은 재설정(vr-config)과 같은 강제 롤오버로 처리한다
+         * @description 모든 전략이 현재 사이클 안에서 바로 반영한다. 주식은 평단 원가로 원금에서 빠지고, VR은 V를 남은 수량 비율로 줄이며 전량 인출은 거절한다
          */
         post: operations["withdrawCapital"];
         delete?: never;
@@ -384,7 +387,7 @@ export interface paths {
         put?: never;
         /**
          * 진행 중 사이클 투자금 추가
-         * @description VR 전략은 재설정(vr-config)과 같은 강제 롤오버로 처리한다
+         * @description 모든 전략이 현재 사이클 안에서 바로 반영한다. 주식 추가 매수단가는 전략 메타 requiresCapitalSharePrice가 true면 필수, false면 비울 때 현재가
          */
         post: operations["injectCapital"];
         delete?: never;
@@ -655,6 +658,26 @@ export interface paths {
          * @description 브라우저에서 발생한 미처리 오류를 app_error_logs에 저장합니다.
          */
         post: operations["log"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backtest/dca": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * DCA 백테스트
+         * @description DCA 규칙(운영 등록과 같은 모양, 규칙 키 없음)으로 과거 일봉을 시뮬레이션한다. 판정은 운영 DCA 커널을 그대로 쓰고, 지표는 배당 수정 종가로 계산한다. cashFlowMode 미입력이면 meta dcaCashFlowModeDefault. 공포탐욕 조건이 있으면 시작일이 GET /api/backtest/dca/coverage의 fearGreedFrom 이후여야 한다(아니면 400). 응답 summary의 수익률·MDD는 입금을 뺀 시간가중 지수 기준이고, 넣은 돈 대비 결과는 dca.principalReturnRate다.
+         */
+        post: operations["runDca"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2210,6 +2233,26 @@ export interface paths {
          * @description 과거 일봉으로 전략을 시뮬레이션해 자산 곡선·성과 요약·해석 주의사항을 반환. initialHoldings/initialAvgPrice로 기존 보유 포지션부터 시작하는 백테스트도 가능(seed=0 허용, 단 예수금과 보유 중 하나는 있어야 함). VR은 운영 전략 등록과 같은 조건 — vrBandWidth/vrIntervalWeeks는 런타임 허용값만, 램프 8파라미터 미지정 시 recurringAmount별 기본값, vrInitialValue 미지정(또는 0)이면 첫 거래일 종가 × initialHoldings(보유 없으면 0에서 bootstrap 매수로 시작). cycleSeedType(INFINITE/PRIVACY): NONE=첫 사이클 종료 후 매매 중단, MAINTAIN=시작 금액으로 재시작(초과분은 유휴 현금), MAX(기본)=전액 이월.
          */
         get: operations["run"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/backtest/dca/coverage": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * DCA 백테스트 데이터 범위
+         * @description 공포탐욕 조건을 쓸 수 있는 가장 이른 시작일. 이력이 없으면 null
+         */
+        get: operations["dcaCoverage"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3855,13 +3898,13 @@ export interface components {
         };
         CapitalWithdrawalRequest: {
             /**
-             * @description 인출할 예수금 (USD, 0보다 커야 함) — 비VR 필수, VR은 amount·shares 중 최소 하나
+             * @description 인출할 예수금 (USD, 0보다 커야 함) — amount·shares 중 최소 하나
              * @example 500
              */
             amount?: number | null;
             /**
              * Format: int32
-             * @description 인출할 주식 수 — VR 전용(보유 수량 이내)
+             * @description 인출할 주식 수 (보유 수량 − 체결 전 매도 주문 수량 이내, 원금은 평단 기준으로 줄어든다. VR은 1주 이상 남겨야 함)
              * @example 5
              */
             shares?: number | null;
@@ -3874,12 +3917,12 @@ export interface components {
             depositAmount?: number | null;
             /**
              * Format: int32
-             * @description 추가할 주식 수 (null=추가 없음, sharePrice와 함께 지정)
+             * @description 추가할 주식 수 (null=추가 없음)
              * @example 10
              */
             shares?: number | null;
             /**
-             * @description 추가할 주식의 매수단가 (shares와 함께 지정)
+             * @description 추가할 주식의 매수단가 — 무한매수·DCA 필수, VR·PRIVACY는 비우면 현재가 (단독 지정 불가)
              * @example 45.5
              */
             sharePrice?: number | null;
@@ -3957,6 +4000,152 @@ export interface components {
             context?: {
                 [key: string]: string;
             } | null;
+        };
+        DcaBacktestCondition: {
+            /** @enum {string|null} */
+            indicator?: "AVG_PRICE" | "SMA" | "RSI" | "FEAR_GREED" | null;
+            /** @enum {string|null} */
+            operator?: "LTE" | "LT" | "GTE" | "GT" | null;
+            /** Format: int32 */
+            smaPeriod?: number | null;
+            threshold?: number | null;
+        };
+        DcaBacktestRequest: {
+            /** @enum {string} */
+            ticker: "MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH";
+            /** Format: date */
+            from: string;
+            /** Format: date */
+            to: string;
+            /** @description 시작 예수금 (USD, 미입력 0) */
+            seed?: number | null;
+            /**
+             * Format: int32
+             * @description 시작 보유 수량 — 기존 보유 포지션부터 시작할 때
+             */
+            initialHoldings?: number | null;
+            /** @description 시작 평단가 — initialHoldings가 있으면 필수 */
+            initialAvgPrice?: number | null;
+            /**
+             * @description 현금 흐름 방식 — 미입력이면 meta dcaCashFlowModeDefault
+             * @enum {string|null}
+             */
+            cashFlowMode?: "SEED_ONLY" | "DEPOSIT_PER_ROUND" | null;
+            /** @description DCA 규칙 목록 (1~10개, 입력 순서 = 결과의 규칙 순번) */
+            rules?: components["schemas"]["DcaBacktestRule"][] | null;
+        };
+        DcaBacktestRule: {
+            /** @enum {string} */
+            direction: "BUY" | "SELL";
+            /** @enum {string} */
+            frequency: "DAILY" | "WEEKLY" | "MONTHLY";
+            /** @enum {string|null} */
+            dayOfWeek?: "MONDAY" | "TUESDAY" | "WEDNESDAY" | "THURSDAY" | "FRIDAY" | "SATURDAY" | "SUNDAY" | null;
+            /** Format: int32 */
+            dayOfMonth?: number | null;
+            /** @enum {string} */
+            orderType: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
+            sizing: components["schemas"]["DcaBacktestSizing"];
+            /** @enum {string} */
+            shortfall: "PARTIAL" | "REJECT";
+            conditions?: components["schemas"]["DcaBacktestCondition"][] | null;
+        };
+        DcaBacktestSizing: {
+            /** @enum {string} */
+            type: "AMOUNT" | "HOLDING_PERCENT";
+            /** @description AMOUNT 전용 회차 금액 (USD) */
+            amount?: number | null;
+            /** @description HOLDING_PERCENT 전용 보유 비율 (0 초과 100 이하) */
+            percent?: number | null;
+        };
+        BacktestDcaRule: {
+            /**
+             * Format: int32
+             * @description 요청 규칙 순번 (1부터)
+             */
+            ruleNumber: number;
+            /** Format: int32 */
+            orderedCount: number;
+            /** Format: int32 */
+            filledCount: number;
+            /** Format: int32 */
+            skippedCount: number;
+        };
+        BacktestDcaSkip: {
+            /** @enum {string} */
+            reason: "DATA_UNAVAILABLE" | "CONDITION_NOT_MET" | "NO_HOLDINGS" | "INSUFFICIENT_HOLDINGS" | "INSUFFICIENT_BALANCE" | "BELOW_ONE_SHARE";
+            /** Format: int32 */
+            count: number;
+        };
+        BacktestDcaStats: {
+            /**
+             * @description 적용한 현금 흐름 방식 (meta dcaCashFlowModes)
+             * @enum {string}
+             */
+            cashFlowMode: "SEED_ONLY" | "DEPOSIT_PER_ROUND";
+            /** @description 원금 대비 수익률 = (최종 자산 − 원금) ÷ 원금, 비율(0.15 = +15%). 원금이 0이면 null */
+            principalReturnRate?: number | null;
+            /** @description 회차마다 입금한 금액 합계 (USD, 시작 예수금 제외) */
+            totalDeposited: number;
+            /** @description 매수 체결 금액 합계 (USD) */
+            totalBuyAmount: number;
+            /**
+             * Format: int32
+             * @description 매수 체결 수량 합계
+             */
+            totalBuyQuantity: number;
+            /** @description 평균 매입 단가 (USD) — 매수 체결이 없으면 null */
+            averageBuyPrice?: number | null;
+            /**
+             * Format: int32
+             * @description 판정 건수 — 실행일이 된 규칙 수 누계 (주문 + 건너뜀). 같은 날 규칙 2개면 2
+             */
+            roundCount: number;
+            /**
+             * Format: int32
+             * @description 낸 주문 수 (규칙 × 실행일)
+             */
+            orderedCount: number;
+            /**
+             * Format: int32
+             * @description 체결된 주문 수
+             */
+            filledCount: number;
+            /**
+             * Format: int32
+             * @description 기준가 1.05배 지정가를 넘어 체결되지 않은 주문 수
+             */
+            unfilledCount: number;
+            /** @description 건너뜀 사유별 건수 — 건수 있는 사유만 (reason은 meta dcaSkipReasons) */
+            skips: components["schemas"]["BacktestDcaSkip"][];
+            /** @description 규칙별 집계 — 요청 규칙 순서 */
+            rules: components["schemas"]["BacktestDcaRule"][];
+        };
+        BacktestPoint: {
+            /** Format: date */
+            date: string;
+            totalAsset: number;
+            principal: number;
+        };
+        BacktestResponse: {
+            points: components["schemas"]["BacktestPoint"][];
+            summary: components["schemas"]["BacktestSummary"];
+            /** @description 두 번째 사이클부터 각 사이클이 시작된 날짜(points의 date와 같은 축, 오름차순). 첫 사이클 시작일(points[0].date)은 포함하지 않는다. 개수 = summary.cycleCount - 1 (cycleCount는 진행 중인 마지막 사이클까지 센다). 사이클 전환이 없으면 빈 배열 */
+            cycleStartDates: string[];
+            warnings: string[];
+            /** @description DCA 백테스트 전용 집계 — DCA 요청(POST /api/backtest/dca)에만 있고 다른 전략은 null */
+            dca?: components["schemas"]["BacktestDcaStats"] | null;
+        };
+        BacktestSummary: {
+            finalAsset: number;
+            totalInvested: number;
+            totalReturnRate: number;
+            cagr?: number | null;
+            mdd: number;
+            /** Format: int32 */
+            tradeCount: number;
+            /** Format: int32 */
+            cycleCount: number;
         };
         RefreshResponse: {
             /** @description 새로 발급된 JWT 액세스 토큰 */
@@ -4898,6 +5087,13 @@ export interface components {
             dcaSizingTypes: components["schemas"]["EnumMeta"][];
             /** @description DCA 규칙 부족 정책 목록 */
             dcaShortfallPolicies: components["schemas"]["EnumMeta"][];
+            /** @description DCA 백테스트 현금 흐름 방식 목록 */
+            dcaCashFlowModes: components["schemas"]["EnumMeta"][];
+            /**
+             * @description DCA 백테스트 현금 흐름 방식 기본값 — 요청에서 cashFlowMode를 생략하면 서버가 쓰는 값
+             * @enum {string}
+             */
+            dcaCashFlowModeDefault: "SEED_ONLY" | "DEPOSIT_PER_ROUND";
             /** @description DCA 조건 지표 목록 */
             dcaIndicators: components["schemas"]["DcaIndicatorMeta"][];
             /** @description 계정 상태 목록 */
@@ -4976,6 +5172,8 @@ export interface components {
             tickerFixed: boolean;
             /** @description 리버스모드 배지 표시 가드 */
             supportsReverseMode: boolean;
+            /** @description 투자금 주식 추가 시 매수단가 필수 여부 (false면 비워 두면 현재가로 넣는다) */
+            requiresCapitalSharePrice: boolean;
             /** @description 분할 수 옵션 (빈 목록이면 분할 개념 없음) */
             divisionCounts: number[];
             /** @description 사용자 선택 주문유형 name() 목록 (빈 목록이면 선택 없음) */
@@ -5419,29 +5617,12 @@ export interface components {
              */
             currency: "KRW" | "USD";
         };
-        BacktestPoint: {
-            /** Format: date */
-            date: string;
-            totalAsset: number;
-            principal: number;
-        };
-        BacktestResponse: {
-            points: components["schemas"]["BacktestPoint"][];
-            summary: components["schemas"]["BacktestSummary"];
-            /** @description 두 번째 사이클부터 각 사이클이 시작된 날짜(points의 date와 같은 축, 오름차순). 첫 사이클 시작일(points[0].date)은 포함하지 않는다. 개수 = summary.cycleCount - 1 (cycleCount는 진행 중인 마지막 사이클까지 센다). 사이클 전환이 없으면 빈 배열 */
-            cycleStartDates: string[];
-            warnings: string[];
-        };
-        BacktestSummary: {
-            finalAsset: number;
-            totalInvested: number;
-            totalReturnRate: number;
-            cagr?: number | null;
-            mdd: number;
-            /** Format: int32 */
-            tradeCount: number;
-            /** Format: int32 */
-            cycleCount: number;
+        DcaBacktestCoverageResponse: {
+            /**
+             * Format: date
+             * @description 공포탐욕 조건을 쓸 수 있는 가장 이른 시작일 (미국 장 날짜). 공포탐욕 이력이 없으면 null
+             */
+            fearGreedFrom?: string | null;
         };
         AdminUserResponse: {
             /**
@@ -5909,7 +6090,7 @@ export interface components {
             credentialFailedCount: number;
         };
         /** @enum {string} */
-        ErrorCode: "BROKER_UNAVAILABLE" | "BROKER_CREDENTIAL_INVALID" | "BROKER_PERMISSION_DENIED" | "BROKER_RATE_LIMITED" | "DUPLICATE_ACCOUNT" | "ALREADY_ORDERED_TODAY" | "DCA_MANUAL_EXECUTION_UNSUPPORTED" | "ORDER_NOT_CANCELLABLE" | "MONTH_CLOSED" | "ACCESS_DENIED" | "COOLDOWN_ACTIVE" | "TRADING_CORE_UNAVAILABLE" | "WRONG_ROLE" | "ENGINE_RESTARTING";
+        ErrorCode: "BROKER_UNAVAILABLE" | "BROKER_CREDENTIAL_INVALID" | "BROKER_PERMISSION_DENIED" | "BROKER_RATE_LIMITED" | "DUPLICATE_ACCOUNT" | "ALREADY_ORDERED_TODAY" | "DCA_MANUAL_EXECUTION_UNSUPPORTED" | "ORDER_NOT_CANCELLABLE" | "MONTH_CLOSED" | "ACCESS_DENIED" | "COOLDOWN_ACTIVE" | "TRADING_CORE_UNAVAILABLE" | "WRONG_ROLE" | "ENGINE_RESTARTING" | "BROKER_CALL_FAILED";
     };
     responses: never;
     parameters: never;
@@ -7613,6 +7794,30 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    runDca: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DcaBacktestRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BacktestResponse"];
+                };
             };
         };
     };
@@ -10024,6 +10229,26 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["BacktestResponse"];
+                };
+            };
+        };
+    };
+    dcaCoverage: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["DcaBacktestCoverageResponse"];
                 };
             };
         };

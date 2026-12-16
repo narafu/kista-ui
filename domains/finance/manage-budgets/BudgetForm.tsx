@@ -172,7 +172,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
         <ShareToGroupSwitch id="budgetShareToGroup" checked={form.watch('shareToGroup')} onCheckedChange={(v) => form.setValue('shareToGroup', v)} disabled={form.isPending} />
       )}
 
-      <FormActions form={form} onCancel={onDone} locked={locked} label={mode === 'edit' ? '수정' : '추가'} className="pt-2" />
+      <FormActions sticky="dialog" form={form} onCancel={onDone} locked={locked} label={mode === 'edit' ? '저장' : '추가'} className="pt-2" />
     </form>
   )
 }

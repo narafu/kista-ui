@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { buildDcaConfig, buildDcaCreatePayload, type DcaPayloadInput as DcaFormValues } from './buildDcaPayload'
-import type { DcaRuleFormValues } from './dcaRuleSchema'
+import type { DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
 
 const rule: DcaRuleFormValues = {
   ruleKey: null, direction: 'SELL', orderType: 'MOO',

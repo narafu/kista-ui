@@ -24,7 +24,7 @@ const dcaMeta = (tickerCustomizable = true) => ({
   ...testMeta,
   tickers: [{ code: 'UPRO' }, { code: 'QLD' }] as MetaBundle['tickers'],
   strategyTypes: [{
-    code: 'DCA', label: 'DCA', description: 'DCA', supportedBrokers: [], availableTickers: ['UPRO', 'QLD'], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false,
+    code: 'DCA', label: 'DCA', description: 'DCA', supportedBrokers: [], availableTickers: ['UPRO', 'QLD'], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false, requiresCapitalSharePrice: true,
     divisionCounts: [], orderTypes: ['MOO', 'MOC'], directions: ['BUY', 'SELL'],
     frequencies: ['DAILY', 'WEEKLY', 'MONTHLY'], conditionIndicators: ['AVG_PRICE', 'SMA', 'RSI', 'FEAR_GREED'],
     enabled: true, fields: { ticker: { customizable: tickerCustomizable, allowedValues: ['UPRO', 'QLD'], defaultValue: 'UPRO' } },
@@ -245,7 +245,7 @@ describe('StrategyForm(DCA)', () => {
     fireEvent.click(screen.getByRole('button', { name: '완료' }))
     await screen.findByText('규칙 (2/10)')
 
-    fireEvent.click(screen.getByRole('button', { name: '수정' }))
+    fireEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(reconfigured()).toBeDefined())
     expect(reconfigured()!.body).toEqual({
       rules: [
@@ -256,16 +256,12 @@ describe('StrategyForm(DCA)', () => {
     expect(created()).toBeUndefined()
   })
 
-  it('이전·← 규칙 목록은 편집 내용을 버리고 해당 줄로 포커스를 돌린다', async () => {
+  it('이전은 고친 내용을 버릴지 물은 뒤 버리고 해당 줄로 포커스를 돌린다', async () => {
     renderForm(existing([rule('a', 100)]))
     fireEvent.click(row(/\$100/))
     fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '999' } })
     fireEvent.click(screen.getByRole('button', { name: '이전' }))
-    await waitFor(() => expect(row(/\$100/)).toHaveFocus())
-
-    fireEvent.click(row(/\$100/))
-    fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '999' } })
-    fireEvent.click(screen.getByRole('button', { name: '← 규칙 목록' }))
+    fireEvent.click(await screen.findByRole('button', { name: '버리기' }))
     await waitFor(() => expect(row(/\$100/)).toHaveFocus())
     expect(screen.queryByRole('button', { name: /\$999/ })).not.toBeInTheDocument()
   })

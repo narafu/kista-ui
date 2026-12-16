@@ -583,7 +583,7 @@ describe('useStrategyForm submit policy', () => {
     })
 
     expect(result.current.cannotSubmit).toBe(true)
-    expect(result.current.submitDisabledReason).toBe('gradient 상한은 초기값 이상이어야 합니다.')
+    expect(result.current.submitDisabledReason).toBe('G값 상한은 초기값 이상이어야 합니다.')
   })
 
   it('VR create is blocked when an active gradient ramp has gMax below the derived initial value', async () => {
@@ -603,7 +603,7 @@ describe('useStrategyForm submit policy', () => {
     })
 
     expect(result.current.cannotSubmit).toBe(true)
-    expect(result.current.submitDisabledReason).toBe('gradient 상한은 초기값 이상이어야 합니다.')
+    expect(result.current.submitDisabledReason).toBe('G값 상한은 초기값 이상이어야 합니다.')
   })
 
   it('VR create submits gradient ramp disabled values when gStepWeeks is zero', async () => {

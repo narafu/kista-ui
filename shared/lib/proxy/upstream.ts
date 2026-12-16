@@ -26,6 +26,9 @@ const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/auth/approval-requests', methods: ['POST'], exact: true },
   { prefix: '/api/admin', methods: ALL, noStore: true },
   { prefix: '/api/backtest', methods: ['GET'], exact: true },
+  // DCA 백테스트 — 규칙 목록을 본문으로 받는 실행과 공포탐욕 이력 시작일
+  { prefix: '/api/backtest/dca', methods: ['POST'], exact: true },
+  { prefix: '/api/backtest/dca/coverage', methods: ['GET'], exact: true },
   // 로그인 전 화면(error.tsx·global-error.tsx)에서도 오류 리포트를 보낸다
   { prefix: '/api/client-errors', methods: ['POST'], exact: true, public: true },
   { prefix: '/api/daily-trades', methods: ['GET'], exact: true },

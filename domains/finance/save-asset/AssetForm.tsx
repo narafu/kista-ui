@@ -167,7 +167,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
           {/* 저장이 막힌 이유를 버튼 바로 위에서 알린다 */}
           {monthClosed && <MonthClosedNotice />}
 
-          <FormActions onCancel={onCancel} form={form} locked={locked} label={MODE_LABEL[mode]} pendingLabel={MODE_PENDING_LABEL[mode]} className="pt-2" />
+          <FormActions sticky="card" onCancel={onCancel} form={form} locked={locked} label={MODE_LABEL[mode]} pendingLabel={MODE_PENDING_LABEL[mode]} className="pt-2" />
         </Surface>
       </div>
     </form>

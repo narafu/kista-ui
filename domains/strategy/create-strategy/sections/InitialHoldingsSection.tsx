@@ -3,7 +3,7 @@
 import { useId, type ReactNode } from 'react'
 import { useController, useFormContext } from 'react-hook-form'
 import { AmountInput } from '@shared/ui/AmountInput'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import type { StrategyFormValues } from '../model/strategyFormSchema'
 
 interface Props {

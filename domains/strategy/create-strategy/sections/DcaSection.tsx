@@ -1,20 +1,18 @@
 'use client'
 
-import { useEffect, useRef, useState, type ReactNode } from 'react'
+import { type ReactNode } from 'react'
 import { useFieldArray, useFormContext, type Control } from 'react-hook-form'
-import { useSubviewHistory } from '@shared/lib/subviewHistory'
 import { $api } from '@shared/api/client'
-import type { DcaDirection, Strategy } from '@domains/strategy/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
 import type { UseStrategyFormReturn } from '../model/useStrategyForm'
 import type { StrategyFormValues } from '../model/strategyFormSchema'
-import { buildDcaRuleDefaults, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 import { StrategyTickerSection } from './StrategyTickerSection'
 import { ScheduledStartSection } from './ScheduledStartSection'
 import { SeedInputSection } from './SeedInputSection'
 import { InitialHoldingsSection } from './InitialHoldingsSection'
 import { ReadOnlySeedSection } from './ReadOnlySeedSection'
-import { DcaRuleList } from './DcaRuleList'
-import { DcaRuleEditor } from './DcaRuleEditor'
+import { DcaRuleList } from '@domains/strategy/ui/DcaRuleList'
+import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import { cashWarningOf } from '@domains/strategy/ui/StrategyValidationWarnings'
 
 type DcaValues = Extract<StrategyFormValues, { type: 'DCA' }>
@@ -29,9 +27,6 @@ interface Props {
   footer: ReactNode
 }
 
-// 편집 화면에서 돌아올 때 포커스 대상 — 규칙 줄 인덱스, 또는 줄이 없으면(새 규칙 이전·삭제) 해당 방향 추가 버튼
-type FocusTarget = number | DcaDirection
-
 // DCA 등록·수정 — 규칙 목록 화면과 규칙 하나의 편집 화면을 같은 자리에서 전환한다(spec §3 결정 1·4).
 // 편집 화면은 브라우저 이력 한 칸을 쌓아 뒤로가기가 목록으로 돌아가게 한다(결정 7)
 export function DcaSection({ accountId, model, initial, header, footer }: Props) {
@@ -39,24 +34,13 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
   const { control, watch, setValue, getValues, formState: { errors: anyErrors } } = useFormContext<StrategyFormValues>()
   const errors = anyErrors as Partial<Record<keyof DcaValues, { message?: string; root?: { message?: string } }>>
   const { fields, append, update, remove } = useFieldArray({ control: control as unknown as Control<DcaValues>, name: 'rules' })
-  const [editing, setEditing] = useState<{ index: number | null; direction: DcaDirection } | null>(null)
-  const rowRefs = useRef(new Map<number, HTMLButtonElement>())
-  const listRef = useRef<HTMLFieldSetElement>(null)
-  const focusTarget = useRef<FocusTarget | null>(null)
-  // history.back()의 popstate는 비동기라 그 사이 완료·삭제가 두 번 눌리지 않게 막는다
-  const leaving = useRef(false)
-  const { leave } = useSubviewHistory(editing !== null, () => {
-    leaving.current = false
-    setEditing(null)
+  const ruleEditor = useDcaRuleEditor({
+    ruleAt: (i) => (getValues() as DcaValues).rules[i],
+    count: fields.length,
+    add: append,
+    update,
+    remove,
   })
-
-  useEffect(() => {
-    if (editing || focusTarget.current == null) return
-    const target = focusTarget.current
-    focusTarget.current = null
-    if (typeof target === 'number') rowRefs.current.get(target)?.focus()
-    else listRef.current?.querySelector<HTMLButtonElement>(`[data-add-direction="${target}"]`)?.focus()
-  }, [editing])
 
   const pending = form.isPending
   const values = watch() as DcaValues
@@ -73,48 +57,14 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
   const previewCash = preview.data == null ? null : Math.max(0, preview.data)
   const availableCash = model.hasValidationDerived ? model.availableCash : previewCash
 
-  const reason = (slot: 'holdings' | 'scheduledStart' | 'rules') => (model.submitDisabledField === slot ? model.submitDisabledReason ?? undefined : undefined)
+  const reason = (slot: 'holdings' | 'scheduledStart' | 'rules' | 'ticker') => (model.submitDisabledField === slot ? model.submitDisabledReason ?? undefined : undefined)
   const needsHoldingsHint = values.rules.some((r) => r.direction === 'SELL' || r.conditions.some((c) => c.indicator === 'AVG_PRICE'))
   const rulesError = errors.rules
   const rulesErrorMessage = rulesError?.root?.message ?? rulesError?.message ?? (rulesError ? '규칙 입력값을 확인하세요.' : undefined)
   const holdingsInvalid = !!(errors.initialAvgPrice || errors.initialHoldings)
 
-  const openEditor = (index: number | null, direction: DcaDirection) => {
-    focusTarget.current = index ?? direction
-    leaving.current = false
-    setEditing({ index, direction })
-  }
-  const exitEditor = (apply: () => void) => {
-    if (leaving.current) return
-    leaving.current = true
-    apply()
-    leave()
-  }
-
-  if (editing) {
-    const { index, direction } = editing
-    const rule: DcaRuleFormValues = index == null ? buildDcaRuleDefaults(direction) : (getValues() as DcaValues).rules[index]
-    return (
-      <DcaRuleEditor
-        initial={rule}
-        isNew={index == null}
-        onCancel={() => exitEditor(() => {})}
-        onDone={(v) => exitEditor(() => {
-          if (index == null) {
-            focusTarget.current = fields.length
-            append(v)
-          } else {
-            update(index, v)
-          }
-        })}
-        onDelete={index == null ? undefined : () => exitEditor(() => {
-          const left = fields.length - 1
-          focusTarget.current = left === 0 ? direction : Math.min(index, left - 1)
-          remove(index)
-        })}
-      />
-    )
-  }
+  // 규칙 편집 중이면 폼 자리를 편집 화면으로 바꾼다
+  if (ruleEditor.editor) return ruleEditor.editor
 
   return (
     <>
@@ -129,6 +79,7 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
           loading={pending}
           onTickerChange={(code) => setValue('ticker', code)}
           customizable={model.tickerCustomizable}
+          error={reason('ticker')}
         />
         {!initial && (
           <InitialHoldingsSection
@@ -154,15 +105,12 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
             mockBadgeLabel={model.isMock ? '모의계좌' : undefined}
           />
         )}
-        <fieldset ref={listRef} disabled={pending} className="min-w-0">
+        <fieldset ref={ruleEditor.listRef} disabled={pending} className="min-w-0">
           <DcaRuleList
             rules={values.rules}
-            onSelect={(i) => openEditor(i, values.rules[i].direction)}
-            onAdd={(direction) => openEditor(null, direction)}
-            registerRowRef={(i, el) => {
-              if (el) rowRefs.current.set(i, el)
-              else rowRefs.current.delete(i)
-            }}
+            onSelect={(i) => ruleEditor.open(i, values.rules[i].direction)}
+            onAdd={(direction) => ruleEditor.open(null, direction)}
+            registerRowRef={ruleEditor.registerRowRef}
             error={rulesErrorMessage ?? reason('rules')}
           />
         </fieldset>

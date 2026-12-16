@@ -364,8 +364,10 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const preSubmitDisabled = isDca ? null : computeSubmitDisabled(guardInput)
 
   // 서버 거절은 로컬 규칙이 모두 통과한 뒤에 보인다(로컬이 즉시·구체적). 지금 입력의 결과만 쓴다 — 검증 중·실패면 막지 않고 제출에서 서버가 다시 거른다.
-  // DCA는 규칙이 없으면 보이지 않는다 — 서버가 빈 규칙을 거절해 손대기 전부터 오류가 뜬다(빈 목록은 zod가 제출 때 안내)
-  const serverError = isDca && dcaRuleCount === 0 ? undefined : validation.current?.fieldErrors[0]
+  // DCA는 규칙이 없으면 보이지 않는다(종목 거절은 예외) — 서버가 빈 규칙을 거절해 손대기 전부터 오류가 뜬다(빈 목록은 zod가 제출 때 안내)
+  // 종목 거절(중복 등)은 규칙과 무관해 규칙이 없어도 보인다
+  const firstServerError = validation.current?.fieldErrors[0]
+  const serverError = isDca && dcaRuleCount === 0 && firstServerError?.field !== 'ticker' ? undefined : firstServerError
   const serverField = serverError?.field ?? ''
   const serverDisabled: (Omit<SubmitDisabled, 'field'> & { field: StrategyReasonField | null }) | null = serverError
     ? {

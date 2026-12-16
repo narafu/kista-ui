@@ -4,14 +4,14 @@ import { EMPTY_VR_RAMP, type VrRampValues } from '../model/vrRamp'
 import { VrRampFields } from './VrFieldControls'
 
 const LABELS: Record<keyof VrRampValues, string> = {
-  initialGradient: '초기 gradient(G)',
-  gGraceWeeks: 'gradient 유예',
-  gStepWeeks: 'gradient 단계주기',
-  gMax: 'gradient 상한',
-  initialPoolLimitRate: '초기 poolLimitRate',
-  pGraceWeeks: 'poolLimitRate 유예',
-  poolLimitFloor: 'poolLimitRate 하한',
-  pStepWeeks: 'poolLimitRate 단계주기',
+  initialGradient: '초기 G값',
+  gGraceWeeks: 'G값 유예',
+  gStepWeeks: 'G값 단계 주기',
+  gMax: 'G값 상한',
+  initialPoolLimitRate: '초기 Pool 한도',
+  pGraceWeeks: 'Pool 한도 유예',
+  poolLimitFloor: 'Pool 한도 하한',
+  pStepWeeks: 'Pool 한도 단계 주기',
 }
 
 function renderFields(errors?: Partial<Record<keyof VrRampValues, string>>) {

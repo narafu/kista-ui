@@ -7,7 +7,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { dcaIndicatorLabel, formatDcaCondition } from '@domains/strategy/model/dcaFormat'
 import { DcaRuleSummaryLabel } from '@domains/strategy/ui/DcaRuleSummaryLabel'
 import { type DcaDirection } from '@domains/strategy/model/types'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from './StrategyFieldLabel'
 import { LAST_DAY, MAX_DCA_RULES, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
 interface Props {

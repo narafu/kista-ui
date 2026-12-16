@@ -8,7 +8,7 @@ import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 const meta = {
   ...testMeta,
   strategyTypes: [{
-    code: 'DCA', label: 'DCA', description: 'DCA', supportedBrokers: [], availableTickers: ['UPRO'], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false,
+    code: 'DCA', label: 'DCA', description: 'DCA', supportedBrokers: [], availableTickers: ['UPRO'], requiresPrivacyBase: false, tickerFixed: false, supportsReverseMode: false, requiresCapitalSharePrice: true,
     divisionCounts: [], orderTypes: ['MOO', 'MOC'], directions: ['BUY', 'SELL'],
     frequencies: ['DAILY', 'WEEKLY', 'MONTHLY'], conditionIndicators: ['AVG_PRICE', 'SMA', 'RSI', 'FEAR_GREED'],
     enabled: true, fields: { ticker: { customizable: true, allowedValues: ['UPRO'], defaultValue: 'UPRO' } },
@@ -94,11 +94,20 @@ describe('DcaRuleEditor', () => {
     expect(screen.queryByRole('button', { name: '규칙 삭제' })).not.toBeInTheDocument()
   })
 
-  it('이전·← 규칙 목록은 onCancel', () => {
+  it('고친 것이 없으면 이전은 바로 onCancel, 위쪽 ← 규칙 목록 링크는 없다', () => {
     const { onCancel } = renderEditor()
-    fireEvent.click(screen.getByRole('button', { name: '← 규칙 목록' }))
+    expect(screen.queryByRole('button', { name: '← 규칙 목록' })).not.toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '이전' }))
-    expect(onCancel).toHaveBeenCalledTimes(2)
+    expect(onCancel).toHaveBeenCalledTimes(1)
+  })
+
+  it('고친 내용이 있으면 이전을 누를 때 버릴지 묻는다', async () => {
+    const { onCancel } = renderEditor()
+    fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '999' } })
+    fireEvent.click(screen.getByRole('button', { name: '이전' }))
+    expect(onCancel).not.toHaveBeenCalled()
+    fireEvent.click(await screen.findByRole('button', { name: '버리기' }))
+    expect(onCancel).toHaveBeenCalledTimes(1)
   })
 
   it('실행 시점이 주기보다 위에 온다', () => {

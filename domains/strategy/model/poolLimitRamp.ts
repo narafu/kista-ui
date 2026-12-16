@@ -11,7 +11,7 @@ interface GradientRampSetters {
 }
 
 /**
- * gradient 단계주기(gStepWeeks)=0은 램프 비활성화를 의미한다.
+ * G값 단계 주기(gStepWeeks)=0은 램프 비활성화를 의미한다.
  * 0으로 바뀌면 상한/유예를 0으로 강제하고, 0에서 벗어나면 값을 비워 재입력을 받는다.
  */
 export function applyGStepWeeksChange(value: number | null, wasZero: boolean, setters: GradientRampSetters) {
@@ -26,7 +26,7 @@ export function applyGStepWeeksChange(value: number | null, wasZero: boolean, se
 }
 
 /**
- * poolLimitRate 단계주기(pStepWeeks)=0은 램프 비활성화를 의미한다.
+ * Pool 한도 단계 주기(pStepWeeks)=0은 램프 비활성화를 의미한다.
  * 0으로 바뀌면 하한/유예를 0으로 강제하고, 0에서 벗어나면 값을 비워 재입력을 받는다.
  */
 export function applyPStepWeeksChange(value: number | null, wasZero: boolean, setters: PoolLimitRampSetters) {
@@ -42,7 +42,7 @@ export function applyPStepWeeksChange(value: number | null, wasZero: boolean, se
 
 // 단계주기가 0이 아니면 하한은 0보다 커야 함 — 단계주기=0일 때만 하한 0이 허용(자동 강제)
 export const POOL_LIMIT_FLOOR_ZERO_MESSAGE =
-  'poolLimitRate 하한은 0보다 커야 합니다. (단계주기를 0으로 설정하면 하한도 자동으로 0이 됩니다.)'
+  'Pool 한도 하한은 0보다 커야 합니다. (단계 주기를 0으로 설정하면 하한도 자동으로 0이 됩니다.)'
 
 // 램프 상·하한 검증 — 전략 등록과 백테스트가 공유한다(서버 validateVrCommand와 같은 규칙). initial*은 미입력 시 기본값을 적용한 실효값
 export function vrRampInvalidReason(input: {
@@ -55,8 +55,8 @@ export function vrRampInvalidReason(input: {
   initialPoolLimitRate: number | null | undefined
 }): string | null {
   const { gStepWeeks, gMax, pStepWeeks, poolLimitFloor, initialGradient, initialPoolLimitRate } = input
-  if (gStepWeeks !== 0 && gMax !== null && initialGradient != null && gMax < initialGradient) return 'gradient 상한은 초기값 이상이어야 합니다.'
-  if (poolLimitFloor !== null && initialPoolLimitRate != null && poolLimitFloor > initialPoolLimitRate) return 'poolLimitRate 하한은 초기값 이하여야 합니다.'
+  if (gStepWeeks !== 0 && gMax !== null && initialGradient != null && gMax < initialGradient) return 'G값 상한은 초기값 이상이어야 합니다.'
+  if (poolLimitFloor !== null && initialPoolLimitRate != null && poolLimitFloor > initialPoolLimitRate) return 'Pool 한도 하한은 초기값 이하여야 합니다.'
   if (poolLimitFloor === 0 && pStepWeeks !== 0) return POOL_LIMIT_FLOOR_ZERO_MESSAGE
   return null
 }

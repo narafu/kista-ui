@@ -38,6 +38,7 @@ vi.mock('lightweight-charts', () => ({
   LineSeries: {},
   LineStyle: { Dashed: 2 },
   ColorType: { Solid: 'solid' },
+  TickMarkType: { Year: 0, Month: 1, DayOfMonth: 2, Time: 3, TimeWithSeconds: 4 },
 }))
 
 const category: MarketChartCategory = {
@@ -61,7 +62,7 @@ describe('MarketChartCardInner', () => {
   it('keeps the chart when a refetch fails but candles are already loaded', async () => {
     let fail = false
     mockApi({ 'GET /api/market/candles': () => (fail ? apiError(500) : { items: oneCandle }) })
-    const { queryClient } = renderApp(<MarketChartCardInner category={category} />)
+    const { queryClient } = renderApp(<MarketChartCardInner category={category} range={63} />)
     await screen.findByRole('figure')
     createChartMock.mockClear()
 
@@ -76,7 +77,7 @@ describe('MarketChartCardInner', () => {
     let release!: () => void
     const gate = new Promise<void>((resolve) => { release = resolve })
     mockApi({ 'GET /api/market/candles': async () => { await gate; return { items: oneCandle } } })
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
     expect(screen.getByRole('status', { name: '차트 불러오는 중' })).toBeInTheDocument()
     createChartMock.mockClear()
 
@@ -88,60 +89,47 @@ describe('MarketChartCardInner', () => {
 
   it('distinguishes loading from an empty candle response', async () => {
     candlesApi([])
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
     expect(screen.getByRole('status', { name: '차트 불러오는 중' })).toBeInTheDocument()
 
     expect(await screen.findByText('표시할 시세가 없습니다.')).toBeInTheDocument()
     expect(screen.queryByRole('status', { name: '차트 불러오는 중' })).not.toBeInTheDocument()
   })
 
-  it('queries 600 candles (up to 400 visible + MA200 lead) and selects 50 by default', async () => {
+  it('queries 600 candles (up to 400 visible + MA200 lead) regardless of the range', async () => {
     const { requests } = candlesApi()
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
 
     await waitFor(() => expect(requests).toHaveLength(1))
     expect(Object.fromEntries(requests[0].query)).toEqual({ ticker: 'SPY', count: '600' })
-    expect(screen.getByRole('button', { name: '50' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByText('MA200')).toBeInTheDocument()
   })
 
-  it('shows only the latest 50 candles by default and widens the range when another count is picked', async () => {
+  it('shows only the latest N candles for the range and widens it when the range prop changes', async () => {
     const data = Array.from({ length: 600 }, (_, i) => ({ date: `d${i}`, open: 1, high: 2, low: 1, close: 2, volume: 0 }))
     candlesApi(data)
     setVisibleLogicalRangeMock.mockClear()
-    renderApp(<MarketChartCardInner category={category} />)
+    const { rerender } = renderApp(<MarketChartCardInner category={category} range={63} />)
 
-    await waitFor(() => expect(setVisibleLogicalRangeMock).toHaveBeenLastCalledWith({ from: 549.5, to: 599.5 }))
+    await waitFor(() => expect(setVisibleLogicalRangeMock).toHaveBeenLastCalledWith({ from: 536.5, to: 599.5 }))
 
-    await userEvent.setup().click(screen.getByRole('button', { name: '400' }))
-    expect(setVisibleLogicalRangeMock).toHaveBeenLastCalledWith({ from: 199.5, to: 599.5 })
+    rerender(<MarketChartCardInner category={category} range={252} />)
+    await waitFor(() => expect(setVisibleLogicalRangeMock).toHaveBeenLastCalledWith({ from: 347.5, to: 599.5 }))
   })
 
   it('shows the description label on the trigger for the initially selected option', async () => {
     candlesApi()
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
 
     expect(screen.getByRole('combobox')).toHaveTextContent('SPY · S&P 500')
     await screen.findByText('표시할 시세가 없습니다.')
-  })
-
-  it('keeps querying the max candle count when a different count button is clicked', async () => {
-    const { requests } = candlesApi()
-    const user = userEvent.setup()
-    renderApp(<MarketChartCardInner category={category} />)
-    await screen.findByText('표시할 시세가 없습니다.')
-
-    await user.click(screen.getByRole('button', { name: '50' }))
-
-    expect(screen.getByRole('button', { name: '50' })).toHaveAttribute('aria-pressed', 'true')
-    expect(requests.map((r) => `${r.query.get('ticker')}:${r.query.get('count')}`)).toEqual(['SPY:600'])
   })
 
   it('shows the RSI series on pane 1 by default and removes it when toggled off', async () => {
     candlesApi(oneCandle)
     addSeriesMock.mockClear()
     const user = userEvent.setup()
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
 
     await waitFor(() => expect(addSeriesMock.mock.calls.some((call) => call[2] === 1)).toBe(true))
     expect(screen.getByRole('button', { name: 'RSI' })).toHaveAttribute('aria-pressed', 'true')
@@ -158,7 +146,7 @@ describe('MarketChartCardInner', () => {
     const data = Array.from({ length: 20 }, (_, i) => ({ date: `d${String(i).padStart(2, '0')}`, open: 1, high: 2, low: 1, close: 1 + i, volume: 0, rsi14: i < 14 ? null : 100 }))
     candlesApi(data)
     addSeriesMock.mockClear()
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
 
     await waitFor(() => expect(addSeriesMock.mock.calls.some((call) => call[2] === 1)).toBe(true))
     const rsiCall = addSeriesMock.mock.calls.findIndex((call) => call[2] === 1)
@@ -171,7 +159,7 @@ describe('MarketChartCardInner', () => {
   it('switches the queried symbol when a different option is selected', async () => {
     const { requests } = candlesApi()
     const user = userEvent.setup()
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
 
     await user.click(screen.getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'QQQ · 나스닥 100' }))
@@ -183,7 +171,7 @@ describe('MarketChartCardInner', () => {
   it('keeps the description label on the trigger after selecting an option', async () => {
     const { requests } = candlesApi()
     const user = userEvent.setup()
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
 
     await user.click(screen.getByRole('combobox'))
     await user.click(await screen.findByRole('option', { name: 'QQQ · 나스닥 100' }))
@@ -195,7 +183,7 @@ describe('MarketChartCardInner', () => {
   it('shows an explicit error fallback when candle data cannot be loaded', async () => {
     mockApi({ 'GET /api/market/candles': apiError(500) })
 
-    renderApp(<MarketChartCardInner category={category} />)
+    renderApp(<MarketChartCardInner category={category} range={63} />)
 
     expect(await screen.findByText('시장 차트를 불러오지 못했습니다.')).toBeInTheDocument()
   })

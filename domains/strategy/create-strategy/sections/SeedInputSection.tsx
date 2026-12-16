@@ -2,7 +2,7 @@
 
 import { Badge } from '@shared/ui/Badge'
 import { Button } from '@/components/ui/button'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import { SeedAmountInput } from './SeedAmountInput'
 import { roundDecimal } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'

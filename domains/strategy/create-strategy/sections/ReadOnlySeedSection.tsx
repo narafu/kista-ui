@@ -1,5 +1,5 @@
 import { Amount } from '@shared/ui/Amount'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 
 interface Props {
   type: string

@@ -14,17 +14,23 @@ interface Props {
 const CARD_CLASS = 'min-w-0'
 const VALUE_CLASS = 'text-lg sm:text-xl lg:text-2xl tabular-nums break-keep'
 
-export function BacktestSummaryCards({ summary, excludesRecurringFlows }: Props) {
-  const card = (label: string, value: string | undefined, valueClassName?: string, sub?: string) => (
+// 백테스트 요약 카드 한 장 — 일반 요약과 DCA 요약(DcaBacktestSummaryCards)이 같은 크기·줄바꿈 규칙으로 그린다
+export function backtestSummaryCard(label: string, value: string | undefined, valueClassName?: string, sub?: string, skeleton = false) {
+  return (
     <KpiCard
       label={label}
       value={value}
       sub={sub}
-      skeleton={!summary}
+      skeleton={skeleton}
       className={CARD_CLASS}
       valueClassName={cn(VALUE_CLASS, valueClassName)}
     />
   )
+}
+
+export function BacktestSummaryCards({ summary, excludesRecurringFlows }: Props) {
+  const card = (label: string, value: string | undefined, valueClassName?: string, sub?: string) =>
+    backtestSummaryCard(label, value, valueClassName, sub, !summary)
   const cagr = summary?.cagr
   const flowSub = summary && excludesRecurringFlows ? '적립·인출 제외' : undefined
 

@@ -1,7 +1,6 @@
 import { WeeklyMarketCalendar } from '@screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar'
 import { FearGreedSection } from '@domains/market/fear-greed-card/FearGreedSection'
-import { MarketChartCard } from '@screens/dashboard/MarketChartCard'
-import { MARKET_CHART_CATEGORIES } from '@screens/dashboard/marketChartCategories'
+import { MarketChartGrid } from '@screens/dashboard/MarketChartGrid'
 
 interface Props {
   initialWeekStartDate: string
@@ -18,12 +17,8 @@ export function DashboardMarkets({ initialWeekStartDate, isAuthenticated }: Prop
         <WeeklyMarketCalendar initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
         <FearGreedSection />
       </div>
-      {/* 주식형 자산 | 크립토 | 원자재 / 변동성 | 달러 | 채권 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
-        {MARKET_CHART_CATEGORIES.map((category) => (
-          <MarketChartCard key={category.title} category={category} />
-        ))}
-      </div>
+      {/* 주식형 자산 | 크립토 | 원자재 / 변동성 | 달러 | 채권 — 기간은 구역 제목 옆에서 일괄 선택 */}
+      <MarketChartGrid />
     </>
   )
 }

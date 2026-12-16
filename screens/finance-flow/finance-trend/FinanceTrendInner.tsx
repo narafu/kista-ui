@@ -3,11 +3,11 @@
 import { useMemo, useState } from 'react'
 // 아래 FinanceTrend.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
 import { ChartFrame } from '@shared/ui/chart/ChartFrame'
-import { Line } from 'recharts'
+import { Line, ReferenceArea } from 'recharts'
 import { TOOLTIP_CONTENT_STYLE } from '@shared/ui/chart/styles'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
-import { fmtKrwAxisTick, fmtShortYearMonth } from '@shared/lib/format'
+import { fmtKrwAxisTick, fmtShortYearMonth, todayKst } from '@shared/lib/format'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { Amount } from '@shared/ui/Amount'
 import { flowCategoryColor } from '@domains/finance/lib/colors'
@@ -56,6 +56,13 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
 
   const hasData = trend.some((point) => point.amount !== 0)
   const stale = trendQuery.isPlaceholderData
+  const currentPeriod = period.mode === 'yearly' ? todayKst().slice(0, 4) : todayKst().slice(0, 7)
+  // 진행 중인 마지막 구간(이번 달·올해)은 아직 덜 쌓인 값이라 급락처럼 보인다 — 그 구간을 음영으로 따로 표시한다.
+  // 이번 구간이 마지막 점이고 앞 점이 있을 때만(과거만 보는 기간이면 해당 없음)
+  const lastPoint = trend.at(-1)
+  const prevPoint = trend.at(-2)
+  const inProgress = prevPoint != null && lastPoint?.period === currentPeriod
+  const periodLabel = (value: string) => (value === currentPeriod ? `${fmtShortYearMonth(value)} (진행 중)` : fmtShortYearMonth(value))
 
   return (
     <div className="flex flex-1 flex-col gap-3">
@@ -86,7 +93,7 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
               legend={byCategory}
               tooltip={{
                 formatter: (value, name) => [<Amount key="amount" value={Number(value)} currency="KRW" revealable={false} />, name],
-                labelFormatter: (label) => fmtShortYearMonth(String(label)),
+                labelFormatter: (label) => periodLabel(String(label)),
                 cursor: { stroke: 'var(--muted-foreground)', strokeWidth: 1, strokeDasharray: '4 4' },
                 contentStyle: {
                   ...TOOLTIP_CONTENT_STYLE,
@@ -99,6 +106,16 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
                 itemStyle: { fontWeight: 600 },
               }}
             >
+              {inProgress && (
+                <ReferenceArea
+                  x1={prevPoint.period}
+                  x2={lastPoint.period}
+                  fill="var(--muted)"
+                  fillOpacity={0.6}
+                  strokeOpacity={0}
+                  label={{ value: '진행 중', position: 'insideTopRight', fontSize: 12, fill: 'var(--muted-foreground)' }}
+                />
+              )}
               <Line
                 type="monotone"
                 dataKey="amount"
@@ -126,6 +143,11 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
               ))}
             </ChartFrame>
           </div>
+          {inProgress && lastPoint && (
+            <p className="text-xs text-muted-foreground">
+              {fmtShortYearMonth(lastPoint.period)}은 아직 진행 중이라 값이 다 쌓이지 않았습니다.
+            </p>
+          )}
         </>
       )}
     </div>

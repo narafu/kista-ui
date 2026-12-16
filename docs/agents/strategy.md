@@ -51,6 +51,7 @@
 - **섹션**: 유형이 DCA면 골격이 `sections/DcaSection`을 렌더한다(같은 폼·스키마의 DCA 가지). 시드·VR 가드는 DCA에 적용하지 않는다(형식은 zod, 거절은 서버 검증)
 - **규칙 편집 뷰**: 폼은 규칙 목록 + 같은 화면 규칙 편집 뷰(`rules[]`)다
   - 편집 뷰마다 `shared/lib/subviewHistory`로 고유 토큰을 단 이력 항목을 하나 쌓아 브라우저 뒤로가기가 목록 뷰로 돌아오게 한다
+  - 편집 상태·이력·돌아올 때 포커스(편집하던 줄, 줄이 없으면 그 방향 추가 버튼)·두 번 눌림 방지는 `domains/strategy/ui/useDcaRuleEditor`가 맡는다. 호출부는 규칙 목록을 어디에 두는지(`useFieldArray`·`useState`)만 `ruleAt`·`count`·`add`·`update`·`remove`로 넘긴다 — 백테스트와 공유
   - 유형 선택(`header`)·사유·버튼(`footer`)은 목록 뷰에만 렌더한다. 이유: 편집 뷰에서 유형을 바꾸면 편집 이력 칸만 남아 ESC가 두 번 필요하다. 편집 뷰는 바깥 `<form>` 밖이다(`DcaRuleEditor`가 자체 제출)
 - **수정·섹션**: 수정은 `PUT /dca-config`(`useReconfigureDcaMutation`)로 저장하며 종목만 읽기 전용이다(방향은 규칙별 고정)
   - 섹션 순서는 다른 전략과 같이 종목 → 보유 → 시작예정일 → 예수금 → 규칙이다
@@ -72,18 +73,22 @@
 #### 투자금 추가·인출 (`strategy/adjust-capital`)
 
 - **구조**: `CapitalForm kind='inject'|'withdraw'` — 추가·인출은 요청 필드·문구·한도만 다른 한 폼이다
-  - 대상: PRIVACY·INFINITE·DCA 진행 중 사이클
+  - 대상: 모든 전략(INFINITE·PRIVACY·DCA·VR) 진행 중 사이클. 모든 전략이 예수금과 주식을 함께 넣고 뺀다(2026-12-12)
   - 진입은 전략 상세 헤더의 "투자금 추가"·"투자금 인출" 버튼이고 `FormDialog` 하나로 그 자리에서 연다
   - 활성 여부는 전략 응답 `allowedActions`/`blockedActions`(`actionState`)가 결정한다 — allowed=활성, blocked=비활성+메타 `strategyActionBlockReasons` 사유, 둘 다 없음=숨김
-  - 제출 후 AlertDialog 확인이 다이얼로그 안에 한 번 더 뜬다
-- **추가**(`POST /api/trading-cycles/{id}/capital-injection`, `useInjectCapitalMutation`): 같은 사이클을 유지하고 다음 거래일 주문부터 반영된다
-  - INFINITE: 1회 매수금↑·T 앞당김, PRIVACY: 배수 재계산. 이번 사이클 수익률에서는 추가분이 빠진다
-  - VR도 같은 전략 상세 `CapitalForm` 다이얼로그를 쓴다 — 편입 주식 수·매수단가·추가 예수금(인출은 인출 주식 수·인출 예수금)과 새 사이클 시작 경고가 붙는다. VR 재설정 화면은 밴드·주기·램프만 다루고 투자금 칸·요청 필드는 없다. 그 밖의 유형은 주식 편입 입력이 없다. 스키마 오류는 입력칸 아래에 표시한다
+  - 제출 후 AlertDialog 확인이 다이얼로그 안에 한 번 더 뜬다. 확인 문장에 보낼 예수금·주식(매수단가 또는 "현재가")을 모두 싣는다
+  - 칸 이름 = 요청 바디 이름, 빈 칸은 바디에서 뺀다. 스키마(`model/capitalFormSchema.ts`) 오류는 입력칸 아래에 표시한다
   - 금액 단위·자릿수·표기는 계좌 통화다(`currency` prop — 전략 상세가 계좌 broker로 정함, KRW 정수·USD 소수 2자리)
-  - DCA는 반영 시점을 "다음 회차"로 쓰고 효과 문구를 두지 않는다
-- **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount}`, `useWithdrawCapitalMutation`): 예수금을 계좌 통화로 인출한다. 실제 계좌 출금은 증권사에서 직접 해야 한다
-  - 한도는 `Strategy.ledgerDeposit`(장부 예수금) 이하로 폼에서 검증한다. 서버가 미체결 매수 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐)
-  - 폼 안내는 투자금 추가처럼 반영 시점 문장만 둔다
+- **추가**(`POST /api/trading-cycles/{id}/capital-injection` `{depositAmount?, shares?, sharePrice?}`, `useInjectCapitalMutation`): 같은 사이클을 유지한다
+  - 칸: 추가 예수금·추가 주식 수·매수단가. 하나 이상 필요, 매수단가만 단독 불가
+  - 매수단가 필수 여부는 메타 `StrategyTypeMeta.requiresCapitalSharePrice`가 정한다(INFINITE·DCA 필수, VR·PRIVACY 선택 — 비우면 서버가 현재가로 넣는다). 유형 코드로 분기하지 않는다. 메타가 없으면 필수로 본다
+  - INFINITE: 1회 매수금↑·T 앞당김, PRIVACY: 배수 재계산. 이번 사이클 수익률에서는 추가분이 빠진다. DCA는 반영 시점을 "다음 회차"로 쓰고 효과 문구를 두지 않는다
+- **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount?, shares?}`, `useWithdrawCapitalMutation`): 예수금은 계좌 통화로, 주식은 수량으로 인출한다. 실제 계좌 출금·출고는 증권사에서 직접 해야 한다
+  - 한도는 `Strategy.ledgerDeposit`(장부 예수금)·`currentHoldings`(보유 수량) 이하로 폼에서 검증한다. 서버가 체결 전 매수·매도 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐). 주식 인출 원금은 평단가 기준으로 줄고 실현손익으로 잡지 않는다(서버)
+  - INFINITE·PRIVACY·DCA는 보유 전량 인출도 된다(0주로 사이클을 이어 간다, INFINITE 리버스는 일반 모드로 돌아간다 — 서버)
+- **VR**: 같은 `CapitalForm`을 쓴다. 현재 사이클 안에서 바로 반영되고 새 사이클·미체결 취소는 없다(경고 배너·destructive 버튼 없음, 안내 한 줄)
+  - V는 주식만 따라 움직인다 — 주식 추가 V += 수량×현재가, 주식 인출 V × 남은/기존 수량, 예수금만 바꾸면 V 그대로
+  - 보유 전량 인출은 폼에서 막는다(1주 이상 남김). VR 재설정 화면은 밴드·주기·적립금·램프만 다루고 투자금 칸은 없다. 재설정은 새 설정 버전만 만들고 다음 롤오버부터 적용된다(시작 전 전략은 바로 교체)
 - **캐시**: 성공 시 전략 mutation hook이 주문 미리보기·잔고 이력·성과·원장 합산을 다시 받는다(인출·reconfigure-vr도 같다, `domains/strategy/CLAUDE.md`)
   - 이유: 잔고 이력은 staleTime 5분이라 빠뜨리면 추가 결과가 바로 안 보인다
 
@@ -172,13 +177,20 @@
 - **전송 규칙**: 램프 8필드는 미입력이면 `vr*` 파라미터를 생략해 서버(`VrRampParams.withDefaults()`)가 운영과 같은 기본값을 채운다. 초기 V도 선택(비우면 서버가 첫 거래일 종가×보유수량으로 산출)
   - 전략 유형 `enabled`는 백테스트에서 보지 않는다(비활성 전략도 실험 가능)
   - 사이클 연속(`cycleSeedType`, 라벨은 `meta.cycleSeedTypes`)은 INFINITE·PRIVACY에만 전송하고 기본 `MAX`(서버 생략 시 기본값과 동일)
+- **DCA**: 규칙 목록을 본문으로 보내야 해서 `POST /api/backtest/dca`로 따로 돈다(나머지는 `GET /api/backtest`, 응답 모양은 같다). 실행 입력은 `type: 'DCA'` 표지를 붙인 `BacktestRunParams`이고 전송 전에 표지를 뗀다
+  - 전략 등록과 공유하는 조각은 두 슬라이스 밖에 둔다 — 컴포넌트(`DcaRuleList`·`DcaRuleEditor`와 그 하위 `DcaSettingsSection`·`DcaConditionsSection`·`StrategyFieldLabel`, 편집 hook `useDcaRuleEditor`)는 `domains/strategy/ui/`, 규칙 스키마·직렬화(`dcaRuleSchema`·`toDcaRuleRequest`)는 `domains/strategy/model/dcaRuleSchema.ts`. 폼 가지 스키마(`dcaFormShape`·`refineDcaForm`)는 등록 전용이라 `create-strategy/model/strategyFormSchema.ts`에 있다
+  - 편집 화면은 등록처럼 폼 자리를 바꾸고 브라우저 이력 한 칸을 쌓는다(`BacktestForm`이 `useDcaRuleEditor`를 `useBacktestForm`의 규칙 state로 부른다)
+  - 제출 사유는 입력 형식만 본다: 다른 전략과 같은 종목·기간·보유 쌍 형식과 "규칙 0개". 업무 규칙(현금 흐름 방식별 시작 자금, 규칙 개수 상한, 공포탐욕 시작일)은 서버 400이 판정하고 그 detail이 폼 안 오류(`errorMessage` = `apiInlineMsg`)로 보인다(ui-api-contract)
+  - 현금 흐름(`meta.dcaCashFlowModes`)은 사용자가 고르기 전까지 `meta.dcaCashFlowModeDefault`(서버가 `cashFlowMode` 생략 시 쓰는 값)로 파생한다
+  - 공포탐욕 조건이 있을 때만 `GET /api/backtest/dca/coverage`(`useBacktestForm` 안의 `$api.useQuery`)로 이력 시작일을 읽어 시작일 입력의 `min`으로만 둔다. 직접 입력한 이른 날짜는 서버 400이 거부한다. 응답이 null(이력 없음)이면 공포탐욕 조건을 쓸 수 없다는 고정 안내를 규칙 목록 아래에 보인다
+  - 결과는 원금 대비 수익률(`dca.principalReturnRate`)과 입금 효과를 뺀 시간가중 수익률·낙폭(`summary`)을 나란히 보이고, 건너뛴 사유(`meta.dcaSkipReasons`)·규칙별 집계를 아래에 둔다. 규칙별 집계는 서버 `ruleNumber`(요청 순번) 옆에 결과를 낸 실행 입력(`resultParams`)의 규칙을 규칙 목록과 같은 요약 문구(`formatDcaRuleWhen`·`formatDcaSizing`)로 함께 보인다. 요약 카드는 `BacktestSummaryCards`의 `backtestSummaryCard`를 함께 쓴다
 - **결과**: 마지막 실행 입력(`mutation.variables`)과 현재 입력이 다르면 결과를 지우지 않고 `isResultStale` 안내만 띄운다. `summary.cagr`는 365일 미만 구간이면 null이다
 
 ## 화면·카드
 
 - **`strategy-detail`**: 주문 미리보기는 `$api.useQuery('get', '/api/trading-cycles/{id}/preview', …)`, 분할/리버스모드 배지 규칙 고정
   - 헤더 버튼은 서버 행위 판정을 따른다 — "VR 재설정"은 `RESET_VR`, DCA "수정"은 `EDIT_DCA_CONFIG`, INFINITE·PRIVACY "수정"은 `blockedActions`에 `ARCHIVED` 사유가 있을 때만 차단하고, VR에는 "수정"이 없다
-  - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 시작금액), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
+  - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 예수금 `vr.currentPool` — 최신 포지션 기준이라 개장 pool(`initialDeposit`)·시작 금액과 다르다), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
   - `isScheduledStart(strategy)`가 true면 상태 배지 그룹에 "N월 N일 시작예정" 배지(`--info`/`--info-bg` 토큰)를 추가한다
   - 주문 내역의 방향·유형·상태 Select는 모바일에서 동일 너비 3열, PC에서 한 행으로 배치해 가로 넘침을 만들지 않는다
   - 필터는 기간 조회 결과에 AND 조건으로 적용한 뒤 서버가 걸러 "더 보기"로 잇고, 원본 주문 없음과 필터 결과 없음을 서로 다른 빈 상태로 표시한다

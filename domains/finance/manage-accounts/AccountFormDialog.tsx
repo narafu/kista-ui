@@ -124,7 +124,7 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
         <ShareToGroupSwitch id="accountShareToGroup" checked={form.watch('shareToGroup')} onCheckedChange={(v) => form.setValue('shareToGroup', v)} disabled={form.isPending} />
       )}
 
-      <FormActions form={form} onCancel={onDone} label="저장" className="pt-2" />
+      <FormActions sticky="dialog" form={form} onCancel={onDone} label={account ? '저장' : '추가'} className="pt-2" />
     </form>
   )
 }

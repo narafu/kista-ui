@@ -1,7 +1,7 @@
 'use client'
 
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
-import { StrategyFieldLabel } from '../StrategyFieldLabel'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import { fmtUsd } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import type { Strategy } from '@domains/strategy/model/types'
@@ -16,10 +16,12 @@ interface Props {
   loading: boolean
   onTickerChange: (code: string) => void
   customizable: boolean
+  // 종목 거절(이미 쓰는 종목 등) — 원인인 칩 바로 아래에 보인다
+  error?: string
 }
 
 export function StrategyTickerSection({
-  initial, ticker, availableTickers, prices, basePrice, loading, onTickerChange, customizable,
+  initial, ticker, availableTickers, prices, basePrice, loading, onTickerChange, customizable, error,
 }: Props) {
   // 고를 수 없는 경우(수정·허용 종목 1개·관리자 고정)는 읽기전용 카드 — 고정이면 선택값(설정 기본값)
   const fixedCode = initial?.ticker
@@ -72,6 +74,7 @@ export function StrategyTickerSection({
           선택 가능한 종목이 없습니다.
         </p>
       )}
+      {error && <p data-submit-reason tabIndex={-1} role="alert" className="mt-2 text-sm text-status-error">{error}</p>}
     </div>
   )
 }

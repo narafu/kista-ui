@@ -166,10 +166,10 @@ function VrGrid({ vr, startDate }: { vr: NonNullable<Strategy['vr']>; startDate:
         />
       </div>
       <div className="grid grid-cols-2 lg:grid-cols-4 xl:grid-cols-2 gap-3">
-        <KpiCard label="G" value={`${vr.gradient}`} sub={gradientDelta} valueClassName={TILE_VALUE} />
-        <KpiCard label="V" value={<Amount value={vr.value} currency="USD" />} valueClassName={TILE_VALUE} />
+        <KpiCard label="G값" value={`${vr.gradient}`} sub={gradientDelta} valueClassName={TILE_VALUE} />
+        <KpiCard label="V값" value={<Amount value={vr.value} currency="USD" />} valueClassName={TILE_VALUE} />
         <KpiCard
-          label="pool"
+          label="Pool"
           value={
             vr.currentPool != null ? (
               <Amount value={vr.currentPool} currency="USD" />
@@ -180,7 +180,7 @@ function VrGrid({ vr, startDate }: { vr: NonNullable<Strategy['vr']>; startDate:
           valueClassName={TILE_VALUE}
         />
         <KpiCard
-          label="pool 상한"
+          label="Pool 한도"
           value={<Amount value={vr.poolLimit} currency="USD" />}
           sub={`${fmtPercent(vr.poolLimitRate)}${poolLimitRateDelta ? `(${poolLimitRateDelta})` : ''}`}
           valueClassName={TILE_VALUE}

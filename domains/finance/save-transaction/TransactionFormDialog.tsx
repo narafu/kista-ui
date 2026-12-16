@@ -1,8 +1,9 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useRef } from 'react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
+import { Button } from '@/components/ui/button'
 import { $api } from '@shared/api/client'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
@@ -52,7 +53,7 @@ interface Props {
 
 export function TransactionFormDialog({ open, onClose, ...formProps }: Props) {
   return (
-    <FormDialog open={open} onClose={onClose} title={formProps.initial ? '거래내역 수정' : '거래내역 등록'} description="날짜, 카테고리, 금액을 입력하세요.">
+    <FormDialog open={open} onClose={onClose} title={formProps.initial ? '거래내역 수정' : '거래내역 등록'} description={formProps.initial || formProps.duplicateFrom ? '금액과 카테고리를 입력하세요.' : '금액과 카테고리를 입력하세요. 날짜는 오늘로 채워 둡니다.'}>
       {(close) => <TransactionForm {...formProps} onDone={close} />}
     </FormDialog>
   )
@@ -75,6 +76,8 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
     updateMutation, ({ body }) => ({ body, params: { path: { id: initial?.id ?? '' } } }),
   )
 
+  // "등록하고 하나 더" — 성공 후 다이얼로그를 닫지 않고 금액·메모만 비워 다음 건을 바로 입력한다(날짜·카테고리는 유지)
+  const keepOpenRef = useRef(false)
   const form = useAppForm({
     schema,
     defaultValues: {
@@ -95,7 +98,12 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
       return { body: payload, shareToGroup: canShareToGroup && v.shareToGroup }
     },
     successMessage: mode === 'edit' ? '거래내역을 수정했습니다' : '거래내역을 등록했습니다',
-    onDone,
+    onDone: () => {
+      if (!keepOpenRef.current) return onDone()
+      keepOpenRef.current = false
+      form.reset({ ...form.getValues(), amount: '', memo: '' })
+      form.setFocus('amount')
+    },
   })
 
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
@@ -112,20 +120,32 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
   useEffect(() => { setValue('categoryId', categoryId, { shouldValidate: isSubmitted }) }, [setValue, categoryId, isSubmitted])
 
   return (
-    <form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))} className="space-y-4">
-      {/* 직접 입력하면 min/max가 걸러주지 못해 저장이 잠긴다 — 이유를 알린다 */}
-      <FormField
-        control={form.control}
-        name="transactionDate"
-        label="날짜"
-        required
-        hint={dateOutOfWindow && (
-          <span className="text-destructive">
-            {windowFrom && windowTo ? `${windowFrom} ~ ${windowTo} 사이 날짜만` : windowTo ? `${windowTo}까지만` : `${windowFrom}부터만`} 등록할 수 있습니다.
-          </span>
+    <form
+      onSubmit={(e) => {
+        // 어느 제출 버튼이 눌렸는지로 "하나 더"를 정한다(Enter 제출은 기본 버튼 = 닫기)
+        const submitter = (e.nativeEvent as SubmitEvent).submitter
+        if (submitter) keepOpenRef.current = submitter.dataset.keepOpen === 'true'
+        return locked ? e.preventDefault() : form.submit(e)
+      }}
+      className="space-y-4"
+    >
+      {/* 가장 자주 바뀌는 금액을 맨 위에 둔다(다이얼로그가 첫 입력칸에 포커스한다) — 날짜는 오늘로 채워 두므로 뒤로 보낸다 */}
+      <FormField control={form.control} name="amount" label="금액" required>
+        {(f) => (
+          <InputWithUnit unit="원" unitId="amountUnit">
+            <Input
+              {...f}
+              aria-describedby={[f['aria-describedby'], 'amountUnit'].filter(Boolean).join(' ')}
+              inputMode="numeric"
+              placeholder="0"
+              value={formatAmountDisplay(f.value)}
+              onChange={(e) => f.onChange(digitsOnly(e.target.value))}
+              onFocus={selectAllOnFocus}
+              disabled={form.isPending}
+              className="h-11 pr-8 text-right tabular-nums"
+            />
+          </InputWithUnit>
         )}
-      >
-        {(f) => <Input {...f} type="date" min={windowFrom} max={windowTo} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="categoryId" label="카테고리" required id="category">
@@ -146,22 +166,19 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
         )}
       </FormField>
 
-      <FormField control={form.control} name="amount" label="금액" required>
-        {(f) => (
-          <InputWithUnit unit="원" unitId="amountUnit">
-            <Input
-              {...f}
-              aria-describedby={[f['aria-describedby'], 'amountUnit'].filter(Boolean).join(' ')}
-              inputMode="numeric"
-              placeholder="0"
-              value={formatAmountDisplay(f.value)}
-              onChange={(e) => f.onChange(digitsOnly(e.target.value))}
-              onFocus={selectAllOnFocus}
-              disabled={form.isPending}
-              className="h-11 pr-8 text-right tabular-nums"
-            />
-          </InputWithUnit>
+      {/* 직접 입력하면 min/max가 걸러주지 못해 저장이 잠긴다 — 이유를 알린다 */}
+      <FormField
+        control={form.control}
+        name="transactionDate"
+        label="날짜"
+        required
+        hint={dateOutOfWindow && (
+          <span className="text-destructive">
+            {windowFrom && windowTo ? `${windowFrom} ~ ${windowTo} 사이 날짜만` : windowTo ? `${windowTo}까지만` : `${windowFrom}부터만`} 등록할 수 있습니다.
+          </span>
         )}
+      >
+        {(f) => <Input {...f} type="date" min={windowFrom} max={windowTo} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="memo" label="메모">
@@ -174,7 +191,27 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
 
       {monthClosed && <MonthClosedNotice />}
 
-      <FormActions form={form} onCancel={onDone} locked={locked} label={mode === 'edit' ? '수정' : '등록'} className="pt-2" />
+      <FormActions
+        sticky="dialog"
+        form={form}
+        onCancel={onDone}
+        locked={locked}
+        label={mode === 'edit' ? '저장' : '등록'}
+        className="pt-2"
+        extra={mode === 'create' && (
+          <Button
+            type="submit"
+            variant="ghost"
+            size="form"
+            className="basis-full"
+            disabled={form.isPending || locked}
+            data-keep-open="true"
+            onClick={() => { keepOpenRef.current = true }}
+          >
+            등록하고 하나 더
+          </Button>
+        )}
+      />
     </form>
   )
 }

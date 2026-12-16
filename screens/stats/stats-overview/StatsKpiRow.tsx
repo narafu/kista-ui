@@ -16,7 +16,7 @@ export function StatsKpiRow({ summary, currency }: Props) {
       <KpiCard
         label="실현손익"
         value={<Amount value={summary.totalRealizedPnl} currency={currency} signed />}
-        sub="매도 확정분 · 진행 중 매도 포함 (VR 승계 보유분은 매도 전 미실현)"
+        hint="매도로 확정된 손익입니다. 진행 중인 사이클의 매도분도 포함하고, VR에서 승계한 보유분은 팔기 전까지 미실현으로 셉니다."
         className="col-span-2 min-w-0 p-4 sm:col-span-1 sm:p-5"
         valueClassName={cn('text-lg sm:text-xl lg:text-2xl tabular-nums break-keep', pnlTextClass(roundMoney(summary.totalRealizedPnl, currency)))}
       />
@@ -30,7 +30,7 @@ export function StatsKpiRow({ summary, currency }: Props) {
       <KpiCard
         label="운용 원금"
         value={<Amount value={summary.activePrincipal} currency={currency} />}
-        sub="진행 중 사이클 개장 시가 평가 + 추가·인출"
+        hint="진행 중인 사이클을 시작할 때의 시가 평가액에 그 뒤 추가·인출한 금액을 더한 값입니다."
         className="col-span-2 min-w-0 p-4 sm:col-span-1 sm:p-5"
         valueClassName="text-lg sm:text-xl lg:text-2xl tabular-nums break-keep"
       />
