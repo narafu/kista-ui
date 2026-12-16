@@ -107,6 +107,22 @@ describe('AdminAccountsTable', () => {
     expect(screen.queryByRole('columnheader', { name: '평단가' })).not.toBeInTheDocument()
   })
 
+  it('서버가 일시중지를 먼저 줘도 운영중 전략이 앞에 온다', async () => {
+    const user = userEvent.setup()
+    const paused = { ...soxl, id: 's3', ticker: 'TQQQ', status: 'PAUSED' } as AdminStrategy
+    const upro = { ...soxl, id: 's4', ticker: 'UPRO' }
+    renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [paused, soxl, upro] }]} />)
+
+    const badgeTexts = () => screen.getAllByText(/^I-(SOXL|UPRO|TQQQ)/).map((el) => el.textContent!.slice(0, 6))
+    expect(badgeTexts()).toEqual(['I-SOXL', 'I-UPRO', 'I-TQQQ'])
+
+    await user.click(toggleOf())
+
+    const details = document.getElementById(toggleOf().getAttribute('aria-controls')!)!
+    const linkTickers = within(details).getAllByRole('link').map((el) => el.textContent!.slice(0, 6))
+    expect(linkTickers).toEqual(['I-SOXL', 'I-UPRO', 'I-TQQQ'])
+  })
+
   it('전략 링크는 사용자·증권사·계좌·전략을 거래 화면 주소에 싣는다', async () => {
     const user = userEvent.setup()
     renderApp(<AdminAccountsTable accounts={[account]} />)
