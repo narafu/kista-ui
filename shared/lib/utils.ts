@@ -10,6 +10,14 @@ export function toSelectValue<T extends string>(items: { value: T }[], value: T 
   return value && items.some((item) => item.value === value) ? value : null
 }
 
+// 서버가 UUID로 파싱하는 id 쿼리 파라미터 — 형식이 틀린 값을 그대로 보내면 400이 나므로 보내기 전에 거른다
+const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i
+
+/** URL 등 밖에서 들어온 문자열이 UUID 형식인지 본다. */
+export function isUuid(value: string | null | undefined): value is string {
+  return !!value && UUID_PATTERN.test(value)
+}
+
 /**
  * 탭형 메뉴(통계·가계부)의 서브 라우트 active 판정 — 루트 경로(rootHref)는 자기 자신과
  * 정확히 일치할 때만(하위 라우트로 오인해 항상 켜지지 않도록), 나머지 탭은 prefix로 판정.

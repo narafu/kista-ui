@@ -109,9 +109,12 @@ export function AdminTradeFilterPanel({
         <div className="mt-4 rounded-lg border border-border bg-muted/20 p-3">
           <div className="flex flex-wrap items-center justify-between gap-3">
             <p className="text-sm font-medium">현재 전략 상태: {labelOf('strategyStatuses', selectedStrategy.status)}</p>
-            <Button type="button" variant="outline" size="sm" onClick={onStrategyStatusToggle} disabled={strategyStatusPending}>
-              {strategyStatusPending ? '처리 중…' : nextStrategyActionLabel}
-            </Button>
+            {/* 종료는 되돌릴 수 없는 상태라 재개 버튼을 두지 않는다 */}
+            {selectedStrategy.status !== 'ARCHIVED' && (
+              <Button type="button" variant="outline" size="sm" onClick={onStrategyStatusToggle} disabled={strategyStatusPending}>
+                {strategyStatusPending ? '처리 중…' : nextStrategyActionLabel}
+              </Button>
+            )}
           </div>
         </div>
       ) : null}

@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { $api } from '@shared/api/client'
 import { useAdminTradesQuery } from '@domains/admin/hooks/useAdminQueries'
 import { userLabel } from '@domains/admin/model/userLabel'
@@ -14,6 +13,9 @@ import { AdminTradeFilterPanel } from './AdminTradeFilterPanel'
 import { AdminTradesTable } from './AdminTradesTable'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import type { OrderDirection, OrderStatus } from '@shared/lib/api-schema'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
+import { isUuid } from '@shared/lib/utils'
 
 interface Props {
   period: PeriodQuery
@@ -30,13 +32,18 @@ function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
 }
 
 export function AdminTradesWorkbench({ period }: Props) {
-  const [selectedUserId, setSelectedUserId] = useState('')
-  const [selectedBroker, setSelectedBroker] = useState('')
-  const [selectedAccountId, setSelectedAccountId] = useState('')
-  const [selectedStrategyId, setSelectedStrategyId] = useState('')
+  const { meta } = useMeta()
+  // 필터는 URL에 둔다(계좌 현황의 전략 링크가 네 값을 채워 들어온다). 형식이 틀린 값은 서버가 400을 내므로 빈 값으로 본다
+  // — id는 UUID 형식, 증권사·방향·상태는 메타 목록에 있는 값만 받는다
+  const [selectedUserId, setUserParam] = useUrlState('user', (raw) => (isUuid(raw) ? raw : ''))
+  const [selectedBroker, setBrokerParam] = useUrlState('broker', (raw) => (raw && meta.brokers.some((b) => b.code === raw) ? raw : ''))
+  const [selectedAccountId, setAccountParam] = useUrlState('account', (raw) => (isUuid(raw) ? raw : ''))
+  const [selectedStrategyId, setStrategyParam] = useUrlState('strategy', (raw) => (isUuid(raw) ? raw : ''))
   // 방향·상태는 사용자 체인과 독립된 주문 조건 — undefined면 전체
-  const [selectedDirection, setSelectedDirection] = useState<OrderDirection | undefined>(undefined)
-  const [selectedStatus, setSelectedStatus] = useState<OrderStatus | undefined>(undefined)
+  const [selectedDirection, setDirectionParam] = useUrlState('direction', (raw) =>
+    (meta.orderDirections ?? []).some((i) => i.code === raw) ? (raw as OrderDirection) : undefined)
+  const [selectedStatus, setStatusParam] = useUrlState('status', (raw) =>
+    (meta.orderStatuses ?? []).some((i) => i.code === raw) ? (raw as OrderStatus) : undefined)
 
   // 필터 드롭다운 후보 — 가입일 내림차순 첫 200명(서버 size 상한).
   // ponytail: 첫 페이지만 — 사용자가 200명을 넘으면 검색형 선택으로 바꾼다
@@ -74,7 +81,9 @@ export function AdminTradesWorkbench({ period }: Props) {
     (selectedUserId && accountsQuery.isError ? '계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
     ?? (strategiesQuery.isError ? '전략 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
 
-  const userOptions = (userOptionsQuery.data?.items ?? []).map((user) => ({ id: user.id, label: userLabel(user.nickname, user.id) }))
+  const users = (userOptionsQuery.data?.items ?? []).map((user) => ({ id: user.id, label: userLabel(user.nickname, user.id) }))
+  // 후보(첫 200명) 밖 사용자의 링크도 select 라벨이 비지 않게 값 자체를 항목으로 둔다
+  const userOptions = selectedUserId && !users.some((u) => u.id === selectedUserId) ? [...users, { id: selectedUserId, label: selectedUserId }] : users
   const brokerOptions = uniqBy(
     accounts.flatMap((account) => (account.broker ? [account.broker] : [])),
     (broker) => broker,
@@ -85,30 +94,31 @@ export function AdminTradesWorkbench({ period }: Props) {
   const selectedStrategy = strategies.find((strategy) => strategy.id === selectedStrategyId) ?? null
   const filtered = !!selectedUserId || !!selectedDirection || !!selectedStatus
 
+  // 상위 필터를 바꾸면 하위 필터를 비운다(사용자 → 증권사 → 계좌 → 전략)
   function handleUserChange(userId: string) {
-    setSelectedUserId(userId)
-    setSelectedBroker('')
-    setSelectedAccountId('')
-    setSelectedStrategyId('')
+    setUserParam(userId)
+    setBrokerParam(null)
+    setAccountParam(null)
+    setStrategyParam(null)
   }
 
   function handleBrokerChange(broker: string) {
-    setSelectedBroker(broker)
-    setSelectedAccountId('')
-    setSelectedStrategyId('')
+    setBrokerParam(broker)
+    setAccountParam(null)
+    setStrategyParam(null)
   }
 
   function handleAccountChange(accountId: string) {
-    setSelectedAccountId(accountId)
-    setSelectedStrategyId('')
+    setAccountParam(accountId)
+    setStrategyParam(null)
   }
 
   function handleStrategyChange(strategyId: string) {
-    setSelectedStrategyId(strategyId)
+    setStrategyParam(strategyId)
   }
 
   function handleStrategyStatusToggle() {
-    if (!selectedAccountId || !selectedStrategy) return
+    if (!selectedAccountId || !selectedStrategy || selectedStrategy.status === 'ARCHIVED') return
     const nextStatus = selectedStrategy.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'
     // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
     statusMutation.mutate({ params: { path: { accountId: selectedAccountId, strategyId: selectedStrategy.id } }, body: { status: nextStatus } })
@@ -133,8 +143,8 @@ export function AdminTradesWorkbench({ period }: Props) {
         onBrokerChange={handleBrokerChange}
         onAccountChange={handleAccountChange}
         onStrategyChange={handleStrategyChange}
-        onDirectionChange={setSelectedDirection}
-        onStatusChange={setSelectedStatus}
+        onDirectionChange={(direction) => setDirectionParam(direction ?? null)}
+        onStatusChange={(status) => setStatusParam(status ?? null)}
         onStrategyStatusToggle={handleStrategyStatusToggle}
       />
 
