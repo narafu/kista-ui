@@ -149,7 +149,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
             <EmptyState variant="text" message="조건에 맞는 거래내역이 없습니다." />
           ) : (
             <div className="space-y-4" aria-busy={isPlaceholderData || undefined}>
-              <div className="hidden overflow-x-auto lg:block rounded-xl border border-border" role="region" aria-label="거래내역 표" tabIndex={0}>
+              <div className="hidden overflow-x-auto lg:block rounded-xl border border-border scroll-cue-x" role="region" aria-label="거래내역 표" tabIndex={0}>
                 <table className={cn('w-full min-w-[720px] text-sm', evenColumnsClass(4))} aria-label="거래내역">
                   <thead className="bg-muted/50">
                     <tr>

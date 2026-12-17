@@ -51,7 +51,7 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
         <RefreshingStatus active={isPlaceholderData} />
       </div>
 
-      <div className="rounded-xl border border-border overflow-x-auto" role="region" aria-label="사용자 목록" aria-busy={isPlaceholderData} tabIndex={0}>
+      <div className="rounded-xl border border-border overflow-x-auto scroll-cue-x" role="region" aria-label="사용자 목록" aria-busy={isPlaceholderData} tabIndex={0}>
         <table className={cn('min-w-[720px] w-full text-sm', evenColumnsClass(4))}>
           <thead className="bg-muted/50">
             <tr>

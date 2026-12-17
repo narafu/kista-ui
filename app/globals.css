@@ -356,6 +356,17 @@
 }
 
 /* 그라데이션 토큰은 색 유틸리티(background-color)로 못 쓴다 — background-image로 */
+/* 가로 스크롤 표의 단서 — 가려진 쪽 가장자리에만 그림자가 보인다(배경 attachment local/scroll 조합, JS 없음).
+   표 행 배경이 투명해야 보인다. 배경은 카드색이라 카드 안 표에 쓴다 */
+@utility scroll-cue-x {
+  background:
+    linear-gradient(to right, var(--card) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 40%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--foreground) 18%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--foreground) 18%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
+  background-color: var(--card);
+}
+
 @utility bg-brand-soft {
   background-image: var(--brand-soft-bg);
 }
@@ -426,7 +437,7 @@
   display: inline-block;
   width: 6px; height: 6px;
   border-radius: 50%;
-  background: var(--pos);
+  /* 색은 ErrorDisplay가 상태 토큰 유틸리티(bg-*)로 준다 */
   flex-shrink: 0;
   animation: errorDotBlink 1.3s ease-in-out infinite;
 }
@@ -460,10 +471,8 @@
   border-radius: 999px;
   border: 1px solid;
   border-color: color-mix(in oklab, currentColor 45%, transparent);
-  font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
   margin-bottom: 26px;
   animation: errorFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: 0.08s;

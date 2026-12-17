@@ -202,7 +202,8 @@ export function NextOrderCard({
   })
 
   return (
-    <div className="space-y-2 xl:absolute xl:inset-0 xl:flex xl:flex-col">
+    // PC에서 주문이 아주 많을 때만 카드 안에서 스크롤한다(높이는 내용만큼)
+    <div className="space-y-2 xl:flex xl:max-h-[44rem] xl:flex-col">
       {bannerText && (
         // 경고가 여럿이면 줄마다 아이콘을 둬 어느 문장의 경고인지 묶음이 보이게 한다. 아이콘은 첫 줄 높이에 맞춘다
         <div className="space-y-1.5 rounded-lg bg-warn-bg px-3.5 py-2.5 text-base font-semibold text-warn break-keep">

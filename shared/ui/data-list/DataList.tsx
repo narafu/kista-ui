@@ -146,7 +146,7 @@ export function DataList<T>({ label, rows, columns, rowKey, isLoading, isError, 
           {rows.map((row, j) => <MobileCard key={rowKey(row, j)} row={row} columns={columns} grouped={false} />)}
         </ul>
       )}
-      <div className="hidden overflow-x-auto lg:block" role="region" aria-label={`${label} 표`} tabIndex={0}>
+      <div className="hidden overflow-x-auto lg:block scroll-cue-x" role="region" aria-label={`${label} 표`} tabIndex={0}>
         <table className={cn('w-full text-sm', tableClassName, evenColumnsClass(columnCount))}>
           <thead className="bg-muted/50">
             <tr>

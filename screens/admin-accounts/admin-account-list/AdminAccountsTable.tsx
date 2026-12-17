@@ -86,7 +86,7 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
   }
 
   return (
-    <div className="rounded-xl border border-border overflow-x-auto" role="region" aria-label="계좌 목록" tabIndex={0}>
+    <div className="rounded-xl border border-border overflow-x-auto scroll-cue-x" role="region" aria-label="계좌 목록" tabIndex={0}>
       <table className={cn('min-w-[880px] w-full text-sm', evenColumnsClass(7))}>
         <thead className="bg-muted/50 border-b border-border">
           <tr>

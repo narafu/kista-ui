@@ -58,8 +58,9 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
 
   return (
     <div className="space-y-4">
-      {/* PC: 전략 정보 / 다음 주문 2단 — 행 높이는 왼쪽이 정하고, 더 긴 다음 주문은 카드 안에서 스크롤한다. 왼쪽이 짧아도 목록이 너무 줄지 않게 최소 높이를 둔다 */}
-      <div className="space-y-4 xl:grid xl:grid-cols-2 xl:gap-4 xl:space-y-0">
+      {/* PC: 전략 정보 / 다음 주문 2단 — 두 카드는 각자 내용 높이(짧은 다음 주문을 왼쪽 높이까지 늘리면 빈 공간이 크다).
+          모바일은 다음 주문(예수금 부족 경고 포함)을 설정 타일보다 먼저 둔다 — 타일 뒤에 두면 두 화면쯤 밀린다 */}
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-2 xl:items-start">
         <div className="space-y-4">
           <StrategyMetaSection
             strategy={strategy}
@@ -69,7 +70,7 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
           />
         </div>
 
-        <div className="xl:relative xl:min-h-96">
+        <div className="order-first xl:order-none">
           <NextOrderCard
             strategy={strategy}
             broker={broker}
