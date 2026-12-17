@@ -151,7 +151,7 @@ function PcLayout({ strategy, accountLabel, usesDivisionCount, isVr, scheduledSt
       {/* 하단 정보 행 — VR은 다음 사이클 시작일(상세와 같은 vr.nextRolloverDate), 그 외는 다음 사이클 시드 */}
       {isVr ? (
         <StrategyCardFooterRow label="다음 사이클 시작">
-          <span className="text-sm font-semibold text-foreground">
+          <span className="whitespace-nowrap text-sm font-semibold text-foreground">
             {strategy.vr?.nextRolloverDate ? fmtDate(strategy.vr.nextRolloverDate) : strategy.startDate ? '-' : '미설정'}
           </span>
         </StrategyCardFooterRow>

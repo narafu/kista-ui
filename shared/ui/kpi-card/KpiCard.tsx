@@ -3,6 +3,12 @@ import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { InfoPopover } from '@shared/ui/InfoPopover'
 
+/**
+ * 큰 금액(원화 9자리 등)을 담는 KPI 값 — 숫자 중간에서 줄바꿈되지 않도록 break-keep, 자릿수가 맞게 tabular-nums.
+ * 4열 격자는 xl부터 쓰므로(본문 폭이 넓어진 뒤) 글자도 2xl에서 한 단계만 키운다
+ */
+export const KPI_AMOUNT_VALUE_CLASS = 'break-keep text-lg tabular-nums sm:text-xl lg:text-xl 2xl:text-2xl'
+
 interface Props {
   label: string
   value?: ReactNode

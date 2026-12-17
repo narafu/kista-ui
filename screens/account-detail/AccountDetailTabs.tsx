@@ -48,13 +48,13 @@ export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, 
             content: <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />,
           },
         ]}
-        className="space-y-4 lg:hidden"
+        className="space-y-4 xl:hidden"
         listClassName="grid w-full grid-cols-2"
         itemClassName="text-sm"
       />
 
       {/* 데스크탑: 전체 레이아웃 */}
-      <div className="hidden lg:grid lg:grid-cols-2 lg:gap-6">
+      <div className="hidden xl:grid xl:grid-cols-2 xl:gap-6">
         <div className="space-y-6">
           {summary}
           <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />
