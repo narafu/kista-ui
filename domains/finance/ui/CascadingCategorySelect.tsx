@@ -33,8 +33,10 @@ export function CascadingCategorySelect({ levels, path, onPathChange, allowClear
   return (
     <>
       {levels.map((level, levelIndex) => {
+        // 필터가 모두 "전체"로만 보이면 무엇을 거르는 칸인지 알 수 없어 대상 이름을 붙인다
+        const allLabel = levelIndex === 0 ? '카테고리 전체' : '하위 전체'
         const items = allowClear
-          ? [{ value: ALL_FILTER_VALUE, label: '전체' }, ...level.map((c) => ({ value: c.id, label: c.name }))]
+          ? [{ value: ALL_FILTER_VALUE, label: allLabel }, ...level.map((c) => ({ value: c.id, label: c.name }))]
           : level.map((c) => ({ value: c.id, label: c.name }))
         const value = allowClear ? (path[levelIndex] ?? ALL_FILTER_VALUE) : (path[levelIndex] || null)
         return (
@@ -64,7 +66,7 @@ export function CascadingCategorySelect({ levels, path, onPathChange, allowClear
               <SelectValue placeholder={!allowClear ? (levelIndex === 0 ? '카테고리 선택' : '하위 카테고리 선택') : undefined} />
             </SelectTrigger>
             <SelectContent>
-              {allowClear && <SelectItem value={ALL_FILTER_VALUE}>전체</SelectItem>}
+              {allowClear && <SelectItem value={ALL_FILTER_VALUE}>{allLabel}</SelectItem>}
               {level.map((c) => <SelectItem key={c.id} value={c.id}>{c.name}</SelectItem>)}
             </SelectContent>
           </Select>

@@ -40,8 +40,8 @@ export function AssetRecordFilters({
   onMarketChange,
   onMemoQueryChange,
 }: Props) {
-  const assetClassOptions = [[ALL_FILTER_VALUE, '전체'], ...assetClasses.map((c) => [c.code, c.label] as const)] as const
-  const marketOptions = [[ALL_FILTER_VALUE, '전체'], ...markets.map((m) => [m.code, m.label] as const)] as const
+  const assetClassOptions = [[ALL_FILTER_VALUE, '자산군 전체'], ...assetClasses.map((c) => [c.code, c.label] as const)] as const
+  const marketOptions = [[ALL_FILTER_VALUE, '시장 전체'], ...markets.map((m) => [m.code, m.label] as const)] as const
 
   // 계단식 카테고리 필터: 특정 depth에서 멈추면 그 하위 전부를 포함해 매칭한다(AssetRecordList의
   // collectSubtreeIds 참고).
@@ -50,17 +50,17 @@ export function AssetRecordFilters({
   return (
     <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:flex-wrap">
       <div className="flex flex-wrap gap-2">
-        <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-32" />
+        <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
       </div>
 
       <Select items={assetClassOptions.map(([value, label]) => ({ value, label }))} value={assetClass} onValueChange={(value) => { if (value) onAssetClassChange(value) }}>
-        <SelectTrigger aria-label="자산군" className="w-full lg:w-28"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="자산군" className="w-full lg:w-32"><SelectValue /></SelectTrigger>
         <SelectContent>
           {assetClassOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
         </SelectContent>
       </Select>
       <Select items={marketOptions.map(([value, label]) => ({ value, label }))} value={market} onValueChange={(value) => { if (value) onMarketChange(value) }}>
-        <SelectTrigger aria-label="시장" className="w-full lg:w-28"><SelectValue /></SelectTrigger>
+        <SelectTrigger aria-label="시장" className="w-full lg:w-32"><SelectValue /></SelectTrigger>
         <SelectContent>
           {marketOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
         </SelectContent>

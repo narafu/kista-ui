@@ -56,7 +56,8 @@ export function ThemeCards() {
             </div>
             <div>
               <div className="text-sm font-bold">{o.label}</div>
-              <div className="text-sm text-muted-foreground">{o.desc}</div>
+              {/* 390px 3열에서는 설명이 두 줄로 밀려 카드 높이가 들쭉날쭉해진다 — sm부터 보인다 */}
+              <div className="hidden text-xs text-muted-foreground sm:block">{o.desc}</div>
             </div>
           </SelectionCard>
         )
