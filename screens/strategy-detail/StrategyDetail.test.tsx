@@ -1,5 +1,5 @@
 import { cloneElement, type ReactElement } from 'react'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
@@ -37,7 +37,7 @@ vi.mock('@/components/ui/button-variants', () => ({
   buttonVariants: () => '',
 }))
 
-// 내용은 늘 그리고, 열림 상태만 트리거·닫기로 흉내 낸다 — ConfirmDialog 확인 버튼은 열려 있을 때만 눌린다
+// 내용은 늘 그리고(data-open으로 열림 표시), 열림 상태만 트리거·닫기로 흉내 낸다 — ConfirmDialog 확인 버튼은 열려 있을 때만 눌린다
 vi.mock('@/components/ui/alert-dialog', async () => {
   const { createContext, useContext } = await import('react')
   const Ctx = createContext<{ open: boolean; onOpenChange: (open: boolean) => void }>({ open: false, onOpenChange: () => {} })
@@ -54,7 +54,10 @@ vi.mock('@/components/ui/alert-dialog', async () => {
         },
       })
     },
-    AlertDialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogContent: function Content({ children }: { children: React.ReactNode }) {
+      const { open } = useContext(Ctx)
+      return <div role="alertdialog" data-open={open}>{children}</div>
+    },
     AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
     AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
@@ -66,6 +69,17 @@ vi.mock('@/components/ui/alert-dialog', async () => {
     AlertDialogAction: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
   }
 })
+
+// 다이얼로그 내용이 늘 그려지므로 같은 이름의 버튼이 둘 생긴다 — 트리거는 다이얼로그 밖의 버튼이다
+function triggerButton(name: string) {
+  const found = screen.getAllByRole('button', { name }).find((b) => !b.closest('[role="alertdialog"]'))
+  if (!found) throw new Error(`트리거 없음: ${name}`)
+  return found
+}
+
+function openDialog() {
+  return screen.getAllByRole('alertdialog').find((d) => d.dataset.open === 'true')
+}
 
 vi.mock('@shared/ui/kpi-card/KpiCard', () => ({
   KpiCard: ({ label, value, sub }: { label: string; value?: React.ReactNode; sub?: React.ReactNode }) => (
@@ -190,13 +204,34 @@ describe('StrategyDetail header card', () => {
       api: { 'PATCH /api/trading-cycles/{id}/pause': undefined, 'PATCH /api/trading-cycles/{id}/resume': undefined },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '일시중지' }))
+    fireEvent.click(triggerButton('일시중지'))
+    const pauseDialog = openDialog()!
+    expect(pauseDialog).toHaveTextContent('오늘 접수된 미체결 주문을 취소합니다')
+    fireEvent.click(within(pauseDialog).getByRole('button', { name: '일시중지' }))
     await waitFor(() => expect(requests.find((r) => r.method === 'PATCH')?.path).toBe('/api/trading-cycles/strategy-1/pause'))
+    await waitFor(() => expect(openDialog()).toBeUndefined())
     rerender(<StrategyDetail accountId="account-1" strategy={paused} />)
 
-    expect(screen.getByText('일시중지')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '재개' }))
+    expect(screen.getByTestId('strategy-status-group')).toHaveTextContent('일시중지')
+    fireEvent.click(triggerButton('재개'))
+    fireEvent.click(within(openDialog()!).getByRole('button', { name: '재개' }))
     await waitFor(() => expect(requests.filter((r) => r.method === 'PATCH').at(-1)?.path).toBe('/api/trading-cycles/strategy-1/resume'))
+  })
+
+  it('일시중지는 확인 전에 요청하지 않고, 닫기를 누르면 요청 없이 닫힌다', async () => {
+    const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: { 'PATCH /api/trading-cycles/{id}/pause': undefined },
+    })
+
+    // 열기 전에는 확인 버튼이 잠겨 있다
+    const confirm = screen.getAllByRole('button', { name: '일시중지' }).find((b) => b.closest('[role="alertdialog"]'))
+    expect(confirm).toBeDisabled()
+    fireEvent.click(triggerButton('일시중지'))
+    const dialog = openDialog()!
+    expect(requests.some((r) => r.method === 'PATCH')).toBe(false)
+    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }))
+    expect(openDialog()).toBeUndefined()
+    expect(requests.some((r) => r.method === 'PATCH')).toBe(false)
   })
 
   describe('주문이 없는 사유 안내 위치', () => {
@@ -678,8 +713,8 @@ describe('StrategyDetail cancel-all toast', () => {
     })
     fireEvent.click(screen.getByRole('button', { name: '전체 취소' }))
 
-    expect(await screen.findByText(/매수 2건·매도 1건을 증권사에서 취소합니다/)).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+    expect(await screen.findByText(/매수 2건·매도 1건 주문을 취소합니다/)).toBeInTheDocument()
+    fireEvent.click(within(openDialog()!).getByRole('button', { name: '닫기' }))
     // 닫으면 확인 버튼이 다시 잠긴다
     expect(screen.getByRole('button', { name: '모두 취소' })).toBeDisabled()
     expect(requests.some((r) => r.method === 'DELETE')).toBe(false)

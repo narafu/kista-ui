@@ -30,12 +30,13 @@ export function useManageStrategyMutations({ onDeleted, onArchived }: Options = 
     })
   }
 
-  function pause(strategy: Strategy) {
-    withActionFeedback(pauseMutation, strategy, '전략을 일시중지했습니다')
+  // ConfirmDialog의 mutation으로 넘길 수 있게 mutate와 같은 모양(변수, { onSuccess })을 받는다
+  function pause(strategy: Strategy, options?: { onSuccess?: () => void }) {
+    withActionFeedback(pauseMutation, strategy, '전략을 일시중지했습니다', options?.onSuccess)
   }
 
-  function resume(strategy: Strategy) {
-    withActionFeedback(resumeMutation, strategy, '전략을 재개했습니다')
+  function resume(strategy: Strategy, options?: { onSuccess?: () => void }) {
+    withActionFeedback(resumeMutation, strategy, '전략을 재개했습니다', options?.onSuccess)
   }
 
   function remove(strategy: Strategy) {

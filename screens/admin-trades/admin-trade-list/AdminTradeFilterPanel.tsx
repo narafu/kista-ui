@@ -5,12 +5,18 @@ import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import type { OrderDirection, OrderStatus } from '@shared/lib/api-schema'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { buttonVariants } from '@/components/ui/button-variants'
-import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toSelectValue } from '@shared/lib/utils'
 import { SectionTitle } from '@shared/ui/SectionTitle'
+
+/** 관리자 전략 상태 변경 요청 변수 — `PATCH /api/admin/accounts/{accountId}/strategies/{strategyId}/status` */
+interface StrategyStatusVars {
+  params: { path: { accountId: string; strategyId: string } }
+  body: { status: 'ACTIVE' | 'PAUSED' }
+}
 
 interface UserOption {
   id: string
@@ -29,15 +35,13 @@ interface Props {
   selectedStrategyId: string
   selectedDirection: OrderDirection | undefined
   selectedStatus: OrderStatus | undefined
-  strategyStatusPending: boolean
+  strategyStatusMutation: ConfirmMutation<StrategyStatusVars>
   onUserChange: (userId: string) => void
   onBrokerChange: (broker: string) => void
   onAccountChange: (accountId: string) => void
   onStrategyChange: (strategyId: string) => void
   onDirectionChange: (direction: OrderDirection | undefined) => void
   onStatusChange: (status: OrderStatus | undefined) => void
-  /** 확인 다이얼로그에서 누르면 부른다. 성공하면 done으로 다이얼로그를 닫는다 */
-  onStrategyStatusToggle: (done: () => void) => void
 }
 
 // 방향·상태 선택의 "전체" 값 — 서버에는 조건을 보내지 않는다
@@ -65,14 +69,13 @@ export function AdminTradeFilterPanel({
   selectedStrategyId,
   selectedDirection,
   selectedStatus,
-  strategyStatusPending,
+  strategyStatusMutation,
   onUserChange,
   onBrokerChange,
   onAccountChange,
   onStrategyChange,
   onDirectionChange,
   onStatusChange,
-  onStrategyStatusToggle,
 }: Props) {
   const { meta, labelOf } = useMeta()
   const [confirmOpen, setConfirmOpen] = useState(false)
@@ -88,6 +91,10 @@ export function AdminTradeFilterPanel({
     [{ value: ALL_FILTER_VALUE, label: '전체' }, ...(meta[category] ?? []).map((i) => ({ value: i.code, label: labelOf(category, i.code) }))]
   const directionItems = withAll('orderDirections')
   const statusItems = withAll('orderStatuses')
+  const strategyStatusPending = strategyStatusMutation.isPending
+  // 확인 문구에 대상을 밝힌다 — 필터 조작과 섞여 다른 사용자의 전략을 멈추기 쉽다
+  const targetUser = users.find((user) => user.id === selectedUserId)?.label ?? selectedUserId
+  const targetAccount = accountItems.find((item) => item.value === selectedAccountId)?.label ?? selectedAccountId
   const helperMessage = getHelperMessage({ brokers, accounts, strategies, selectedUserId, selectedBroker, selectedAccountId })
 
   return (
@@ -130,12 +137,15 @@ export function AdminTradeFilterPanel({
                 title={`${nextStrategyActionLabel}하시겠습니까?`}
                 description={
                   pausing
-                    ? `${labelOf('strategyTypes', selectedStrategy.type)} · ${selectedStrategy.ticker} 전략의 자동 매매를 멈춥니다. 재개할 때까지 주문이 나가지 않습니다.`
-                    : `${labelOf('strategyTypes', selectedStrategy.type)} · ${selectedStrategy.ticker} 전략의 자동 매매를 다시 시작합니다.`
+                    ? `${targetUser} 사용자의 ${targetAccount} 계좌에서 ${labelOf('strategyTypes', selectedStrategy.type)} · ${selectedStrategy.ticker} 전략의 자동 매매를 멈추고, 오늘 접수된 미체결 주문을 취소합니다. 취소에 실패한 주문은 남을 수 있습니다. 재개할 때까지 새 주문이 나가지 않습니다.`
+                    : `${targetUser} 사용자의 ${targetAccount} 계좌에서 ${labelOf('strategyTypes', selectedStrategy.type)} · ${selectedStrategy.ticker} 전략의 자동 매매를 다시 시작합니다.`
                 }
                 confirmLabel={pausing ? '일시중지' : '재개'}
-                pending={strategyStatusPending}
-                onConfirm={() => onStrategyStatusToggle(() => setConfirmOpen(false))}
+                mutation={strategyStatusMutation}
+                variables={{
+                  params: { path: { accountId: selectedAccountId, strategyId: selectedStrategy.id } },
+                  body: { status: pausing ? 'PAUSED' : 'ACTIVE' },
+                }}
               />
             )}
           </div>

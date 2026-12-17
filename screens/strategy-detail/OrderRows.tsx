@@ -69,7 +69,7 @@ function CancelOrderButton({ order, mutation, cancellingId }: { order: OrderRowD
       open={open}
       onOpenChange={setOpen}
       title={`${direction} 주문을 취소하시겠습니까?`}
-      description={`${order.ticker} ${direction} ${fmtShares(order.quantity)} (${labelOf('orderTypes', order.orderType)} ${fmtOrderPrice(order.orderType, order.price)}) 주문을 증권사에서 취소합니다.`}
+      description={`${order.ticker} ${direction} ${fmtShares(order.quantity)} (${labelOf('orderTypes', order.orderType)} ${fmtOrderPrice(order.orderType, order.price)}) 주문을 취소합니다.`}
       confirmLabel="주문 취소"
       pendingLabel="취소 중…"
       cancelLabel="닫기"

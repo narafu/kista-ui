@@ -46,14 +46,6 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
   const toggleLoading = isPausing || isResuming
   const loading = toggleLoading || isDeleting || isArchiving
 
-  function handleToggle() {
-    if (strategy.status === 'ACTIVE') {
-      pause(strategy)
-    } else {
-      resume(strategy)
-    }
-  }
-
   const toggleLabel = toggleLoading ? '처리 중…' : strategy.status === 'ACTIVE' ? '일시중지' : '재개'
 
   return (
@@ -97,7 +89,13 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
       </div>
 
       <StrategyLifecycleSection>
-        <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel} onClick={handleToggle} />
+        <StrategyToggleButton
+          strategy={strategy}
+          blocked={loading}
+          label={toggleLabel}
+          pause={{ isPending: isPausing, mutate: pause }}
+          resume={{ isPending: isResuming, mutate: resume }}
+        />
 
         <CloseStrategyDialog
           open={closeOpen}

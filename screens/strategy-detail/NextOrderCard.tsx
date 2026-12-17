@@ -51,12 +51,13 @@ interface ExecutedBodyProps {
   orders: NextOrderPreview['orders']
   unplacedDirections: OrderDirection[]
   warnings: OrderWarning[]
-  /** 확인 다이얼로그에서 누르면 부른다. 끝나면(성공) done으로 다이얼로그를 닫는다 */
-  onCancelAll: (done: () => void) => void
-  cancelAllPending: boolean
+  cancelAllMutation: ConfirmMutation<CancelAllVars>
+  strategyId: string
   cancelOneMutation: ConfirmMutation<CancelOrderVars>
   cancellingId: string | null | undefined
 }
+
+type CancelAllVars = { params: { path: { id: string } } }
 
 // 모바일은 손가락으로 누르므로 40px
 const CANCEL_ALL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'max-lg:px-3.5 max-lg:text-sm')
@@ -68,9 +69,10 @@ function directionCounts(orders: NextOrderPreview['todayOrders'], labelOf: (grou
   return [...counts].map(([d, n]) => `${labelOf('orderDirections', d)} ${n}건`).join('·')
 }
 
-function CancelAllButton({ placedOrders, onCancelAll, pending }: { placedOrders: NextOrderPreview['todayOrders']; onCancelAll: ExecutedBodyProps['onCancelAll']; pending: boolean }) {
+function CancelAllButton({ placedOrders, mutation, strategyId }: { placedOrders: NextOrderPreview['todayOrders']; mutation: ConfirmMutation<CancelAllVars>; strategyId: string }) {
   const { labelOf } = useMeta()
   const [open, setOpen] = useState(false)
+  const pending = mutation.isPending
   return (
     <ConfirmDialog
       // disabled로 바꾸면 확인 후 포커스가 body로 빠져 트리거로 복귀하지 못한다
@@ -82,17 +84,18 @@ function CancelAllButton({ placedOrders, onCancelAll, pending }: { placedOrders:
       open={open}
       onOpenChange={setOpen}
       title="오늘 접수한 주문을 모두 취소하시겠습니까?"
-      description={`${directionCounts(placedOrders, labelOf)}을 증권사에서 취소합니다. 체결된 주문은 취소되지 않습니다.`}
+      // 아직 증권사에 나가지 않은 주문(PLANNED)은 서버 기록만 지우므로 "증권사에서"라고 쓰지 않는다
+      description={`${directionCounts(placedOrders, labelOf)} 주문을 취소합니다. 체결된 주문은 취소되지 않습니다.`}
       confirmLabel="모두 취소"
       pendingLabel="취소 중…"
       cancelLabel="닫기"
-      pending={pending}
-      onConfirm={() => onCancelAll(() => setOpen(false))}
+      mutation={mutation}
+      variables={{ params: { path: { id: strategyId } } }}
     />
   )
 }
 
-function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCancelAll, cancelAllPending, cancelOneMutation, cancellingId }: ExecutedBodyProps) {
+function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, cancelAllMutation, strategyId, cancelOneMutation, cancellingId }: ExecutedBodyProps) {
   const { labelOf } = useMeta()
   // 마감 접수가 아직 없으면 AT_CLOSE 계획은 접수 시점 전이다(예: INFINITE 개장 매도 선접수 후 마감 배치 대상 BUY) —
   // 서버 미접수 판정(OrderPreviewWarning)의 closePlaced와 같은 기준. 미접수 방향은 위 미접수 목록이 이미 보여주므로 뺀다
@@ -102,7 +105,7 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCa
     <div>
       <div className="flex items-center justify-between px-6 py-3 border-b border-border">
         <p className="text-sm font-semibold text-info">{executedHeaderLabel(placedOrders)}</p>
-        {placedOrders.length > 0 && <CancelAllButton placedOrders={placedOrders} onCancelAll={onCancelAll} pending={cancelAllPending} />}
+        {placedOrders.length > 0 && <CancelAllButton placedOrders={placedOrders} mutation={cancelAllMutation} strategyId={strategyId} />}
       </div>
       <OrderRows orders={placedOrders} cancelMutation={cancelOneMutation} cancellingId={cancellingId} />
       {unplacedDirections.length > 0 && (
@@ -195,7 +198,17 @@ export function NextOrderCard({
   const queryClient = useQueryClient()
   const cancelAllMutation = $api.useMutation('delete', '/api/trading-cycles/{id}/execute', {
     meta: { invalidate: false },
-    onSuccess: () => invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview']),
+    // 미리보기를 다시 받은 뒤 결과를 알린다 — 다이얼로그는 이 뒤에 ConfirmDialog가 닫는다
+    onSuccess: async (r) => {
+      await invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview'])
+      if (r.failedCount === 0) {
+        toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
+      } else if (r.credentialFailedCount > 0) {
+        toast.error(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. 증권사 키가 만료·철회돼 취소할 수 없습니다. 계좌 키를 다시 등록하세요.`)
+      } else {
+        toast.warning(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. ${isMockBroker(broker) ? '잠시 후 다시 시도해주세요.' : `${broker ? labelOf('brokers', broker) : '증권사'}에서 직접 확인하세요.`}`)
+      }
+    },
   })
   const cancelOneMutation = $api.useMutation('delete', '/api/orders/{orderId}', {
     meta: { invalidates: ['/api/trading-cycles/{id}/preview'] },
@@ -240,21 +253,8 @@ export function NextOrderCard({
               orders={orders}
               unplacedDirections={unplacedDirections}
               warnings={preview?.warnings ?? []}
-              onCancelAll={(done) =>
-                cancelAllMutation.mutate({ params: { path: { id: strategy.id } } }, {
-                  onSuccess: (r) => {
-                    done()
-                    if (r.failedCount === 0) {
-                      toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
-                    } else if (r.credentialFailedCount > 0) {
-                      toast.error(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. 증권사 키가 만료·철회돼 취소할 수 없습니다. 계좌 키를 다시 등록하세요.`)
-                    } else {
-                      toast.warning(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. ${isMockBroker(broker) ? '잠시 후 다시 시도해주세요.' : `${broker ? labelOf('brokers', broker) : '증권사'}에서 직접 확인하세요.`}`)
-                    }
-                  },
-                })
-              }
-              cancelAllPending={cancelAllMutation.isPending}
+              cancelAllMutation={cancelAllMutation}
+              strategyId={strategy.id}
               cancelOneMutation={cancelOneMutation}
               cancellingId={cancelOneMutation.isPending ? cancelOneMutation.variables.params.path.orderId : null}
             />

@@ -22,7 +22,7 @@ describe('OrderRows', () => {
 
     await userEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: '취소' })[1])
     const dialog = await screen.findByRole('alertdialog')
-    expect(within(dialog).getByText(/TSLA 매도 1주 \(LOC \$255\.00\) 주문을 증권사에서 취소합니다/)).toBeInTheDocument()
+    expect(within(dialog).getByText(/TSLA 매도 1주 \(LOC \$255\.00\) 주문을 취소합니다/)).toBeInTheDocument()
     expect(mutate).not.toHaveBeenCalled()
 
     await userEvent.click(within(dialog).getByRole('button', { name: '주문 취소' }))

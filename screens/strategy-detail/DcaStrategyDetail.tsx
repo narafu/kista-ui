@@ -123,8 +123,13 @@ export function DcaStrategyDetail({ accountId, broker, strategy }: Props) {
       </div>
 
       <StrategyLifecycleSection>
-        <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel}
-          onClick={() => (strategy.status === 'ACTIVE' ? pause(strategy) : resume(strategy))} />
+        <StrategyToggleButton
+          strategy={strategy}
+          blocked={loading}
+          label={toggleLabel}
+          pause={{ isPending: isPausing, mutate: pause }}
+          resume={{ isPending: isResuming, mutate: resume }}
+        />
         <CloseStrategyDialog
           open={closeOpen}
           onOpenChange={setCloseOpen}
