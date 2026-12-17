@@ -30,8 +30,14 @@ export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, 
       {/* 모바일: 계좌/전략 탭 — 데스크탑은 탭 없이 아래 그리드에 두 패널을 함께 보여준다 */}
       <SegmentedTabs
         aria-label="계좌 상세 탭"
-        defaultValue="summary"
+        // 전략 목록과 주문 경고가 두 번째 탭에 숨지 않게 전략 탭을 먼저 연다
+        defaultValue="strategy"
         options={[
+          {
+            value: 'strategy',
+            label: '전략',
+            content: <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />,
+          },
           {
             value: 'summary',
             label: '계좌',
@@ -41,11 +47,6 @@ export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, 
                 {rightPanel}
               </div>
             ),
-          },
-          {
-            value: 'strategy',
-            label: '전략',
-            content: <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />,
           },
         ]}
         className="space-y-4 xl:hidden"

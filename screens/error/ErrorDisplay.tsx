@@ -125,7 +125,8 @@ export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayPro
   }
 
   return (
-    <div className="error-page-bg min-h-screen grid place-items-center relative overflow-hidden">
+    // 레이아웃 밖(루트 오류·404)에서 그려지므로 스스로 main 랜드마크가 된다
+    <main className="error-page-bg min-h-screen grid place-items-center relative overflow-hidden">
       <div className="absolute top-6 left-8 flex items-center gap-2">
         <Image src="/logo.png" alt="" width={22} height={22} className="size-[22px] rounded-[5px]" />
         <span
@@ -135,6 +136,6 @@ export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayPro
         </span>
       </div>
       {content}
-    </div>
+    </main>
   )
 }

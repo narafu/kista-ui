@@ -42,7 +42,8 @@ export default async function AccountsPage() {
           actions={
             <>
               <AddStrategyButton />
-              <NewAccountButton>계좌 등록</NewAccountButton>
+              {/* brand CTA는 화면당 하나 — 계좌가 있으면 전략 추가가 주 버튼, 없으면 빈 상태의 "계좌 등록하기"가 주 버튼이다 */}
+              <NewAccountButton variant="outline">계좌 등록</NewAccountButton>
             </>
           }
         />
