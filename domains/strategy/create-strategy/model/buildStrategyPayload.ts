@@ -3,7 +3,7 @@ import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta/model/types'
 import type { DivisionCount } from './strategyFormSchema'
 import type { VrRampDefaults } from '@domains/strategy/model/vrRamp'
-import { signedRecurringAmount, type CycleRestartFields, type VrFields } from './vrFields'
+import { signedRecurringAmount, type VrFields } from './vrFields'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 
@@ -11,7 +11,8 @@ export interface BuildStrategyPayloadInput {
   initial?: Strategy
   type: string
   ticker: string
-  cycleRestart: CycleRestartFields
+  // 사이클 재시작 정책 — VR은 롤오버가 사이클 교체를 맡아 빈 객체(서버가 등록은 자동 시작 끔, 수정은 현재 값 유지)
+  cycleRestart: Pick<StrategyRequest, 'cycleAutoStart' | 'cycleReinvestPercent'>
   seedUsd: number | null
   canEditSeed: boolean
   isVr: boolean

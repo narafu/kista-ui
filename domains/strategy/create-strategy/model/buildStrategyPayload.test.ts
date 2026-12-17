@@ -31,7 +31,7 @@ const vrRuntime: RuntimeStrategySettings = {
 function build(input: Partial<BuildStrategyPayloadInput> & { vrFields: VrFields; recurringMode?: VrRecurringMode; seedUsd: number | null }) {
   const { recurringMode = 'HOLD', ...rest } = input
   return buildStrategyPayload({
-    type: 'INFINITE', ticker: 'TSLA', cycleRestart: { cycleAutoStart: true, cycleReinvestRate: 100 }, canEditSeed: false, isVr: false,
+    type: 'INFINITE', ticker: 'TSLA', cycleRestart: { cycleAutoStart: true, cycleReinvestPercent: 100 }, canEditSeed: false, isVr: false,
     usesDivisionCount: false, divisionCount: 20, divisionCountSettings: undefined,
     runtimeStrategy: undefined, scheduledStartDate: null,
     rampDefaults: VR_RAMP_DEFAULTS_FIXTURE[recurringMode], ...rest, recurringMode,
@@ -39,16 +39,16 @@ function build(input: Partial<BuildStrategyPayloadInput> & { vrFields: VrFields;
 }
 
 describe('buildStrategyPayload — edit mode', () => {
-  const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100 })
+  const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100 })
 
   it('omits initialDeposit unless the seed is editable', () => {
     expect(build({ initial, seedUsd: 777, canEditSeed: false, vrFields: vrFields() })).toEqual({
-      type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100,
+      type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100,
     })
   })
   it('includes initialDeposit when the seed is editable', () => {
-    expect(build({ initial, seedUsd: 1800, canEditSeed: true, cycleRestart: { cycleAutoStart: true, cycleReinvestRate: 50 }, vrFields: vrFields() })).toEqual({
-      type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 50, initialDeposit: 1800,
+    expect(build({ initial, seedUsd: 1800, canEditSeed: true, cycleRestart: { cycleAutoStart: true, cycleReinvestPercent: 50 }, vrFields: vrFields() })).toEqual({
+      type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 50, initialDeposit: 1800,
     })
   })
 })
@@ -58,7 +58,7 @@ describe('buildStrategyPayload — create mode', () => {
     expect(build({
       seedUsd: 1200, usesDivisionCount: true, divisionCount: 20, vrFields: vrFields(),
     })).toEqual({
-      type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200, divisionCount: 20,
+      type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 1200, divisionCount: 20,
     })
   })
 

@@ -31,19 +31,12 @@ export function StrategyFormSkeleton({ hasCancel = true }: { hasCancel?: boolean
         <Skeleton className="h-12 w-full rounded-sm" />
       </div>
 
-      {/* 사이클 연속여부 */}
+      {/* 사이클 연속여부 — 자동 시작 토글 + 수익 재투자 비율 칸 */}
       <div className="py-[18px] border-b border-border">
         <Skeleton className="h-3.5 w-24 mb-3 rounded" />
-        <Skeleton className="h-[66px] rounded" />
-      </div>
-
-      {/* 투자금 모드 */}
-      <div className="py-[18px] border-b border-border">
-        <Skeleton className="h-3.5 w-14 mb-3 rounded" />
-        <div className="grid grid-cols-2 gap-2.5">
-          <Skeleton className="h-16 rounded" />
-          <Skeleton className="h-16 rounded" />
-        </div>
+        <Skeleton className="h-[66px] rounded mb-[14px]" />
+        <Skeleton className="h-3.5 w-24 mb-1.5 rounded" />
+        <Skeleton className="h-12 w-full rounded-sm" />
       </div>
 
       {/* 버튼 */}

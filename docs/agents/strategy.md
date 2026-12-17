@@ -119,7 +119,7 @@
   - 적립식(`recurringAmount > 0`)은 초기 pool 0을 허용하고, 거치/인출식은 초기 자산(추정 V값 + 초기 pool) 0을 차단한다
   - 인출식은 `(avgPrice × quantity) + initialDeposit >= abs(recurringAmount) * 100 * (4 / intervalWeeks)` 조건을 UI에서 먼저 검증한다. 서버 V값은 시장가 기준이라 이 추정치와 다를 수 있다(최종 검증은 서버)
   - 정수 전용 필드의 소수 입력은 보존한 뒤 검증에서 차단한다
-  - VR은 백엔드가 자동 시작 끔(`cycleAutoStart=false`), `ticker=TQQQ`로 강제하므로 사이클 연속 UI를 숨기고 바디에 `cycleAutoStart`·`cycleReinvestRate`를 싣지 않는다(DCA도 같다)
+  - VR은 백엔드가 자동 시작 끔(`cycleAutoStart=false`), `ticker=TQQQ`로 강제하므로 사이클 연속 UI를 숨기고 바디에 `cycleAutoStart`·`cycleReinvestPercent`를 싣지 않는다(DCA도 같다)
 - **램프 비활성화**: 고급 설정의 `gStepWeeks=0`은 gradient 램프 비활성화로 `gMax`·`gGraceWeeks`를 0으로 강제하고 입력을 잠근다
   - `pStepWeeks=0`도 같은 방식으로 poolLimitRate 램프를 비활성화해 `poolLimitFloor`·`pGraceWeeks`를 0으로 강제하고 잠근다
   - 단계주기를 다시 0이 아닌 값으로 바꾸면 종속 필드를 비워 재입력받는다
@@ -176,7 +176,7 @@
   - 등록 폼도 메타 `vrRampDefaults[적립 방향]`을 "자동" 값으로 쓰고 그대로 전송한다(메타에 램프표가 없으면 "자동" placeholder만 보이고 4필드는 바디에서 생략, gMax 교차 검증도 건너뛴다 — UI 고정표는 없다)
 - **전송 규칙**: 램프 8필드는 미입력이면 `vr*` 파라미터를 생략해 서버(`VrRampParams.withDefaults()`)가 운영과 같은 기본값을 채운다. 초기 V도 선택(비우면 서버가 첫 거래일 종가×보유수량으로 산출)
   - 전략 유형 `enabled`는 백테스트에서 보지 않는다(비활성 전략도 실험 가능)
-  - 사이클 연속(`cycleAutoStart`·`cycleReinvestRate` 0~100%)은 INFINITE·PRIVACY에만 전송하고 기본은 자동 시작·100%(서버 생략 시 기본값과 동일). 자동 시작을 끄면 비율은 보내지 않는다
+  - 사이클 연속(`cycleAutoStart`·`cycleReinvestPercent` 0~100%)은 INFINITE·PRIVACY에만 전송하고 기본은 자동 시작·100%(서버 생략 시 기본값과 동일). 자동 시작을 끄면 비율은 보내지 않는다
 - **DCA**: 규칙 목록을 본문으로 보내야 해서 `POST /api/backtest/dca`로 따로 돈다(나머지는 `GET /api/backtest`, 응답 모양은 같다). 실행 입력은 `type: 'DCA'` 표지를 붙인 `BacktestRunParams`이고 전송 전에 표지를 뗀다
   - 전략 등록과 공유하는 조각은 두 슬라이스 밖에 둔다 — 컴포넌트(`DcaRuleList`·`DcaRuleEditor`와 그 하위 `DcaSettingsSection`·`DcaConditionsSection`·`StrategyFieldLabel`, 편집 hook `useDcaRuleEditor`)는 `domains/strategy/ui/`, 규칙 스키마·직렬화(`dcaRuleSchema`·`toDcaRuleRequest`)는 `domains/strategy/model/dcaRuleSchema.ts`. 폼 가지 스키마(`dcaFormShape`·`refineDcaForm`)는 등록 전용이라 `create-strategy/model/strategyFormSchema.ts`에 있다
   - 편집 화면은 등록처럼 폼 자리를 바꾸고 브라우저 이력 한 칸을 쌓는다(`BacktestForm`이 `useDcaRuleEditor`를 `useBacktestForm`의 규칙 state로 부른다)

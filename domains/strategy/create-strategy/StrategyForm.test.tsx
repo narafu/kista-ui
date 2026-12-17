@@ -81,7 +81,7 @@ const baseStrategy = {
   id: 's1', accountId: 'a1', status: 'ACTIVE', ticker: 'TQQQ', isReverseMode: false, cycleInProgress: true, blockedActions: [],
 } as const
 const infiniteStrategy = (o: Partial<Strategy> = {}) =>
-  ({ ...baseStrategy, type: 'INFINITE', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200, divisionCount: 40, allowedActions: [], ...o }) as Strategy
+  ({ ...baseStrategy, type: 'INFINITE', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 1200, divisionCount: 40, allowedActions: [], ...o }) as Strategy
 
 function resetState(derived: components['schemas']['StrategyValidationDerived']) {
   state.validation = { fieldErrors: [], warnings: [], derived }

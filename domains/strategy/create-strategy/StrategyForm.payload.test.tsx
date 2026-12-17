@@ -89,7 +89,7 @@ describe('전략 폼 제출 바디 고정', () => {
     await waitFor(() => expect(sent(CREATE)).toBeDefined())
     expect(sent(CREATE)!.params).toEqual({ accountId: 'a1' })
     expect(body(CREATE)).toEqual({
-      type: 'INFINITE', ticker: 'TQQQ', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 600, scheduledStartDate: DATE,
+      type: 'INFINITE', ticker: 'TQQQ', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 600, scheduledStartDate: DATE,
     })
   })
 
@@ -101,7 +101,7 @@ describe('전략 폼 제출 바디 고정', () => {
     clickSubmit('등록')
     await waitFor(() => expect(sent(CREATE)).toBeDefined())
     expect(body(CREATE)).toEqual({
-      type: 'PRIVACY', ticker: 'TQQQ', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 700, scheduledStartDate: DATE,
+      type: 'PRIVACY', ticker: 'TQQQ', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 700, scheduledStartDate: DATE,
     })
   })
 
@@ -121,12 +121,12 @@ describe('전략 폼 제출 바디 고정', () => {
   })
 
   it('INFINITE 수정: 자동 시작 끄기 → update 바디 고정', async () => {
-    await renderForm({ ...baseStrategy, type: 'INFINITE', cycleAutoStart: true, cycleReinvestRate: 100, divisionCount: 40 } as Strategy)
+    await renderForm({ ...baseStrategy, type: 'INFINITE', cycleAutoStart: true, cycleReinvestPercent: 100, divisionCount: 40 } as Strategy)
     fireEvent.click(screen.getByRole('switch', { name: '다음 사이클 자동 시작' }))
     clickSubmit('저장')
     await waitFor(() => expect(sent(UPDATE)).toBeDefined())
     expect(sent(UPDATE)!.params).toEqual({ id: 's1' })
-    expect(body(UPDATE)).toEqual({ type: 'INFINITE', ticker: 'TQQQ', cycleAutoStart: false, cycleReinvestRate: 100 })
+    expect(body(UPDATE)).toEqual({ type: 'INFINITE', ticker: 'TQQQ', cycleAutoStart: false, cycleReinvestPercent: 100 })
     expect(sent(CREATE)).toBeUndefined()
   })
 
@@ -155,7 +155,7 @@ describe('전략 폼 제출 바디 고정', () => {
       ruleKey: 'k1', direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOO',
       sizing: { type: 'AMOUNT', amount: 100, percent: null }, shortfall: 'PARTIAL', conditions: [], nextExecution: null, lastExecution: null,
     }
-    await renderForm({ ...baseStrategy, type: 'DCA', cycleAutoStart: false, cycleReinvestRate: 100, dca: { rules: [rule], currentHoldings: null, avgPrice: null } } as Strategy)
+    await renderForm({ ...baseStrategy, type: 'DCA', cycleAutoStart: false, cycleReinvestPercent: 100, dca: { rules: [rule], currentHoldings: null, avgPrice: null } } as Strategy)
     fireEvent.click(screen.getByRole('button', { name: /\$100/ }))
     fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '250' } })
     fireEvent.click(screen.getByRole('button', { name: '완료' }))

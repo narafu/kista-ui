@@ -39,15 +39,3 @@ export function signedRecurringAmount(mode: VrRecurringMode, amount: number | nu
   const magnitude = Math.abs(amount ?? 0)
   return mode === 'HOLD' ? 0 : mode === 'WITHDRAW' ? -magnitude : magnitude
 }
-
-// 사이클 재시작 정책 바디 — VR은 롤오버가 자체 사이클 교체를 맡아 보내지 않는다(서버가 등록은 자동 시작 끔, 수정은 현재 값 유지).
-// 자동 시작을 끈 경우에도 비율은 함께 보내 다시 켤 때 고른 값이 남게 한다
-export interface CycleRestartFields {
-  cycleAutoStart?: boolean
-  cycleReinvestRate?: number
-}
-
-export function toCycleRestart(isVr: boolean, autoStart: boolean, reinvestRate: number): CycleRestartFields {
-  if (isVr) return {}
-  return { cycleAutoStart: autoStart, cycleReinvestRate: reinvestRate }
-}

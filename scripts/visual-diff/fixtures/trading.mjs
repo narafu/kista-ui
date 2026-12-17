@@ -37,7 +37,7 @@ const dcaRule = (ruleKey, direction, orderType, sizing, conditions, nextDate, fr
 const STOCK_DCA_ID = '00000000-0000-4000-8000-0000000c0172'
 const stockAccountId = seed.infinite.accountId
 const stockDca = () => ({
-  id: STOCK_DCA_ID, accountId: stockAccountId, type: 'DCA', status: 'ACTIVE', ticker: 'UPRO', cycleAutoStart: false, cycleReinvestRate: 100, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
+  id: STOCK_DCA_ID, accountId: stockAccountId, type: 'DCA', status: 'ACTIVE', ticker: 'UPRO', cycleAutoStart: false, cycleReinvestPercent: 100, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
   dca: {
     currentHoldings: 3, avgPrice: 80,
     rules: [dcaRule('s-buy', 'BUY', 'MOC', { type: 'AMOUNT', amount: 300, percent: null }, [], '2026-10-10', 'WEEKLY')],

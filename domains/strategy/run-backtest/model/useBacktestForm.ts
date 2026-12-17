@@ -33,7 +33,7 @@ export function useBacktestForm() {
   const [divisionCountOverride, setDivisionCount] = useState<number | null>(null)
   // 사이클 재시작 — 운영 전략 등록과 같은 기본값(자동 시작, 수익 재투자 100%)
   const [cycleAutoStart, setCycleAutoStart] = useState(true)
-  const [cycleReinvestRate, setCycleReinvestRate] = useState<number | null>(100)
+  const [cycleReinvestPercent, setCycleReinvestPercent] = useState<number | null>(100)
   const [bandWidthOverride, setVrBandWidth] = useState<number | null>(null)
   const [intervalWeeksOverride, setVrIntervalWeeks] = useState<number | null>(null)
   const [recurringModeOverride, setVrRecurringMode] = useState<VrRecurringMode | null>(null)
@@ -89,7 +89,7 @@ export function useBacktestForm() {
     setTicker(null)
     setDivisionCount(null)
     setCycleAutoStart(true)
-    setCycleReinvestRate(100)
+    setCycleReinvestPercent(100)
     setVrBandWidth(null)
     setVrIntervalWeeks(null)
     setVrRecurringMode(null)
@@ -117,6 +117,11 @@ export function useBacktestForm() {
     if (isDca) return dcaRules.length === 0 ? '규칙을 추가하세요.' : null
     if (type === 'INFINITE' && divisionCountOptions.length > 0 && divisionCount == null) {
       return '분할 수를 선택하세요.'
+    }
+    // 비율은 자동 시작일 때만 보낸다 — 서버(0~100)와 같은 범위를 보내기 전에 거른다. 빈 칸은 서버 기본값 100
+    if (type !== 'VR' && cycleAutoStart && cycleReinvestPercent != null
+      && (!Number.isInteger(cycleReinvestPercent) || cycleReinvestPercent < 0 || cycleReinvestPercent > 100)) {
+      return '수익 재투자 비율은 0~100 사이 정수로 입력하세요.'
     }
     if (type === 'VR') {
       // VR 선택지(밴드 폭·주기·적립 모드)와 램프 기본값은 meta에서만 온다 — 없으면 고를 수 없으니 원인을 안내
@@ -179,7 +184,7 @@ export function useBacktestForm() {
       divisionCount: type === 'INFINITE' ? (divisionCount ?? undefined) : undefined,
       cycleAutoStart: isVr ? undefined : cycleAutoStart,
       // 비운 칸은 생략 — 서버가 100으로 채운다. 자동 시작을 끄면 비율은 의미가 없어 보내지 않는다
-      cycleReinvestRate: isVr || !cycleAutoStart ? undefined : (cycleReinvestRate ?? undefined),
+      cycleReinvestPercent: isVr || !cycleAutoStart ? undefined : (cycleReinvestPercent ?? undefined),
       vrBandWidth: isVr ? (vrBandWidth ?? undefined) : undefined,
       vrIntervalWeeks: isVr ? (vrIntervalWeeks ?? undefined) : undefined,
       vrRecurringAmount: isVr ? vrRecurringAmount : undefined,
@@ -239,8 +244,8 @@ export function useBacktestForm() {
     divisionCountOptions,
     cycleAutoStart,
     setCycleAutoStart,
-    cycleReinvestRate,
-    setCycleReinvestRate,
+    cycleReinvestPercent,
+    setCycleReinvestPercent,
     vrSettings: settings,
     vrBandWidth,
     setVrBandWidth,

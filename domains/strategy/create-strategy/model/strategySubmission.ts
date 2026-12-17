@@ -4,7 +4,7 @@ import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta/mode
 import { buildDcaConfig, buildDcaCreatePayload } from './buildDcaPayload'
 import { buildStrategyPayload } from './buildStrategyPayload'
 import type { StrategyFormValues } from './strategyFormSchema'
-import { toCycleRestart, toVrFields } from './vrFields'
+import { toVrFields } from './vrFields'
 
 export type StrategySubmission =
   | { kind: 'create', body: StrategyRequest }
@@ -33,7 +33,8 @@ export function toStrategySubmission(values: StrategyFormValues, ctx: Submission
     initial: ctx.initial,
     type: values.type,
     ticker: values.ticker,
-    cycleRestart: isVr ? toCycleRestart(true, false, 100) : toCycleRestart(false, values.autoStart, values.reinvestRate ?? 100),
+    // 자동 시작을 꺼도 비율을 보낸다 — 직접 재개할 때 시작 금액에 쓰인다. 빈 비율은 제출 전 스키마가 막고, 검증 미리보기에만 기본값이 간다
+    cycleRestart: isVr ? {} : { cycleAutoStart: values.cycleAutoStart, cycleReinvestPercent: values.cycleReinvestPercent ?? 100 },
     seedUsd: values.initialDeposit ?? null,
     canEditSeed: ctx.canEditSeed,
     isVr,

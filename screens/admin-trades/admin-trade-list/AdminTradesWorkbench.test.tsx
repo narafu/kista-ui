@@ -87,7 +87,7 @@ const strategies: AdminStrategy[] = [
     status: 'ACTIVE',
     ticker: 'TSLA',
     cycleAutoStart: false,
-    cycleReinvestRate: 100,
+    cycleReinvestPercent: 100,
   },
   {
     id: STRATEGY_2,
@@ -95,7 +95,7 @@ const strategies: AdminStrategy[] = [
     status: 'PAUSED',
     ticker: 'NVDA',
     cycleAutoStart: true,
-    cycleReinvestRate: 100,
+    cycleReinvestPercent: 100,
   },
 ]
 

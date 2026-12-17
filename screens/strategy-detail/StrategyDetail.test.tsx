@@ -115,7 +115,7 @@ const baseStrategy: Strategy = {
   type: 'INFINITE',
   status: 'ACTIVE',
   ticker: 'TQQQ',
-  cycleAutoStart: true, cycleReinvestRate: 100,
+  cycleAutoStart: true, cycleReinvestPercent: 100,
   initialDeposit: 1200,
   divisionCount: 20,
   isReverseMode: false,

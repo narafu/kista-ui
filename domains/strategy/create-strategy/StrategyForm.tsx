@@ -57,22 +57,32 @@ function SeedSection({ model, initial }: { model: Model; initial?: Strategy }) {
   )
 }
 
-function InfiniteSettings({ model }: { model: Model }) {
-  const { watch, setValue, getFieldState, trigger, formState: { errors } } = useFormContext<StrategyFormValues>()
+function InfiniteSettings({ model, reinvestPercentError }: { model: Model; reinvestPercentError?: string }) {
+  const type = useFormContext<StrategyFormValues>().watch('type')
+  if (type !== 'INFINITE' && type !== 'PRIVACY') return null
+  return <InfiniteBranch model={model} reinvestPercentError={reinvestPercentError} />
+}
+
+// 무한매수·프라이버시 가지 — 비율 칸을 useController로 마운트해 서버 400의 칸 오류·포커스를 받는다(VrBranch와 같은 방식)
+function InfiniteBranch({ model, reinvestPercentError }: { model: Model; reinvestPercentError?: string }) {
+  const { control, watch, setValue, getFieldState, trigger, formState: { errors } } = useFormContext<StrategyFormValues>()
+  const cycleReinvestPercentRef = useFieldRef(control, 'cycleReinvestPercent')
   const values = watch()
-  const reinvestRateError = (errors as Partial<Record<string, { message?: string }>>).reinvestRate?.message
   if (values.type !== 'INFINITE' && values.type !== 'PRIVACY') return null
+  // 칸 검증(zod·서버 400)이 먼저, 없으면 서버 사전 검증 사유
+  const cycleReinvestPercentError = (errors as Partial<Record<string, { message?: string }>>).cycleReinvestPercent?.message ?? reinvestPercentError
   return (
     <CycleSeedSection
-      autoStart={values.autoStart}
-      setAutoStart={(v) => setValue('autoStart', v)}
-      reinvestRate={values.reinvestRate}
-      setReinvestRate={(r) => {
-        setValue('reinvestRate', r)
+      cycleAutoStart={values.cycleAutoStart}
+      setCycleAutoStart={(v) => setValue('cycleAutoStart', v)}
+      cycleReinvestPercent={values.cycleReinvestPercent}
+      setCycleReinvestPercent={(r) => {
+        setValue('cycleReinvestPercent', r)
         // 이미 뜬 칸 오류만 다시 검사한다(제출 전에 새로 띄우지 않는다)
-        if (getFieldState('reinvestRate').error) void trigger('reinvestRate')
+        if (getFieldState('cycleReinvestPercent').error) void trigger('cycleReinvestPercent')
       }}
-      reinvestRateError={reinvestRateError}
+      cycleReinvestPercentError={cycleReinvestPercentError}
+      cycleReinvestPercentRef={cycleReinvestPercentRef}
       loading={model.form.isPending}
     />
   )
@@ -229,7 +239,7 @@ export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }
 
             <SeedSection model={model} initial={initial} />
 
-            <InfiniteSettings model={model} />
+            <InfiniteSettings model={model} reinvestPercentError={fieldError('reinvestPercent')} />
 
             {footer}
           </form>

@@ -3,9 +3,12 @@ import { todayKst } from '@shared/lib/format'
 import type { StrategyTypeMeta } from '@domains/meta/model/types'
 import { dcaRuleSchema, MAX_DCA_RULES, ruleToFormValue } from '@domains/strategy/model/dcaRuleSchema'
 import { addGMaxBelowInitialIssue, vrRampShape } from '@domains/strategy/model/vrRampSchema'
-import { VR_FLOOR_RATE as REINVEST_RATE_RANGE, VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
+import { VR_INTEGER as INTEGER, VR_NONNEGATIVE as NONNEGATIVE, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 import { type Strategy } from '@domains/strategy/model/types'
 import { type VrRampDefaults, type VrRecurringMode } from '@domains/strategy/model/vrRamp'
+
+// 재투자 비율 범위 — 서버 CycleRestartPolicy와 같은 0~100(VR 하한 비율 문구와 뜻이 달라 따로 둔다)
+const REINVEST_PERCENT_RANGE = '수익 재투자 비율은 0~100 사이로 입력하세요.'
 
 export const divisionCountSchema = z.number().int().positive()
 export type DivisionCount = z.infer<typeof divisionCountSchema>
@@ -61,10 +64,10 @@ const commonShape = {
 const infiniteBranch = <T extends 'INFINITE' | 'PRIVACY'>(type: T) => z.object({
   type: z.literal(type),
   ...commonShape,
-  autoStart: z.boolean(),
+  cycleAutoStart: z.boolean(),
   // 다음 사이클에 넣을 직전 사이클 수익 비율(%) — 100=수익 전액 재투자, 0=시작 금액 유지. 손실이면 비율과 무관하게 남은 금액으로 시작(서버 규칙)
-  reinvestRate: z.number().int(INTEGER).min(0, REINVEST_RATE_RANGE).max(100, REINVEST_RATE_RANGE).nullable()
-    .refine((v) => v !== null, REINVEST_RATE_RANGE),
+  cycleReinvestPercent: z.number().int(INTEGER).min(0, REINVEST_PERCENT_RANGE).max(100, REINVEST_PERCENT_RANGE).nullable()
+    .refine((v) => v !== null, REINVEST_PERCENT_RANGE),
   divisionCount: divisionCountSchema,
 })
 
@@ -130,8 +133,8 @@ export function strategyFormDefaults(
   }
   const infinite = {
     ...common,
-    autoStart: initial ? initial.cycleAutoStart : true,
-    reinvestRate: initial?.cycleReinvestRate ?? 100,
+    cycleAutoStart: initial ? initial.cycleAutoStart : true,
+    cycleReinvestPercent: initial?.cycleReinvestPercent ?? 100,
     divisionCount: (fields?.divisionCount?.defaultValue ?? initial?.divisionCount ?? 1) as DivisionCount,
   }
   if (t === 'INFINITE' || t === 'PRIVACY') return { type: t, ...infinite }

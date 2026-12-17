@@ -41,6 +41,8 @@ const VR_INLINE_ERROR_KEYS = [
   'initialVrValue', 'recurringAmount', 'initialGradient', 'gGraceWeeks', 'gStepWeeks', 'gMax',
   'initialPoolLimitRate', 'pGraceWeeks', 'pStepWeeks', 'poolLimitFloor',
 ]
+// 무한매수·프라이버시의 재투자 비율 칸 — 등록·수정 모두 있다
+const CYCLE_INLINE_ERROR_KEYS = ['cycleReinvestPercent']
 
 type ValidationBody = StrategyRequest | null
 // 검증 결과를 유지해도 되는 범위 — 시드 미리보기(최소 시드·기준가)는 유형·종목·분할 수로만 바뀐다
@@ -224,7 +226,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   }
 
   // 마지막으로 본 사이클 설정(자동 시작·재투자 비율) — VR·DCA 가지에는 칸이 없어, 무한매수류로 돌아올 때 되살린다(옛 폼은 이 값을 계속 들고 있었다)
-  const lastCycleSettings = useRef<{ autoStart: boolean; reinvestRate: number | null } | null>(null)
+  const lastCycleSettings = useRef<{ cycleAutoStart: boolean; cycleReinvestPercent: number | null } | null>(null)
 
   // 막힌 제출은 사유로 포커스를 옮긴다 — 사유는 렌더 뒤에 생길 수 있어 다음 프레임에 찾는다. 접힌 고급 설정 안의 칸이면 펼친다
   const formRef = useRef<HTMLFormElement | null>(null)
@@ -245,6 +247,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     onInvalid: (invalid) => {
       // 오류가 전부 칸 아래에 그려지면 하단 일반 문구는 중복이다 — 그려질 칸이 없는 오류가 있을 때만 남긴다. DCA는 칸·규칙 목록이 그린다
       const drawn = (key: string) => isDca || (!initial && HOLDINGS_KEYS.includes(key)) || (isVr && VR_INLINE_ERROR_KEYS.includes(key))
+        || (!isVr && CYCLE_INLINE_ERROR_KEYS.includes(key))
       if (!Object.keys(invalid).every(drawn)) setResolverValidationReason('입력값을 다시 확인하세요.')
       focusReason()
     },
@@ -375,8 +378,10 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const serverDisabled: (Omit<SubmitDisabled, 'field'> & { field: StrategyReasonField | null }) | null = serverError
     ? {
         message: serverError.detail,
-        // 보유·시작예정일 입력칸은 등록에만 있다 — 수정은 하단에 둔다(안 보이는 칸에 붙여 사유가 사라지지 않게). DCA 규칙은 'dca…' 경로
-        field: initial ? null : isDca && serverField.startsWith('dca') ? 'rules' : SERVER_FIELD_SLOT[serverField] ?? null,
+        // 보유·시작예정일 입력칸은 등록에만 있다 — 수정은 하단에 둔다(안 보이는 칸에 붙여 사유가 사라지지 않게). 재투자 비율 칸은 수정에도 있다. DCA 규칙은 'dca…' 경로
+        field: initial && SERVER_FIELD_SLOT[serverField] !== 'reinvestPercent' ? null
+          : isDca && serverField.startsWith('dca') ? 'rules'
+          : SERVER_FIELD_SLOT[serverField] ?? null,
       }
     : null
   const submitDisabled = preSubmitDisabled ?? serverDisabled
@@ -414,7 +419,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     if (t === type) return
     const current = form.getValues()
     if (current.type === 'INFINITE' || current.type === 'PRIVACY') {
-      lastCycleSettings.current = { autoStart: current.autoStart, reinvestRate: current.reinvestRate }
+      lastCycleSettings.current = { cycleAutoStart: current.cycleAutoStart, cycleReinvestPercent: current.cycleReinvestPercent }
     }
     const next = strategyFormDefaults(undefined, t, settingsOf(t), runtimeOf(t).defaultTicker)
     const keepsCycle = (next.type === 'INFINITE' || next.type === 'PRIVACY') && lastCycleSettings.current

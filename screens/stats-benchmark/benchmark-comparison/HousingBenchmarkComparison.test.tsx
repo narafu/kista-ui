@@ -141,11 +141,11 @@ const QLD_STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
 const STRATEGIES = [
   {
     id: 'strategy-1', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE',
-    ticker: 'SOXL', cycleAutoStart: false, cycleReinvestRate: 100, isReverseMode: false,
+    ticker: 'SOXL', cycleAutoStart: false, cycleReinvestPercent: 100, isReverseMode: false,
   },
   {
     id: 'strategy-2', accountId: 'account-1', type: 'VR', status: 'ACTIVE',
-    ticker: 'TQQQ', cycleAutoStart: false, cycleReinvestRate: 100, isReverseMode: false,
+    ticker: 'TQQQ', cycleAutoStart: false, cycleReinvestPercent: 100, isReverseMode: false,
   },
 ]
 
@@ -628,7 +628,7 @@ describe('HousingBenchmarkComparison', () => {
       ...STRATEGIES,
       {
         id: 'strategy-3', accountId: 'account-2', type: 'INFINITE', status: 'ACTIVE',
-        ticker: 'MAGX', cycleAutoStart: false, cycleReinvestRate: 100, isReverseMode: false,
+        ticker: 'MAGX', cycleAutoStart: false, cycleReinvestPercent: 100, isReverseMode: false,
       },
     ]
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)

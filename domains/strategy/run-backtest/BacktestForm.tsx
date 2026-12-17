@@ -178,19 +178,20 @@ export function BacktestForm({ form }: Props) {
             </div>
             {form.cycleAutoStart && (
               <div className="mt-3">
-                <Label htmlFor="backtestReinvestRate" className={FIELD_LABEL_CLASS}>수익 재투자 비율</Label>
+                <Label htmlFor="backtestReinvestPercent" className={FIELD_LABEL_CLASS}>수익 재투자 비율</Label>
                 <AmountInput
-                  id="backtestReinvestRate"
-                  value={form.cycleReinvestRate}
-                  onChange={form.setCycleReinvestRate}
+                  id="backtestReinvestPercent"
+                  value={form.cycleReinvestPercent}
+                  onChange={form.setCycleReinvestPercent}
                   unit="%"
                   maxDecimals={0}
                   disabled={form.isLoading}
                   placeholder="100"
                 />
+                {/* 비율 안내는 이어가기를 고른 때만 — 연속 안 함이면 다음 사이클이 없다 */}
+                <p className="mt-2 text-sm text-muted-foreground">익절로 사이클이 끝난 뒤 다음 사이클에 넣을 수익 비율(0~100%) — 손실이면 비율과 무관하게 남은 금액으로 이어갑니다</p>
               </div>
             )}
-            <p className="mt-2 text-sm text-muted-foreground">익절로 사이클이 끝난 뒤 다음 사이클에 넣을 수익 비율(0~100%) — 손실이면 비율과 무관하게 남은 금액으로 이어갑니다</p>
           </div>
         )}
 

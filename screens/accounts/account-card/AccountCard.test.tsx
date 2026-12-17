@@ -39,7 +39,7 @@ const baseStrategy: Strategy = {
   type: 'INFINITE',
   status: 'ACTIVE',
   ticker: 'TSLA',
-  cycleAutoStart: true, cycleReinvestRate: 100,
+  cycleAutoStart: true, cycleReinvestPercent: 100,
   initialDeposit: 1000,
   divisionCount: 20,
   isReverseMode: false,

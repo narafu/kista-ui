@@ -6,7 +6,7 @@ import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import { AdminAccountsTable } from './AdminAccountsTable'
 
 const soxl = {
-  id: 's1', type: 'INFINITE', status: 'ACTIVE', ticker: 'SOXL', cycleAutoStart: true, cycleReinvestRate: 100,
+  id: 's1', type: 'INFINITE', status: 'ACTIVE', ticker: 'SOXL', cycleAutoStart: true, cycleReinvestPercent: 100,
   ledger: { holdings: 10, avgPrice: 28.1234, deposit: 1200.5, evaluation: 300 },
 } as AdminStrategy
 

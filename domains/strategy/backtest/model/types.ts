@@ -13,7 +13,7 @@ export interface BacktestParams {
   divisionCount?: number
   // INFINITE·PRIVACY 전용 사이클 재시작 정책 — 생략하면 서버가 자동 시작·수익 재투자 100%(전액 이월)로 처리
   cycleAutoStart?: boolean
-  cycleReinvestRate?: number
+  cycleReinvestPercent?: number
   vrBandWidth?: number
   vrIntervalWeeks?: number
   vrRecurringAmount?: number
