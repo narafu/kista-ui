@@ -11,8 +11,9 @@ export const buttonVariants = cva(
       variant: {
         // hover는 투명도 대신 전경색 쪽으로 섞는다 — bg-primary/80은 흰 글자 대비가 3.5:1로 떨어짐(a11y-check)
         default: "bg-primary text-primary-foreground hover:bg-[color-mix(in_oklch,var(--primary),var(--foreground)_12%)]",
+        // 테두리가 버튼의 윤곽이라 --border(1.27:1)로는 흰 배경에서 거의 안 보인다 — 입력칸 경계 토큰의 70%(약 2.1:1)
         outline:
-          "border-border bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:border-input dark:bg-input/30 dark:hover:bg-input/50",
+          "border-border-input/70 bg-background hover:bg-muted hover:text-foreground aria-expanded:bg-muted aria-expanded:text-foreground dark:bg-input/30 dark:hover:bg-input/50",
         secondary:
           "bg-secondary text-secondary-foreground hover:bg-[color-mix(in_oklch,var(--secondary),var(--foreground)_5%)] aria-expanded:bg-secondary aria-expanded:text-secondary-foreground",
         ghost:

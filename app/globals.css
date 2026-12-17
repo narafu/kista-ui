@@ -71,6 +71,7 @@
   --color-sidebar-active-fg: var(--sidebar-active-fg);
   --color-gold: var(--gold);
   --color-border-strong: var(--border-strong);
+  --color-border-input: var(--border-input);
   --color-status-error-border: var(--status-error-border);
   --color-selection-border: var(--selection-border);
   --color-selection-hover-border: var(--selection-hover-border);
@@ -91,7 +92,7 @@
   color-scheme: light;
 
   /* Rose-gold palette */
-  /* 주의: rose-300~400은 다크 오버라이드 없음 — 다크 화면 배경/텍스트에 직접 사용 금지. rose-500~700은 다크 오버라이드 있음(292행 부근) */
+  /* 주의: rose-400은 다크 오버라이드 없음(rose-300은 카드 hover 테두리용 다크 값만 있다) — 다크 화면 배경/텍스트에 직접 사용 금지. rose-500~700은 다크 오버라이드 있음(292행 부근) */
   --rose-50:  #FCEFE8;
   --rose-100: #F7DCCD;
   --rose-200: #EFC2AB;
@@ -197,6 +198,8 @@
 
   /* Border tokens */
   --border-strong: oklch(0.86 0.018 50);
+  /* 입력칸(Input·Select·AmountInput·월/연 선택) 경계 — 빈 칸도 보이도록 카드 배경 대비 3:1 이상(WCAG 1.4.11). 흰 카드 위 3.15:1 */
+  --border-input: #9A8F88;
 
   /* 진행·예산 막대 — 시세의 상승(빨강)·하락(파랑)과 뜻이 섞이지 않게 브랜드 톤 한 가지로 칠한다.
      초과처럼 경고가 필요한 상태만 --status-error, 목표 달성은 --status-ok를 쓴다 */
@@ -215,7 +218,8 @@
   --foreground:         #E8E6E3;
   --card:               #1B1C1F;
   --card-foreground:    #E8E6E3;
-  --popover:            #1B1C1F;
+  /* 카드(#1B1C1F)와 같으면 카드 위 팝오버 윤곽이 사라져 한 단계 밝게 둔다 */
+  --popover:            #232427;
   --popover-foreground: #E8E6E3;
   --primary:            #C99780;
   --primary-foreground: #1A1108;
@@ -226,7 +230,8 @@
   --accent:             rgba(214,169,142,0.16);
   --accent-foreground:  #EAC3AC;
   --destructive:        #FF8174;
-  --border:             rgba(232,230,227,0.07);
+  /* 0.07은 카드 위 1.19:1로 카드·표 행 구분선이 배경에 묻혀 0.11로 올린다(1.33:1) */
+  --border:             rgba(232,230,227,0.11);
   --input:              rgba(232,230,227,0.10);
   --ring:               #C99780;
 
@@ -280,6 +285,10 @@
 
   /* Dark mode border & alpha rose */
   --border-strong: rgba(232, 230, 227, 0.14);
+  /* 카드 #1B1C1F 위 3.1:1 */
+  --border-input: rgba(232, 230, 227, 0.38);
+  /* 카드 hover 테두리 — 라이트 #E0A38C를 다크에 그대로 쓰면 밝게 튄다. 카드 위 5.3:1 */
+  --rose-300: #B98468;
   --rose-50: rgba(214, 169, 142, 0.08);
   --rose-100: rgba(214, 169, 142, 0.10);
   --rose-200: rgba(214, 169, 142, 0.18);

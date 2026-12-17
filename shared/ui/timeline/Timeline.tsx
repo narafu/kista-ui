@@ -21,7 +21,7 @@ export function Timeline({ steps }: TimelineProps) {
               className={cn(
                 'size-7 rounded-full border-2 flex items-center justify-center shrink-0',
                 step.done
-                  ? 'bg-status-ok border-status-ok text-white'
+                  ? 'bg-status-ok border-status-ok text-white dark:text-background'
                   : 'bg-background border-border text-muted-foreground',
               )}
             >
