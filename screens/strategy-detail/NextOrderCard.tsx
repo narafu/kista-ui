@@ -1,11 +1,10 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { Surface } from '@shared/ui/Surface'
-import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
@@ -185,6 +184,17 @@ export function NextOrderCard({
   const atEnd = useScrolledToEnd(listRef)
   const placedOrders = preview?.todayOrders ?? []
   const orders = preview?.orders ?? []
+  // 전체 취소가 성공해 미리보기에서 취소할 주문이 사라지면 "전체 취소" 버튼이 언마운트돼 포커스가 body로 빠진다 — 카드 제목으로 옮긴다
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const focusTitleAfterCancelAll = useRef(false)
+  const showsCancelAll = mode === 'executed' && placedOrders.length > 0
+  useEffect(() => {
+    if (showsCancelAll || !focusTitleAfterCancelAll.current) return
+    focusTitleAfterCancelAll.current = false
+    // 버튼이 사라져 body로 빠졌거나 닫히는 다이얼로그에 남은 경우만 옮긴다 — 사용자가 그새 다른 곳으로 옮겼으면 건드리지 않는다
+    const active = document.activeElement
+    if (active === null || active === document.body || active.closest('[role="alertdialog"]')) titleRef.current?.focus()
+  }, [showsCancelAll])
 
   const unplacedDirections = getUnplacedDirections(mode, preview)
   const marketClosed = preview?.marketClosedToday === true
@@ -201,6 +211,8 @@ export function NextOrderCard({
     // 재조회는 기다리지 않는다 — 기다리면 다시 받은 미리보기에서 취소할 주문이 사라질 때 열린 다이얼로그가 버튼째 언마운트된다.
     // 결과를 알리면 ConfirmDialog가 먼저 닫고, 미리보기는 그 뒤에 바뀐다
     onSuccess: (r) => {
+      // 일부가 실패하면 주문이 남아 버튼도 남는다 — 그때 표시를 남기면 나중에 개별 취소로 목록이 비었을 때 엉뚱하게 포커스를 옮긴다
+      focusTitleAfterCancelAll.current = r.failedCount === 0
       void invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview'])
       if (r.failedCount === 0) {
         toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
@@ -233,7 +245,8 @@ export function NextOrderCard({
         <div className="px-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <SectionTitle>다음 주문</SectionTitle>
+              {/* 전체 취소 뒤 포커스를 받는 제목이라 SectionTitle 대신 손수 둔다(ui.md 구역 제목 예외) */}
+              <h2 ref={titleRef} tabIndex={-1} className="text-base font-medium leading-snug outline-none lg:text-lg">다음 주문</h2>
               <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
             </div>
             {marketClosed && <Badge tone="none" size="md" className="self-start bg-gold/15 text-gold">휴장</Badge>}

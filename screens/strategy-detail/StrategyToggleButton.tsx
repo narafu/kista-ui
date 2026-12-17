@@ -32,7 +32,7 @@ export function StrategyToggleButton({ strategy, blocked, label, pause, resume }
       <ConfirmDialog
         open={open}
         onOpenChange={handleOpenChange}
-        title={active ? '전략을 일시중지할까요?' : '전략을 재개할까요?'}
+        title={active ? '전략을 일시중지하시겠습니까?' : '전략을 재개하시겠습니까?'}
         description={
           active
             ? `${strategy.ticker} 전략의 자동 매매를 멈추고, 오늘 접수된 미체결 주문을 취소합니다. 취소에 실패한 주문은 남을 수 있습니다. 재개할 때까지 새 주문이 나가지 않습니다.`
@@ -49,7 +49,7 @@ export function StrategyToggleButton({ strategy, blocked, label, pause, resume }
           </Button>
         }
       />
-      <p className="text-center text-xs text-muted-foreground">{strategy.status === 'ACTIVE' ? '매매만 멈춤, 재개 가능' : '매매를 다시 시작'}</p>
+      <p className="text-center text-xs text-muted-foreground">{strategy.status === 'ACTIVE' ? '미체결 주문 취소, 재개 가능' : '매매를 다시 시작'}</p>
     </div>
   )
 }

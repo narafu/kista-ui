@@ -737,6 +737,22 @@ describe('StrategyDetail cancel-all toast', () => {
     expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/trading-cycles/strategy-1/execute')
   })
 
+  it('전체 취소로 취소할 주문이 사라지면 포커스를 카드 제목으로 옮긴다', async () => {
+    const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' }] })
+    seedPreview({ data })
+
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: {
+        'GET /api/trading-cycles/{id}/preview': orderPreview({ todayOrders: [] }), // 다시 받은 미리보기엔 취소할 주문이 없다
+        'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
+      },
+    })
+    await confirmCancelAll()
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: '전체 취소' })).not.toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: '다음 주문' })).toHaveFocus()
+  })
+
   it('증권사 키 만료로 취소 실패하면 키 재등록을 안내한다', async () => {
     const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' }] })
     seedPreview({ data })
