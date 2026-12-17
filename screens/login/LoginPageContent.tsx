@@ -7,7 +7,6 @@ import Link from 'next/link'
 import { GlassCard } from '@shared/ui/glass-card/GlassCard'
 import { Spinner } from '@shared/ui/Spinner'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
-import { getKakaoClientId } from '@shared/lib/env'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
 import { ApprovalNotice } from '@screens/login/ApprovalNotice'
@@ -17,6 +16,8 @@ const ERROR_MESSAGES: Record<string, string> = {
   auth_failed: '카카오 인증에 실패했습니다. 다시 시도해주세요.',
   registration_failed: '서버 등록에 실패했습니다. 잠시 후 다시 시도해주세요.',
   server_error: '서버 오류가 발생했습니다. 잠시 후 다시 시도해주세요.',
+  state_mismatch: '로그인 요청을 확인하지 못했습니다. 다시 시도해주세요.',
+  kakao_config: '카카오 로그인 설정이 올바르지 않습니다.',
 }
 
 export function LoginPageContent({ approvalRequired }: { approvalRequired: boolean }) {
@@ -37,19 +38,13 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
   function handleKakaoLogin(prompt?: 'login') {
     if (isLoading) return
     setErrorMessage(null)
-    const clientId = getKakaoClientId()
-    if (!clientId) {
-      setErrorMessage('카카오 로그인 설정이 올바르지 않습니다.')
-      return
-    }
     setPending(prompt ?? 'default')
-    const redirectUri = encodeURIComponent(
-      `${window.location.origin}/auth/callback`,
-    )
-    // 카카오는 인증 완료 후 state를 그대로 콜백에 돌려준다 — 로그인 후 원래 가려던 경로 복원용
-    const stateParam = next ? `&state=${encodeURIComponent(next)}` : ''
-    const promptParam = prompt ? `&prompt=${prompt}` : ''
-    window.location.href = `https://kauth.kakao.com/oauth/authorize?response_type=code&client_id=${clientId}&redirect_uri=${redirectUri}${stateParam}${promptParam}`
+    // 카카오 authorize 주소는 서버(app/auth/login)가 만든다 — 일회용 state를 HttpOnly 쿠키에 넣어 콜백이 확인한다(로그인 CSRF 방지)
+    const params = new URLSearchParams()
+    if (next) params.set('next', next)
+    if (prompt) params.set('prompt', prompt)
+    const query = params.toString()
+    window.location.href = `/auth/login${query ? `?${query}` : ''}`
   }
 
   return (
