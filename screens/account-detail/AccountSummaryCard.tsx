@@ -2,26 +2,31 @@
 
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
+import { KpiCard, KPI_TILE_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { Badge } from '@shared/ui/Badge'
 import { RevealableValue } from '@shared/ui/RevealableValue'
 import { Amount } from '@shared/ui/Amount'
+import { Button } from '@/components/ui/button'
+import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { Account, AccountLedgerTotals } from '@domains/account/model/types'
 
-// 금액 타일 글씨 크기 — 모바일 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 하고, 더 길면 타일 밖으로 넘치지 않게 줄바꿈한다
-const TILE_VALUE = 'text-base sm:text-xl lg:text-2xl tabular-nums break-keep [overflow-wrap:anywhere]'
+// 금액 타일 글씨 크기 — 공용 KPI 타일 크기에서 모바일만 text-base로 낮춰 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 하고,
+// 더 길면 타일 밖으로 넘치지 않게 줄바꿈한다
+const TILE_VALUE = cn(KPI_TILE_VALUE_CLASS, 'text-base [overflow-wrap:anywhere]')
 
 interface Props {
   account: Account
-  deposit: number
-  posEvalUsd: number
+  deposit?: number | null
+  posEvalUsd?: number | null
+  brokerTotalsError?: boolean
+  onRetryBrokerTotals?: () => void
   ledgerTotals?: AccountLedgerTotals
   ledgerTotalsError?: boolean
 }
 
-export function AccountSummaryCard({ account, deposit, posEvalUsd, ledgerTotals, ledgerTotalsError }: Props) {
+export function AccountSummaryCard({ account, deposit, posEvalUsd, brokerTotalsError, onRetryBrokerTotals, ledgerTotals, ledgerTotalsError }: Props) {
   const { labelOf } = useMeta()
   const brokerLabel = labelOf('brokers', account.broker)
   const isMock = isMockBroker(account.broker)
@@ -65,6 +70,16 @@ export function AccountSummaryCard({ account, deposit, posEvalUsd, ledgerTotals,
               <p className="col-span-2 mt-1 text-xs font-medium text-muted-foreground">증권사 기준</p>
               <KpiCard label="예수금" value={<Amount value={deposit} currency="USD" />} valueClassName={TILE_VALUE} />
               <KpiCard label="평가금" value={<Amount value={posEvalUsd} currency="USD" />} valueClassName={TILE_VALUE} />
+              {brokerTotalsError && (
+                <p role="status" className="col-span-2 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+                  증권사 잔고를 불러오지 못했습니다.
+                  {onRetryBrokerTotals && (
+                    <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={onRetryBrokerTotals}>
+                      다시 시도
+                    </Button>
+                  )}
+                </p>
+              )}
             </>
           )}
         </div>

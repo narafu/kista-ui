@@ -1,11 +1,10 @@
 'use client'
 
-import { useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
 import { Surface } from '@shared/ui/Surface'
-import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
@@ -17,8 +16,11 @@ import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel
 import { SKIP_REASON_LABELS, CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE } from '@domains/strategy/order/model/skipReason'
 import type { NextOrderPreview, OrderWarning } from '@domains/strategy/order/model/types'
 import { directionUnplacedMessage, estimateSubtitle, pausedSkipReasonLabel, previewErrorMsg } from './orderBannerCopy'
-import { OrderRows } from './OrderRows'
-import { Button } from '@/components/ui/button'
+import { OrderRows, type CancelOrderVars } from './OrderRows'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
+import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
+import { cn } from '@shared/lib/utils'
 import { isMockBroker, type OrderDirection } from '@shared/lib/api-schema'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { XL_UP_QUERY } from '@shared/lib/breakpoints'
@@ -48,14 +50,51 @@ interface ExecutedBodyProps {
   orders: NextOrderPreview['orders']
   unplacedDirections: OrderDirection[]
   warnings: OrderWarning[]
-  onCancelAll: () => void
-  cancelAllPending: boolean
-  onCancelOne: (id: string) => void
+  cancelAllMutation: ConfirmMutation<CancelAllVars>
+  strategyId: string
+  cancelOneMutation: ConfirmMutation<CancelOrderVars>
   cancellingId: string | null | undefined
-  cancelPending: boolean
 }
 
-function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCancelAll, cancelAllPending, onCancelOne, cancellingId, cancelPending }: ExecutedBodyProps) {
+type CancelAllVars = { params: { path: { id: string } } }
+
+// 모바일은 손가락으로 누르므로 40px
+const CANCEL_ALL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'max-lg:px-3.5 max-lg:text-sm')
+
+// "매수 2건·매도 1건"처럼 방향별 건수 — 확인 다이얼로그에서 무엇을 취소하는지 보인다
+function directionCounts(orders: NextOrderPreview['todayOrders'], labelOf: (group: 'orderDirections', code: string) => string) {
+  const counts = new Map<string, number>()
+  for (const o of orders) counts.set(o.direction, (counts.get(o.direction) ?? 0) + 1)
+  return [...counts].map(([d, n]) => `${labelOf('orderDirections', d)} ${n}건`).join('·')
+}
+
+function CancelAllButton({ placedOrders, mutation, strategyId }: { placedOrders: NextOrderPreview['todayOrders']; mutation: ConfirmMutation<CancelAllVars>; strategyId: string }) {
+  const { labelOf } = useMeta()
+  const [open, setOpen] = useState(false)
+  const pending = mutation.isPending
+  return (
+    <ConfirmDialog
+      // disabled로 바꾸면 확인 후 포커스가 body로 빠져 트리거로 복귀하지 못한다
+      trigger={
+        <button type="button" aria-disabled={pending} onClick={blockTriggerWhile(pending)} className={CANCEL_ALL_TRIGGER_CLASS}>
+          {pending ? '취소 중…' : '전체 취소'}
+        </button>
+      }
+      open={open}
+      onOpenChange={setOpen}
+      title="오늘 접수한 주문을 모두 취소하시겠습니까?"
+      // 아직 증권사에 나가지 않은 주문(PLANNED)은 서버 기록만 지우므로 "증권사에서"라고 쓰지 않는다
+      description={`${directionCounts(placedOrders, labelOf)} 주문을 취소합니다. 체결된 주문은 취소되지 않습니다.`}
+      confirmLabel="모두 취소"
+      pendingLabel="취소 중…"
+      cancelLabel="닫기"
+      mutation={mutation}
+      variables={{ params: { path: { id: strategyId } } }}
+    />
+  )
+}
+
+function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, cancelAllMutation, strategyId, cancelOneMutation, cancellingId }: ExecutedBodyProps) {
   const { labelOf } = useMeta()
   // 마감 접수가 아직 없으면 AT_CLOSE 계획은 접수 시점 전이다(예: INFINITE 개장 매도 선접수 후 마감 배치 대상 BUY) —
   // 서버 미접수 판정(OrderPreviewWarning)의 closePlaced와 같은 기준. 미접수 방향은 위 미접수 목록이 이미 보여주므로 뺀다
@@ -64,22 +103,15 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCa
   return (
     <div>
       <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-        <p className="text-base uppercase tracking-widest font-semibold text-info">{executedHeaderLabel(placedOrders)}</p>
-        <Button variant="destructive" size="sm" onClick={onCancelAll} disabled={cancelAllPending}>
-          {cancelAllPending ? '취소 중…' : '전체 취소'}
-        </Button>
+        <p className="text-sm font-semibold text-info">{executedHeaderLabel(placedOrders)}</p>
+        {placedOrders.length > 0 && <CancelAllButton placedOrders={placedOrders} mutation={cancelAllMutation} strategyId={strategyId} />}
       </div>
-      <OrderRows
-        orders={placedOrders}
-        onCancelOne={onCancelOne}
-        cancellingId={cancellingId}
-        cancelPending={cancelPending}
-      />
+      <OrderRows orders={placedOrders} cancelMutation={cancelOneMutation} cancellingId={cancellingId} />
       {unplacedDirections.length > 0 && (
         <div className="border-t border-border">
           <div className="flex flex-col gap-0.5 px-6 py-3 border-b border-border">
             {unplacedDirections.map((d) => (
-              <p key={d} className="whitespace-pre-line text-base text-warn">
+              <p key={d} className="whitespace-pre-line text-sm text-warn">
                 {directionUnplacedMessage(d, warnings)}
               </p>
             ))}
@@ -89,7 +121,7 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCa
       )}
       {pendingOrders.length > 0 && (
         <div className="border-t border-border">
-          <p className="px-6 py-3 border-b border-border text-base text-muted-foreground">{labelOf('orderTimings', 'AT_CLOSE')} 예정</p>
+          <p className="px-6 py-3 border-b border-border text-sm text-muted-foreground">{labelOf('orderTimings', 'AT_CLOSE')} 예정</p>
           <OrderRows orders={pendingOrders} />
         </div>
       )}
@@ -152,6 +184,17 @@ export function NextOrderCard({
   const atEnd = useScrolledToEnd(listRef)
   const placedOrders = preview?.todayOrders ?? []
   const orders = preview?.orders ?? []
+  // 전체 취소가 성공해 미리보기에서 취소할 주문이 사라지면 "전체 취소" 버튼이 언마운트돼 포커스가 body로 빠진다 — 카드 제목으로 옮긴다
+  const titleRef = useRef<HTMLHeadingElement>(null)
+  const focusTitleAfterCancelAll = useRef(false)
+  const showsCancelAll = mode === 'executed' && placedOrders.length > 0
+  useEffect(() => {
+    if (showsCancelAll || !focusTitleAfterCancelAll.current) return
+    focusTitleAfterCancelAll.current = false
+    // 버튼이 사라져 body로 빠졌거나 닫히는 다이얼로그에 남은 경우만 옮긴다 — 사용자가 그새 다른 곳으로 옮겼으면 건드리지 않는다
+    const active = document.activeElement
+    if (active === null || active === document.body || active.closest('[role="alertdialog"]')) titleRef.current?.focus()
+  }, [showsCancelAll])
 
   const unplacedDirections = getUnplacedDirections(mode, preview)
   const marketClosed = preview?.marketClosedToday === true
@@ -165,18 +208,28 @@ export function NextOrderCard({
   const queryClient = useQueryClient()
   const cancelAllMutation = $api.useMutation('delete', '/api/trading-cycles/{id}/execute', {
     meta: { invalidate: false },
-    onSuccess: () => invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview']),
+    // 재조회는 기다리지 않는다 — 기다리면 다시 받은 미리보기에서 취소할 주문이 사라질 때 열린 다이얼로그가 버튼째 언마운트된다.
+    // 결과를 알리면 ConfirmDialog가 먼저 닫고, 미리보기는 그 뒤에 바뀐다
+    onSuccess: (r) => {
+      // 일부가 실패하면 주문이 남아 버튼도 남는다 — 그때 표시를 남기면 나중에 개별 취소로 목록이 비었을 때 엉뚱하게 포커스를 옮긴다
+      focusTitleAfterCancelAll.current = r.failedCount === 0
+      void invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview'])
+      if (r.failedCount === 0) {
+        toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
+      } else if (r.credentialFailedCount > 0) {
+        toast.error(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. 증권사 키가 만료·철회돼 취소할 수 없습니다. 계좌 키를 다시 등록하세요.`)
+      } else {
+        toast.warning(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. ${isMockBroker(broker) ? '잠시 후 다시 시도해주세요.' : `${broker ? labelOf('brokers', broker) : '증권사'}에서 직접 확인하세요.`}`)
+      }
+    },
   })
   const cancelOneMutation = $api.useMutation('delete', '/api/orders/{orderId}', {
     meta: { invalidates: ['/api/trading-cycles/{id}/preview'] },
   })
 
-  function handleCancelOne(orderId: string) {
-    cancelOneMutation.mutate({ params: { path: { orderId } } })
-  }
-
   return (
-    <div className="space-y-2 xl:absolute xl:inset-0 xl:flex xl:flex-col">
+    // PC에서 주문이 아주 많을 때만 카드 안에서 스크롤한다(높이는 내용만큼)
+    <div className="space-y-2 xl:flex xl:max-h-[44rem] xl:flex-col">
       {bannerText && (
         // 경고가 여럿이면 줄마다 아이콘을 둬 어느 문장의 경고인지 묶음이 보이게 한다. 아이콘은 첫 줄 높이에 맞춘다
         <div className="space-y-1.5 rounded-lg bg-warn-bg px-3.5 py-2.5 text-base font-semibold text-warn break-keep">
@@ -192,11 +245,16 @@ export function NextOrderCard({
         <div className="px-4">
           <div className="flex items-center justify-between gap-2">
             <div>
-              <SectionTitle>다음 주문</SectionTitle>
-              <p className="text-base text-muted-foreground mt-0.5">{subtitle}</p>
+              {/* 전체 취소 뒤 포커스를 받는 제목이라 SectionTitle 대신 손수 둔다(ui.md 구역 제목 예외) */}
+              <h2 ref={titleRef} tabIndex={-1} className="text-base font-medium leading-snug outline-none lg:text-lg">다음 주문</h2>
+              <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
             </div>
             {marketClosed && <Badge tone="none" size="md" className="self-start bg-gold/15 text-gold">휴장</Badge>}
           </div>
+          {/* 카드 밖에 두면 PC 2단에서 카드 아래로 떨어져 어느 주문 이야기인지 끊긴다 */}
+          {preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
+            <p className="mt-2 text-sm text-muted-foreground">전략 원장에 맞춰 매수 주문을 줄여 접수합니다.</p>
+          )}
         </div>
         <div
           ref={listRef}
@@ -209,23 +267,10 @@ export function NextOrderCard({
               orders={orders}
               unplacedDirections={unplacedDirections}
               warnings={preview?.warnings ?? []}
-              onCancelAll={() =>
-                cancelAllMutation.mutate({ params: { path: { id: strategy.id } } }, {
-                  onSuccess: (r) => {
-                    if (r.failedCount === 0) {
-                      toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
-                    } else if (r.credentialFailedCount > 0) {
-                      toast.error(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. 증권사 키가 만료·철회돼 취소할 수 없습니다. 계좌 키를 다시 등록하세요.`)
-                    } else {
-                      toast.warning(`${r.cancelledCount}건 취소, ${r.failedCount}건 실패. ${isMockBroker(broker) ? '잠시 후 다시 시도해주세요.' : `${broker ? labelOf('brokers', broker) : '증권사'}에서 직접 확인하세요.`}`)
-                    }
-                  },
-                })
-              }
-              cancelAllPending={cancelAllMutation.isPending}
-              onCancelOne={handleCancelOne}
+              cancelAllMutation={cancelAllMutation}
+              strategyId={strategy.id}
+              cancelOneMutation={cancelOneMutation}
               cancellingId={cancelOneMutation.isPending ? cancelOneMutation.variables.params.path.orderId : null}
-              cancelPending={cancelOneMutation.isPending}
             />
           ) : (
             <PreviewBody
@@ -243,9 +288,6 @@ export function NextOrderCard({
           )}
         </div>
       </Surface>
-      {preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
-        <p className="text-base text-muted-foreground">전략 원장에 맞춰 매수 주문을 줄여 접수합니다.</p>
-      )}
     </div>
   )
 }

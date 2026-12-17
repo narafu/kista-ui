@@ -1,6 +1,7 @@
 import { render, screen } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import { FearGreedCard } from './FearGreedCard'
+import { FEAR_GREED_RANGES } from './fearGreedRanges'
 
 vi.mock('next/dynamic', () => ({
   default: () => () => <div>chart</div>,
@@ -15,7 +16,7 @@ describe('FearGreedCard', () => {
         error={true}
         days={365}
         onDaysChange={vi.fn()}
-        daysOptions={[365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 

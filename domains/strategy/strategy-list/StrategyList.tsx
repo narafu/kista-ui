@@ -31,7 +31,7 @@ export function StrategyList({ accountId, strategies, isError = false }: Props) 
         ) : strategies.length === 0 ? (
           <EmptyState variant="text" message={`등록된 전략이 없습니다.\n종목당 1개씩, 여러 전략을 추가할 수 있습니다.`} />
         ) : (
-          <div className="grid grid-cols-1 gap-2 lg:grid-cols-2 lg:gap-3">
+          <div className="grid grid-cols-1 gap-2 md:grid-cols-2 md:gap-3 xl:grid-cols-1 2xl:grid-cols-2">
             {strategies.map((s) => (
               <StrategyCard key={s.id} accountId={accountId} strategy={s} />
             ))}

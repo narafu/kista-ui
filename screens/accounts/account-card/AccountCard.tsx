@@ -9,7 +9,7 @@ import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/mo
 import type { Account } from '@domains/account/model/types'
 import type { Strategy } from '@domains/strategy/model/types'
 import { Badge } from '@shared/ui/Badge'
-import { fmtDate, fmtDecimal } from '@shared/lib/format'
+import { fmtDecimal, fmtMonthDay } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 
 const EMPTY_STRATEGIES: Strategy[] = []
@@ -24,7 +24,7 @@ function StrategyRow({ accountId, strategy }: { accountId: string; strategy: Str
   const round = usesDivisionCount && (strategy.currentRound ?? 0) > 0 ? `${fmtDecimal(strategy.currentRound!, 1)}회차` : null
   // DCA 카드와 같다 — 일시중지 중에는 상태 배지가 말하므로 날짜를 보이지 않고, 정해진 날이 없으면 "미정"
   const dcaNext = strategy.type === 'DCA' && strategy.dca && strategy.status !== 'PAUSED' ? earliestNextExecution(strategy.dca.rules)?.nextExecution ?? null : undefined
-  const meta = round ?? (dcaNext === undefined ? null : `다음 판정 ${dcaNext ? fmtDate(dcaNext.kstTradeDate) : '미정'}`)
+  const meta = round ?? (dcaNext === undefined ? null : `다음 판정 ${dcaNext ? fmtMonthDay(dcaNext.kstTradeDate) : '미정'}`)
 
   return (
     <li className="border-t border-border">

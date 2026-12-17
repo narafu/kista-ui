@@ -76,12 +76,14 @@ describe('AccountDetailTabs', () => {
     renderTabs()
 
     expect(screen.getByRole('tablist', { name: '계좌 상세 탭' })).toBeInTheDocument()
+    // 기본은 전략 탭(첫 탭) — 모바일 영역에는 계좌 요약이 없다(데스크탑 영역은 항상 렌더링됨)
+    expect(screen.getAllByText('계좌 요약')).toHaveLength(1)
     await user.tab()
-    expect(screen.getByRole('tab', { name: '계좌' })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: '전략' })).toHaveFocus()
     await user.keyboard('{ArrowRight}')
 
-    expect(screen.getByRole('tab', { name: '전략' })).toHaveFocus()
-    expect(screen.getByRole('tab', { name: '전략' })).toHaveAttribute('aria-selected', 'true')
-    expect(screen.getAllByText('계좌 요약')).toHaveLength(1)
+    expect(screen.getByRole('tab', { name: '계좌' })).toHaveFocus()
+    expect(screen.getByRole('tab', { name: '계좌' })).toHaveAttribute('aria-selected', 'true')
+    expect(screen.getAllByText('계좌 요약')).toHaveLength(2)
   })
 })

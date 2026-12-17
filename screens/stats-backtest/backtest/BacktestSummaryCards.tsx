@@ -1,4 +1,4 @@
-import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
+import { KpiCard, KPI_TILE_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 import { fmtUsd, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import type { BacktestSummary } from '@domains/strategy/backtest/model/types'
@@ -12,7 +12,6 @@ interface Props {
 
 // 모바일 2열에서 큰 금액이 카드 밖으로 넘치지 않게 성과 탭(StatsKpiRow)과 같은 크기·줄바꿈 규칙을 쓴다
 const CARD_CLASS = 'min-w-0'
-const VALUE_CLASS = 'text-lg sm:text-xl lg:text-2xl tabular-nums break-keep'
 
 // 백테스트 요약 카드 한 장 — 일반 요약과 DCA 요약(DcaBacktestSummaryCards)이 같은 크기·줄바꿈 규칙으로 그린다
 export function backtestSummaryCard(label: string, value: string | undefined, valueClassName?: string, sub?: string, skeleton = false) {
@@ -23,7 +22,7 @@ export function backtestSummaryCard(label: string, value: string | undefined, va
       sub={sub}
       skeleton={skeleton}
       className={CARD_CLASS}
-      valueClassName={cn(VALUE_CLASS, valueClassName)}
+      valueClassName={cn(KPI_TILE_VALUE_CLASS, valueClassName)}
     />
   )
 }

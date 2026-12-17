@@ -46,30 +46,16 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
   const toggleLoading = isPausing || isResuming
   const loading = toggleLoading || isDeleting || isArchiving
 
-  function handleToggle() {
-    if (strategy.status === 'ACTIVE') {
-      pause(strategy)
-    } else {
-      resume(strategy)
-    }
-  }
-
   const toggleLabel = toggleLoading ? '처리 중…' : strategy.status === 'ACTIVE' ? '일시중지' : '재개'
 
   return (
     <div className="space-y-4">
-      {/* PC: 전략 정보 / 다음 주문 2단 — 행 높이는 왼쪽이 정하고, 더 긴 다음 주문은 카드 안에서 스크롤한다. 왼쪽이 짧아도 목록이 너무 줄지 않게 최소 높이를 둔다 */}
-      <div className="space-y-4 xl:grid xl:grid-cols-2 xl:gap-4 xl:space-y-0">
-        <div className="space-y-4">
-          <StrategyMetaSection
-            strategy={strategy}
-            preview={preview}
-            isLoadingPreview={isLoadingPreview}
-            isPreviewError={isPreviewError}
-          />
-        </div>
-
-        <div className="xl:relative xl:min-h-96">
+      {/* PC: 전략 정보 / 다음 주문 2단 — 두 카드는 각자 내용 높이(짧은 다음 주문을 왼쪽 높이까지 늘리면 빈 공간이 크다).
+          모바일은 다음 주문(예수금 부족 경고 포함)을 설정 타일보다 먼저 둔다 — 타일 뒤에 두면 두 화면쯤 밀린다.
+          그래서 DOM(읽기·탭 순서)도 다음 주문이 먼저다. PC만 xl:order로 전략 정보를 왼쪽에 두므로
+          PC에서는 화면 순서(왼쪽→오른쪽)와 탭 순서(다음 주문→전략 정보)가 다르다 */}
+      <div className="flex flex-col gap-4 xl:grid xl:grid-cols-2 xl:items-start">
+        <div className="xl:order-2">
           <NextOrderCard
             strategy={strategy}
             broker={broker}
@@ -80,6 +66,15 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
             mode={mode}
             canExecute={canExecute}
             bannerText={bannerText}
+          />
+        </div>
+
+        <div className="space-y-4 xl:order-1">
+          <StrategyMetaSection
+            strategy={strategy}
+            preview={preview}
+            isLoadingPreview={isLoadingPreview}
+            isPreviewError={isPreviewError}
           />
         </div>
       </div>
@@ -96,7 +91,13 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
       </div>
 
       <StrategyLifecycleSection>
-        <StrategyToggleButton active={strategy.status === 'ACTIVE'} loading={loading} label={toggleLabel} onClick={handleToggle} />
+        <StrategyToggleButton
+          strategy={strategy}
+          blocked={loading}
+          label={toggleLabel}
+          pause={{ isPending: isPausing, mutate: pause }}
+          resume={{ isPending: isResuming, mutate: resume }}
+        />
 
         <CloseStrategyDialog
           open={closeOpen}

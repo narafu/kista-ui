@@ -75,10 +75,10 @@ function CompositionChart({ title, columns, segments, labelFor, colorFor }: Comp
             x="month"
             title={title}
             xFormat={fmtShortYearMonth}
-            yWidth={32}
+            // "100%"는 모바일 축 글자(12px)에서 약 33px이라 recharts 눈금 여백(8px)을 더하면 32px 축에서 앞자리가 잘린다 — 기본 44px을 쓴다
             yFormat={(value) => `${value}%`}
             // 항목별 비율 합이 부동소수 오차로 100을 살짝 넘으면(100.00000000000001) recharts가 domain을 늘려
-            // 맨 위 눈금이 긴 소수로 그려지고 32px 축에서 앞자리가 잘려 "001%"처럼 보인다 — 0~100에 고정한다.
+            // 맨 위 눈금이 긴 소수로 그려지고 축에서 앞자리가 잘려 "001%"처럼 보인다 — 0~100에 고정한다.
             yAxis={{ domain: [0, 100], allowDataOverflow: true, ticks: [0, 25, 50, 75, 100] }}
             tooltip={{
               cursor: { fill: 'var(--muted)' },

@@ -143,7 +143,7 @@ interface TableProps {
 export function AssetRecordTable({ rows, row, sortKey, sortDirection, onSort, allSelected, someSelected, onToggleAll }: TableProps) {
   return (
     // 1440px(사이드바 포함)에서도 작업 열이 잘리지 않게 덜 중요한 열(소유자·기관·운용전략·시장·자산군)은 2xl부터 열로 펼친다
-    <div className="hidden overflow-x-auto lg:block rounded-xl border border-border" role="region" aria-label="자산 기록 표" tabIndex={0}>
+    <div className="hidden overflow-x-auto lg:block rounded-xl border border-border scroll-cue-x" role="region" aria-label="자산 기록 표" tabIndex={0}>
       <table className={cn('w-full min-w-[860px] 2xl:min-w-[1200px] text-sm', evenColumnsClass(10))} aria-label="자산 기록">
         <thead className="bg-muted/50">
           <tr>

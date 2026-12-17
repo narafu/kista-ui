@@ -28,7 +28,8 @@ export function SegmentedToggle<T extends string | number>({ options, value, onC
           onClick={() => onChange(option.value)}
           className={cn(
             'flex shrink-0 items-center justify-center rounded text-xs font-medium transition-colors',
-            size === 'md' ? 'min-h-9 px-2' : 'min-h-6 px-1.5',
+            // 모바일은 손가락 기준이라 한 단계 높인다(md 40px, sm 32px)
+            size === 'md' ? 'min-h-10 px-2 lg:min-h-9' : 'min-h-8 px-2 lg:min-h-6 lg:px-1.5',
             value === option.value ? SEGMENT_ACTIVE_CLASS : SEGMENT_INACTIVE_CLASS,
             itemClassName,
           )}

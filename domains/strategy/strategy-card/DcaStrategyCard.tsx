@@ -98,7 +98,7 @@ export function DcaStrategyCard({ accountId, strategy, accountLabel }: Props) {
         </div>
         {dca && (
           <StrategyCardFooterRow label={nextLabel}>
-            <span className="text-sm font-semibold text-foreground">{nextValue}</span>
+            <span className="whitespace-nowrap text-sm font-semibold text-foreground">{nextValue}</span>
           </StrategyCardFooterRow>
         )}
       </div>

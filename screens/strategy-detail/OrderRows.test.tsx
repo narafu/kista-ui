@@ -5,21 +5,28 @@ import { renderApp } from '@testing/renderApp'
 import { OrderRows } from './OrderRows'
 
 describe('OrderRows', () => {
-  it('shows cancel buttons for both planned and placed orders', () => {
-    const onCancelOne = vi.fn()
+  const cancelOrders = [
+    { id: 'order-1', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 250, status: 'PLANNED' },
+    { id: 'order-2', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 255, status: 'PLACED' },
+  ]
 
-    renderApp(
-      <OrderRows
-        orders={[
-          { id: 'order-1', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 250, status: 'PLANNED' },
-          { id: 'order-2', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 255, status: 'PLACED' },
-        ]}
-        onCancelOne={onCancelOne}
-        cancelPending={false}
-      />,
-    )
+  it('shows cancel buttons for both planned and placed orders', () => {
+    renderApp(<OrderRows orders={cancelOrders} cancelMutation={{ isPending: false, mutate: vi.fn() }} />)
 
     expect(screen.getAllByRole('button', { name: '취소' })).toHaveLength(4)
+  })
+
+  it('행 취소는 주문 내용을 확인받은 뒤에만 요청한다', async () => {
+    const mutate = vi.fn()
+    renderApp(<OrderRows orders={cancelOrders} cancelMutation={{ isPending: false, mutate }} />)
+
+    await userEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: '취소' })[1])
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText(/TSLA 매도 1주 \(LOC \$255\.00\) 주문을 취소합니다/)).toBeInTheDocument()
+    expect(mutate).not.toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: '주문 취소' }))
+    expect(mutate).toHaveBeenCalledWith({ params: { path: { orderId: 'order-2' } } }, expect.anything())
   })
 
   it('shows timing only for LIMIT·LIMIT_VWAP orders not submitted at open', () => {

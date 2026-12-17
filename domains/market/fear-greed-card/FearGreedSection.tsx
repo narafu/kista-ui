@@ -5,11 +5,8 @@ import { $api } from '@shared/api/client'
 import type { FearGreedSourceView } from '@domains/market/model/types'
 import { toKstDateString } from '@shared/lib/format'
 import { FearGreedCard } from './FearGreedCard'
+import { FEAR_GREED_ALL_DAYS, FEAR_GREED_RANGES, type FearGreedDays } from './fearGreedRanges'
 
-// 0은 전체 기간(서버가 KST 주별 마지막 값으로 축약). 나머지는 일별 값이라 달력 단위(1년·반년·분기·한 달)로 고른다
-const ALL_DAYS = 0
-const DAYS_OPTIONS = [ALL_DAYS, 365, 180, 90, 30] as const
-type Days = (typeof DAYS_OPTIONS)[number]
 const DAILY_DAYS = 365
 const DAY_MS = 24 * 60 * 60 * 1000
 
@@ -27,16 +24,16 @@ function sliceDays(view: FearGreedSourceView | undefined, days: number): FearGre
 }
 
 export function FearGreedSection() {
-  const [days, setDays] = useState<Record<Source, Days>>({ cnn: 30, crypto: 30 })
+  const [days, setDays] = useState<Record<Source, FearGreedDays>>({ cnn: 30, crypto: 30 })
 
   const daily = $api.useQuery('get', '/api/market/fear-greed', { params: { query: { days: DAILY_DAYS } } })
   // 전체 기간은 ALL을 고른 카드가 있을 때만 받는다 — 첫 화면 조회를 1년치 하나로 유지
-  const all = $api.useQuery('get', '/api/market/fear-greed', { params: { query: { days: ALL_DAYS } } }, { enabled: days.cnn === ALL_DAYS || days.crypto === ALL_DAYS })
+  const all = $api.useQuery('get', '/api/market/fear-greed', { params: { query: { days: FEAR_GREED_ALL_DAYS } } }, { enabled: days.cnn === FEAR_GREED_ALL_DAYS || days.crypto === FEAR_GREED_ALL_DAYS })
 
   return (
     <>
       {SOURCES.map(({ key, title }) => {
-        const isAll = days[key] === ALL_DAYS
+        const isAll = days[key] === FEAR_GREED_ALL_DAYS
         const query = isAll ? all : daily
         return (
           <FearGreedCard
@@ -48,8 +45,8 @@ export function FearGreedSection() {
             error={query.error}
             loading={query.isPending}
             days={days[key]}
-            onDaysChange={(d) => setDays((prev) => ({ ...prev, [key]: d as Days }))}
-            daysOptions={DAYS_OPTIONS}
+            onDaysChange={(d) => setDays((prev) => ({ ...prev, [key]: d as FearGreedDays }))}
+            daysOptions={FEAR_GREED_RANGES}
           />
         )
       })}

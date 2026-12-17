@@ -2,6 +2,7 @@
 
 import { AlertTriangle, CalendarClock, CheckCircle2 } from 'lucide-react'
 import { Surface } from '@shared/ui/Surface'
+import { Badge } from '@shared/ui/Badge'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
@@ -60,7 +61,10 @@ export function AssetRecordCheck({ month }: Props) {
         ) : (
           <>
             <section>
-              <h3 className="text-sm font-semibold mb-1.5">미기록 카테고리</h3>
+              <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                <span>미기록 카테고리</span>
+                {missingCategories.length > 0 && <Badge tone="warn" size="sm">{missingCategories.length}개</Badge>}
+              </h3>
               {missingCategories.length === 0 ? (
                 <p className="flex items-center gap-1.5 text-sm text-status-ok">
                   <CheckCircle2 className="size-4" /> 모든 카테고리 기록 완료
@@ -68,14 +72,20 @@ export function AssetRecordCheck({ month }: Props) {
               ) : (
                 <div className="flex items-start gap-1.5 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-warn">
                   <AlertTriangle className="size-4 mt-0.5 shrink-0" />
-                  <span>{missingCategories.map(categoryLabel).join(', ')}</span>
+                  {/* 한 문단에 쉼표로 이으면 몇 개인지·어느 것인지 훑기 어렵다 — 한 줄에 하나씩 */}
+                  <ul className="min-w-0 space-y-0.5">
+                    {missingCategories.map((category) => <li key={category}>{categoryLabel(category)}</li>)}
+                  </ul>
                 </div>
               )}
             </section>
 
             {previousMonth !== null && (
               <section>
-                <h3 className="text-sm font-semibold mb-1.5">전월 대비 누락 계좌</h3>
+                <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                  <span>전월 대비 누락 계좌</span>
+                  {missingAccounts.length > 0 && <Badge tone="warn" size="sm">{missingAccounts.length}개</Badge>}
+                </h3>
                 {missingAccounts.length === 0 ? (
                   <p className="flex items-center gap-1.5 text-sm text-status-ok">
                     <CheckCircle2 className="size-4" /> 전월 대비 누락 계좌 없음
@@ -83,7 +93,9 @@ export function AssetRecordCheck({ month }: Props) {
                 ) : (
                   <div className="flex items-start gap-1.5 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-warn">
                     <AlertTriangle className="size-4 mt-0.5 shrink-0" />
-                    <span>{missingAccounts.join(', ')}</span>
+                    <ul className="min-w-0 space-y-0.5">
+                      {missingAccounts.map((account) => <li key={account}>{account}</li>)}
+                    </ul>
                   </div>
                 )}
               </section>

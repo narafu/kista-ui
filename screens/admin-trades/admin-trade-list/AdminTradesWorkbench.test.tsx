@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it } from 'vitest'
@@ -216,6 +216,13 @@ describe('AdminTradesWorkbench', () => {
     await waitFor(() => expect(screen.getByText('현재 전략 상태: 운영중')).toBeInTheDocument())
 
     await user.click(screen.getByRole('button', { name: '전략 일시중지' }))
+    // 실제 자동매매를 멈추는 조작이라 확인 전에는 요청하지 않는다
+    const dialog = await screen.findByRole('alertdialog')
+    // 대상 사용자·계좌와 오늘 미체결 주문 취소를 밝힌다
+    expect(dialog).toHaveTextContent(/홍길동.*사용자의 홍길동 계좌 · 123-45\*\*\*\* 계좌에서 INFINITE · TSLA 전략/)
+    expect(dialog).toHaveTextContent('오늘 접수된 미체결 주문을 취소합니다')
+    expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)).toHaveLength(0)
+    await user.click(within(dialog).getByRole('button', { name: '일시중지' }))
 
     await waitFor(() => expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)).toHaveLength(1))
     expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)[0].body).toEqual({ status: 'PAUSED' })
@@ -223,6 +230,8 @@ describe('AdminTradesWorkbench', () => {
     await waitFor(() => expect(screen.getByText('현재 전략 상태: 일시중지')).toBeInTheDocument())
     expect(screen.getByRole('combobox', { name: '전략 선택' })).toHaveTextContent('INFINITE · TSLA')
     expect(screen.getByRole('button', { name: '전략 재개' })).toBeInTheDocument()
+    // 성공하면 다이얼로그가 닫힌다
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('reports a failed strategy status toggle via the global toast only (no duplicate banner)', async () => {
@@ -234,6 +243,7 @@ describe('AdminTradesWorkbench', () => {
     await selectBrokeredAccount(user)
     await pick(user, '전략 선택', 'INFINITE · TSLA')
     await user.click(screen.getByRole('button', { name: '전략 일시중지' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '일시중지' }))
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('toggle failed'))
     expect(screen.queryByLabelText('조회 오류')).not.toBeInTheDocument()

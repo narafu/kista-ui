@@ -132,7 +132,7 @@ export function AdminPrivacyBaseTable({ range, from, to }: Props) {
             })}
           </div>
 
-          <div className="hidden rounded-xl border border-border overflow-x-auto lg:block" role="region" aria-label="P 매매표 목록" tabIndex={0} data-testid="admin-privacy-desktop-table-wrap">
+          <div className="hidden rounded-xl border border-border overflow-x-auto lg:block scroll-cue-x" role="region" aria-label="P 매매표 목록" tabIndex={0} data-testid="admin-privacy-desktop-table-wrap">
             <table className={cn('w-full text-sm min-w-[760px]', evenColumnsClass(7))} data-testid="admin-privacy-desktop-table">
               <thead className="bg-muted/50 border-b border-border">
                 <tr>

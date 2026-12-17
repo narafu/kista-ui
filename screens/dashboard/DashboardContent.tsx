@@ -4,6 +4,7 @@ import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { DashboardEmpty } from './DashboardEmpty'
 import { DashboardOverview } from './DashboardOverview'
 import { DashboardSkeleton } from './DashboardSkeleton'
+import { SectionError } from '@shared/ui/SectionError'
 
 interface Props {
   initialWeekStartDate: string
@@ -29,7 +30,8 @@ export function DashboardContent({ initialWeekStartDate, isAuthenticated }: Prop
       <DashboardOverview
         initialWeekStartDate={initialWeekStartDate}
         isAuthenticated={isAuthenticated}
-        notice={<p className="mb-4 text-sm text-warn">계좌 정보를 불러오지 못했습니다.</p>}
+        // 문장만 두면 다시 시도할 길이 없다 — 다른 구역과 같은 SectionError(다시 시도 포함)로
+        notice={<div className="mb-4"><SectionError message="계좌 정보를 불러오지 못했습니다." error={query.error} /></div>}
       />
     )
   }

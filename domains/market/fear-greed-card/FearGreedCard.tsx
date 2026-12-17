@@ -4,6 +4,7 @@ import dynamic from 'next/dynamic'
 import { asyncFallback } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import type { FearGreedPoint, FearGreedSourceView } from '@domains/market/model/types'
+import type { FearGreedRangeOption } from './fearGreedRanges'
 
 const FearGreedCardInner = dynamic(() => import('./FearGreedCardInner'), {
   ssr: false,
@@ -17,7 +18,7 @@ interface Props {
   loading?: boolean
   days: number
   onDaysChange: (days: number) => void
-  daysOptions: readonly number[]
+  daysOptions: readonly FearGreedRangeOption[]
   deltaHistory?: FearGreedPoint[]
 }
 

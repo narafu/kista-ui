@@ -40,6 +40,9 @@
 - **모달을 여는 트리거에 `disabled`를 걸지 않는다**: 트랜지션 대기 중 `disabled`가 되면 포커스가 body로 빠져, 모달을 닫은 뒤 트리거로 돌아오지 못한다.
   - 공용 `Button`은 `disabled` + `focusableWhenDisabled`를 쓴다 — Base UI가 native `disabled` 대신 `aria-disabled`를 걸고 클릭·키 입력을 막는다(`NewStrategyButton`). 흐림은 공용 버튼 variant에 내장돼 따로 붙이지 않는다.
   - 확인 다이얼로그(`ConfirmDialog`)의 열기 버튼은 `trigger` prop에 `<button aria-disabled={처리중} onClick={blockTriggerWhile(처리중)}>`로 넘긴다 — Base UI 트리거로 그려져 포커스 복귀와 `aria-haspopup`·`aria-expanded`를 얻고, `onClick`이 열기 핸들러를 막는다(`shared/ui/blockTriggerWhile`, `ChangeRoleButton`).
+- **링크·raw 버튼의 포커스 링은 `FOCUS_RING`**(`shared/ui/focusRing.ts`): 공용 `Button`을 못 쓰는 내비 링크·탭에도 키보드 포커스가 보이게 한다(사이드바·관리자 탭).
+- **모바일 터치 영역은 40px 이상**: `buttonVariants`의 size가 `max-lg:min-h-10`(xs는 9)을, `Input`·`SelectTrigger`가 `max-lg:min-h-10`을 이미 갖는다. 보이는 크기를 줄이려고 `h-*`를 덮어도 모바일 최소 높이는 남는다 — `min-h`를 지우지 않는다.
+  - 예외: 차트 카드 머리의 작은 토글(공포탐욕 카드 기간의 `SegmentedToggle size="sm"`, 시장 차트의 RSI 토글)은 모바일 32px(`min-h-8`)로 둔다 — 차트 머리의 좁은 줄에 여러 개가 붙어 40px이면 줄이 넘친다. 주 동작 버튼·선택 트리거(`YearSelect`·`YearMonthSelect` 등)는 예외가 아니다.
 - **heading 레벨을 건너뛰지 않는다**: 페이지 `h1`(`PageHeader`) 바로 아래 섹션 제목은 `h2`다. 섹션 제목은 `SectionTitle`(h2)이다.
 - **페이지 최상위에 `<main>` 랜드마크가 하나 있어야 한다**: `(main)`/`(admin)` 레이아웃 밖의 화면(`(auth)`, `/pending`, `/rejected`)은 각 layout이 `<main>`으로 감싼다.
 - **체크박스·라디오는 raw `<input>` 대신 `@/components/ui/checkbox`·`radio-group`을 쓴다**: 미체크 테두리(`border-muted-foreground`, 3:1 이상)·포커스 링·비활성(`data-disabled:`)·indeterminate(`indeterminate` prop, Minus 아이콘)가 컴포넌트에 들어 있고, `after:` 히트 영역(약 40×32px)이 내장돼 따로 label로 감싸 터치 영역을 넓히지 않는다.
@@ -98,6 +101,7 @@
 - **아이콘 전용 버튼은 `IconButton`**(44px 히트영역, `aria-label` 필수). `<Link>` 아이콘 버튼은 `ICON_LINK_GHOST_CLASS`(`shared/ui/iconButtonStyles.ts`) 완성 문자열을 그대로 쓴다 — 손으로 이어 붙이면 스타일이 드리프트한다.
 - **Base UI Select**: `items` prop을 쓰면 각 항목에 `value`와 표시용 `label`을 함께 준다.
 - **AlertDialog**는 `open`/`onOpenChange`로 직접 제어한다. 확인 다이얼로그는 `ConfirmDialog` 틀을 쓰고(입력·선택이 든 `CloseStrategyDialog`만 직접 조립), 실패 토스트를 안에서 또 띄우지 않는다. 버튼 하나로 끝나는 확인은 `mutation`+`variables`, 호출부가 제출·닫기를 다루면 `onConfirm`+`pending`. `destructive`는 기본 true이고 승인·변경처럼 아닌 경우만 false. 성공 뒤 이동하는 화면은 호출부 `leaving` 상태를 `pending`과 트리거 차단에 합친다(`EditAccountForm`).
+- **외부에 바로 영향을 주는 버튼은 `ConfirmDialog`를 거친다**: 증권사 주문 취소, 전략 일시중지·재개처럼 누르는 즉시 증권사·서버 상태가 바뀌는 버튼. 확인 문구에 대상과 건수(예: "매수 2건")를 적는다.
 - **disabled 버튼 툴팁**: wrapper `div` + `group-hover`.
 - **선택형 카드는 `SelectionCard`**(전략 등록·수정, 알림 수단, 테마, 백테스트 폼): 선택은 테두리로만 표시한다. 체크 배지는 시각적으로 과하다는 사용자 피드백으로 없앴다.
 - **세그먼트 셋은 의미로 고른다**: 값 선택 `SegmentedToggle`, 같은 화면 안 내용 전환 `SegmentedTabs`, 라우트 이동 `SectionTabBar`. 균등 분할은 `className="grid grid-cols-N"`, 버튼 크기는 `itemClassName`. 시각은 `segmentedStyles.ts` 상수를 공유하고 활성 클래스를 손으로 다시 쓰지 않는다. 화면마다 `ModeButton`류를 다시 만들지 않는다. "선택 없음"은 센티널 값으로 매핑한다(`StrategyTypeFilterToggle`). `SectionTabBar`는 페이지가 바뀌는 링크라 WAI-ARIA tabs가 아니다.
@@ -120,5 +124,12 @@
   - 정렬은 `SortableHeadCell` + `MobileSortControl` + `useTableSort`(`DataList`는 `useDataListSort`). 페이지네이션 이전 전량에 적용하고 null 행은 맨 아래다. 현재 페이지만 클라이언트 정렬하는 표와 날짜 그룹 표에는 쓰지 않는다(현재 페이지만 정렬돼 오해를 부른다). 서버가 정렬하는 커서 목록은 헤더가 서버 sort를 바꾼다. 정렬 안 된 기본 순서가 필요하면 헤더에 없는 `'default'` 키를 초기값으로 쓴다.
 - **표기**: 주식 수량은 `fmtShares`("12주")로 쓰고 `${n}주`를 손으로 잇지 않는다. 주문 유형은 `useMeta().labelOf('orderTypes', …)`가 괄호 설명을 뗀 코드형 이름("LOC")이라 다시 가공하지 않는다.
 - **색 토큰**: 대기·일반 정보는 `--info`/`--info-bg`, 관리자 액센트는 `--admin-fg`/`--admin-bg`, 실패는 `--status-error`/`--status-error-bg`. 상태색은 `--warn`·`--status-ok`·`--status-error` 계열(각 `*-bg` 짝)을 쓴다. `--gold`는 다크 오버라이드가 있어 라이트 전용 골드값을 다크에서 그대로 쓰지 않는다. 그라데이션·반응형 그리드는 `globals.css` 정의를 따른다.
+- **카드 그리드 3열 이상과 2패널 분할은 `xl`부터**: 사이드바(232px)를 빼면 `lg`(1024px) 본문은 약 720px라 3열 카드·2패널 안 2열이 잘린다. `lg`에서는 2열까지.
+- **KPI 금액 값은 `KPI_AMOUNT_VALUE_CLASS`**(`shared/ui/kpi-card/KpiCard`): 큰 원화 금액이 숫자 중간에서 줄바꿈되지 않게 크기 단계·`tabular-nums`·`break-keep`을 한곳에서 정한다.
+- **카드 안 제목은 `CardTitle`(h3)**: 한글 제목에 `uppercase`·`tracking-widest`를 쓰지 않는다(자간만 벌어진다).
+- **입력칸 테두리는 `border-border-input`**(라이트·다크 3:1 이상). `--border`는 장식 구분선용이라 입력 경계에 쓰지 않는다.
+- **가로 스크롤 표에는 `scroll-cue-x`**: 오른쪽에 더 있는 열이 있으면 가장자리 그림자로 알린다(`DataList`·관리자 표).
+- **pos/neg는 시세·손익 방향에만, `status-*`는 상태에만**: 설정값 배지·오류 화면·최대 낙폭처럼 방향이 아닌 값에 pos/neg를 칠하지 않는다.
+- **차트 축 날짜는 `dateAxisTickFormatter(dates)`**: 기간이 300일을 넘거나 해가 바뀌면 연도를 붙인다. 비교 기준선(벤치마크·원금)은 `muted-foreground` 점선으로 그린다.
 - **`.reveal-stagger`**(직계 자식 순차 페이드업, 5개 이하에서 효과적)는 페이지 첫 진입 같은 고임팩트 순간에만 쓴다.
 - **컴포넌트 설계**: 인터랙션은 Client Component로 떼고 페이지 전체를 `'use client'`로 바꾸지 않는다. JSX 안 IIFE를 쓰지 않는다. "방금 동작 결과"는 토스트, "현재 상태 경고"는 고정 텍스트로 둔다.

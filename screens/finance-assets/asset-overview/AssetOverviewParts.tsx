@@ -8,7 +8,7 @@ import { SYSTEM_LOAN_CATEGORY_ID } from '@domains/finance/lib/aggregate'
 import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
 import { useAssetCategoryLabel } from '@domains/finance/hooks/useFinanceQueries'
 import type { AssetMonthlySummary } from '@domains/finance/model/types'
-import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
+import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 
 type Summary = AssetMonthlySummary
 type CategoryBreakdown = AssetMonthlySummary['categoryBreakdown']
@@ -49,8 +49,6 @@ function summaryDeltaLabel(delta: number, { isLiability = false }: { isLiability
   )
 }
 
-// 모바일 2열 격자에서도 숫자가 라벨(text-sm)보다 크게 읽히도록 text-xl부터 시작한다
-const KPI_VALUE_CLASS = 'break-words text-xl sm:text-2xl lg:text-3xl'
 
 export function SummaryKpis({ summary, previousSummary, labelOf }: {
   summary: Summary
@@ -58,30 +56,30 @@ export function SummaryKpis({ summary, previousSummary, labelOf }: {
   labelOf: LabelOf
 }) {
   return (
-    <div className="grid grid-cols-2 gap-3 sm:gap-4 lg:grid-cols-4">
+    <div className="grid grid-cols-2 gap-3 sm:gap-4 xl:grid-cols-4">
       <KpiCard
         label="순자산"
         value={<Amount value={summary.netWorth} currency="KRW" />}
         sub={previousSummary && summaryDeltaLabel(summary.netWorth - previousSummary.netWorth)}
-        valueClassName={KPI_VALUE_CLASS}
+        valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
       <KpiCard
         label="총자산"
         value={<Amount value={summary.totalAssets} currency="KRW" />}
         sub={previousSummary && summaryDeltaLabel(summary.totalAssets - previousSummary.totalAssets)}
-        valueClassName={KPI_VALUE_CLASS}
+        valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
       <KpiCard
         label="총부채"
         value={<Amount value={summary.totalLiabilities} currency="KRW" />}
         sub={previousSummary && summaryDeltaLabel(summary.totalLiabilities - previousSummary.totalLiabilities, { isLiability: true })}
-        valueClassName={KPI_VALUE_CLASS}
+        valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
       <KpiCard
         label="가장 큰 자산군"
         value={summary.largestAssetClass ? labelOf('assetClasses', summary.largestAssetClass.assetClass) : '-'}
         sub={summary.largestAssetClass ? <Amount value={summary.largestAssetClass.amount} currency="KRW" /> : undefined}
-        valueClassName={KPI_VALUE_CLASS}
+        valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
     </div>
   )

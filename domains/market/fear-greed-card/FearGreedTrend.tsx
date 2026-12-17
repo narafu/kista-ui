@@ -54,7 +54,8 @@ export function FearGreedTrend({ history, title, withYear = false }: Props) {
       title={title}
       height="sm"
       xFormat={withYear ? (v) => v.slice(0, 7) : undefined}
-      yWidth={28}
+      // "100"이 모바일 축 글자(12px)에서 약 22px + 눈금 여백 8px — 28px이면 앞자리가 잘린다
+      yWidth={32}
       yAxis={{ domain: [0, 100], ticks: [0, 25, 50, 75, 100] }}
       tooltip={{ formatter: (v) => [String(v), '지수'], labelStyle: { fontSize: 12 } }}
     >

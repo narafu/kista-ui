@@ -17,7 +17,7 @@ import {
 } from 'recharts'
 import type { NameType, ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import { cn } from '@shared/lib/utils'
-import { AXIS_TICK, CHART_INITIAL_DIMENSION, TOOLTIP_CONTENT_STYLE } from './styles'
+import { AXIS_TICK, CHART_INITIAL_DIMENSION, TOOLTIP_CONTENT_STYLE, TOOLTIP_CURSOR } from './styles'
 
 const CHART = { line: LineChart, area: AreaChart, bar: BarChart }
 
@@ -71,7 +71,8 @@ export function ChartFrame<T>({
     <figure aria-label={title} className={cn('w-full', HEIGHT[height])}>
       <ResponsiveContainer width="100%" height="100%" minWidth={0} minHeight={height === 'fill' ? 200 : undefined} initialDimension={CHART_INITIAL_DIMENSION}>
         <Chart data={data as T[]} margin={{ top: 4, right: 8, left: 0, bottom: 0 }} title={title}>
-          <CartesianGrid strokeDasharray="3 3" className="stroke-muted" />
+          {/* 가로선만 — 세로선은 날짜 축과 겹쳐 복잡해지고, stroke-muted(약 1.1:1)는 거의 안 보여 border-strong을 쓴다 */}
+          <CartesianGrid strokeDasharray="3 3" vertical={false} className="stroke-border-strong" />
           <XAxis dataKey={x} tickFormatter={xFormat} tick={AXIS_TICK} tickLine={false} axisLine={false} minTickGap={24} {...xAxis} />
           <YAxis
             tickFormatter={yFormat}
@@ -82,8 +83,8 @@ export function ChartFrame<T>({
             domain={['auto', 'auto']}
             {...yAxis}
           />
-          <Tooltip contentStyle={TOOLTIP_CONTENT_STYLE} {...tooltip} />
-          {legend && <Legend wrapperStyle={{ fontSize: 11, color: 'var(--muted-foreground)' }} />}
+          <Tooltip contentStyle={TOOLTIP_CONTENT_STYLE} cursor={kind === 'bar' ? undefined : TOOLTIP_CURSOR} {...tooltip} />
+          {legend && <Legend wrapperStyle={{ fontSize: 12, color: 'var(--muted-foreground)' }} />}
           {children}
         </Chart>
       </ResponsiveContainer>

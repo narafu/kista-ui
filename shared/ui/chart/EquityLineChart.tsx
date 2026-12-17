@@ -1,7 +1,7 @@
 'use client'
 
 import { Line, ReferenceLine } from 'recharts'
-import { fmtMonthDay, fmtDate, fmtDecimal } from '@shared/lib/format'
+import { dateAxisTickFormatter, fmtDate, fmtDecimal, monthStartTicks } from '@shared/lib/format'
 import { ChartFrame } from './ChartFrame'
 
 interface EquityLineChartRow {
@@ -22,11 +22,13 @@ interface Props {
   yAxisWidth?: number
   /** Y축 눈금 포맷터. 미지정 시 recharts 기본 포맷(기존 동작)을 그대로 사용한다 */
   yAxisTickFormatter?: (value: number) => string
-  /** X축 눈금 날짜 포맷터. 기본값은 기존 동작(fmtMonthDay, 연도 미포함)을 그대로 유지한다 */
+  /** X축 눈금 날짜 포맷터. 기본값은 rows 범위로 고른다(dateAxisTickFormatter — 300일 넘으면 "26.03") */
   dateTickFormatter?: (value: string) => string
   /** 세로 점선으로 표시할 날짜(rows의 date와 같은 값). 비어 있으면 범례 항목도 숨긴다 */
   markerDates?: string[]
   markerLabel?: string
+  /** 차트 높이 — 가로로 긴 카드(성과 추이)는 lg로 추세가 눌리지 않게 한다 */
+  height?: 'md' | 'lg'
 }
 
 export function EquityLineChart({
@@ -35,11 +37,13 @@ export function EquityLineChart({
   assetLabel = '내 자산',
   principalLabel = '투입 원금',
   valueFormatter = (value: number) => fmtDecimal(value, 1),
-  yAxisWidth = 32,
+  // 지수 눈금은 범위가 좁으면 "102.5"처럼 소수가 붙는다 — 모바일 12px 글자에서 잘리지 않는 폭
+  yAxisWidth = 40,
   yAxisTickFormatter,
-  dateTickFormatter = fmtMonthDay,
+  dateTickFormatter,
   markerDates = [],
   markerLabel,
+  height = 'md',
 }: Props) {
   if (rows.length === 0) {
     return <p className="py-10 text-center text-sm text-muted-foreground">표시할 자산 추이 데이터가 없습니다.</p>
@@ -67,7 +71,10 @@ export function EquityLineChart({
         data={rows}
         x="date"
         title={title}
-        xFormat={dateTickFormatter}
+        height={height}
+        xFormat={dateTickFormatter ?? dateAxisTickFormatter(rows.map((r) => r.date))}
+        // 기본 포맷터("26.03")를 쓸 때만 월 첫날 눈금으로 고정한다 — 직접 준 포맷터는 날짜 단위가 다를 수 있다
+        xAxis={dateTickFormatter ? undefined : { ticks: monthStartTicks(rows.map((r) => r.date)) }}
         yFormat={yAxisTickFormatter}
         yWidth={yAxisWidth}
         tooltip={{
@@ -76,8 +83,9 @@ export function EquityLineChart({
         }}
       >
         {markerDates.map((d) => <ReferenceLine key={d} x={d} stroke="var(--muted-foreground)" strokeDasharray="2 4" />)}
-        <Line type="monotone" dataKey="principal" name={principalLabel} stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={false} />
-        <Line type="monotone" dataKey="asset" name={assetLabel} stroke="var(--chart-1)" strokeWidth={2.5} dot={false} />
+        {/* 점이 하나뿐이면 선이 그려지지 않아 축만 보이므로 그때만 점을 찍는다 */}
+        <Line type="monotone" dataKey="principal" name={principalLabel} stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={rows.length < 2} />
+        <Line type="monotone" dataKey="asset" name={assetLabel} stroke="var(--chart-1)" strokeWidth={2.5} dot={rows.length < 2} />
       </ChartFrame>
     </div>
   )

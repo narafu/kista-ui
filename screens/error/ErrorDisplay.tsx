@@ -11,25 +11,39 @@ import { useReloadOnChunkError } from '@shared/lib/hooks/use-reload-on-chunk-err
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 
-type ErrCfg = { badge: string; title: string; desc: string; colorVar: string; bgVar: string }
+type ErrCfg = { label: string; title: string; desc: string; toneClass: string; dotClass: string }
 // 호출부(app/**/error.tsx, not-found.tsx) 4곳이 실제로 전달하는 코드는 404·500뿐이다.
 type ErrorCode = 404 | 500
 
-const CFGS: Record<ErrorCode, ErrCfg> = {
-  404: {
-    badge: 'SYMBOL NOT FOUND',
-    title: '종목을 찾을 수 없음',
-    desc: '상장 폐지된 종목이거나 존재하지 않는 경로입니다.',
-    colorVar: 'var(--neg)',
-    bgVar: 'var(--neg-bg)',
-  },
-  500: {
-    badge: 'CIRCUIT BREAKER',
-    title: '서버 장애 감지',
-    desc: '예상치 못한 내부 오류가 발생했습니다.',
-    colorVar: 'var(--pos)',
-    bgVar: 'var(--pos-bg)',
-  },
+// 색은 상태 토큰으로 — 손익색(pos 빨강·neg 파랑)을 오류에 쓰면 "수익·손실"로 읽힌다
+const NOT_FOUND: ErrCfg = {
+  label: '페이지 없음',
+  title: '페이지를 찾을 수 없습니다',
+  desc: '주소가 바뀌었거나 없는 페이지입니다. 대시보드에서 다시 찾아보세요.',
+  toneClass: 'bg-info-bg text-info',
+  dotClass: 'bg-info',
+}
+
+// 서버 컴포넌트에서 난 오류는 Next가 digest를 붙여 넘긴다 — digest가 없으면 브라우저에서 화면을 그리다 난 오류다
+const SERVER_ERROR: ErrCfg = {
+  label: '서버 오류',
+  title: '서버에서 화면을 만들지 못했습니다',
+  desc: '잠시 후 다시 시도해주세요. 계속되면 관리자에게 알리세요.',
+  toneClass: 'bg-status-error-bg text-status-error',
+  dotClass: 'bg-status-error',
+}
+
+const RENDER_ERROR: ErrCfg = {
+  label: '화면 오류',
+  title: '화면을 표시하지 못했습니다',
+  desc: '화면을 그리는 중에 오류가 났습니다. 다시 시도하거나 이전 페이지로 돌아가세요.',
+  toneClass: 'bg-warn-bg text-warn',
+  dotClass: 'bg-warn',
+}
+
+function configFor(code: ErrorCode, error?: Error & { digest?: string }): ErrCfg {
+  if (code === 404) return NOT_FOUND
+  return error?.digest ? SERVER_ERROR : RENDER_ERROR
 }
 
 interface ErrorDisplayProps {
@@ -43,7 +57,7 @@ interface ErrorDisplayProps {
 export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayProps) {
   const router = useRouter()
   const pathname = usePathname()
-  const cfg = CFGS[code]
+  const cfg = configFor(code, error)
   const timeStr = useSyncExternalStore(
     () => () => {},
     () => fmtTime(new Date()),
@@ -59,12 +73,9 @@ export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayPro
       <div className="error-code-num">{code}</div>
 
       {/* 에러 상태 + 감지 시각 */}
-      <div
-        className="error-status-line"
-        style={{ background: cfg.bgVar, borderColor: cfg.colorVar }}
-      >
-        <span className="error-pulse-dot" style={{ background: cfg.colorVar }} />
-        <span style={{ color: cfg.colorVar }}>{cfg.badge}</span>
+      <div className={cn('error-status-line', cfg.toneClass)}>
+        <span className={cn('error-pulse-dot', cfg.dotClass)} />
+        <span>{cfg.label}</span>
         {timeStr && (
           <>
             <span className="error-status-line-sep" />
@@ -114,7 +125,8 @@ export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayPro
   }
 
   return (
-    <div className="error-page-bg min-h-screen grid place-items-center relative overflow-hidden">
+    // 레이아웃 밖(루트 오류·404)에서 그려지므로 스스로 main 랜드마크가 된다
+    <main className="error-page-bg min-h-screen grid place-items-center relative overflow-hidden">
       <div className="absolute top-6 left-8 flex items-center gap-2">
         <Image src="/logo.png" alt="" width={22} height={22} className="size-[22px] rounded-[5px]" />
         <span
@@ -124,6 +136,6 @@ export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayPro
         </span>
       </div>
       {content}
-    </div>
+    </main>
   )
 }

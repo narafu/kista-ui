@@ -71,6 +71,7 @@
   --color-sidebar-active-fg: var(--sidebar-active-fg);
   --color-gold: var(--gold);
   --color-border-strong: var(--border-strong);
+  --color-border-input: var(--border-input);
   --color-status-error-border: var(--status-error-border);
   --color-selection-border: var(--selection-border);
   --color-selection-hover-border: var(--selection-hover-border);
@@ -91,7 +92,7 @@
   color-scheme: light;
 
   /* Rose-gold palette */
-  /* 주의: rose-300~400은 다크 오버라이드 없음 — 다크 화면 배경/텍스트에 직접 사용 금지. rose-500~700은 다크 오버라이드 있음(292행 부근) */
+  /* 주의: rose-400은 다크 오버라이드 없음(rose-300은 카드 hover 테두리용 다크 값만 있다) — 다크 화면 배경/텍스트에 직접 사용 금지. rose-500~700은 다크 오버라이드 있음(292행 부근) */
   --rose-50:  #FCEFE8;
   --rose-100: #F7DCCD;
   --rose-200: #EFC2AB;
@@ -130,6 +131,12 @@
   --chart-3: #E0A38C;
   --chart-4: #7A4F3F;
   --chart-5: #C2A079;
+  /* 공포탐욕 구간색(게이지·추이선). 라이트는 흰 카드 위 선이 3:1 이상 되도록 한 단계 어둡게 */
+  --fear-greed-1: #D14B3F;
+  --fear-greed-2: #C06A3C;
+  --fear-greed-3: #957424;
+  --fear-greed-4: #5A8540;
+  --fear-greed-5: #3F8F6B;
 
   /* 5분위 선 그래프 색상 — 단일 색조 램프는 얇은 선 5개가 실제로는 잘 구분되지 않아
      주황→코랄→로즈→마젠타→블루바이올렛으로 이어지는 하나의 웜톤 그러데이션을 사용한다.
@@ -197,6 +204,8 @@
 
   /* Border tokens */
   --border-strong: oklch(0.86 0.018 50);
+  /* 입력칸(Input·Select·AmountInput·월/연 선택) 경계 — 빈 칸도 보이도록 카드 배경 대비 3:1 이상(WCAG 1.4.11). 흰 카드 위 3.15:1 */
+  --border-input: #9A8F88;
 
   /* 진행·예산 막대 — 시세의 상승(빨강)·하락(파랑)과 뜻이 섞이지 않게 브랜드 톤 한 가지로 칠한다.
      초과처럼 경고가 필요한 상태만 --status-error, 목표 달성은 --status-ok를 쓴다 */
@@ -215,7 +224,8 @@
   --foreground:         #E8E6E3;
   --card:               #1B1C1F;
   --card-foreground:    #E8E6E3;
-  --popover:            #1B1C1F;
+  /* 카드(#1B1C1F)와 같으면 카드 위 팝오버 윤곽이 사라져 한 단계 밝게 둔다 */
+  --popover:            #232427;
   --popover-foreground: #E8E6E3;
   --primary:            #C99780;
   --primary-foreground: #1A1108;
@@ -226,15 +236,22 @@
   --accent:             rgba(214,169,142,0.16);
   --accent-foreground:  #EAC3AC;
   --destructive:        #FF8174;
-  --border:             rgba(232,230,227,0.07);
+  /* 0.07은 카드 위 1.19:1로 카드·표 행 구분선이 배경에 묻혀 0.11로 올린다(1.33:1) */
+  --border:             rgba(232,230,227,0.11);
   --input:              rgba(232,230,227,0.10);
   --ring:               #C99780;
 
   --chart-1: #D6A98E;
   --chart-2: #D9B375;
   --chart-3: #E0A38C;
-  --chart-4: #7A4F3F;
+  /* 관리자 Privacy 누적손익선 — 라이트 값(#7A4F3F)은 다크 카드 위 2.45:1 */
+  --chart-4: #B5826C;
   --chart-5: #C2A079;
+  --fear-greed-1: #D14B3F;
+  --fear-greed-2: #E08A5C;
+  --fear-greed-3: #C9A14A;
+  --fear-greed-4: #7FA85C;
+  --fear-greed-5: #3F8F6B;
 
   --quintile-1: #dd6f23;
   --quintile-2: #e36368;
@@ -277,9 +294,14 @@
   --selection-halo: rgba(214, 169, 142, 0.13);
 
   --sh-card: 0 1px 2px rgba(0,0,0,.36), 0 8px 18px rgba(0,0,0,.42);
+  --sh-rose: 0 8px 22px rgba(0,0,0,.45), 0 0 0 1px rgba(214,169,142,.18); /* 다크 — 붉은 번짐 대신 진한 그림자 + 옅은 테두리 */
 
   /* Dark mode border & alpha rose */
   --border-strong: rgba(232, 230, 227, 0.14);
+  /* 카드 #1B1C1F 위 3.1:1 */
+  --border-input: rgba(232, 230, 227, 0.38);
+  /* 카드 hover 테두리 — 라이트 #E0A38C를 다크에 그대로 쓰면 밝게 튄다. 카드 위 5.3:1 */
+  --rose-300: #B98468;
   --rose-50: rgba(214, 169, 142, 0.08);
   --rose-100: rgba(214, 169, 142, 0.10);
   --rose-200: rgba(214, 169, 142, 0.18);
@@ -332,6 +354,17 @@
   summary {
     cursor: pointer;
   }
+}
+
+/* 가로 스크롤 표의 단서 — 가려진 쪽 가장자리에만 그림자가 보인다(배경 attachment local/scroll 조합, JS 없음).
+   표 행 배경이 투명해야 보인다. 배경은 카드색이라 카드 안 표에 쓴다 */
+@utility scroll-cue-x {
+  background:
+    linear-gradient(to right, var(--card) 40%, transparent) left / 2rem 100% no-repeat local,
+    linear-gradient(to left, var(--card) 40%, transparent) right / 2rem 100% no-repeat local,
+    radial-gradient(farthest-side at 0 50%, color-mix(in oklab, var(--foreground) 18%, transparent), transparent) left / 0.75rem 100% no-repeat scroll,
+    radial-gradient(farthest-side at 100% 50%, color-mix(in oklab, var(--foreground) 18%, transparent), transparent) right / 0.75rem 100% no-repeat scroll;
+  background-color: var(--card);
 }
 
 /* 그라데이션 토큰은 색 유틸리티(background-color)로 못 쓴다 — background-image로 */
@@ -405,7 +438,7 @@
   display: inline-block;
   width: 6px; height: 6px;
   border-radius: 50%;
-  background: var(--pos);
+  /* 색은 ErrorDisplay가 상태 토큰 유틸리티(bg-*)로 준다 */
   flex-shrink: 0;
   animation: errorDotBlink 1.3s ease-in-out infinite;
 }
@@ -439,10 +472,8 @@
   border-radius: 999px;
   border: 1px solid;
   border-color: color-mix(in oklab, currentColor 45%, transparent);
-  font-family: var(--font-mono);
   font-size: 12.5px;
   font-weight: 700;
-  letter-spacing: 0.12em;
   margin-bottom: 26px;
   animation: errorFadeUp 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
   animation-delay: 0.08s;
@@ -566,4 +597,16 @@ img[data-nimg][height="78"] { height: 78px; }
   border-radius: 9999px;
   background-color: currentColor;
   vertical-align: middle;
+}
+
+/* recharts 축 눈금 — 차트마다 tick fontSize(11px)를 속성으로 주지만, 모바일은 본문 글자가 커서 상대적으로 작아 보여 12px로 올린다.
+   SVG 표현 속성(font-size="11")은 CSS보다 우선순위가 낮아 이 규칙이 이긴다 */
+@media (max-width: 1023.98px) {
+  .recharts-cartesian-axis-tick-value {
+    font-size: 12px;
+  }
+}
+/* 마우스를 올린 점(activeDot) 테두리 — recharts 기본 흰색(#fff)은 다크 카드 위에서 흰 고리로 튄다 */
+.recharts-active-dot circle {
+  stroke: var(--card);
 }
