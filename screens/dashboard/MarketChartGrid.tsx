@@ -31,7 +31,7 @@ export function MarketChartGrid() {
           onChange={setRange}
         />
       </div>
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4">
         {MARKET_CHART_CATEGORIES.map((category, i) => {
           // 접기는 CSS로 한다 — 서버는 화면 폭을 몰라 JS로 거르면 모바일에서 하이드레이션 직후 카드 4장이 빠지며 화면이 튄다.
           // 숨은 카드는 모바일에서 차트를 마운트하지 않아 시세 요청도 나가지 않는다

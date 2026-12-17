@@ -8,7 +8,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { dateAxisTickFormatter, fmtUsd, pnlTextClass } from '@shared/lib/format'
+import { dateAxisTickFormatter, fmtUsd, monthStartTicks, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { type EtfRequestSymbol } from '@domains/stats/model/types'
 import { formatCagr, formatHousingBenchmarkDate } from '@domains/stats/lib/housingBenchmarkChartFormatters'
@@ -66,6 +66,7 @@ export function EtfPriceChart({ enabled, period, symbol, label }: Props) {
                 title={`${label} 일별 종가`}
                 height="lg"
                 xFormat={dateAxisTickFormatter(points.map((p) => p.tradeDate))}
+                xAxis={{ ticks: monthStartTicks(points.map((p) => p.tradeDate)) }}
                 yFormat={(value) => `$${fmtUsd(value, 0)}`}
                 tooltip={{
                   labelFormatter: (tickLabel) => formatHousingBenchmarkDate(String(tickLabel)),

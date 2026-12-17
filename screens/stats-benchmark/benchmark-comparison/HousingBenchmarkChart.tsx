@@ -62,7 +62,7 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
           title={`투자와 ${benchmarkLabel} ${isDaily ? '일별' : '주별'} 누적 성과 선 차트`}
           height="lg"
           xFormat={formatAxisLabel}
-          yWidth={36}
+          yWidth={40}
           tooltip={{
             labelFormatter: (label) => formatTooltipLabel(String(label)),
             formatter: (value, name, item) => {

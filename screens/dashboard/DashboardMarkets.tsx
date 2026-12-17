@@ -13,7 +13,7 @@ export function DashboardMarkets({ initialWeekStartDate, isAuthenticated }: Prop
   return (
     <>
       {/* 달력 | CNN 공탐 | 크립토 공탐 */}
-      <div className="grid grid-cols-1 lg:grid-cols-3 gap-4 mb-4">
+      <div className="grid grid-cols-1 xl:grid-cols-3 gap-4 mb-4">
         <WeeklyMarketCalendar initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
         <FearGreedSection />
       </div>

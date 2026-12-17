@@ -131,6 +131,28 @@ export function dateAxisTickFormatter(dates: readonly string[]): (value: string)
   }
 }
 
+/**
+ * 300일을 넘는 날짜 축의 눈금 — 각 달의 첫 데이터 날짜만 고른다. 일별 점을 그대로 두면 recharts가 고른 눈금이
+ * 같은 달에 둘씩 걸려 "26.02, 26.02, 26.03"처럼 반복된다. 300일 이하는 undefined(recharts가 고른다).
+ * dateAxisTickFormatter와 같은 기준이라 둘을 함께 쓴다.
+ */
+export function monthStartTicks(dates: readonly string[]): string[] | undefined {
+  const first = dates[0]
+  const last = dates[dates.length - 1]
+  if (!first || !last) return undefined
+  if (Math.abs(Date.parse(last) - Date.parse(first)) / DAY_MS <= LONG_AXIS_DAYS) return undefined
+  const ticks: string[] = []
+  let month = ''
+  for (const date of dates) {
+    const ym = date.slice(0, 7)
+    if (ym !== month) {
+      ticks.push(date)
+      month = ym
+    }
+  }
+  return ticks
+}
+
 /** 시각만 (24시간제) */
 export function fmtTime(dateStr: string | Date): string {
   return new Date(dateStr).toLocaleTimeString('ko-KR', { hour12: false })

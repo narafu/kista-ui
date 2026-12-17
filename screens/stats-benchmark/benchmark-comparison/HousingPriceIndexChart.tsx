@@ -65,7 +65,7 @@ export function HousingPriceIndexChart({ enabled, period, regionCode, regionLabe
                 title={`${regionLabel} 아파트 매매가격지수 선 차트`}
                 height="lg"
                 xFormat={formatHousingBenchmarkAxisWeek}
-                yWidth={36}
+                yWidth={40}
                 tooltip={{
                   labelFormatter: (label) => formatHousingBenchmarkDate(String(label)),
                   formatter: (value) => formatHousingIndexValue(value),

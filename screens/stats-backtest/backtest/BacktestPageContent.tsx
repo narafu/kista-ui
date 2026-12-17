@@ -55,7 +55,8 @@ export function BacktestPageContent() {
               assetLabel="총자산"
               principalLabel="투입 원금"
               valueFormatter={(v) => `$${fmtUsd(v)}`}
-              yAxisWidth={44}
+              // "$12.3K" 같은 축약 금액은 모바일 12px 글자에서 약 40px + 눈금 여백 8px
+              yAxisWidth={52}
               yAxisTickFormatter={fmtCompactUsd}
               markerDates={result.cycleStartDates}
               markerLabel="사이클 시작"

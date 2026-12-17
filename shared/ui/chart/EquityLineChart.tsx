@@ -1,7 +1,7 @@
 'use client'
 
 import { Line, ReferenceLine } from 'recharts'
-import { dateAxisTickFormatter, fmtDate, fmtDecimal } from '@shared/lib/format'
+import { dateAxisTickFormatter, fmtDate, fmtDecimal, monthStartTicks } from '@shared/lib/format'
 import { ChartFrame } from './ChartFrame'
 
 interface EquityLineChartRow {
@@ -37,7 +37,8 @@ export function EquityLineChart({
   assetLabel = '내 자산',
   principalLabel = '투입 원금',
   valueFormatter = (value: number) => fmtDecimal(value, 1),
-  yAxisWidth = 32,
+  // 지수 눈금은 범위가 좁으면 "102.5"처럼 소수가 붙는다 — 모바일 12px 글자에서 잘리지 않는 폭
+  yAxisWidth = 40,
   yAxisTickFormatter,
   dateTickFormatter,
   markerDates = [],
@@ -72,6 +73,8 @@ export function EquityLineChart({
         title={title}
         height={height}
         xFormat={dateTickFormatter ?? dateAxisTickFormatter(rows.map((r) => r.date))}
+        // 기본 포맷터("26.03")를 쓸 때만 월 첫날 눈금으로 고정한다 — 직접 준 포맷터는 날짜 단위가 다를 수 있다
+        xAxis={dateTickFormatter ? undefined : { ticks: monthStartTicks(rows.map((r) => r.date)) }}
         yFormat={yAxisTickFormatter}
         yWidth={yAxisWidth}
         tooltip={{
