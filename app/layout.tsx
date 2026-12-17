@@ -5,6 +5,7 @@ import { Providers } from '@shared/providers/Providers'
 import { TITLE_TEMPLATE } from '@shared/lib/metadata'
 import "./globals.css";
 import { FONT_VARIABLES } from '@shared/lib/fonts'
+import { THEME_COLOR } from '@shared/lib/themeColor'
 
 export const metadata: Metadata = {
   // 하위 화면은 title에 이름만 쓴다 — 접미사는 TITLE_TEMPLATE이 붙인다
@@ -23,10 +24,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
-  // 브라우저 상단 바·PWA 창 색을 화면 배경(globals.css --background)에 맞춘다 — 다크 사용자에게 밝은 바가 뜨지 않게
+  // 브라우저 상단 바·PWA 창 색을 화면 배경(globals.css --background)에 맞춘다 — 다크 사용자에게 밝은 바가 뜨지 않게.
+  // 앱 안에서 고른 테마는 ThemeColorSync(Providers)가 이 meta를 덮어 맞춘다
   themeColor: [
-    { media: '(prefers-color-scheme: light)', color: '#FDFBF9' },
-    { media: '(prefers-color-scheme: dark)', color: '#131416' },
+    { media: '(prefers-color-scheme: light)', color: THEME_COLOR.light },
+    { media: '(prefers-color-scheme: dark)', color: THEME_COLOR.dark },
   ],
 };
 

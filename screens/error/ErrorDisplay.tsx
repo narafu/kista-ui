@@ -19,7 +19,7 @@ type ErrorCode = 404 | 500
 const NOT_FOUND: ErrCfg = {
   label: '페이지 없음',
   title: '페이지를 찾을 수 없습니다',
-  desc: '주소가 바뀌었거나 없는 페이지입니다. 대시보드에서 다시 찾아 주세요.',
+  desc: '주소가 바뀌었거나 없는 페이지입니다. 대시보드에서 다시 찾아보세요.',
   toneClass: 'bg-info-bg text-info',
   dotClass: 'bg-info',
 }
@@ -28,7 +28,7 @@ const NOT_FOUND: ErrCfg = {
 const SERVER_ERROR: ErrCfg = {
   label: '서버 오류',
   title: '서버에서 화면을 만들지 못했습니다',
-  desc: '잠시 뒤 다시 시도해 주세요. 계속되면 관리자에게 알려 주세요.',
+  desc: '잠시 후 다시 시도해주세요. 계속되면 관리자에게 알리세요.',
   toneClass: 'bg-status-error-bg text-status-error',
   dotClass: 'bg-status-error',
 }
@@ -36,7 +36,7 @@ const SERVER_ERROR: ErrCfg = {
 const RENDER_ERROR: ErrCfg = {
   label: '화면 오류',
   title: '화면을 표시하지 못했습니다',
-  desc: '화면을 그리는 중에 오류가 났습니다. 다시 시도하거나 이전 페이지로 돌아가 주세요.',
+  desc: '화면을 그리는 중에 오류가 났습니다. 다시 시도하거나 이전 페이지로 돌아가세요.',
   toneClass: 'bg-warn-bg text-warn',
   dotClass: 'bg-warn',
 }

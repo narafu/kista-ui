@@ -50,11 +50,12 @@ function collectCategoryNames(categories: readonly FinanceCategory[], names: Map
 
 // 집계 응답은 카테고리를 categoryId만 싣는다 — 카테고리 목록에서 이름을 찾는다(AssetForm·AssetRecordList와 같은 init이라 요청이 합쳐진다).
 // 목록은 트리라 하위(children)까지 모두 담는다. 미기록 경고처럼 하위 id가 올 수 있다.
-// 로딩 중에는 "…", 다 받았는데 없으면(삭제된 카테고리 등) id 대신 "알 수 없는 카테고리"를 보인다 — UUID는 사용자에게 의미가 없다.
+// 로딩 중에는 "…", 다 받았는데 없거나(삭제된 카테고리 등) 목록 조회가 실패하면 id 대신 "알 수 없는 카테고리"를 보인다 — UUID는 사용자에게 의미가 없다.
+// 실패를 따로 보지 않으면 "…"가 로딩처럼 계속 남는다.
 export function useAssetCategoryLabel(): (categoryId: string) => string {
-  const { data } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } })
+  const { data, isError } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } })
   const names = useMemo(() => collectCategoryNames(data?.items ?? [], new Map()), [data])
-  const loaded = !!data
+  const loaded = !!data || isError
   return useCallback(
     (categoryId: string) => names.get(categoryId) ?? (loaded ? UNKNOWN_CATEGORY_LABEL : '…'),
     [names, loaded],
