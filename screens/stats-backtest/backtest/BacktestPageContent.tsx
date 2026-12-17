@@ -4,7 +4,7 @@ import { useEffect, useRef } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BacktestForm } from '@domains/strategy/run-backtest/BacktestForm'
 import { useBacktestForm } from '@domains/strategy/run-backtest/model/useBacktestForm'
-import { fmtDate, fmtUsd } from '@shared/lib/format'
+import { fmtCompactUsd, fmtUsd } from '@shared/lib/format'
 import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
 import { Surface } from '@shared/ui/Surface'
 import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
@@ -56,8 +56,7 @@ export function BacktestPageContent() {
               principalLabel="투입 원금"
               valueFormatter={(v) => `$${fmtUsd(v)}`}
               yAxisWidth={44}
-              yAxisTickFormatter={(v) => fmtUsd(v, 0)}
-              dateTickFormatter={fmtDate}
+              yAxisTickFormatter={fmtCompactUsd}
               markerDates={result.cycleStartDates}
               markerLabel="사이클 시작"
             />

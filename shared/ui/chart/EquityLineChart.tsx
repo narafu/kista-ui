@@ -1,7 +1,7 @@
 'use client'
 
 import { Line, ReferenceLine } from 'recharts'
-import { fmtMonthDay, fmtDate, fmtDecimal } from '@shared/lib/format'
+import { dateAxisTickFormatter, fmtDate, fmtDecimal } from '@shared/lib/format'
 import { ChartFrame } from './ChartFrame'
 
 interface EquityLineChartRow {
@@ -22,7 +22,7 @@ interface Props {
   yAxisWidth?: number
   /** Y축 눈금 포맷터. 미지정 시 recharts 기본 포맷(기존 동작)을 그대로 사용한다 */
   yAxisTickFormatter?: (value: number) => string
-  /** X축 눈금 날짜 포맷터. 기본값은 기존 동작(fmtMonthDay, 연도 미포함)을 그대로 유지한다 */
+  /** X축 눈금 날짜 포맷터. 기본값은 rows 범위로 고른다(dateAxisTickFormatter — 300일 넘으면 "26.03") */
   dateTickFormatter?: (value: string) => string
   /** 세로 점선으로 표시할 날짜(rows의 date와 같은 값). 비어 있으면 범례 항목도 숨긴다 */
   markerDates?: string[]
@@ -37,7 +37,7 @@ export function EquityLineChart({
   valueFormatter = (value: number) => fmtDecimal(value, 1),
   yAxisWidth = 32,
   yAxisTickFormatter,
-  dateTickFormatter = fmtMonthDay,
+  dateTickFormatter,
   markerDates = [],
   markerLabel,
 }: Props) {
@@ -67,7 +67,7 @@ export function EquityLineChart({
         data={rows}
         x="date"
         title={title}
-        xFormat={dateTickFormatter}
+        xFormat={dateTickFormatter ?? dateAxisTickFormatter(rows.map((r) => r.date))}
         yFormat={yAxisTickFormatter}
         yWidth={yAxisWidth}
         tooltip={{
@@ -76,8 +76,9 @@ export function EquityLineChart({
         }}
       >
         {markerDates.map((d) => <ReferenceLine key={d} x={d} stroke="var(--muted-foreground)" strokeDasharray="2 4" />)}
-        <Line type="monotone" dataKey="principal" name={principalLabel} stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={false} />
-        <Line type="monotone" dataKey="asset" name={assetLabel} stroke="var(--chart-1)" strokeWidth={2.5} dot={false} />
+        {/* 점이 하나뿐이면 선이 그려지지 않아 축만 보이므로 그때만 점을 찍는다 */}
+        <Line type="monotone" dataKey="principal" name={principalLabel} stroke="var(--muted-foreground)" strokeWidth={2} strokeDasharray="5 4" dot={rows.length < 2} />
+        <Line type="monotone" dataKey="asset" name={assetLabel} stroke="var(--chart-1)" strokeWidth={2.5} dot={rows.length < 2} />
       </ChartFrame>
     </div>
   )

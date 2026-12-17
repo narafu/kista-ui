@@ -131,6 +131,12 @@
   --chart-3: #E0A38C;
   --chart-4: #7A4F3F;
   --chart-5: #C2A079;
+  /* 공포탐욕 구간색(게이지·추이선). 라이트는 흰 카드 위 선이 3:1 이상 되도록 한 단계 어둡게 */
+  --fear-greed-1: #D14B3F;
+  --fear-greed-2: #C06A3C;
+  --fear-greed-3: #957424;
+  --fear-greed-4: #5A8540;
+  --fear-greed-5: #3F8F6B;
 
   /* 5분위 선 그래프 색상 — 단일 색조 램프는 얇은 선 5개가 실제로는 잘 구분되지 않아
      주황→코랄→로즈→마젠타→블루바이올렛으로 이어지는 하나의 웜톤 그러데이션을 사용한다.
@@ -238,8 +244,14 @@
   --chart-1: #D6A98E;
   --chart-2: #D9B375;
   --chart-3: #E0A38C;
-  --chart-4: #7A4F3F;
+  /* 관리자 Privacy 누적손익선 — 라이트 값(#7A4F3F)은 다크 카드 위 2.45:1 */
+  --chart-4: #B5826C;
   --chart-5: #C2A079;
+  --fear-greed-1: #D14B3F;
+  --fear-greed-2: #E08A5C;
+  --fear-greed-3: #C9A14A;
+  --fear-greed-4: #7FA85C;
+  --fear-greed-5: #3F8F6B;
 
   --quintile-1: #dd6f23;
   --quintile-2: #e36368;

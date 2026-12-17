@@ -23,13 +23,14 @@ const MA_LINES = [
   { period: 120, key: 'sma120', colorVar: '--asset-series-6' },
   { period: 200, key: 'sma200', colorVar: '--muted-foreground' },
 ] as const // key = 서버 캔들의 SMA 필드(RAW 종가 기준)
-const RSI_COLOR_VAR = '--asset-series-4'
+// 기본선은 무채색 — 과매수·과매도 구간만 pos/neg로 칠해 색 자체가 신호가 되게 한다(남색 기본선은 neg 파랑과 1.2~1.4:1로 붙었다)
+const RSI_COLOR_VAR = '--muted-foreground'
 const LINE_OPTIONS = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false } as const
 
 // RSI 단일 on/off 토글용 — SegmentedToggle은 택1 그룹이라 쓰지 않고, 카드 헤더 토글(SegmentedToggle sm, 공포·탐욕 카드)과 같은 색·크기를 맞춘다
 function toggleButtonClass(active: boolean) {
   return cn(
-    'text-xs px-1.5 py-1 rounded font-medium transition-colors',
+    'flex min-h-8 items-center rounded px-2 text-xs font-medium transition-colors lg:min-h-6 lg:px-1.5',
     active ? 'bg-brand-fg-soft text-background' : 'text-muted-foreground hover:text-foreground hover:bg-accent',
   )
 }
@@ -137,6 +138,10 @@ export default function MarketChartCardInner({ category, range }: Props) {
         timeFormatter: (time: Time) => fmtDate(timeToDateStr(time)),
       },
       timeScale: { borderColor: border, tickMarkFormatter: tickMarkLabel },
+      // 기본값은 세로 터치 드래그·휠을 차트가 먹어 모바일에서 차트 위로 페이지가 안 내려가고, PC 휠은 확대가 된다.
+      // 가로 끌기와 핀치만 차트가 받고 세로 스크롤·휠은 페이지로 넘긴다
+      handleScroll: { mouseWheel: false, pressedMouseMove: true, horzTouchDrag: true, vertTouchDrag: false },
+      handleScale: { mouseWheel: false, pinch: true, axisPressedMouseMove: true, axisDoubleClickReset: true },
       // 위아래 여백을 넉넉히 둬 가장 낮은 가격 눈금이 잘리지 않게 한다
       rightPriceScale: { borderColor: border, scaleMargins: { top: 0.1, bottom: 0.12 } },
     })
@@ -183,6 +188,7 @@ export default function MarketChartCardInner({ category, range }: Props) {
           LineSeries,
           {
             ...LINE_OPTIONS,
+            lineWidth: 2,
             color: rsiColor,
             lastValueVisible: true,
             priceFormat: { type: 'price', precision: 0, minMove: 1 },

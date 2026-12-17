@@ -49,7 +49,7 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
               {formatHousingBenchmarkSeriesLabel(investmentLabel, investmentCurrency)}
             </span>
             <span className="flex items-center gap-1.5">
-              <span className="inline-block h-0 w-3.5 border-t-2 border-dashed border-chart-2" />
+              <span className="inline-block h-0 w-3.5 border-t-2 border-dashed border-muted-foreground" />
               {formatHousingBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
             </span>
           </div>
@@ -86,8 +86,9 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
             type="monotone"
             dataKey="benchmarkIndex"
             name={formatHousingBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
-            stroke="var(--chart-2)"
-            strokeWidth={2.5}
+            // 투자선(chart-1)과 chart-2는 다크 1.07:1로 사실상 같은 색 — 비교 기준선은 무채색 점선으로 뺀다(라이트 4.9:1, 다크 7.0:1)
+            stroke="var(--muted-foreground)"
+            strokeWidth={2}
             strokeDasharray="6 4"
             dot={false}
           />

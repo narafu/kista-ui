@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay } from './index'
+import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, dateAxisTickFormatter } from './index'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -240,5 +240,31 @@ describe('fmtMoneyOrDash', () => {
     expect(fmtMoneyOrDash(1234.5, 'USD')).toBe('$1,234.50')
     expect(fmtMoneyOrDash(null, 'USD')).toBe('-')
     expect(fmtMoneyOrDash(undefined, 'KRW')).toBe('-')
+  })
+})
+
+describe('fmtKrwAxisTick', () => {
+  it('10만 미만은 눈금이 겹치지 않게 소수 한 자리 만 또는 원 단위로 쓴다', () => {
+    expect([12_000, 9_000, 6_000, 3_000, 0].map(fmtKrwAxisTick)).toEqual(['1.2만', '9,000원', '6,000원', '3,000원', '0'])
+    expect(fmtKrwAxisTick(15_000)).toBe('1.5만')
+  })
+
+  it('10만 이상은 만, 1억 이상은 억 단위', () => {
+    expect(fmtKrwAxisTick(1_230_000)).toBe('123만')
+    expect(fmtKrwAxisTick(250_000_000)).toBe('2.5억')
+  })
+})
+
+describe('dateAxisTickFormatter', () => {
+  it('300일을 넘는 범위는 연·월로 쓴다', () => {
+    expect(dateAxisTickFormatter(['2025-01-02', '2026-03-15'])('2026-03-15')).toBe('26.03')
+  })
+
+  it('해를 넘는 짧은 범위는 연도를 붙인 일자로 쓴다', () => {
+    expect(dateAxisTickFormatter(['2025-12-01', '2026-01-20'])('2025-12-28')).toBe('25.12.28')
+  })
+
+  it('한 해 안의 짧은 범위는 월·일로 쓴다', () => {
+    expect(dateAxisTickFormatter(['2026-03-01', '2026-05-01'])('2026-03-15')).toBe(fmtMonthDay('2026-03-15'))
   })
 })

@@ -39,7 +39,11 @@ export function EquityCurveChart({
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
       <div className="px-4 pb-3">
         <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
-          <div className="flex items-center gap-2"><SectionTitle>누적 자산 추이</SectionTitle><RefreshingStatus active={stale} /></div>
+          <div>
+            <div className="flex items-center gap-2"><SectionTitle>누적 자산 추이</SectionTitle><RefreshingStatus active={stale} /></div>
+            {/* 위 KPI는 금액($)이라 같은 화면의 지수를 금액으로 읽기 쉽다 */}
+            <p className="mt-1 text-xs text-muted-foreground">기간 첫날 자산을 100으로 둔 지수입니다.</p>
+          </div>
           <StrategyTypeFilterToggle
             strategyTypes={strategyTypes}
             strategyTypeFilter={strategyTypeFilter}

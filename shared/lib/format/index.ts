@@ -94,10 +94,41 @@ export function fmtShortYearMonth(month: string): string {
  * 1억 이상은 "60,000만"처럼 길어져 앞자리가 잘리므로 억 단위로 줄인다. 정확한 금액은 툴팁의 fmtKrw로 보여준다.
  */
 export function fmtKrwAxisTick(value: number): string {
-  if (Math.abs(value) >= 100_000_000) {
+  const abs = Math.abs(value)
+  if (abs >= 100_000_000) {
     return `${(value / 100_000_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억`
   }
-  return `${Math.round(value / 10_000).toLocaleString('ko-KR')}만`
+  // 10만 미만을 만 단위 정수로 반올림하면 "1만, 1만, 0만"처럼 눈금이 겹친다 — 1만대는 소수 한 자리, 1만 미만은 원 단위
+  if (abs >= 100_000) return `${Math.round(value / 10_000).toLocaleString('ko-KR')}만`
+  if (abs >= 10_000) return `${(value / 10_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}만`
+  return value === 0 ? '0' : `${value.toLocaleString('ko-KR', { maximumFractionDigits: 0 })}원`
+}
+
+const DAY_MS = 86_400_000
+const LONG_AXIS_DAYS = 300
+
+/**
+ * 날짜('YYYY-MM-DD') 축 눈금 포맷터를 고른다 — 범위가 300일을 넘으면 "26.03"(연·월), 300일 이하인데 해가 바뀌면
+ * "25.12.28", 그 밖에는 fmtMonthDay("3. 15."). 1년·전체 기간 차트에서 월·일만 보이면 어느 해인지 구분할 수 없다.
+ */
+export function dateAxisTickFormatter(dates: readonly string[]): (value: string) => string {
+  const first = dates[0]
+  const last = dates[dates.length - 1]
+  if (!first || !last) return fmtMonthDay
+  const spanDays = Math.abs(Date.parse(last) - Date.parse(first)) / DAY_MS
+  const crossesYear = first.slice(0, 4) !== last.slice(0, 4)
+  if (spanDays > LONG_AXIS_DAYS) {
+    return (value: string) => {
+      const match = /^(\d{4})-(\d{2})/.exec(value)
+      return match ? `${match[1].slice(2)}.${match[2]}` : value
+    }
+  }
+  if (!crossesYear) return fmtMonthDay
+  // 짧은 기간이 해를 넘으면 연·월만으로는 눈금이 겹쳐 연도를 붙인 일자로
+  return (value: string) => {
+    const match = /^(\d{4})-(\d{2})-(\d{2})/.exec(value)
+    return match ? `${match[1].slice(2)}.${Number(match[2])}.${Number(match[3])}` : value
+  }
 }
 
 /** 시각만 (24시간제) */
