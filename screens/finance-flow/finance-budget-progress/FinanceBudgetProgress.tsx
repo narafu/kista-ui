@@ -33,8 +33,7 @@ interface BreakdownBarProps {
   actual: number
   allocated: number
   remaining: number
-  percent: number
-  /** 실제 사용률(%) — 막대(percent)는 100에서 멈추지만 글자는 120%처럼 그대로 보인다 */
+  /** 실제 사용률(%, 서버 usageRatio × 100) — 막대는 100에서 멈추지만 글자는 120%처럼 그대로 보인다 */
   usagePercent: number
   // 자체 예산이 없는 그룹(중간 카테고리) 행 — 하위 예산 합만 보여준다. 라벨은 굵게, 막대는 무채색, 숫자에 Σ.
   isGroup?: boolean
@@ -54,7 +53,7 @@ function barFillClass(isGroup: boolean, isOver: boolean, overIsGood: boolean, ne
   return overIsGood ? 'bg-status-ok' : 'bg-status-error'
 }
 
-function BreakdownBar({ label, actual, allocated, remaining, percent, usagePercent, isGroup = false, overIsGood }: BreakdownBarProps) {
+function BreakdownBar({ label, actual, allocated, remaining, usagePercent, isGroup = false, overIsGood }: BreakdownBarProps) {
   const isOver = remaining < 0
   const nearLimit = !isGroup && !isOver && !overIsGood && usagePercent >= NEAR_LIMIT_PERCENT
   // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 금액 열이 폭을 다 써서 막대가 거의 사라진다.
@@ -62,7 +61,7 @@ function BreakdownBar({ label, actual, allocated, remaining, percent, usagePerce
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap">
       <span className={cn('min-w-0 flex-1 truncate text-sm sm:w-24 sm:flex-none sm:shrink-0', isGroup ? 'font-medium text-foreground' : 'text-muted-foreground')}>{label}</span>
       <MeterBar
-        percent={percent}
+        percent={Math.min(usagePercent, 100)}
         className="order-last basis-full sm:order-none sm:flex-1"
         fillClassName={barFillClass(isGroup, isOver, overIsGood, nearLimit)}
       />
@@ -123,7 +122,6 @@ function BudgetTreeRow({ node, onSelect, overIsGood, showUnused }: BudgetTreeRow
           actual={node.actual}
           allocated={node.allocated}
           remaining={node.remaining}
-          percent={Math.min(node.usageRatio * 100, 100)}
           usagePercent={node.usageRatio * 100}
           isGroup={node.isGroup}
           overIsGood={overIsGood}
@@ -150,10 +148,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
   const budgetTree = progressQuery.data?.nodes ?? []
   const unbudgeted = progressQuery.data?.unbudgeted ?? []
   const unusedCount = countUnused(budgetTree)
-  // 전체 사용률 — 최상위 노드끼리는 겹치지 않으므로(그룹은 하위 합) 그 합이 이 유형의 총 예산이다
-  const totalAllocated = budgetTree.reduce((sum, node) => sum + node.allocated, 0)
-  const totalActual = budgetTree.reduce((sum, node) => sum + node.actual, 0)
-  const totalPercent = totalAllocated > 0 ? (totalActual / totalAllocated) * 100 : 0
+  // 총 예산 사용률은 UI에서 합산하지 않는다(ui-api-contract: 합계·비율은 서버 책임) — 서버가 총계를 주면 다시 단다
   const overIsGood = type !== 'EXPENSE'
 
   return (
@@ -170,25 +165,6 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
               <p className="py-8 text-center text-sm text-muted-foreground">설정한 예산이 없습니다. 예산 관리에서 예산을 등록하세요.</p>
             ) : (
               <div className="space-y-2">
-                {totalAllocated > 0 && (
-                  <div className="mb-3 space-y-1.5 border-b border-border pb-3">
-                    <p className="flex items-baseline justify-between gap-2">
-                      <span className="text-sm text-muted-foreground">총 예산 중</span>
-                      <span className="text-lg font-semibold tabular-nums">
-                        {Math.round(totalPercent)}% {overIsGood ? '달성' : '사용'}
-                      </span>
-                    </p>
-                    <MeterBar
-                      percent={Math.min(totalPercent, 100)}
-                      className="h-2.5"
-                      fillClassName={
-                        totalPercent > 100
-                          ? overIsGood ? 'bg-status-ok' : 'bg-status-error'
-                          : !overIsGood && totalPercent >= NEAR_LIMIT_PERCENT ? 'bg-warn' : 'bg-progress'
-                      }
-                    />
-                  </div>
-                )}
                 {budgetTree.map((node) => (
                   <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} overIsGood={overIsGood} showUnused={showUnused} />
                 ))}
