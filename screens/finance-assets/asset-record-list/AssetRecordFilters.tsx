@@ -26,7 +26,7 @@ interface Props {
 }
 
 // 기준월은 페이지 상단 AssetOverview의 select와 통일돼 여기 자체 필터로는 없다 — 카테고리·자산군·시장
-// 순으로 배치한다. 모바일은 grid-cols-2라 자연스럽게 1행(카테고리·자산군)·2행(시장)이 된다.
+// 순으로 배치한다. 모바일은 grid-cols-2라 자연스럽게 1행(카테고리·자산군)·2행(시장·메모)이 된다.
 export function AssetRecordFilters({
   categoryTree,
   categoryPath,
@@ -49,10 +49,7 @@ export function AssetRecordFilters({
 
   return (
     <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:flex-wrap">
-      <div className="flex flex-wrap gap-2">
-        <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
-      </div>
-
+      <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
       <Select items={assetClassOptions.map(([value, label]) => ({ value, label }))} value={assetClass} onValueChange={(value) => { if (value) onAssetClassChange(value) }}>
         <SelectTrigger aria-label="자산군" className="w-full lg:w-32"><SelectValue /></SelectTrigger>
         <SelectContent>
@@ -72,7 +69,7 @@ export function AssetRecordFilters({
         onChange={(e) => onMemoQueryChange(e.target.value)}
         placeholder="메모 검색"
         aria-label="메모 검색"
-        className="col-span-2 w-full lg:col-span-1 lg:w-48"
+        className="w-full lg:w-48"
       />
     </div>
   )

@@ -73,7 +73,7 @@ export function StrategyTypeComparison({ byType, currency }: Props) {
         {/* 모바일 정렬 컨트롤은 제목 오른쪽에 둔다 — 목록 위에 따로 두면 제목과 사이가 떠 보인다 */}
         <div className="flex items-center justify-between gap-2">
           <SectionTitle>전략 유형 비교</SectionTitle>
-          {byType.length > 0 && <MobileSortControl {...sort.control} className="p-0" />}
+          {byType.length > 0 && <MobileSortControl {...sort.control} />}
         </div>
       </div>
       <div>

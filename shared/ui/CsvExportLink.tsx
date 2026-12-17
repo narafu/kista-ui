@@ -65,7 +65,7 @@ export function CsvExportLink({ href }: { href: string }) {
         <Download aria-hidden />
         CSV 내보내기
       </a>
-      {hidden === true && <p className="text-xs text-muted-foreground">파일에는 금액이 가려지지 않고 담깁니다.</p>}
+      {hidden === true && <p className="text-right text-xs text-muted-foreground">파일에는 금액이 가려지지 않고 담깁니다.</p>}
     </div>
   )
 }

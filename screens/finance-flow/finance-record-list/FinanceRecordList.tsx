@@ -131,7 +131,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
       ) : (
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-2">
+            <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
               <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
               <Input
                 type="search"
@@ -142,7 +142,12 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                 className="w-full lg:w-48"
               />
             </div>
-            <CsvExportLink href={csvExportHref('/api/finance/transactions/export', listQuery)} />
+            <div className="flex items-start gap-2">
+              {transactions.length > 0 && <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={handleSort} />}
+              <div className="ml-auto">
+                <CsvExportLink href={csvExportHref('/api/finance/transactions/export', listQuery)} />
+              </div>
+            </div>
           </div>
 
           {transactions.length === 0 ? (
@@ -205,7 +210,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                 </table>
               </div>
 
-              <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={handleSort} />
               <ul className="m-0 list-none divide-y rounded-xl border border-border p-0 lg:hidden" aria-label="거래내역">
                 {transactions.map((t) => {
                   const entry = index.get(t.categoryId)

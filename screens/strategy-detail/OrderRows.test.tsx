@@ -2,7 +2,13 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import { OrderRows } from './OrderRows'
+import { useTableSort } from '@shared/lib/hooks/use-table-sort'
+import { OrderRows as Rows, type SortKey } from './OrderRows'
+
+// 정렬 상태는 NextOrderCard가 갖는다
+function OrderRows(props: Omit<React.ComponentProps<typeof Rows>, 'sort'>) {
+  return <Rows {...props} sort={useTableSort<SortKey>('default')} />
+}
 
 describe('OrderRows', () => {
   const cancelOrders = [
@@ -85,14 +91,5 @@ describe('OrderRows', () => {
     await userEvent.click(screen.getByRole('button', { name: '주문가' })) // desc로 시작
     const tickers = () => within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => r.children[2].textContent)
     expect(tickers()).toEqual(['BBB', 'CCC', 'AAA'])
-  })
-
-  it('모바일 정렬 컨트롤은 세 건 이상일 때만 보인다', () => {
-    const order = (price: number) => ({ ticker: 'SOXL', direction: 'BUY' as const, orderType: 'LOC' as const, quantity: 1, price })
-    const { rerender } = renderApp(<OrderRows orders={[order(1), order(2)]} />)
-    expect(screen.queryByRole('combobox', { name: '정렬 기준' })).toBeNull()
-
-    rerender(<OrderRows orders={[order(1), order(2), order(3)]} />)
-    expect(screen.getByRole('combobox', { name: '정렬 기준' })).toBeInTheDocument()
   })
 })

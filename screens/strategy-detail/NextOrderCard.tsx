@@ -16,7 +16,9 @@ import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel
 import { SKIP_REASON_LABELS, CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE } from '@domains/strategy/order/model/skipReason'
 import type { NextOrderPreview, OrderWarning } from '@domains/strategy/order/model/types'
 import { directionUnplacedMessage, estimateSubtitle, pausedSkipReasonLabel, previewErrorMsg } from './orderBannerCopy'
-import { OrderRows, type CancelOrderVars } from './OrderRows'
+import { OrderRows, SORT_OPTIONS, type CancelOrderVars, type OrderSort, type SortKey } from './OrderRows'
+import { MobileSortControl } from '@shared/ui/MobileSortControl'
+import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
@@ -46,6 +48,7 @@ function getUnplacedDirections(mode: 'preview' | 'executed', preview: NextOrderP
 }
 
 interface ExecutedBodyProps {
+  sort: OrderSort
   placedOrders: NextOrderPreview['todayOrders']
   orders: NextOrderPreview['orders']
   unplacedDirections: OrderDirection[]
@@ -94,7 +97,7 @@ function CancelAllButton({ placedOrders, mutation, strategyId }: { placedOrders:
   )
 }
 
-function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, cancelAllMutation, strategyId, cancelOneMutation, cancellingId }: ExecutedBodyProps) {
+function ExecutedBody({ sort, placedOrders, orders, unplacedDirections, warnings, cancelAllMutation, strategyId, cancelOneMutation, cancellingId }: ExecutedBodyProps) {
   const { labelOf } = useMeta()
   // 마감 접수가 아직 없으면 AT_CLOSE 계획은 접수 시점 전이다(예: INFINITE 개장 매도 선접수 후 마감 배치 대상 BUY) —
   // 서버 미접수 판정(OrderPreviewWarning)의 closePlaced와 같은 기준. 미접수 방향은 위 미접수 목록이 이미 보여주므로 뺀다
@@ -106,7 +109,7 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, canc
         <p className="text-sm font-semibold text-info">{executedHeaderLabel(placedOrders)}</p>
         {placedOrders.length > 0 && <CancelAllButton placedOrders={placedOrders} mutation={cancelAllMutation} strategyId={strategyId} />}
       </div>
-      <OrderRows orders={placedOrders} cancelMutation={cancelOneMutation} cancellingId={cancellingId} />
+      <OrderRows sort={sort} orders={placedOrders} cancelMutation={cancelOneMutation} cancellingId={cancellingId} />
       {unplacedDirections.length > 0 && (
         <div className="border-t border-border">
           <div className="flex flex-col gap-0.5 px-6 py-3 border-b border-border">
@@ -116,13 +119,13 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, canc
               </p>
             ))}
           </div>
-          <OrderRows orders={orders.filter((o) => unplacedDirections.some((d) => d === o.direction))} />
+          <OrderRows sort={sort} orders={orders.filter((o) => unplacedDirections.some((d) => d === o.direction))} />
         </div>
       )}
       {pendingOrders.length > 0 && (
         <div className="border-t border-border">
           <p className="px-6 py-3 border-b border-border text-sm text-muted-foreground">{labelOf('orderTimings', 'AT_CLOSE')} 예정</p>
-          <OrderRows orders={pendingOrders} />
+          <OrderRows sort={sort} orders={pendingOrders} />
         </div>
       )}
     </div>
@@ -130,6 +133,7 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, canc
 }
 
 interface PreviewBodyProps {
+  sort: OrderSort
   preview: NextOrderPreview | undefined
   orders: NextOrderPreview['orders']
   isLoadingPreview: boolean
@@ -138,7 +142,7 @@ interface PreviewBodyProps {
   canExecute: boolean
 }
 
-function PreviewBody({ preview, orders, isLoadingPreview, isPreviewError, previewError, canExecute }: PreviewBodyProps) {
+function PreviewBody({ sort, preview, orders, isLoadingPreview, isPreviewError, previewError, canExecute }: PreviewBodyProps) {
   const fallback = asyncFallback({ isLoading: isLoadingPreview, isError: isPreviewError, error: previewError, errorMessage: previewErrorMsg(previewError), fallbackClassName: 'px-6 py-4' })
   if (fallback) return fallback
   // 미리보기는 전략 상태·휴장 무관 강제 계산이라(kista-api: preview() "휴장·상태 무관 강제 계산"),
@@ -155,11 +159,11 @@ function PreviewBody({ preview, orders, isLoadingPreview, isPreviewError, previe
     if (preview?.marketClosedToday && preview.skipReason === 'PRIVACY_BASE_BLOCKED') return <EmptyState variant="text" message={CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE} />
     return <EmptyState variant="text" message={preview?.skipReason ? SKIP_REASON_LABELS[preview.skipReason] : '예정된 주문이 없습니다.'} />
   }
-  if (!preview?.marketClosedToday) return <OrderRows orders={orders} />
+  if (!preview?.marketClosedToday) return <OrderRows sort={sort} orders={orders} />
   // 점선 테두리 = 아직 확정 전인 예상 주문. overflow-clip은 둥근 모서리를 자르되 표 헤더 sticky를 깨지 않는다
   return (
     <div data-testid="estimated-orders" className="mx-1 lg:mx-4 overflow-clip rounded-lg border border-dashed border-muted-foreground">
-      <OrderRows orders={orders} />
+      <OrderRows sort={sort} orders={orders} />
     </div>
   )
 }
@@ -184,6 +188,10 @@ export function NextOrderCard({
   const atEnd = useScrolledToEnd(listRef)
   const placedOrders = preview?.todayOrders ?? []
   const orders = preview?.orders ?? []
+  const sort = useTableSort<SortKey>('default')
+  // 두 건 이하는 한눈에 보여 정렬할 이유가 없다. 미리보기는 일시중지·로딩·실패 때 목록 대신 안내가 나온다
+  const showsPreviewRows = canExecute && !isLoadingPreview && !isPreviewError
+  const sortable = mode === 'executed' ? Math.max(placedOrders.length, orders.length) > 2 : showsPreviewRows && orders.length > 2
   // 전체 취소가 성공해 미리보기에서 취소할 주문이 사라지면 "전체 취소" 버튼이 언마운트돼 포커스가 body로 빠진다 — 카드 제목으로 옮긴다
   const titleRef = useRef<HTMLHeadingElement>(null)
   const focusTitleAfterCancelAll = useRef(false)
@@ -244,13 +252,15 @@ export function NextOrderCard({
       <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm xl:min-h-0 xl:flex-1">
         <div className="px-4">
           <div className="flex items-center justify-between gap-2">
-            <div>
+            <div className="flex items-center gap-2">
               {/* 전체 취소 뒤 포커스를 받는 제목이라 SectionTitle 대신 손수 둔다(ui.md 구역 제목 예외) */}
               <h2 ref={titleRef} tabIndex={-1} className="text-base font-medium leading-snug outline-none lg:text-lg">다음 주문</h2>
-              <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
+              {marketClosed && <Badge tone="none" size="md" className="bg-gold/15 text-gold">휴장</Badge>}
             </div>
-            {marketClosed && <Badge tone="none" size="md" className="self-start bg-gold/15 text-gold">휴장</Badge>}
+            {/* 목록 위에 따로 두면 정렬만 한 줄을 차지한다 — 전략 유형 비교 카드처럼 제목 오른쪽에 둔다 */}
+            {sortable && <MobileSortControl options={SORT_OPTIONS} activeKey={sort.sortKey} direction={sort.sortDirection} onSort={sort.handleSort} />}
           </div>
+          <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
           {/* 카드 밖에 두면 PC 2단에서 카드 아래로 떨어져 어느 주문 이야기인지 끊긴다 */}
           {preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
             <p className="mt-2 text-sm text-muted-foreground">전략 원장에 맞춰 매수 주문을 줄여 접수합니다.</p>
@@ -263,6 +273,7 @@ export function NextOrderCard({
         >
           {mode === 'executed' ? (
             <ExecutedBody
+              sort={sort}
               placedOrders={placedOrders}
               orders={orders}
               unplacedDirections={unplacedDirections}
@@ -274,6 +285,7 @@ export function NextOrderCard({
             />
           ) : (
             <PreviewBody
+              sort={sort}
               preview={preview}
               orders={orders}
               isLoadingPreview={isLoadingPreview}

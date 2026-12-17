@@ -56,25 +56,27 @@ export default function FearGreedCardInner({ title, data, loading, days, onDaysC
 
   return (
     <div className="flex flex-col gap-2">
-      <div className="flex flex-wrap items-center justify-between gap-y-1">
-        <div className="flex items-center gap-1.5 whitespace-nowrap">
+      {/* 기간 토글은 제목 옆에 다 들어가지 않는 폭이 많다 — 기준일을 제목 줄에 두고 토글은 카드 폭을 나눠 쓴다 */}
+      <div className="flex flex-wrap items-center justify-between gap-x-2 whitespace-nowrap">
+        <div className="flex items-center gap-1.5">
           <CardTitle>{title}</CardTitle>
           <span className="text-xs text-muted-foreground">{isAll ? '주봉' : '일봉'}</span>
         </div>
-        <SegmentedToggle
-          aria-label={`${title} 조회 기간`}
-          options={[...daysOptions]}
-          value={days}
-          onChange={onDaysChange}
-          size="sm"
-          className="ml-auto"
-        />
+        {current && (
+          <span className="text-xs text-muted-foreground">
+            {toKstDateString(current.date).replace(/-/g, '.')} KST
+          </span>
+        )}
       </div>
-      {current && (
-        <span className="text-xs text-muted-foreground">
-          {toKstDateString(current.date).replace(/-/g, '.')} KST
-        </span>
-      )}
+      <SegmentedToggle
+        aria-label={`${title} 조회 기간`}
+        options={[...daysOptions]}
+        value={days}
+        onChange={onDaysChange}
+        size="sm"
+        className="flex"
+        itemClassName="flex-1"
+      />
       <AsyncSection data={current} isLoading={!!loading} empty="표시할 데이터가 없습니다." skeleton="chart" fallbackClassName="h-[250px]">
         {(point) => (
           <>

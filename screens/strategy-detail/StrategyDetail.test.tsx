@@ -96,7 +96,8 @@ vi.mock('@domains/strategy/cycle-history/StrategyTradesTab', () => ({
   StrategyTradesTab: () => <div>strategy-trades-tab</div>,
 }))
 
-vi.mock('./OrderRows', () => ({
+vi.mock('./OrderRows', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./OrderRows')>()),
   OrderRows: ({ orders }: { orders: Array<{ ticker: string; direction: string }> }) => (
     <div data-testid="order-rows">{orders.map((o) => `${o.direction}-${o.ticker}`).join(',')}</div>
   ),

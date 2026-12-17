@@ -1,9 +1,12 @@
-import { render, screen } from '@testing-library/react'
+import type { ComponentProps } from 'react'
+import { render, screen, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
 import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { Strategy } from '@domains/strategy/model/types'
+import type { NextOrderPreview } from '@domains/strategy/order/model/types'
 import { NextOrderCard } from './NextOrderCard'
 
 const XL = '(min-width: 1280px)'
@@ -33,7 +36,7 @@ afterEach(() => {
   metrics.scrollTop = 0
 })
 
-function renderCard() {
+function renderCard(props: Partial<ComponentProps<typeof NextOrderCard>> = {}) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
       <MetaProvider meta={testMeta}>
@@ -46,6 +49,7 @@ function renderCard() {
           mode="preview"
           canExecute
           bannerText={null}
+          {...props}
         />
       </MetaProvider>
     </QueryClientProvider>,
@@ -82,5 +86,28 @@ describe('NextOrderCard xl 전용 스크롤 영역', () => {
     stubMetrics()
     const { container } = renderCard()
     expect(container.querySelector('.bg-gradient-to-t')).toBeNull()
+  })
+})
+
+describe('NextOrderCard 모바일 정렬 컨트롤', () => {
+  const order = (price: number) => ({ ticker: 'SOXL', direction: 'BUY', orderType: 'LOC', quantity: 1, price })
+  const preview = (count: number) => ({ orders: [10, 30, 20].slice(0, count).map(order), todayOrders: [] }) as unknown as NextOrderPreview
+  const control = () => screen.queryByRole('combobox', { name: '정렬 기준' })
+
+  it.each([
+    ['두 건 이하', { preview: preview(2) }, false],
+    ['세 건 이상', { preview: preview(3) }, true],
+    ['일시중지라 목록 대신 안내가 나올 때', { preview: preview(3), canExecute: false }, false],
+  ])('%s', (_name, props, shown) => {
+    renderCard(props)
+    expect(control() !== null).toBe(shown)
+  })
+
+  it('고른 기준으로 목록을 정렬한다', async () => {
+    renderCard({ preview: preview(3) })
+    await userEvent.click(control()!)
+    await userEvent.click(await screen.findByRole('option', { name: '주문가' }))
+    const prices = within(screen.getAllByRole('list')[0]).getAllByRole('listitem').map((li) => li.textContent?.match(/\$(\d+)/)?.[1])
+    expect(prices).toEqual(['30', '20', '10'])
   })
 })
