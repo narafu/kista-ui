@@ -79,8 +79,14 @@ export function AdminTradeFilterPanel({
 }: Props) {
   const { meta, labelOf } = useMeta()
   const [confirmOpen, setConfirmOpen] = useState(false)
-  const pausing = selectedStrategy?.status === 'ACTIVE'
+  // 다이얼로그 문구는 연 순간의 상태로 고정한다 — 성공하면 전략 목록이 먼저 갱신돼 닫히는 동안 일시중지↔재개가 뒤집히지 않게
+  const [pausing, setPausing] = useState(false)
   const nextStrategyActionLabel = selectedStrategy?.status === 'ACTIVE' ? '전략 일시중지' : '전략 재개'
+  const dialogActionLabel = pausing ? '전략 일시중지' : '전략 재개'
+  function handleConfirmOpenChange(next: boolean) {
+    if (next) setPausing(selectedStrategy?.status === 'ACTIVE')
+    setConfirmOpen(next)
+  }
   const userItems = users.map((user) => ({ value: user.id, label: user.label }))
   const brokerItems = brokers.map((broker) => ({ value: broker, label: labelOf('brokers', broker) }))
   // 계좌명(별칭) + 마스킹 번호. 계좌번호가 없는 계좌(메리츠)는 계좌명만으로 구분한다
@@ -132,9 +138,9 @@ export function AdminTradeFilterPanel({
                   </button>
                 }
                 open={confirmOpen}
-                onOpenChange={setConfirmOpen}
+                onOpenChange={handleConfirmOpenChange}
                 destructive={pausing}
-                title={`${nextStrategyActionLabel}하시겠습니까?`}
+                title={`${dialogActionLabel}하시겠습니까?`}
                 description={
                   pausing
                     ? `${targetUser} 사용자의 ${targetAccount} 계좌에서 ${labelOf('strategyTypes', selectedStrategy.type)} · ${selectedStrategy.ticker} 전략의 자동 매매를 멈추고, 오늘 접수된 미체결 주문을 취소합니다. 취소에 실패한 주문은 남을 수 있습니다. 재개할 때까지 새 주문이 나가지 않습니다.`

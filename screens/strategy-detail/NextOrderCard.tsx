@@ -198,9 +198,10 @@ export function NextOrderCard({
   const queryClient = useQueryClient()
   const cancelAllMutation = $api.useMutation('delete', '/api/trading-cycles/{id}/execute', {
     meta: { invalidate: false },
-    // 미리보기를 다시 받은 뒤 결과를 알린다 — 다이얼로그는 이 뒤에 ConfirmDialog가 닫는다
-    onSuccess: async (r) => {
-      await invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview'])
+    // 재조회는 기다리지 않는다 — 기다리면 다시 받은 미리보기에서 취소할 주문이 사라질 때 열린 다이얼로그가 버튼째 언마운트된다.
+    // 결과를 알리면 ConfirmDialog가 먼저 닫고, 미리보기는 그 뒤에 바뀐다
+    onSuccess: (r) => {
+      void invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview'])
       if (r.failedCount === 0) {
         toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
       } else if (r.credentialFailedCount > 0) {
