@@ -23,6 +23,11 @@ export const metadata: Metadata = {
 
 export const viewport: Viewport = {
   viewportFit: 'cover',
+  // 브라우저 상단 바·PWA 창 색을 화면 배경(globals.css --background)에 맞춘다 — 다크 사용자에게 밝은 바가 뜨지 않게
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#FDFBF9' },
+    { media: '(prefers-color-scheme: dark)', color: '#131416' },
+  ],
 };
 
 export default function RootLayout({

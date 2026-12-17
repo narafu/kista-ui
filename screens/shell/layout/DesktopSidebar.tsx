@@ -8,7 +8,8 @@ import { ThemeToggle } from '@shared/ui/theme-toggle/ThemeToggle'
 import { LogoutButton } from '@domains/user/logout/LogoutButton'
 import { Badge } from '@shared/ui/Badge'
 import { isNavItemActive, visibleNavItems } from './nav-items'
-import { isSectionTabActive } from '@shared/lib/utils'
+import { cn, isSectionTabActive } from '@shared/lib/utils'
+import { FOCUS_RING } from '@shared/ui/focusRing'
 import { SidebarNavItem } from './SidebarNavItem'
 
 const STATS_SUB_ITEMS = [
@@ -49,7 +50,7 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
       className="hidden lg:flex flex-col w-[232px] h-screen sticky top-0 shrink-0 border-r border-border px-4 py-6 overflow-y-auto bg-sidebar-bg"
     >
       {/* Logo */}
-      <Link href="/dashboard" className="flex items-center gap-2.5 px-2.5 pb-6">
+      <Link href="/dashboard" className={cn('flex items-center gap-2.5 rounded-lg px-2.5 pb-6', FOCUS_RING)}>
         <Image
           src="/logo.png"
           alt=""
@@ -72,7 +73,7 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
           const isCurrentPage = subItems ? pathname === href : active
           return (
             <div key={href}>
-              <SidebarNavItem href={href} label={label} icon={Icon} active={active} ariaCurrent={isCurrentPage} hoverClassName="hover:bg-rose-50/60 hover:text-foreground" />
+              <SidebarNavItem href={href} label={label} icon={Icon} active={active} ariaCurrent={isCurrentPage} />
               {subItems && (
                 <div className="flex flex-col gap-0.5 mt-0.5 ml-[15px] pl-4 border-l border-border">
                   {subItems.map((sub) => {
@@ -83,11 +84,13 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
                         key={sub.href}
                         href={subLinkHref}
                         aria-current={subActive ? 'page' : undefined}
-                        className={`px-3 py-1.5 rounded-lg text-sm transition-colors ${
+                        className={cn(
+                          'rounded-lg px-3 py-1.5 text-sm transition-colors',
+                          FOCUS_RING,
                           subActive
-                            ? 'text-sidebar-active-fg font-medium'
-                            : 'text-muted-foreground hover:text-foreground'
-                        }`}
+                            ? 'font-semibold text-sidebar-active-fg'
+                            : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+                        )}
                       >
                         {sub.label}
                       </Link>
@@ -104,11 +107,11 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
             <Link
               href="/admin"
               aria-current={pathname.startsWith('/admin') ? 'page' : undefined}
-              className={`flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium transition-colors ${
-                pathname.startsWith('/admin')
-                  ? 'bg-admin-bg text-admin-fg'
-                  : 'text-admin-fg hover:bg-admin-bg/60'
-              }`}
+              className={cn(
+                'flex items-center gap-3 rounded-lg px-3 py-2.5 text-sm font-medium transition-colors',
+                FOCUS_RING,
+                pathname.startsWith('/admin') ? 'bg-admin-bg font-semibold text-admin-fg' : 'text-admin-fg hover:bg-admin-bg/60',
+              )}
             >
               <ShieldCheck className="size-[18px] shrink-0" />
               관리자
@@ -125,12 +128,12 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
           <ThemeToggle />
         </div>
         {isAuthenticated ? (
-          <LogoutButton className="flex items-center gap-3 px-3 py-2.5 rounded-lg text-sm font-medium text-muted-foreground hover:bg-rose-50/60 hover:text-foreground transition-colors w-full text-left">
+          <LogoutButton className={cn('flex w-full items-center gap-3 rounded-lg px-3 py-2.5 text-left text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground', FOCUS_RING)}>
             <LogOut className="size-[18px] shrink-0" />
             로그아웃
           </LogoutButton>
         ) : (
-          <SidebarNavItem href="/login" label="로그인" icon={LogIn} active={false} hoverClassName="hover:bg-rose-50/60 hover:text-foreground" />
+          <SidebarNavItem href="/login" label="로그인" icon={LogIn} active={false} />
         )}
       </div>
     </aside>
