@@ -30,8 +30,9 @@ export function KpiCard({ label, value, sub, hint, className, valueClassName, sk
     >
       <div className="flex items-center gap-1">
         {/* 라벨은 숫자보다 작게 — 모바일에서 라벨이 값과 같은 크기면 핵심 숫자가 눈에 들어오지 않는다.
-            대소문자는 라벨 문자열 그대로 보인다(uppercase를 걸지 않는다) */}
-        <span className="min-w-0 text-sm font-semibold text-brand-fg-soft">
+            대소문자는 라벨 문자열 그대로 보인다(uppercase를 걸지 않는다).
+            색은 muted — 붉은 라벨 바로 아래 손익 빨강 값이 오면(라이트 1.09:1) 둘이 한 덩어리로 보인다 */}
+        <span className="min-w-0 text-sm font-medium text-muted-foreground">
           {label}
         </span>
         {hint && <InfoPopover label={label}>{hint}</InfoPopover>}

@@ -18,6 +18,8 @@ const METRICS: {
   label: string
   investmentKey: keyof HousingBenchmarkSummaryData
   benchmarkKey: keyof HousingBenchmarkSummaryData
+  /** 낙폭은 늘 0 이하라 손익색(파랑=하락)을 입히면 모든 값이 '나쁨'처럼 보인다 — 백테스트처럼 무채색으로 둔다 */
+  neutral?: boolean
 }[] = [
   {
     label: '누적 수익률',
@@ -33,6 +35,7 @@ const METRICS: {
     label: '최대 낙폭',
     investmentKey: 'investmentMaxDrawdown',
     benchmarkKey: 'benchmarkMaxDrawdown',
+    neutral: true,
   },
 ]
 
@@ -104,13 +107,13 @@ export function HousingBenchmarkSummary({ summary, investmentLabel, investmentCu
                   </th>
                   <TableDataCell className={cn(
                     'px-2 tabular-nums sm:px-4',
-                    investmentValue != null && pnlTextClass(investmentValue),
+                    !metric.neutral && investmentValue != null && pnlTextClass(investmentValue),
                   )}>
                     {fmtSignedPercent(investmentValue, 2)}
                   </TableDataCell>
                   <TableDataCell className={cn(
                     'px-2 tabular-nums sm:px-4',
-                    benchmarkValue != null && pnlTextClass(benchmarkValue),
+                    !metric.neutral && benchmarkValue != null && pnlTextClass(benchmarkValue),
                   )}>
                     {fmtSignedPercent(benchmarkValue, 2)}
                   </TableDataCell>

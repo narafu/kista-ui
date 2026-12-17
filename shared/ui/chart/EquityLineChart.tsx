@@ -27,6 +27,8 @@ interface Props {
   /** 세로 점선으로 표시할 날짜(rows의 date와 같은 값). 비어 있으면 범례 항목도 숨긴다 */
   markerDates?: string[]
   markerLabel?: string
+  /** 차트 높이 — 가로로 긴 카드(성과 추이)는 lg로 추세가 눌리지 않게 한다 */
+  height?: 'md' | 'lg'
 }
 
 export function EquityLineChart({
@@ -40,6 +42,7 @@ export function EquityLineChart({
   dateTickFormatter,
   markerDates = [],
   markerLabel,
+  height = 'md',
 }: Props) {
   if (rows.length === 0) {
     return <p className="py-10 text-center text-sm text-muted-foreground">표시할 자산 추이 데이터가 없습니다.</p>
@@ -67,6 +70,7 @@ export function EquityLineChart({
         data={rows}
         x="date"
         title={title}
+        height={height}
         xFormat={dateTickFormatter ?? dateAxisTickFormatter(rows.map((r) => r.date))}
         yFormat={yAxisTickFormatter}
         yWidth={yAxisWidth}
