@@ -82,6 +82,7 @@ function openDialog() {
 }
 
 vi.mock('@shared/ui/kpi-card/KpiCard', () => ({
+  KPI_TILE_VALUE_CLASS: '',
   KpiCard: ({ label, value, sub }: { label: string; value?: React.ReactNode; sub?: React.ReactNode }) => (
     <div>
       {label}

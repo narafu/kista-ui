@@ -2,17 +2,19 @@
 
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
+import { KpiCard, KPI_TILE_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { Badge } from '@shared/ui/Badge'
 import { RevealableValue } from '@shared/ui/RevealableValue'
 import { Amount } from '@shared/ui/Amount'
 import { Button } from '@/components/ui/button'
+import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { Account, AccountLedgerTotals } from '@domains/account/model/types'
 
-// 금액 타일 글씨 크기 — 모바일 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 하고, 더 길면 타일 밖으로 넘치지 않게 줄바꿈한다
-const TILE_VALUE = 'text-base sm:text-xl lg:text-2xl tabular-nums break-keep [overflow-wrap:anywhere]'
+// 금액 타일 글씨 크기 — 공용 KPI 타일 크기에서 모바일만 text-base로 낮춰 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 하고,
+// 더 길면 타일 밖으로 넘치지 않게 줄바꿈한다
+const TILE_VALUE = cn(KPI_TILE_VALUE_CLASS, 'text-base [overflow-wrap:anywhere]')
 
 interface Props {
   account: Account

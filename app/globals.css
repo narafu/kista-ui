@@ -356,7 +356,6 @@
   }
 }
 
-/* 그라데이션 토큰은 색 유틸리티(background-color)로 못 쓴다 — background-image로 */
 /* 가로 스크롤 표의 단서 — 가려진 쪽 가장자리에만 그림자가 보인다(배경 attachment local/scroll 조합, JS 없음).
    표 행 배경이 투명해야 보인다. 배경은 카드색이라 카드 안 표에 쓴다 */
 @utility scroll-cue-x {
@@ -368,6 +367,7 @@
   background-color: var(--card);
 }
 
+/* 그라데이션 토큰은 색 유틸리티(background-color)로 못 쓴다 — background-image로 */
 @utility bg-brand-soft {
   background-image: var(--brand-soft-bg);
 }

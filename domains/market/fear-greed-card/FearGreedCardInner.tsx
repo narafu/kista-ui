@@ -7,6 +7,7 @@ import { toKstDateString } from '@shared/lib/format'
 import { FearGreedGauge } from './FearGreedGauge'
 import { FearGreedTrend } from './FearGreedTrend'
 import { CardTitle } from '@shared/ui/CardTitle'
+import { FEAR_GREED_ALL_DAYS, type FearGreedRangeOption } from './fearGreedRanges'
 
 interface Props {
   title: string
@@ -14,18 +15,9 @@ interface Props {
   loading?: boolean
   days: number
   onDaysChange: (days: number) => void
-  daysOptions: readonly number[]
+  daysOptions: readonly FearGreedRangeOption[]
   // 전일·전주 증감 계산용 일별 이력 — 생략하면 data.history. 전체 기간은 주별로 축약돼 있어 일별 이력을 따로 받는다
   deltaHistory?: FearGreedPoint[]
-}
-
-// days=0은 전체 기간(주 단위 축약)
-const ALL_DAYS = 0
-
-// 시장 차트 기간 토글(marketChartRange)과 같은 말로 — 숫자만 두면 단위(일)를 알 수 없다
-const DAYS_LABELS: Record<number, string> = { 30: '1개월', 90: '3개월', 180: '6개월', 365: '1년', [ALL_DAYS]: '전체' }
-function daysLabel(days: number) {
-  return DAYS_LABELS[days] ?? `${days}일`
 }
 
 const WEEK_MS = 7 * 24 * 60 * 60 * 1000
@@ -60,7 +52,7 @@ function Delta({ label, value }: { label: string; value: number | null }) {
 export default function FearGreedCardInner({ title, data, loading, days, onDaysChange, daysOptions, deltaHistory }: Props) {
   const current = data?.current
   const { day, week } = deltas(deltaHistory ?? data?.history ?? [])
-  const isAll = days === ALL_DAYS
+  const isAll = days === FEAR_GREED_ALL_DAYS
 
   return (
     <div className="flex flex-col gap-2">
@@ -71,7 +63,7 @@ export default function FearGreedCardInner({ title, data, loading, days, onDaysC
         </div>
         <SegmentedToggle
           aria-label={`${title} 조회 기간`}
-          options={daysOptions.map((n) => ({ value: n, label: daysLabel(n) }))}
+          options={[...daysOptions]}
           value={days}
           onChange={onDaysChange}
           size="sm"
