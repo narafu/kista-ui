@@ -47,9 +47,11 @@ function OrderSignalBadge({ signal, className }: { signal: OrderSignal | null; c
   if (!signal) return null
   if (!signal.tone) {
     return (
-      <Badge tone="ok" size="sm" className={cn('gap-1', className)} aria-label={signal.label}>
+      // span에 붙인 aria-label은 읽히지 않는 경우가 많다 — 보이는 글자는 숨기고 전체 문구를 sr-only로 둔다
+      <Badge tone="ok" size="sm" className={cn('gap-1', className)}>
         <Check className="size-3" aria-hidden="true" />
-        접수됨
+        <span aria-hidden="true">접수됨</span>
+        <span className="sr-only">{signal.label}</span>
       </Badge>
     )
   }

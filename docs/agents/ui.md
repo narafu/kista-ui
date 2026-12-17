@@ -42,6 +42,7 @@
   - 확인 다이얼로그(`ConfirmDialog`)의 열기 버튼은 `trigger` prop에 `<button aria-disabled={처리중} onClick={blockTriggerWhile(처리중)}>`로 넘긴다 — Base UI 트리거로 그려져 포커스 복귀와 `aria-haspopup`·`aria-expanded`를 얻고, `onClick`이 열기 핸들러를 막는다(`shared/ui/blockTriggerWhile`, `ChangeRoleButton`).
 - **링크·raw 버튼의 포커스 링은 `FOCUS_RING`**(`shared/ui/focusRing.ts`): 공용 `Button`을 못 쓰는 내비 링크·탭에도 키보드 포커스가 보이게 한다(사이드바·관리자 탭).
 - **모바일 터치 영역은 40px 이상**: `buttonVariants`의 size가 `max-lg:min-h-10`(xs는 9)을, `Input`·`SelectTrigger`가 `max-lg:min-h-10`을 이미 갖는다. 보이는 크기를 줄이려고 `h-*`를 덮어도 모바일 최소 높이는 남는다 — `min-h`를 지우지 않는다.
+  - 예외: 차트 카드 머리의 작은 토글(공포탐욕 카드 기간의 `SegmentedToggle size="sm"`, 시장 차트의 RSI 토글)은 모바일 32px(`min-h-8`)로 둔다 — 차트 머리의 좁은 줄에 여러 개가 붙어 40px이면 줄이 넘친다. 주 동작 버튼·선택 트리거(`YearSelect`·`YearMonthSelect` 등)는 예외가 아니다.
 - **heading 레벨을 건너뛰지 않는다**: 페이지 `h1`(`PageHeader`) 바로 아래 섹션 제목은 `h2`다. 섹션 제목은 `SectionTitle`(h2)이다.
 - **페이지 최상위에 `<main>` 랜드마크가 하나 있어야 한다**: `(main)`/`(admin)` 레이아웃 밖의 화면(`(auth)`, `/pending`, `/rejected`)은 각 layout이 `<main>`으로 감싼다.
 - **체크박스·라디오는 raw `<input>` 대신 `@/components/ui/checkbox`·`radio-group`을 쓴다**: 미체크 테두리(`border-muted-foreground`, 3:1 이상)·포커스 링·비활성(`data-disabled:`)·indeterminate(`indeterminate` prop, Minus 아이콘)가 컴포넌트에 들어 있고, `after:` 히트 영역(약 40×32px)이 내장돼 따로 label로 감싸 터치 영역을 넓히지 않는다.

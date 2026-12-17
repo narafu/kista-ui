@@ -45,7 +45,9 @@ export function AdminTopBar() {
               // 활성 탭을 글자색만이 아니라 아래 밑줄로도 구분한다
               className={cn(
                 'flex min-w-0 flex-1 flex-col items-center gap-1 border-b-2 py-2 text-xs font-medium transition-colors',
+                // 탭 줄이 overflow-x-auto라 바깥 링은 위아래가 잘린다 — 안쪽으로 그린다
                 FOCUS_RING,
+                'focus-visible:ring-inset',
                 active ? 'border-brand-fg font-semibold text-brand-fg' : 'border-transparent text-muted-foreground',
               )}
             >

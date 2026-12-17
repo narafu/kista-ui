@@ -186,7 +186,11 @@ describe('StrategyCard mobile row', () => {
 
     // 정상은 테두리 없이 체크 + "접수됨" 배지로만 알린다
     expect(screen.queryByTestId('strategy-order-border-accent')).not.toBeInTheDocument()
-    expect(screen.getAllByLabelText('오늘 주문 접수됨').length).toBeGreaterThan(0)
+    // 스크린리더에는 전체 문구만, 보이는 "접수됨"은 읽지 않는다
+    const srTexts = screen.getAllByText('오늘 주문 접수됨')
+    expect(srTexts.length).toBeGreaterThan(0)
+    for (const el of srTexts) expect(el).toHaveClass('sr-only')
+    for (const el of screen.getAllByText('접수됨')) expect(el).toHaveAttribute('aria-hidden', 'true')
   })
 
   it('marks borders red when the budget is insufficient before any order has been attempted', () => {

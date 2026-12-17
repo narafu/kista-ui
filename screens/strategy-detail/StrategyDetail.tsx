@@ -51,18 +51,11 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
   return (
     <div className="space-y-4">
       {/* PC: 전략 정보 / 다음 주문 2단 — 두 카드는 각자 내용 높이(짧은 다음 주문을 왼쪽 높이까지 늘리면 빈 공간이 크다).
-          모바일은 다음 주문(예수금 부족 경고 포함)을 설정 타일보다 먼저 둔다 — 타일 뒤에 두면 두 화면쯤 밀린다 */}
+          모바일은 다음 주문(예수금 부족 경고 포함)을 설정 타일보다 먼저 둔다 — 타일 뒤에 두면 두 화면쯤 밀린다.
+          그래서 DOM(읽기·탭 순서)도 다음 주문이 먼저다. PC만 xl:order로 전략 정보를 왼쪽에 두므로
+          PC에서는 화면 순서(왼쪽→오른쪽)와 탭 순서(다음 주문→전략 정보)가 다르다 */}
       <div className="flex flex-col gap-4 xl:grid xl:grid-cols-2 xl:items-start">
-        <div className="space-y-4">
-          <StrategyMetaSection
-            strategy={strategy}
-            preview={preview}
-            isLoadingPreview={isLoadingPreview}
-            isPreviewError={isPreviewError}
-          />
-        </div>
-
-        <div className="order-first xl:order-none">
+        <div className="xl:order-2">
           <NextOrderCard
             strategy={strategy}
             broker={broker}
@@ -73,6 +66,15 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
             mode={mode}
             canExecute={canExecute}
             bannerText={bannerText}
+          />
+        </div>
+
+        <div className="space-y-4 xl:order-1">
+          <StrategyMetaSection
+            strategy={strategy}
+            preview={preview}
+            isLoadingPreview={isLoadingPreview}
+            isPreviewError={isPreviewError}
           />
         </div>
       </div>
