@@ -10,19 +10,29 @@ import type { Account, AccountLedgerTotals } from '@domains/account/model/types'
 
 interface Props {
   account: Account
-  deposit: number
-  posEvalUsd: number
+  deposit?: number | null
+  posEvalUsd?: number | null
+  brokerTotalsError?: boolean
+  onRetryBrokerTotals?: () => void
   ledgerTotals?: AccountLedgerTotals
   ledgerTotalsError?: boolean
 }
 
-export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, ledgerTotalsError }: Props) {
+export function AccountDetailTabs({ account, deposit, posEvalUsd, brokerTotalsError, onRetryBrokerTotals, ledgerTotals, ledgerTotalsError }: Props) {
   const { data, isError: strategiesError } = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
   const strategies = data?.items as Strategy[] | undefined
   const rightPanel = <TradesTab accountId={account.id} />
 
   const summary = (
-    <AccountSummaryCard account={account} deposit={deposit} posEvalUsd={posEvalUsd} ledgerTotals={ledgerTotals} ledgerTotalsError={ledgerTotalsError} />
+    <AccountSummaryCard
+      account={account}
+      deposit={deposit}
+      posEvalUsd={posEvalUsd}
+      brokerTotalsError={brokerTotalsError}
+      onRetryBrokerTotals={onRetryBrokerTotals}
+      ledgerTotals={ledgerTotals}
+      ledgerTotalsError={ledgerTotalsError}
+    />
   )
 
   return (

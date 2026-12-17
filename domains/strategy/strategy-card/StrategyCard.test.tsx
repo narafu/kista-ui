@@ -184,9 +184,9 @@ describe('StrategyCard mobile row', () => {
 
     renderCard(<StrategyCard accountId="account-1" strategy={strategy} />)
 
-    expect(screen.getByTestId('strategy-order-border-accent')).toHaveAttribute('style', expect.stringContaining('border-color: var(--status-ok);'))
-    // 정상은 배지 없이 스크린리더 텍스트만
-    expect(screen.getByText('오늘 주문 접수됨')).toHaveClass('sr-only')
+    // 정상은 테두리 없이 체크 + "접수됨" 배지로만 알린다
+    expect(screen.queryByTestId('strategy-order-border-accent')).not.toBeInTheDocument()
+    expect(screen.getAllByLabelText('오늘 주문 접수됨').length).toBeGreaterThan(0)
   })
 
   it('marks borders red when the budget is insufficient before any order has been attempted', () => {
