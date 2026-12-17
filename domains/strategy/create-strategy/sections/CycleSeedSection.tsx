@@ -14,8 +14,8 @@ interface Props {
 }
 
 const SEED_MODES = [
-  { code: 'KEEP', seedType: 'MAINTAIN', sub: '기존 투자금만 사용' },
-  { code: 'MAX', seedType: 'MAX', sub: '예수금까지 전체 활용' },
+  { code: 'KEEP', seedType: 'MAINTAIN', sub: '수익은 빼고, 손실 땐 남은 금액으로' },
+  { code: 'MAX', seedType: 'MAX', sub: '수익·손실 포함 전액 재투자' },
 ] as const
 
 export function CycleSeedSection({ autoStart, setAutoStart, seedMode, setSeedMode, loading }: Props) {
