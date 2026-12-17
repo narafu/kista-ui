@@ -11,6 +11,7 @@ import { InfoPopover } from '@shared/ui/InfoPopover'
 import type { MarketChartCategory } from './marketChartCategories'
 import type { MarketChartRange } from './marketChartRange'
 import { fmtDate, fmtMonthDay, roundDecimal } from '@shared/lib/format'
+import { CardTitle } from '@shared/ui/CardTitle'
 
 const CHART_HEIGHT = 280
 const RSI_PANE_HEIGHT = 100
@@ -258,7 +259,7 @@ export default function MarketChartCardInner({ category, range }: Props) {
     <>
       <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
         <div className="flex items-center gap-1.5 whitespace-nowrap">
-          <span className="text-sm font-semibold tracking-widest uppercase text-brand-fg-soft">{category.title}</span>
+          <CardTitle>{category.title}</CardTitle>
           <span className="text-xs text-muted-foreground">일봉</span>
         </div>
         <div className="ml-auto flex items-center gap-1">

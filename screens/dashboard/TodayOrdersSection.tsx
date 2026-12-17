@@ -165,7 +165,8 @@ export function TodayOrdersSection() {
           href={`/accounts/${s.accountId}/strategies/${s.id}`}
           className={cn(
             'group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-l-[3px] px-4 py-3 transition-colors active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-            'lg:grid-cols-[5rem_12rem_auto_minmax(0,1fr)_auto] lg:gap-x-4',
+            // 행마다 grid가 따로라 상태 열을 auto로 두면 경고 문장 시작점이 행마다 달라진다 — 고정 폭
+            'lg:grid-cols-[5rem_12rem_10rem_minmax(0,1fr)_auto] lg:gap-x-4',
             tier === 'blocked' ? (topTone === 'error' ? 'border-l-status-error' : 'border-l-warn') : RAIL[tier],
           )}
         >

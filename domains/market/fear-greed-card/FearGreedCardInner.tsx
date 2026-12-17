@@ -6,6 +6,7 @@ import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { toKstDateString } from '@shared/lib/format'
 import { FearGreedGauge } from './FearGreedGauge'
 import { FearGreedTrend } from './FearGreedTrend'
+import { CardTitle } from '@shared/ui/CardTitle'
 
 interface Props {
   title: string
@@ -65,7 +66,7 @@ export default function FearGreedCardInner({ title, data, loading, days, onDaysC
     <div className="flex flex-col gap-2">
       <div className="flex flex-wrap items-center justify-between gap-y-1">
         <div className="flex items-center gap-1.5 whitespace-nowrap">
-          <span className="text-sm font-semibold text-foreground">{title}</span>
+          <CardTitle>{title}</CardTitle>
           <span className="text-xs text-muted-foreground">{isAll ? '주봉' : '일봉'}</span>
         </div>
         <SegmentedToggle
