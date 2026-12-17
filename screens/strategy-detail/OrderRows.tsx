@@ -51,7 +51,7 @@ function fmtOrderPrice(orderType: string, price: number) {
 }
 
 // 모바일은 손가락으로 누르므로 40px, PC 표 안에서는 행 높이를 지키려 xs 그대로 둔다
-const CANCEL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'xs' }), 'max-lg:h-10 max-lg:px-3.5 max-lg:text-sm')
+const CANCEL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'xs' }), 'max-lg:min-h-10 max-lg:px-3.5 max-lg:text-sm')
 
 function CancelOrderButton({ order, mutation, cancellingId }: { order: OrderRowData & { id: string }; mutation: ConfirmMutation<CancelOrderVars>; cancellingId?: string | null }) {
   const { labelOf } = useMeta()

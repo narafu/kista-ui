@@ -8,7 +8,8 @@ import { FearGreedCard } from './FearGreedCard'
 
 // 0은 전체 기간(서버가 KST 주별 마지막 값으로 축약). 나머지는 일별 값이라 달력 단위(1년·반년·분기·한 달)로 고른다
 const ALL_DAYS = 0
-const DAYS_OPTIONS = [ALL_DAYS, 365, 180, 90, 30] as const
+// 시장 차트 기간 토글과 같은 오름차순(짧은 기간 → 전체)
+const DAYS_OPTIONS = [30, 90, 180, 365, ALL_DAYS] as const
 type Days = (typeof DAYS_OPTIONS)[number]
 const DAILY_DAYS = 365
 const DAY_MS = 24 * 60 * 60 * 1000

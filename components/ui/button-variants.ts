@@ -28,22 +28,24 @@ export const buttonVariants = cva(
         "brand-soft":
           "border-rose-200 bg-rose-50 font-semibold text-brand-fg-soft hover:border-rose-300 hover:bg-rose-100",
       },
+      // 모바일(lg 미만)은 손가락으로 누르므로 시각 높이와 별개로 min-h를 40px(xs는 36px)까지 올린다.
+      // h가 아니라 min-h라서 호출부가 h-11·h-12처럼 더 크게 준 높이는 그대로 둔다
       size: {
         default:
-          "h-8 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        xs: "h-6 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
-        sm: "h-7 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
-        lg: "h-9 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
-        icon: "size-8",
+          "h-8 max-lg:min-h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        xs: "h-6 max-lg:min-h-9 gap-1 rounded-[min(var(--radius-md),10px)] px-2 text-xs in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3",
+        sm: "h-7 max-lg:min-h-10 gap-1 rounded-[min(var(--radius-md),12px)] px-2.5 text-[0.8rem] in-data-[slot=button-group]:rounded-lg has-data-[icon=inline-end]:pr-1.5 has-data-[icon=inline-start]:pl-1.5 [&_svg:not([class*='size-'])]:size-3.5",
+        lg: "h-9 max-lg:min-h-10 gap-1.5 px-2.5 has-data-[icon=inline-end]:pr-2 has-data-[icon=inline-start]:pl-2",
+        icon: "size-8 max-lg:min-h-10 max-lg:min-w-10",
         "icon-xs":
-          "size-6 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
+          "size-6 max-lg:min-h-9 max-lg:min-w-9 rounded-[min(var(--radius-md),10px)] in-data-[slot=button-group]:rounded-lg [&_svg:not([class*='size-'])]:size-3",
         "icon-sm":
-          "size-7 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
-        "icon-lg": "size-9",
+          "size-7 max-lg:min-h-10 max-lg:min-w-10 rounded-[min(var(--radius-md),12px)] in-data-[slot=button-group]:rounded-lg",
+        "icon-lg": "size-9 max-lg:min-h-10 max-lg:min-w-10",
         // 폼 하단 제출/취소 행·단독 주요 버튼 표준 높이
         form: "h-12 gap-2 px-4",
         // PageHeader 우측 등 헤더 CTA(brand variant와 함께)
-        cta: "h-8 gap-1.5 rounded-md px-3 text-xs",
+        cta: "h-8 max-lg:min-h-10 gap-1.5 rounded-md px-3 text-xs",
       },
     },
     defaultVariants: {

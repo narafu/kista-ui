@@ -59,7 +59,7 @@ interface ExecutedBodyProps {
 }
 
 // 모바일은 손가락으로 누르므로 40px
-const CANCEL_ALL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'max-lg:h-10 max-lg:px-3.5 max-lg:text-sm')
+const CANCEL_ALL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'max-lg:px-3.5 max-lg:text-sm')
 
 // "매수 2건·매도 1건"처럼 방향별 건수 — 확인 다이얼로그에서 무엇을 취소하는지 보인다
 function directionCounts(orders: NextOrderPreview['todayOrders'], labelOf: (group: 'orderDirections', code: string) => string) {

@@ -31,7 +31,7 @@ export function SectionTabBar({ items, rootHref, ariaLabel, className }: Props) 
             href={href}
             aria-current={active ? 'page' : undefined}
             className={cn(
-              'flex min-h-9 w-full items-center justify-center rounded px-2 py-1 text-center text-sm font-medium transition-colors',
+              'flex min-h-10 w-full items-center justify-center rounded px-2 py-1 text-center text-sm font-medium transition-colors lg:min-h-9',
               active ? SEGMENT_ACTIVE_CLASS : SEGMENT_INACTIVE_CLASS,
             )}
           >

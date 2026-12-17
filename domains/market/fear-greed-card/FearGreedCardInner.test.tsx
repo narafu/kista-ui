@@ -68,7 +68,7 @@ describe('FearGreedCardInner', () => {
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: '90' }))
+    await user.click(screen.getByRole('button', { name: '3개월' }))
 
     expect(onDaysChange).toHaveBeenCalledWith(90)
   })
@@ -108,7 +108,7 @@ describe('FearGreedCardInner', () => {
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'ALL', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '전체', pressed: true })).toBeInTheDocument()
     expect(screen.getByText('주봉')).toBeInTheDocument()
   })
 

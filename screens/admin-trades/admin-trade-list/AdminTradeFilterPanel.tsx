@@ -9,7 +9,7 @@ import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { cn, toSelectValue } from '@shared/lib/utils'
+import { toSelectValue } from '@shared/lib/utils'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
 interface UserOption {
@@ -120,7 +120,7 @@ export function AdminTradeFilterPanel({
               // 사용자의 실제 자동매매를 멈추거나 다시 돌리는 조작이라 확인을 거친다(필터 조작과 섞여 오조작하기 쉽다)
               <ConfirmDialog
                 trigger={
-                  <button type="button" aria-disabled={strategyStatusPending} onClick={blockTriggerWhile(strategyStatusPending)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'max-lg:h-10')}>
+                  <button type="button" aria-disabled={strategyStatusPending} onClick={blockTriggerWhile(strategyStatusPending)} className={buttonVariants({ variant: 'outline', size: 'sm' })}>
                     {strategyStatusPending ? '처리 중…' : nextStrategyActionLabel}
                   </button>
                 }
