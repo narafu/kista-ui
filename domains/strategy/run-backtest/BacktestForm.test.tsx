@@ -17,7 +17,6 @@ const META = {
 function makeForm(codes: string[], over: Partial<UseBacktestFormResult> = {}): UseBacktestFormResult {
   return {
     meta: {
-      cycleSeedTypes: [],
       strategyTypes: codes.map((code) => ({ code, availableTickers: ['TQQQ', 'SOXL'] })),
       dcaCashFlowModes: testMeta.dcaCashFlowModes,
     },
@@ -55,7 +54,6 @@ describe('BacktestForm DCA', () => {
     const form = makeForm(['DCA'], {
       type: 'DCA',
       meta: {
-        cycleSeedTypes: [{ code: 'MAX', label: '전액 이월' }],
         strategyTypes: [{ code: 'DCA', availableTickers: ['UPRO'] }],
         dcaCashFlowModes: testMeta.dcaCashFlowModes,
       },

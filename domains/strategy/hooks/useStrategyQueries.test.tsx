@@ -23,7 +23,7 @@ import {
 import { useDcaExecutionsQuery } from './useStrategyQueries'
 
 const strategyA = {
-  id: 'strategy-a', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'MAGX', cycleSeedType: 'MAX',
+  id: 'strategy-a', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'MAGX', cycleAutoStart: true, cycleReinvestRate: 100,
   initialDeposit: 1000, divisionCount: 20, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
 } as Strategy
 const strategyB = { ...strategyA, id: 'strategy-b', ticker: 'TQQQ' } as Strategy
@@ -58,9 +58,9 @@ describe('strategy mutations', () => {
     seed(queryClient, accountKey('account-2'), [strategyOther])
 
     const { result } = renderHook(() => useCreateStrategyMutation(), { wrapper })
-    await result.current.mutateAsync({ params: { path: { accountId: 'account-1' } }, body: { type: 'INFINITE', cycleSeedType: 'MAX' } as never })
+    await result.current.mutateAsync({ params: { path: { accountId: 'account-1' } }, body: { type: 'INFINITE', cycleAutoStart: true, cycleReinvestRate: 100 } as never })
 
-    expect(requests[0]).toMatchObject({ path: '/api/accounts/account-1/trading-cycles', body: { type: 'INFINITE', cycleSeedType: 'MAX' } })
+    expect(requests[0]).toMatchObject({ path: '/api/accounts/account-1/trading-cycles', body: { type: 'INFINITE', cycleAutoStart: true, cycleReinvestRate: 100 } })
     expect(itemsOf(queryClient, allKey)).toEqual([strategyA, strategyB])
     expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyA, strategyB])
     expect(itemsOf(queryClient, accountKey('account-2'))).toEqual([strategyOther])

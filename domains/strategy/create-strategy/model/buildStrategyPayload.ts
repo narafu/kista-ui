@@ -1,9 +1,9 @@
-import type { CycleSeedType, Strategy, StrategyRequest } from '@domains/strategy/model/types'
+import type { Strategy, StrategyRequest } from '@domains/strategy/model/types'
 import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta/model/types'
 import type { DivisionCount } from './strategyFormSchema'
 import type { VrRampDefaults } from '@domains/strategy/model/vrRamp'
-import { signedRecurringAmount, type VrFields } from './vrFields'
+import { signedRecurringAmount, type CycleRestartFields, type VrFields } from './vrFields'
 
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 
@@ -11,7 +11,7 @@ export interface BuildStrategyPayloadInput {
   initial?: Strategy
   type: string
   ticker: string
-  cycleSeedType: CycleSeedType
+  cycleRestart: CycleRestartFields
   seedUsd: number | null
   canEditSeed: boolean
   isVr: boolean
@@ -30,7 +30,7 @@ export interface BuildStrategyPayloadInput {
 // StrategyRequest 조립 — useStrategyForm 509-556 라인의 순수 추출. 부수효과 없음.
 export function buildStrategyPayload(input: BuildStrategyPayloadInput): StrategyRequest {
   const {
-    initial, type, ticker, cycleSeedType, seedUsd, canEditSeed, isVr, usesDivisionCount,
+    initial, type, ticker, cycleRestart, seedUsd, canEditSeed, isVr, usesDivisionCount,
     divisionCount, divisionCountSettings, runtimeStrategy, vrFields, recurringMode, rampDefaults, scheduledStartDate,
   } = input
   const {
@@ -47,7 +47,7 @@ export function buildStrategyPayload(input: BuildStrategyPayloadInput): Strategy
     ? {
         type: initial.type,
         ticker: initial.ticker,
-        cycleSeedType,
+        ...cycleRestart,
         ...(canEditSeed ? { initialDeposit: seedUsd ?? undefined } : {}),
       }
     : {
@@ -55,7 +55,7 @@ export function buildStrategyPayload(input: BuildStrategyPayloadInput): Strategy
         ticker: runtimeStrategy?.fields.ticker.customizable === false
           ? runtimeStrategy.fields.ticker.defaultValue
           : ticker,
-        cycleSeedType,
+        ...cycleRestart,
         initialDeposit: isVr ? normalizedInitialSeed : seedUsd ?? undefined,
         ...(usesDivisionCount ? {
           divisionCount: divisionCountSettings?.customizable === false

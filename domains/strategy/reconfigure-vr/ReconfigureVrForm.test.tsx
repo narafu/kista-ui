@@ -12,7 +12,7 @@ const strategy: ReconfigureVrStrategy = {
   type: 'VR',
   status: 'ACTIVE',
   ticker: 'TQQQ',
-  cycleSeedType: 'NONE',
+  cycleAutoStart: false, cycleReinvestRate: 100,
   isReverseMode: false,
   cycleInProgress: true,
   allowedActions: [],

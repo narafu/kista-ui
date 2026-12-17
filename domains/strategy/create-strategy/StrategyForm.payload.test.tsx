@@ -89,7 +89,7 @@ describe('전략 폼 제출 바디 고정', () => {
     await waitFor(() => expect(sent(CREATE)).toBeDefined())
     expect(sent(CREATE)!.params).toEqual({ accountId: 'a1' })
     expect(body(CREATE)).toEqual({
-      type: 'INFINITE', ticker: 'TQQQ', cycleSeedType: 'MAX', initialDeposit: 600, scheduledStartDate: DATE,
+      type: 'INFINITE', ticker: 'TQQQ', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 600, scheduledStartDate: DATE,
     })
   })
 
@@ -101,7 +101,7 @@ describe('전략 폼 제출 바디 고정', () => {
     clickSubmit('등록')
     await waitFor(() => expect(sent(CREATE)).toBeDefined())
     expect(body(CREATE)).toEqual({
-      type: 'PRIVACY', ticker: 'TQQQ', cycleSeedType: 'MAX', initialDeposit: 700, scheduledStartDate: DATE,
+      type: 'PRIVACY', ticker: 'TQQQ', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 700, scheduledStartDate: DATE,
     })
   })
 
@@ -114,19 +114,19 @@ describe('전략 폼 제출 바디 고정', () => {
     clickSubmit('등록')
     await waitFor(() => expect(sent(CREATE)).toBeDefined())
     expect(body(CREATE)).toEqual({
-      type: 'VR', ticker: 'TQQQ', cycleSeedType: 'NONE', initialDeposit: 1000, scheduledStartDate: DATE,
+      type: 'VR', ticker: 'TQQQ', initialDeposit: 1000, scheduledStartDate: DATE,
       intervalWeeks: 2, bandWidth: 15, recurringAmount: 100,
       initialGradient: 7, gMax: 33, initialPoolLimitRate: 0.9, poolLimitFloor: 0.4,
     })
   })
 
   it('INFINITE 수정: 자동 시작 끄기 → update 바디 고정', async () => {
-    await renderForm({ ...baseStrategy, type: 'INFINITE', cycleSeedType: 'MAX', divisionCount: 40 } as Strategy)
+    await renderForm({ ...baseStrategy, type: 'INFINITE', cycleAutoStart: true, cycleReinvestRate: 100, divisionCount: 40 } as Strategy)
     fireEvent.click(screen.getByRole('switch', { name: '다음 사이클 자동 시작' }))
     clickSubmit('저장')
     await waitFor(() => expect(sent(UPDATE)).toBeDefined())
     expect(sent(UPDATE)!.params).toEqual({ id: 's1' })
-    expect(body(UPDATE)).toEqual({ type: 'INFINITE', ticker: 'TQQQ', cycleSeedType: 'NONE' })
+    expect(body(UPDATE)).toEqual({ type: 'INFINITE', ticker: 'TQQQ', cycleAutoStart: false, cycleReinvestRate: 100 })
     expect(sent(CREATE)).toBeUndefined()
   })
 
@@ -141,7 +141,7 @@ describe('전략 폼 제출 바디 고정', () => {
     await waitFor(() => expect(sent(CREATE)).toBeDefined())
     const payload = body(CREATE)
     expect(payload).toEqual({
-      type: 'DCA', ticker: 'TQQQ', cycleSeedType: 'NONE', scheduledStartDate: DATE,
+      type: 'DCA', ticker: 'TQQQ', scheduledStartDate: DATE,
       dca: { rules: [{
         direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOC', shortfall: 'PARTIAL',
         sizing: { type: 'AMOUNT', amount: 300, percent: null }, conditions: [],
@@ -155,7 +155,7 @@ describe('전략 폼 제출 바디 고정', () => {
       ruleKey: 'k1', direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOO',
       sizing: { type: 'AMOUNT', amount: 100, percent: null }, shortfall: 'PARTIAL', conditions: [], nextExecution: null, lastExecution: null,
     }
-    await renderForm({ ...baseStrategy, type: 'DCA', cycleSeedType: 'NONE', dca: { rules: [rule], currentHoldings: null, avgPrice: null } } as Strategy)
+    await renderForm({ ...baseStrategy, type: 'DCA', cycleAutoStart: false, cycleReinvestRate: 100, dca: { rules: [rule], currentHoldings: null, avgPrice: null } } as Strategy)
     fireEvent.click(screen.getByRole('button', { name: /\$100/ }))
     fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '250' } })
     fireEvent.click(screen.getByRole('button', { name: '완료' }))

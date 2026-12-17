@@ -58,15 +58,21 @@ function SeedSection({ model, initial }: { model: Model; initial?: Strategy }) {
 }
 
 function InfiniteSettings({ model }: { model: Model }) {
-  const { watch, setValue } = useFormContext<StrategyFormValues>()
+  const { watch, setValue, getFieldState, trigger, formState: { errors } } = useFormContext<StrategyFormValues>()
   const values = watch()
+  const reinvestRateError = (errors as Partial<Record<string, { message?: string }>>).reinvestRate?.message
   if (values.type !== 'INFINITE' && values.type !== 'PRIVACY') return null
   return (
     <CycleSeedSection
       autoStart={values.autoStart}
       setAutoStart={(v) => setValue('autoStart', v)}
-      seedMode={values.seedMode}
-      setSeedMode={(m) => setValue('seedMode', m)}
+      reinvestRate={values.reinvestRate}
+      setReinvestRate={(r) => {
+        setValue('reinvestRate', r)
+        // 이미 뜬 칸 오류만 다시 검사한다(제출 전에 새로 띄우지 않는다)
+        if (getFieldState('reinvestRate').error) void trigger('reinvestRate')
+      }}
+      reinvestRateError={reinvestRateError}
       loading={model.form.isPending}
     />
   )

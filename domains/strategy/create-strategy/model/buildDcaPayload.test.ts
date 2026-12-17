@@ -54,7 +54,7 @@ describe('buildDcaConfig', () => {
 describe('buildDcaCreatePayload', () => {
   it('type=DCA·ticker·dca만, 시작예정일·보유 시작값 없으면 생략하고 규칙에 ruleKey 키가 없다', () => {
     const p = buildDcaCreatePayload(form([{ ...rule, ruleKey: 'x' }]))
-    expect(p).toEqual({ type: 'DCA', ticker: 'QLD', cycleSeedType: 'NONE', dca: { rules: [expect.any(Object)] } })
+    expect(p).toEqual({ type: 'DCA', ticker: 'QLD', dca: { rules: [expect.any(Object)] } })
     expect('ruleKey' in p.dca!.rules[0]).toBe(false)
   })
   it('시작예정일 있으면 포함', () => {

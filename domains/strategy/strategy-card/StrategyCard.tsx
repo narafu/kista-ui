@@ -9,7 +9,7 @@ import { $api } from '@shared/api/client'
 import { topOrderWarning } from '@domains/strategy/order/model/signal'
 import type { OrderSignalTone } from '@domains/strategy/order/model/signal'
 import type { OrderWarning } from '@domains/strategy/order/model/types'
-import { seedBadgeClass, strategyStatusAccent } from '@domains/strategy/model/badges'
+import { cycleRestartBadgeClass, cycleRestartLabel, strategyStatusAccent } from '@domains/strategy/model/badges'
 import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/model/scheduled-start'
 import type { Strategy } from '@domains/strategy/model/types'
 import { Badge } from '@shared/ui/Badge'
@@ -170,8 +170,8 @@ function CycleStrategyCard({ accountId, strategy, accountLabel }: Props) {
   const usesDivisionCount = (findStrategyType(strategy.type)?.divisionCounts?.length ?? 0) > 0
   const isVr = strategy.vr != null // VR 전략 여부 — vr 필드 존재 여부로 판정
   const scheduledStart = isScheduledStart(strategy) // startDate가 오늘 이후면 아직 매매 시작 전
-  const seedLabel = labelOf('cycleSeedTypes', strategy.cycleSeedType)
-  const seedBadgeCls = seedBadgeClass(strategy.cycleSeedType)
+  const seedLabel = cycleRestartLabel(strategy)
+  const seedBadgeCls = cycleRestartBadgeClass(strategy)
   const statusLabel = strategy.status === 'ACTIVE' ? null : labelOf('strategyStatuses', strategy.status)
   const statusAccent = strategyStatusAccent(strategy.status)
   // 부족·미접수 판정은 서버 warnings가 SSOT — marketSession(장 시간대)이 아니라 이 전략의 실제 주문 시도 결과 기준이다

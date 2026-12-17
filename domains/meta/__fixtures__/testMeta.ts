@@ -15,11 +15,6 @@ export const testMeta = {
     { code: 'ACTIVE', label: '운영중' },
     { code: 'PAUSED', label: '일시중지' },
   ],
-  cycleSeedTypes: [
-    { code: 'NONE', label: '연속 안 함' },
-    { code: 'MAINTAIN', label: '투자금 유지' },
-    { code: 'MAX', label: '투자금 MAX' },
-  ],
   assetClasses: [
     { code: 'CASH', label: '현금성' },
     { code: 'EQUITY', label: '주식' },

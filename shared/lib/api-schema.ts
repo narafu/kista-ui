@@ -16,7 +16,6 @@ export type UserStatus = NonNullable<components['schemas']['UserResponse']['stat
 export type UserRole = NonNullable<components['schemas']['UserResponse']['role']>
 export type NotificationChannel = NonNullable<components['schemas']['UserResponse']['notificationChannel']>
 
-export type CycleSeedType = NonNullable<components['schemas']['TradingCycleRequest']['cycleSeedType']>
 export type StrategyType = NonNullable<components['schemas']['TradingCycleRequest']['type']>
 // 전략 행위 enum(allowedActions·blockedActions[].action) — 사유 코드는 서버 메타(strategyActionBlockReasons)가 라벨 SSOT라 string으로 둔다
 export type StrategyAction = components['schemas']['BlockedAction']['action']

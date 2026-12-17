@@ -3,7 +3,7 @@
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
-import { seedBadgeClass } from '@domains/strategy/model/badges'
+import { cycleRestartBadgeClass, cycleRestartLabel } from '@domains/strategy/model/badges'
 import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/model/scheduled-start'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { cn } from '@shared/lib/utils'
@@ -75,7 +75,7 @@ function RecurringModeValue({ label, amount }: { label: string; amount: number |
 
 function TopGrid({ strategy, cycleSeedLabel }: TopGridProps) {
   const { labelOf } = useMeta()
-  const seedBadgeCls = seedBadgeClass(strategy.cycleSeedType)
+  const seedBadgeCls = cycleRestartBadgeClass(strategy)
   return (
     <div data-testid="strategy-meta-grid" className="grid grid-cols-2 gap-3">
       <KpiCard
@@ -229,8 +229,8 @@ function PositionGrid({ preview, isLoadingPreview, isPreviewError }: PositionGri
 }
 
 export function StrategyMetaSection({ strategy, preview, isLoadingPreview, isPreviewError }: Props) {
-  const { labelOf, findStrategyType } = useMeta()
-  const cycleSeedLabel = labelOf('cycleSeedTypes', strategy.cycleSeedType)
+  const { findStrategyType } = useMeta()
+  const cycleSeedLabel = cycleRestartLabel(strategy)
   const strategyTypeMeta = findStrategyType(strategy.type)
   const usesDivisionCount = (strategyTypeMeta?.divisionCounts?.length ?? 0) > 0
 

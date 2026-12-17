@@ -81,7 +81,7 @@ const baseStrategy = {
   id: 's1', accountId: 'a1', status: 'ACTIVE', ticker: 'TQQQ', isReverseMode: false, cycleInProgress: true, blockedActions: [],
 } as const
 const infiniteStrategy = (o: Partial<Strategy> = {}) =>
-  ({ ...baseStrategy, type: 'INFINITE', cycleSeedType: 'MAX', initialDeposit: 1200, divisionCount: 40, allowedActions: [], ...o }) as Strategy
+  ({ ...baseStrategy, type: 'INFINITE', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200, divisionCount: 40, allowedActions: [], ...o }) as Strategy
 
 function resetState(derived: components['schemas']['StrategyValidationDerived']) {
   state.validation = { fieldErrors: [], warnings: [], derived }
@@ -270,7 +270,7 @@ describe('StrategyForm 통합 동작', () => {
     fireEvent.click(submit())
     await waitFor(() => expect(created()).toBeDefined())
     expect(body()).toEqual({
-      type: 'VR', ticker: 'TQQQ', cycleSeedType: 'NONE', initialDeposit: 1000, scheduledStartDate: expect.any(String),
+      type: 'VR', ticker: 'TQQQ', initialDeposit: 1000, scheduledStartDate: expect.any(String),
       intervalWeeks: 2, bandWidth: 15, recurringAmount: 0, gMax: 1,
     })
   })

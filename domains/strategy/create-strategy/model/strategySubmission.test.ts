@@ -28,7 +28,7 @@ const dca = (o: Partial<Extract<StrategyFormValues, { type: 'DCA' }>> = {}): Str
 })
 const infinite = (o: Record<string, unknown> = {}) => ({
   type: 'INFINITE', ticker: 'TSLA', scheduledStartDate: null, initialDeposit: 1200, initialHoldings: null, initialAvgPrice: null,
-  autoStart: true, seedMode: 'MAX', divisionCount: 20, ...o,
+  autoStart: true, reinvestRate: 100, divisionCount: 20, ...o,
 }) as StrategyFormValues
 const vr = (o: Record<string, unknown> = {}) => ({
   type: 'VR', ticker: 'TSLA', scheduledStartDate: null, initialDeposit: 2000, initialHoldings: 10, initialAvgPrice: 300,
@@ -39,7 +39,7 @@ describe('toStrategySubmission', () => {
   it('INFINITE 등록 → create, 옛 buildStrategyPayload 바디', () => {
     expect(toStrategySubmission(infinite(), ctx({ usesDivisionCount: true }))).toEqual({
       kind: 'create',
-      body: { type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAX', initialDeposit: 1200, divisionCount: 20 },
+      body: { type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200, divisionCount: 20 },
     })
   })
 
@@ -56,7 +56,7 @@ describe('toStrategySubmission', () => {
     expect(s).toEqual({
       kind: 'create',
       body: {
-        type: 'VR', ticker: 'TQQQ', cycleSeedType: 'NONE', initialDeposit: 2000,
+        type: 'VR', ticker: 'TQQQ', initialDeposit: 2000,
         initialHoldings: 10, initialAvgPrice: 300, intervalWeeks: 4, bandWidth: 15, recurringAmount: -250, initialVrValue: 5000,
         initialGradient: 40, gMax: 50, initialPoolLimitRate: 0.1, poolLimitFloor: 0.1,
       },
@@ -66,7 +66,7 @@ describe('toStrategySubmission', () => {
   it('DCA 등록 → create, ruleKey 키 없음', () => {
     const s = toStrategySubmission(dca({ rules: [{ ...rule, ruleKey: 'x' }] }), ctx())
     expect(s.kind).toBe('create')
-    expect(s.body).toEqual({ type: 'DCA', ticker: 'QLD', cycleSeedType: 'NONE', dca: { rules: [expect.any(Object)] } })
+    expect(s.body).toEqual({ type: 'DCA', ticker: 'QLD', dca: { rules: [expect.any(Object)] } })
     expect('ruleKey' in (s.body as { dca: { rules: object[] } }).dca.rules[0]).toBe(false)
   })
 
@@ -83,17 +83,18 @@ describe('toStrategySubmission', () => {
   })
 
   it('INFINITE 수정 → update, 시드 수정 불가면 initialDeposit 없음', () => {
-    const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAX' })
+    const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100 })
     expect(toStrategySubmission(infinite({ initialDeposit: 777 }), ctx({ initial }))).toEqual({
-      kind: 'update', body: { type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAX' },
+      kind: 'update', body: { type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100 },
     })
     expect(toStrategySubmission(infinite({ initialDeposit: 1800 }), ctx({ initial, canEditSeed: true })).body)
-      .toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAX', initialDeposit: 1800 })
+      .toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1800 })
   })
 
-  it('자동 시작을 끄면 NONE, KEEP이면 MAINTAIN', () => {
-    expect(toStrategySubmission(infinite({ autoStart: false }), ctx()).body).toMatchObject({ cycleSeedType: 'NONE' })
-    expect(toStrategySubmission(infinite({ seedMode: 'KEEP' }), ctx()).body).toMatchObject({ cycleSeedType: 'MAINTAIN' })
+  it('자동 시작 여부와 재투자 비율을 그대로 싣는다 — 자동 시작을 꺼도 고른 비율은 함께 보낸다', () => {
+    expect(toStrategySubmission(infinite({ autoStart: false, reinvestRate: 30 }), ctx()).body).toMatchObject({ cycleAutoStart: false, cycleReinvestRate: 30 })
+    expect(toStrategySubmission(infinite({ reinvestRate: 0 }), ctx()).body).toMatchObject({ cycleAutoStart: true, cycleReinvestRate: 0 })
+    expect(toStrategySubmission(infinite({ reinvestRate: 50 }), ctx()).body).toMatchObject({ cycleAutoStart: true, cycleReinvestRate: 50 })
   })
 
   it('유형 누수: VR·DCA 값이 남은 INFINITE 값 → 바디에 그 키 없음', () => {
@@ -102,11 +103,11 @@ describe('toStrategySubmission', () => {
       rules: [rule],
     })
     const body = toStrategySubmission(leaked, ctx({ rampDefaults: VR_RAMP_DEFAULTS_FIXTURE.WITHDRAW })).body
-    expect(body).toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAX', initialDeposit: 1200 })
+    expect(body).toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200 })
   })
 
   it('유형 누수: INFINITE 값이 남은 DCA 값 → 바디에 시드 모드·분할 수 없음', () => {
-    const body = toStrategySubmission({ ...dca(), autoStart: true, seedMode: 'MAX', divisionCount: 20 } as StrategyFormValues, ctx({ usesDivisionCount: true })).body
-    expect(body).toEqual({ type: 'DCA', ticker: 'QLD', cycleSeedType: 'NONE', dca: { rules: [expect.any(Object)] } })
+    const body = toStrategySubmission({ ...dca(), autoStart: true, reinvestRate: 100, divisionCount: 20 } as StrategyFormValues, ctx({ usesDivisionCount: true })).body
+    expect(body).toEqual({ type: 'DCA', ticker: 'QLD', dca: { rules: [expect.any(Object)] } })
   })
 })

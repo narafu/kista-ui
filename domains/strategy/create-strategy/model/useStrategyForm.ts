@@ -223,8 +223,8 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     },
   }
 
-  // 마지막으로 본 사이클 설정(자동 시작·투자금 모드) — VR·DCA 가지에는 칸이 없어, 무한매수류로 돌아올 때 되살린다(옛 폼은 이 값을 계속 들고 있었다)
-  const lastCycleSettings = useRef<{ autoStart: boolean; seedMode: 'KEEP' | 'MAX' } | null>(null)
+  // 마지막으로 본 사이클 설정(자동 시작·재투자 비율) — VR·DCA 가지에는 칸이 없어, 무한매수류로 돌아올 때 되살린다(옛 폼은 이 값을 계속 들고 있었다)
+  const lastCycleSettings = useRef<{ autoStart: boolean; reinvestRate: number | null } | null>(null)
 
   // 막힌 제출은 사유로 포커스를 옮긴다 — 사유는 렌더 뒤에 생길 수 있어 다음 프레임에 찾는다. 접힌 고급 설정 안의 칸이면 펼친다
   const formRef = useRef<HTMLFormElement | null>(null)
@@ -414,7 +414,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     if (t === type) return
     const current = form.getValues()
     if (current.type === 'INFINITE' || current.type === 'PRIVACY') {
-      lastCycleSettings.current = { autoStart: current.autoStart, seedMode: current.seedMode }
+      lastCycleSettings.current = { autoStart: current.autoStart, reinvestRate: current.reinvestRate }
     }
     const next = strategyFormDefaults(undefined, t, settingsOf(t), runtimeOf(t).defaultTicker)
     const keepsCycle = (next.type === 'INFINITE' || next.type === 'PRIVACY') && lastCycleSettings.current

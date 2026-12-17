@@ -86,14 +86,16 @@ const strategies: AdminStrategy[] = [
     type: 'INFINITE',
     status: 'ACTIVE',
     ticker: 'TSLA',
-    cycleSeedType: 'MANUAL',
+    cycleAutoStart: false,
+    cycleReinvestRate: 100,
   },
   {
     id: STRATEGY_2,
     type: 'SINGLE',
     status: 'PAUSED',
     ticker: 'NVDA',
-    cycleSeedType: 'AUTO',
+    cycleAutoStart: true,
+    cycleReinvestRate: 100,
   },
 ]
 

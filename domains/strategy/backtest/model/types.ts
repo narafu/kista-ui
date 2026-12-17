@@ -1,4 +1,4 @@
-import type { CycleSeedType, Schema } from '@shared/lib/api-schema'
+import type { Schema } from '@shared/lib/api-schema'
 
 // GET /api/backtest(쿼리 파라미터)로 도는 전략 — DCA는 규칙 목록을 보내야 해서 POST /api/backtest/dca로 따로 돈다
 type SeedBacktestType = 'INFINITE' | 'PRIVACY' | 'VR'
@@ -11,8 +11,9 @@ export interface BacktestParams {
   to: string
   seed: number
   divisionCount?: number
-  // INFINITE·PRIVACY 전용 사이클 연속 정책 — 생략하면 서버가 MAX(전액 이월)로 처리
-  cycleSeedType?: CycleSeedType
+  // INFINITE·PRIVACY 전용 사이클 재시작 정책 — 생략하면 서버가 자동 시작·수익 재투자 100%(전액 이월)로 처리
+  cycleAutoStart?: boolean
+  cycleReinvestRate?: number
   vrBandWidth?: number
   vrIntervalWeeks?: number
   vrRecurringAmount?: number

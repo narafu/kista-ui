@@ -10,7 +10,6 @@ import type { BacktestParams, BacktestRunParams, BacktestType, DcaBacktestParams
 import { toDcaRuleRequest, type DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
 import { EMPTY_VR_RAMP } from '@domains/strategy/model/vrRamp'
 import { vrRampInvalidReason } from '@domains/strategy/model/poolLimitRamp'
-import type { CycleSeedType } from '@domains/strategy/model/types'
 import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
 
 const DEFAULT_RANGE_DAYS = 365
@@ -32,7 +31,9 @@ export function useBacktestForm() {
   const [avgPrice, setAvgPrice] = useState<number | null>(null)
   const [quantity, setQuantity] = useState<number | null>(null)
   const [divisionCountOverride, setDivisionCount] = useState<number | null>(null)
-  const [cycleSeedType, setCycleSeedType] = useState<CycleSeedType>('MAX')
+  // 사이클 재시작 — 운영 전략 등록과 같은 기본값(자동 시작, 수익 재투자 100%)
+  const [cycleAutoStart, setCycleAutoStart] = useState(true)
+  const [cycleReinvestRate, setCycleReinvestRate] = useState<number | null>(100)
   const [bandWidthOverride, setVrBandWidth] = useState<number | null>(null)
   const [intervalWeeksOverride, setVrIntervalWeeks] = useState<number | null>(null)
   const [recurringModeOverride, setVrRecurringMode] = useState<VrRecurringMode | null>(null)
@@ -87,7 +88,8 @@ export function useBacktestForm() {
     setTypeState(next)
     setTicker(null)
     setDivisionCount(null)
-    setCycleSeedType('MAX')
+    setCycleAutoStart(true)
+    setCycleReinvestRate(100)
     setVrBandWidth(null)
     setVrIntervalWeeks(null)
     setVrRecurringMode(null)
@@ -175,7 +177,9 @@ export function useBacktestForm() {
       initialHoldings: quantity != null && quantity > 0 ? quantity : undefined,
       initialAvgPrice: quantity != null && quantity > 0 ? (avgPrice ?? undefined) : undefined,
       divisionCount: type === 'INFINITE' ? (divisionCount ?? undefined) : undefined,
-      cycleSeedType: isVr ? undefined : cycleSeedType,
+      cycleAutoStart: isVr ? undefined : cycleAutoStart,
+      // 비운 칸은 생략 — 서버가 100으로 채운다. 자동 시작을 끄면 비율은 의미가 없어 보내지 않는다
+      cycleReinvestRate: isVr || !cycleAutoStart ? undefined : (cycleReinvestRate ?? undefined),
       vrBandWidth: isVr ? (vrBandWidth ?? undefined) : undefined,
       vrIntervalWeeks: isVr ? (vrIntervalWeeks ?? undefined) : undefined,
       vrRecurringAmount: isVr ? vrRecurringAmount : undefined,
@@ -233,8 +237,10 @@ export function useBacktestForm() {
     divisionCount,
     setDivisionCount,
     divisionCountOptions,
-    cycleSeedType,
-    setCycleSeedType,
+    cycleAutoStart,
+    setCycleAutoStart,
+    cycleReinvestRate,
+    setCycleReinvestRate,
     vrSettings: settings,
     vrBandWidth,
     setVrBandWidth,

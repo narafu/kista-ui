@@ -1,4 +1,3 @@
-import type { CycleSeedType } from '@domains/strategy/model/types'
 import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import type { StrategyFormValues } from './strategyFormSchema'
 
@@ -41,8 +40,14 @@ export function signedRecurringAmount(mode: VrRecurringMode, amount: number | nu
   return mode === 'HOLD' ? 0 : mode === 'WITHDRAW' ? -magnitude : magnitude
 }
 
-// VR은 cycleSeedType 항상 NONE — 롤오버가 자체 사이클 교체 담당
-export function toCycleSeedType(isVr: boolean, autoStart: boolean, seedMode: 'KEEP' | 'MAX'): CycleSeedType {
-  if (isVr || !autoStart) return 'NONE'
-  return seedMode === 'KEEP' ? 'MAINTAIN' : 'MAX'
+// 사이클 재시작 정책 바디 — VR은 롤오버가 자체 사이클 교체를 맡아 보내지 않는다(서버가 등록은 자동 시작 끔, 수정은 현재 값 유지).
+// 자동 시작을 끈 경우에도 비율은 함께 보내 다시 켤 때 고른 값이 남게 한다
+export interface CycleRestartFields {
+  cycleAutoStart?: boolean
+  cycleReinvestRate?: number
+}
+
+export function toCycleRestart(isVr: boolean, autoStart: boolean, reinvestRate: number): CycleRestartFields {
+  if (isVr) return {}
+  return { cycleAutoStart: autoStart, cycleReinvestRate: reinvestRate }
 }

@@ -32,7 +32,7 @@ const serverStrategy: Strategy = {
   type: 'INFINITE',
   status: 'ACTIVE',
   ticker: 'TQQQ',
-  cycleSeedType: 'MAX',
+  cycleAutoStart: true, cycleReinvestRate: 100,
   initialDeposit: 1000,
   divisionCount: 20,
   isReverseMode: false,

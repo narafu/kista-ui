@@ -4,7 +4,7 @@ import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta/mode
 import { buildDcaConfig, buildDcaCreatePayload } from './buildDcaPayload'
 import { buildStrategyPayload } from './buildStrategyPayload'
 import type { StrategyFormValues } from './strategyFormSchema'
-import { toCycleSeedType, toVrFields } from './vrFields'
+import { toCycleRestart, toVrFields } from './vrFields'
 
 export type StrategySubmission =
   | { kind: 'create', body: StrategyRequest }
@@ -29,12 +29,11 @@ export function toStrategySubmission(values: StrategyFormValues, ctx: Submission
     return { kind: 'create', body: buildDcaCreatePayload(ctx.tickerCustomizable ? values : { ...values, ticker: ctx.defaultTicker }) }
   }
   const isVr = values.type === 'VR'
-  const autoStart = !isVr && values.autoStart
   const body = buildStrategyPayload({
     initial: ctx.initial,
     type: values.type,
     ticker: values.ticker,
-    cycleSeedType: toCycleSeedType(isVr, autoStart, isVr ? 'MAX' : values.seedMode),
+    cycleRestart: isVr ? toCycleRestart(true, false, 100) : toCycleRestart(false, values.autoStart, values.reinvestRate ?? 100),
     seedUsd: values.initialDeposit ?? null,
     canEditSeed: ctx.canEditSeed,
     isVr,

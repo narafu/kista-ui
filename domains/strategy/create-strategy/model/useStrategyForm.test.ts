@@ -217,7 +217,7 @@ describe('useStrategyForm submit policy', () => {
           type: 'INFINITE',
           status: 'ACTIVE',
           ticker: 'TSLA',
-          cycleSeedType: 'MAX',
+          cycleAutoStart: true, cycleReinvestRate: 100,
           initialDeposit: 1200,
           divisionCount: 20,
           isReverseMode: false,
@@ -239,13 +239,13 @@ describe('useStrategyForm submit policy', () => {
     expect(mockUpdateMutate).toHaveBeenCalledWith({
       type: 'INFINITE',
       ticker: 'TSLA',
-      cycleSeedType: 'MAX',
+      cycleAutoStart: true, cycleReinvestRate: 100,
     })
     expect(mockUpdateMutate.mock.calls[0][0]).not.toHaveProperty('initialDeposit')
     expect(mutateParams.update[0]).toEqual({ path: { id: 'strategy-1' } })
   })
 
-  it('edit payload sends changed cycleSeedType from current form state', async () => {
+  it('edit payload sends changed cycle restart from current form state', async () => {
     const { result } = await renderForm({
         accountId: 'account-1',
         initial: {
@@ -254,7 +254,7 @@ describe('useStrategyForm submit policy', () => {
           type: 'INFINITE',
           status: 'ACTIVE',
           ticker: 'TSLA',
-          cycleSeedType: 'MAX',
+          cycleAutoStart: true, cycleReinvestRate: 100,
           initialDeposit: 1200,
           divisionCount: 20,
           isReverseMode: false,
@@ -266,7 +266,7 @@ describe('useStrategyForm submit policy', () => {
       })
 
     act(() => {
-      result.current.form.setValue('seedMode', 'KEEP')
+      result.current.form.setValue('reinvestRate', 0)
     })
 
     await act(async () => {
@@ -280,7 +280,7 @@ describe('useStrategyForm submit policy', () => {
     expect(mockUpdateMutate).toHaveBeenCalledWith({
       type: 'INFINITE',
       ticker: 'TSLA',
-      cycleSeedType: 'MAINTAIN',
+      cycleAutoStart: true, cycleReinvestRate: 0,
     })
   })
 
@@ -295,7 +295,7 @@ describe('useStrategyForm submit policy', () => {
           type: 'INFINITE',
           status: 'ACTIVE',
           ticker: 'TSLA',
-          cycleSeedType: 'MAX',
+          cycleAutoStart: true, cycleReinvestRate: 100,
           initialDeposit: 1200,
           divisionCount: 20,
           isReverseMode: false,
@@ -317,7 +317,7 @@ describe('useStrategyForm submit policy', () => {
     expect(mockUpdateMutate).toHaveBeenCalledWith({
       type: 'INFINITE',
       ticker: 'TSLA',
-      cycleSeedType: 'MAX',
+      cycleAutoStart: true, cycleReinvestRate: 100,
       initialDeposit: 1800,
     })
   })
@@ -339,7 +339,7 @@ describe('useStrategyForm submit policy', () => {
       scheduledStartDate: todayKst(),
       type: 'INFINITE',
       ticker: 'TSLA',
-      cycleSeedType: 'MAX',
+      cycleAutoStart: true, cycleReinvestRate: 100,
       initialDeposit: 1200,
       divisionCount: 20,
     })
@@ -357,7 +357,7 @@ describe('useStrategyForm submit policy', () => {
           type: 'INFINITE',
           status: 'ACTIVE',
           ticker: 'TSLA',
-          cycleSeedType: 'MAX',
+          cycleAutoStart: true, cycleReinvestRate: 100,
           initialDeposit: 1200,
           divisionCount: 20,
           isReverseMode: false,
@@ -392,7 +392,7 @@ describe('useStrategyForm submit policy', () => {
           type: 'INFINITE',
           status: 'ACTIVE',
           ticker: 'TSLA',
-          cycleSeedType: 'MAX',
+          cycleAutoStart: true, cycleReinvestRate: 100,
           initialDeposit: 1200,
           divisionCount: 20,
           isReverseMode: false,
@@ -406,7 +406,7 @@ describe('useStrategyForm submit policy', () => {
     expect(result.current.cannotSubmit).toBe(true)
   })
 
-  it('VR create payload includes VR fields and forces cycleSeedType NONE', async () => {
+  it('VR create payload includes VR fields and omits cycle restart fields', async () => {
     seed.value = 2000
 
     const { result } = await renderForm({
@@ -434,7 +434,6 @@ describe('useStrategyForm submit policy', () => {
       scheduledStartDate: todayKst(),
       type: 'VR',
       ticker: 'TQQQ',
-      cycleSeedType: 'NONE',
       initialDeposit: 2000,
       initialHoldings: 10,
       initialAvgPrice: 300,
@@ -475,7 +474,6 @@ describe('useStrategyForm submit policy', () => {
       scheduledStartDate: todayKst(),
       type: 'VR',
       ticker: 'TQQQ',
-      cycleSeedType: 'NONE',
       initialDeposit: 2000,
       intervalWeeks: 4,
       bandWidth: 15,
@@ -549,7 +547,6 @@ describe('useStrategyForm submit policy', () => {
       scheduledStartDate: todayKst(),
       type: 'VR',
       ticker: 'TQQQ',
-      cycleSeedType: 'NONE',
       initialDeposit: 2000,
       initialHoldings: 10,
       initialAvgPrice: 300,
@@ -692,7 +689,6 @@ describe('useStrategyForm submit policy', () => {
       scheduledStartDate: todayKst(),
       type: 'VR',
       ticker: 'TQQQ',
-      cycleSeedType: 'NONE',
       initialDeposit: 0,
       intervalWeeks: 2,
       bandWidth: 15,
@@ -746,7 +742,7 @@ describe('useStrategyForm submit policy', () => {
 
     await renderForm({
       accountId: 'account-1',
-      initial: { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'SOXL', cycleSeedType: 'MAX', isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [] },
+      initial: { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'SOXL', cycleAutoStart: true, cycleReinvestRate: 100, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [] },
     })
     await waitFor(() => expect(pricesQueryMock).toHaveBeenLastCalledWith('account-1', ['SOXL']))
   })
@@ -758,7 +754,7 @@ describe('useStrategyForm submit policy', () => {
   ] as const)('시드 수정은 보유 0이 아니라 서버 판정을 따른다 — %s', async (_name, allowed, blocked, editable) => {
     const { result } = await renderForm({
       accountId: 'account-1',
-      initial: { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleSeedType: 'MAX', initialDeposit: 1200, isReverseMode: false, cycleInProgress: true, allowedActions: [...allowed], blockedActions: [...blocked], currentHoldings: 0 },
+      initial: { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200, isReverseMode: false, cycleInProgress: true, allowedActions: [...allowed], blockedActions: [...blocked], currentHoldings: 0 },
     })
     expect(result.current.canEditSeed).toBe(editable)
     await act(async () => { result.current.onSubmit({ preventDefault() {} } as React.FormEvent<HTMLFormElement>) })
@@ -1135,7 +1131,7 @@ describe('useStrategyForm 서버 검증 연결', () => {
 
   it('수정 검증은 수정 대상 경로로 제출 바디와 같은 바디를 보낸다', async () => {
     const initial = {
-      id: 'strategy-1', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleSeedType: 'MAX' as const,
+      id: 'strategy-1', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100,
       initialDeposit: 1200, divisionCount: 20, isReverseMode: false, cycleInProgress: true, allowedActions: ['EDIT_SEED' as const], blockedActions: [], currentHoldings: 0,
     }
     const { result } = await renderForm({ accountId: 'account-1', initial })
@@ -1289,7 +1285,7 @@ describe('useStrategyForm 서버 검증 연결', () => {
 
   describe('PRIVACY 수정(보유 0, 시드 수정)은 등록과 같이 서버 파생값으로 판정한다', () => {
     const privacyInitial = (currentHoldings: number) => ({
-      id: 'strategy-1', accountId: 'account-1', type: 'PRIVACY' as const, status: 'ACTIVE' as const, ticker: 'SOXL', cycleSeedType: 'MAX' as const,
+      id: 'strategy-1', accountId: 'account-1', type: 'PRIVACY' as const, status: 'ACTIVE' as const, ticker: 'SOXL', cycleAutoStart: true, cycleReinvestRate: 100,
       initialDeposit: 1200, isReverseMode: false, cycleInProgress: true, allowedActions: currentHoldings === 0 ? ['EDIT_SEED' as const] : [], blockedActions: [], currentHoldings,
     })
 
@@ -1360,7 +1356,7 @@ describe('useStrategyForm 서버 검증 연결', () => {
     const { result } = await renderForm({
       accountId: 'account-1',
       initial: {
-        id: 'strategy-1', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleSeedType: 'MAX',
+        id: 'strategy-1', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100,
         initialDeposit: 1200, divisionCount: 20, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [], currentHoldings: 3,
       },
     })
@@ -1406,7 +1402,7 @@ describe('useStrategyForm 서버 검증 연결', () => {
     await renderForm({
       accountId: 'account-1',
       initial: {
-        id: 'd1', accountId: 'account-1', type: 'DCA', status: 'ACTIVE', ticker: 'QLD', cycleSeedType: 'NONE',
+        id: 'd1', accountId: 'account-1', type: 'DCA', status: 'ACTIVE', ticker: 'QLD', cycleAutoStart: false, cycleReinvestRate: 100,
         isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
       },
     }, { settle: false })
@@ -1445,23 +1441,25 @@ describe('useStrategyForm 유형 전환 값 누수', () => {
     const sent = result.current.submission!
     expect(sent.kind).toBe('create')
     expect(sent.body).not.toHaveProperty('dca')
-    expect(sent.body).toMatchObject({ type: 'INFINITE', initialDeposit: 0, cycleSeedType: 'MAX', divisionCount: 20 })
+    expect(sent.body).toMatchObject({ type: 'INFINITE', initialDeposit: 0, cycleAutoStart: true, cycleReinvestRate: 100, divisionCount: 20 })
   })
 
-  it('반대 방향: INFINITE 예수금·분할 → DCA → 바디에 divisionCount·cycleSeedType 이전 값 없음', async () => {
+  it('반대 방향: INFINITE 예수금·분할 → DCA → 바디에 divisionCount·사이클 재시작 이전 값 없음', async () => {
     const { result } = await renderForm({ accountId: 'account-1' })
     act(() => {
       result.current.form.setValue('initialDeposit', 900)
       result.current.form.setValue('divisionCount', 40)
-      result.current.form.setValue('seedMode', 'KEEP')
+      result.current.form.setValue('reinvestRate', 0)
     })
-    expect(result.current.submission?.body).toMatchObject({ divisionCount: 40, cycleSeedType: 'MAINTAIN', initialDeposit: 900 })
+    expect(result.current.submission?.body).toMatchObject({ divisionCount: 40, cycleAutoStart: true, cycleReinvestRate: 0, initialDeposit: 900 })
     act(() => result.current.setType('DCA'))
     act(() => result.current.form.setValue('rules', [dcaRule]))
     const { body } = result.current.submission!
     expect(body).not.toHaveProperty('divisionCount')
     expect(body).not.toHaveProperty('initialDeposit')
-    expect(body).toMatchObject({ type: 'DCA', cycleSeedType: 'NONE' })
+    expect(body).toMatchObject({ type: 'DCA' })
+    expect(body).not.toHaveProperty('cycleAutoStart')
+    expect(body).not.toHaveProperty('cycleReinvestRate')
   })
 
   it('전환 전에 뜬 보유 칸 오류는 전환 뒤에도 다시 검사해 남기고, 없던 오류는 새로 띄우지 않는다', async () => {
@@ -1492,7 +1490,7 @@ describe('useStrategyForm 유형 전환 값 누수', () => {
     act(() => result.current.form.setValue('initialDeposit', 900))
     await act(async () => { result.current.onSubmit({ preventDefault() {} } as React.FormEvent<HTMLFormElement>) })
     await waitFor(() => expect(mockCreateMutate).toHaveBeenCalled())
-    expect(mockCreateMutate.mock.calls.at(-1)![0]).toMatchObject({ type: 'INFINITE', scheduledStartDate: date, cycleSeedType: 'NONE' })
+    expect(mockCreateMutate.mock.calls.at(-1)![0]).toMatchObject({ type: 'INFINITE', scheduledStartDate: date, cycleAutoStart: false, cycleReinvestRate: 100 })
   })
 
   it('보유(평단가·수량)는 전환 뒤에도 남고 예수금은 0으로 돌아간다', async () => {
@@ -1578,7 +1576,7 @@ describe('useStrategyForm default type by meta order', () => {
       scheduledStartDate: todayKst(),
       type: 'PRIVACY',
       ticker: 'SOXL',
-      cycleSeedType: 'MAX',
+      cycleAutoStart: true, cycleReinvestRate: 100,
       initialDeposit: 1200,
     })
   })
@@ -1679,7 +1677,7 @@ describe('useStrategyForm 하단 일반 문구', () => {
     validationState.fieldErrors = []
     validationState.isError = false
     // 수정은 허용값 가드가 없어 분할 수 형식(정수)은 zod만 거른다 — 분할 수는 칸 오류를 그리지 않는다
-    const initial = { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleSeedType: 'MAX', initialDeposit: 1200, divisionCount: 20, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [], currentHoldings: 3 } as Strategy
+    const initial = { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200, divisionCount: 20, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [], currentHoldings: 3 } as Strategy
     const { result } = await renderForm({ accountId: 'account-1', initial })
     act(() => result.current.form.setValue('divisionCount', 2.5))
     expect(result.current.cannotSubmit).toBe(false)
@@ -1695,10 +1693,10 @@ describe('useStrategyForm 시드 첫 값', () => {
   it('등록은 0에서 시작하고 수정은 저장값을 유지한다(시드 수정 판정 기준)', async () => {
     seed.auto = false
     expect((await renderForm({ accountId: 'account-1' })).result.current.form.getValues('initialDeposit')).toBe(0)
-    const initial = { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleSeedType: 'MAX', initialDeposit: 1200, isReverseMode: false, cycleInProgress: true, allowedActions: ['EDIT_SEED'], blockedActions: [], currentHoldings: 0 } as Strategy
+    const initial = { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200, isReverseMode: false, cycleInProgress: true, allowedActions: ['EDIT_SEED'], blockedActions: [], currentHoldings: 0 } as Strategy
     const { result } = await renderForm({ accountId: 'account-1', initial })
     expect(result.current.form.getValues('initialDeposit')).toBe(1200)
     // 손대지 않은 시드는 저장값 그대로 실린다(통합 전 첫 값과 같은 바디)
-    expect(result.current.submission?.body).toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAX', initialDeposit: 1200 })
+    expect(result.current.submission?.body).toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestRate: 100, initialDeposit: 1200 })
   })
 })

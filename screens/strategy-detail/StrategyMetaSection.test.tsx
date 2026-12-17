@@ -9,7 +9,7 @@ import { renderApp } from '@testing/renderApp'
 import { StrategyMetaSection, rolloverIn } from './StrategyMetaSection'
 import { todayKst } from '@shared/lib/format'
 
-const strategy = buildStrategy({ cycleSeedType: 'MAX', divisionCount: 40 })
+const strategy = buildStrategy({ cycleAutoStart: true, cycleReinvestRate: 100, divisionCount: 40 })
 const strategyType = strategyTypeMeta({ label: '무한매수', divisionCounts: [20, 40] })
 
 // KpiCard 타일 — 라벨 span → 라벨 줄 div → 타일

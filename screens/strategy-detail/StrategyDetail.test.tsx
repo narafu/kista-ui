@@ -115,7 +115,7 @@ const baseStrategy: Strategy = {
   type: 'INFINITE',
   status: 'ACTIVE',
   ticker: 'TQQQ',
-  cycleSeedType: 'MAX',
+  cycleAutoStart: true, cycleReinvestRate: 100,
   initialDeposit: 1200,
   divisionCount: 20,
   isReverseMode: false,
@@ -135,7 +135,7 @@ describe('StrategyDetail header card', () => {
     expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('전략타입')
     expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('INFINITE')
     expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('다음 사이클')
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('MAX')
+    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('재투자 100%')
     expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('분할')
     expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('20분할')
     expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument()
