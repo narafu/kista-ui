@@ -14,7 +14,7 @@ interface Props {
 
 const REASON_ID = 'scheduledStartDate-reason'
 
-// 시작예정일 — 네 전략 공통, 등록 전용, 필수(기본값 오늘). 시작예정일 밤 미국장(그날 22:00 개장 배치)부터 매매가 시작된다
+// 시작예정일 — 네 전략 공통, 등록 전용, 필수(기본값 오늘). 시작예정일 밤 미국장 개장 배치(개장 시각)부터 매매가 시작된다
 export function ScheduledStartSection({ loading, error: reason }: Props) {
   const { control, trigger } = useFormContext<StrategyFormValues>()
   const { errors } = useFormState({ control, name: 'scheduledStartDate' })
