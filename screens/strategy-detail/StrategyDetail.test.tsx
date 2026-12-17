@@ -37,17 +37,35 @@ vi.mock('@/components/ui/button-variants', () => ({
   buttonVariants: () => '',
 }))
 
-vi.mock('@/components/ui/alert-dialog', () => ({
-  AlertDialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogTrigger: ({ children, render, ...props }: React.ComponentProps<'button'> & { render?: React.ReactElement }) => (render ? cloneElement(render, props) : <button {...props}>{children}</button>),
-  AlertDialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogCancel: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
-  AlertDialogAction: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
-}))
+// 내용은 늘 그리고, 열림 상태만 트리거·닫기로 흉내 낸다 — ConfirmDialog 확인 버튼은 열려 있을 때만 눌린다
+vi.mock('@/components/ui/alert-dialog', async () => {
+  const { createContext, useContext } = await import('react')
+  const Ctx = createContext<{ open: boolean; onOpenChange: (open: boolean) => void }>({ open: false, onOpenChange: () => {} })
+  return {
+    AlertDialog: ({ children, open, onOpenChange }: { children: React.ReactNode; open: boolean; onOpenChange: (open: boolean) => void }) => <Ctx.Provider value={{ open, onOpenChange }}>{children}</Ctx.Provider>,
+    AlertDialogTrigger: function Trigger({ children, render, ...props }: React.ComponentProps<'button'> & { render?: React.ReactElement<React.ComponentProps<'button'>> }) {
+      const { onOpenChange } = useContext(Ctx)
+      if (!render) return <button {...props}>{children}</button>
+      return cloneElement(render, {
+        ...props,
+        onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+          render.props.onClick?.(e)
+          if (render.props['aria-disabled'] !== true) onOpenChange(true)
+        },
+      })
+    },
+    AlertDialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogCancel: function Cancel({ children, ...props }: React.ComponentProps<'button'>) {
+      const { onOpenChange } = useContext(Ctx)
+      return <button {...props} onClick={() => onOpenChange(false)}>{children}</button>
+    },
+    AlertDialogAction: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
+  }
+})
 
 vi.mock('@shared/ui/kpi-card/KpiCard', () => ({
   KpiCard: ({ label, value, sub }: { label: string; value?: React.ReactNode; sub?: React.ReactNode }) => (
@@ -638,7 +656,35 @@ describe('StrategyDetail unplaced order banner', () => {
   })
 })
 
+// 전체 취소는 증권사 주문을 바로 취소하므로 확인 다이얼로그를 거친다
+async function confirmCancelAll() {
+  fireEvent.click(screen.getByRole('button', { name: '전체 취소' }))
+  fireEvent.click(await screen.findByRole('button', { name: '모두 취소' }))
+}
+
 describe('StrategyDetail cancel-all toast', () => {
+  it('전체 취소는 방향별 건수를 확인받기 전에는 요청하지 않는다', async () => {
+    const data = orderPreview({
+      todayOrders: [
+        { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
+        { id: 'o2', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 3, price: 19, status: 'PLACED' },
+        { id: 'o3', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'SELL', orderType: 'LOC', quantity: 2, price: 25, status: 'PLACED' },
+      ],
+    })
+    seedPreview({ data })
+
+    const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: { 'GET /api/trading-cycles/{id}/preview': data },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '전체 취소' }))
+
+    expect(await screen.findByText(/매수 2건·매도 1건을 증권사에서 취소합니다/)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '닫기' }))
+    // 닫으면 확인 버튼이 다시 잠긴다
+    expect(screen.getByRole('button', { name: '모두 취소' })).toBeDisabled()
+    expect(requests.some((r) => r.method === 'DELETE')).toBe(false)
+  })
+
   it('전체 취소 성공 시 로컬 상태 없이도 성공 토스트를 보여준다', async () => {
     const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' }] })
     seedPreview({ data })
@@ -649,7 +695,7 @@ describe('StrategyDetail cancel-all toast', () => {
         'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
       },
     })
-    fireEvent.click(screen.getByText('전체 취소'))
+    await confirmCancelAll()
 
     await waitFor(() => expect(vi.mocked(toast.success)).toHaveBeenCalledWith('1건을 모두 취소했습니다'))
     expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/trading-cycles/strategy-1/execute')
@@ -665,7 +711,7 @@ describe('StrategyDetail cancel-all toast', () => {
         'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 1 },
       },
     })
-    fireEvent.click(screen.getByText('전체 취소'))
+    await confirmCancelAll()
 
     await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('계좌 키를 다시 등록하세요')))
   })
@@ -680,7 +726,7 @@ describe('StrategyDetail cancel-all toast', () => {
         'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 0 },
       },
     })
-    fireEvent.click(screen.getByText('전체 취소'))
+    await confirmCancelAll()
 
     await waitFor(() => expect(vi.mocked(toast.warning)).toHaveBeenCalledWith(expect.stringContaining(text)))
   })

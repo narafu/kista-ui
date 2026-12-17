@@ -117,11 +117,11 @@ export function AdminTradesWorkbench({ period }: Props) {
     setStrategyParam(strategyId)
   }
 
-  function handleStrategyStatusToggle() {
+  function handleStrategyStatusToggle(done: () => void) {
     if (!selectedAccountId || !selectedStrategy || selectedStrategy.status === 'ARCHIVED') return
     const nextStatus = selectedStrategy.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'
     // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
-    statusMutation.mutate({ params: { path: { accountId: selectedAccountId, strategyId: selectedStrategy.id } }, body: { status: nextStatus } })
+    statusMutation.mutate({ params: { path: { accountId: selectedAccountId, strategyId: selectedStrategy.id } }, body: { status: nextStatus } }, { onSuccess: done })
   }
 
   return (

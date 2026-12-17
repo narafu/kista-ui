@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef } from 'react'
+import { useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
@@ -17,8 +17,11 @@ import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel
 import { SKIP_REASON_LABELS, CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE } from '@domains/strategy/order/model/skipReason'
 import type { NextOrderPreview, OrderWarning } from '@domains/strategy/order/model/types'
 import { directionUnplacedMessage, estimateSubtitle, pausedSkipReasonLabel, previewErrorMsg } from './orderBannerCopy'
-import { OrderRows } from './OrderRows'
-import { Button } from '@/components/ui/button'
+import { OrderRows, type CancelOrderVars } from './OrderRows'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
+import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
+import { cn } from '@shared/lib/utils'
 import { isMockBroker, type OrderDirection } from '@shared/lib/api-schema'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { XL_UP_QUERY } from '@shared/lib/breakpoints'
@@ -48,14 +51,48 @@ interface ExecutedBodyProps {
   orders: NextOrderPreview['orders']
   unplacedDirections: OrderDirection[]
   warnings: OrderWarning[]
-  onCancelAll: () => void
+  /** 확인 다이얼로그에서 누르면 부른다. 끝나면(성공) done으로 다이얼로그를 닫는다 */
+  onCancelAll: (done: () => void) => void
   cancelAllPending: boolean
-  onCancelOne: (id: string) => void
+  cancelOneMutation: ConfirmMutation<CancelOrderVars>
   cancellingId: string | null | undefined
-  cancelPending: boolean
 }
 
-function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCancelAll, cancelAllPending, onCancelOne, cancellingId, cancelPending }: ExecutedBodyProps) {
+// 모바일은 손가락으로 누르므로 40px
+const CANCEL_ALL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'sm' }), 'max-lg:h-10 max-lg:px-3.5 max-lg:text-sm')
+
+// "매수 2건·매도 1건"처럼 방향별 건수 — 확인 다이얼로그에서 무엇을 취소하는지 보인다
+function directionCounts(orders: NextOrderPreview['todayOrders'], labelOf: (group: 'orderDirections', code: string) => string) {
+  const counts = new Map<string, number>()
+  for (const o of orders) counts.set(o.direction, (counts.get(o.direction) ?? 0) + 1)
+  return [...counts].map(([d, n]) => `${labelOf('orderDirections', d)} ${n}건`).join('·')
+}
+
+function CancelAllButton({ placedOrders, onCancelAll, pending }: { placedOrders: NextOrderPreview['todayOrders']; onCancelAll: ExecutedBodyProps['onCancelAll']; pending: boolean }) {
+  const { labelOf } = useMeta()
+  const [open, setOpen] = useState(false)
+  return (
+    <ConfirmDialog
+      // disabled로 바꾸면 확인 후 포커스가 body로 빠져 트리거로 복귀하지 못한다
+      trigger={
+        <button type="button" aria-disabled={pending} onClick={blockTriggerWhile(pending)} className={CANCEL_ALL_TRIGGER_CLASS}>
+          {pending ? '취소 중…' : '전체 취소'}
+        </button>
+      }
+      open={open}
+      onOpenChange={setOpen}
+      title="오늘 접수한 주문을 모두 취소하시겠습니까?"
+      description={`${directionCounts(placedOrders, labelOf)}을 증권사에서 취소합니다. 체결된 주문은 취소되지 않습니다.`}
+      confirmLabel="모두 취소"
+      pendingLabel="취소 중…"
+      cancelLabel="닫기"
+      pending={pending}
+      onConfirm={() => onCancelAll(() => setOpen(false))}
+    />
+  )
+}
+
+function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCancelAll, cancelAllPending, cancelOneMutation, cancellingId }: ExecutedBodyProps) {
   const { labelOf } = useMeta()
   // 마감 접수가 아직 없으면 AT_CLOSE 계획은 접수 시점 전이다(예: INFINITE 개장 매도 선접수 후 마감 배치 대상 BUY) —
   // 서버 미접수 판정(OrderPreviewWarning)의 closePlaced와 같은 기준. 미접수 방향은 위 미접수 목록이 이미 보여주므로 뺀다
@@ -64,22 +101,15 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCa
   return (
     <div>
       <div className="flex items-center justify-between px-6 py-3 border-b border-border">
-        <p className="text-base uppercase tracking-widest font-semibold text-info">{executedHeaderLabel(placedOrders)}</p>
-        <Button variant="destructive" size="sm" onClick={onCancelAll} disabled={cancelAllPending}>
-          {cancelAllPending ? '취소 중…' : '전체 취소'}
-        </Button>
+        <p className="text-sm font-semibold text-info">{executedHeaderLabel(placedOrders)}</p>
+        {placedOrders.length > 0 && <CancelAllButton placedOrders={placedOrders} onCancelAll={onCancelAll} pending={cancelAllPending} />}
       </div>
-      <OrderRows
-        orders={placedOrders}
-        onCancelOne={onCancelOne}
-        cancellingId={cancellingId}
-        cancelPending={cancelPending}
-      />
+      <OrderRows orders={placedOrders} cancelMutation={cancelOneMutation} cancellingId={cancellingId} />
       {unplacedDirections.length > 0 && (
         <div className="border-t border-border">
           <div className="flex flex-col gap-0.5 px-6 py-3 border-b border-border">
             {unplacedDirections.map((d) => (
-              <p key={d} className="whitespace-pre-line text-base text-warn">
+              <p key={d} className="whitespace-pre-line text-sm text-warn">
                 {directionUnplacedMessage(d, warnings)}
               </p>
             ))}
@@ -89,7 +119,7 @@ function ExecutedBody({ placedOrders, orders, unplacedDirections, warnings, onCa
       )}
       {pendingOrders.length > 0 && (
         <div className="border-t border-border">
-          <p className="px-6 py-3 border-b border-border text-base text-muted-foreground">{labelOf('orderTimings', 'AT_CLOSE')} 예정</p>
+          <p className="px-6 py-3 border-b border-border text-sm text-muted-foreground">{labelOf('orderTimings', 'AT_CLOSE')} 예정</p>
           <OrderRows orders={pendingOrders} />
         </div>
       )}
@@ -171,10 +201,6 @@ export function NextOrderCard({
     meta: { invalidates: ['/api/trading-cycles/{id}/preview'] },
   })
 
-  function handleCancelOne(orderId: string) {
-    cancelOneMutation.mutate({ params: { path: { orderId } } })
-  }
-
   return (
     <div className="space-y-2 xl:absolute xl:inset-0 xl:flex xl:flex-col">
       {bannerText && (
@@ -193,10 +219,14 @@ export function NextOrderCard({
           <div className="flex items-center justify-between gap-2">
             <div>
               <SectionTitle>다음 주문</SectionTitle>
-              <p className="text-base text-muted-foreground mt-0.5">{subtitle}</p>
+              <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
             </div>
             {marketClosed && <Badge tone="none" size="md" className="self-start bg-gold/15 text-gold">휴장</Badge>}
           </div>
+          {/* 카드 밖에 두면 PC 2단에서 카드 아래로 떨어져 어느 주문 이야기인지 끊긴다 */}
+          {preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
+            <p className="mt-2 text-sm text-muted-foreground">전략 원장에 맞춰 매수 주문을 줄여 접수합니다.</p>
+          )}
         </div>
         <div
           ref={listRef}
@@ -209,9 +239,10 @@ export function NextOrderCard({
               orders={orders}
               unplacedDirections={unplacedDirections}
               warnings={preview?.warnings ?? []}
-              onCancelAll={() =>
+              onCancelAll={(done) =>
                 cancelAllMutation.mutate({ params: { path: { id: strategy.id } } }, {
                   onSuccess: (r) => {
+                    done()
                     if (r.failedCount === 0) {
                       toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
                     } else if (r.credentialFailedCount > 0) {
@@ -223,9 +254,8 @@ export function NextOrderCard({
                 })
               }
               cancelAllPending={cancelAllMutation.isPending}
-              onCancelOne={handleCancelOne}
+              cancelOneMutation={cancelOneMutation}
               cancellingId={cancelOneMutation.isPending ? cancelOneMutation.variables.params.path.orderId : null}
-              cancelPending={cancelOneMutation.isPending}
             />
           ) : (
             <PreviewBody
@@ -243,9 +273,6 @@ export function NextOrderCard({
           )}
         </div>
       </Surface>
-      {preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
-        <p className="text-base text-muted-foreground">전략 원장에 맞춰 매수 주문을 줄여 접수합니다.</p>
-      )}
     </div>
   )
 }

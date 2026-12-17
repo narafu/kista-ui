@@ -1,12 +1,15 @@
 'use client'
 
+import { useState } from 'react'
 import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import type { OrderDirection, OrderStatus } from '@shared/lib/api-schema'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
 import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { toSelectValue } from '@shared/lib/utils'
+import { cn, toSelectValue } from '@shared/lib/utils'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 
 interface UserOption {
@@ -33,7 +36,8 @@ interface Props {
   onStrategyChange: (strategyId: string) => void
   onDirectionChange: (direction: OrderDirection | undefined) => void
   onStatusChange: (status: OrderStatus | undefined) => void
-  onStrategyStatusToggle: () => void
+  /** 확인 다이얼로그에서 누르면 부른다. 성공하면 done으로 다이얼로그를 닫는다 */
+  onStrategyStatusToggle: (done: () => void) => void
 }
 
 // 방향·상태 선택의 "전체" 값 — 서버에는 조건을 보내지 않는다
@@ -71,6 +75,8 @@ export function AdminTradeFilterPanel({
   onStrategyStatusToggle,
 }: Props) {
   const { meta, labelOf } = useMeta()
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const pausing = selectedStrategy?.status === 'ACTIVE'
   const nextStrategyActionLabel = selectedStrategy?.status === 'ACTIVE' ? '전략 일시중지' : '전략 재개'
   const userItems = users.map((user) => ({ value: user.id, label: user.label }))
   const brokerItems = brokers.map((broker) => ({ value: broker, label: labelOf('brokers', broker) }))
@@ -111,9 +117,26 @@ export function AdminTradeFilterPanel({
             <p className="text-sm font-medium">현재 전략 상태: {labelOf('strategyStatuses', selectedStrategy.status)}</p>
             {/* 종료는 되돌릴 수 없는 상태라 재개 버튼을 두지 않는다 */}
             {selectedStrategy.status !== 'ARCHIVED' && (
-              <Button type="button" variant="outline" size="sm" onClick={onStrategyStatusToggle} disabled={strategyStatusPending}>
-                {strategyStatusPending ? '처리 중…' : nextStrategyActionLabel}
-              </Button>
+              // 사용자의 실제 자동매매를 멈추거나 다시 돌리는 조작이라 확인을 거친다(필터 조작과 섞여 오조작하기 쉽다)
+              <ConfirmDialog
+                trigger={
+                  <button type="button" aria-disabled={strategyStatusPending} onClick={blockTriggerWhile(strategyStatusPending)} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }), 'max-lg:h-10')}>
+                    {strategyStatusPending ? '처리 중…' : nextStrategyActionLabel}
+                  </button>
+                }
+                open={confirmOpen}
+                onOpenChange={setConfirmOpen}
+                destructive={pausing}
+                title={`${nextStrategyActionLabel}하시겠습니까?`}
+                description={
+                  pausing
+                    ? `${labelOf('strategyTypes', selectedStrategy.type)} · ${selectedStrategy.ticker} 전략의 자동 매매를 멈춥니다. 재개할 때까지 주문이 나가지 않습니다.`
+                    : `${labelOf('strategyTypes', selectedStrategy.type)} · ${selectedStrategy.ticker} 전략의 자동 매매를 다시 시작합니다.`
+                }
+                confirmLabel={pausing ? '일시중지' : '재개'}
+                pending={strategyStatusPending}
+                onConfirm={() => onStrategyStatusToggle(() => setConfirmOpen(false))}
+              />
             )}
           </div>
         </div>
