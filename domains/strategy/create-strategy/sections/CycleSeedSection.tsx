@@ -64,7 +64,7 @@ export function CycleSeedSection({
           unit="%"
           maxDecimals={0}
           disabled={loading}
-          placeholder="100"
+          placeholder="0~100"
           errorId={cycleReinvestPercentError ? errorId : undefined}
         />
         {cycleReinvestPercentError

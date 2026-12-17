@@ -97,7 +97,7 @@ describe('StrategyCard mobile row', () => {
 
     expect(topRow).toHaveTextContent('INFINITE재투자 100%')
     expect(topRow).not.toHaveTextContent('20분할')
-    expect(mainRow).not.toHaveTextContent('MAX')
+    expect(mainRow).not.toHaveTextContent('재투자')
     expect(mainRow).toHaveTextContent('20분할')
     expect(mainRow).toHaveTextContent('MAGX')
     expect(mainRow).toHaveTextContent('10.3회차')
@@ -136,7 +136,7 @@ describe('StrategyCard mobile row', () => {
     expect(screen.getAllByText('VR')[0]).toBeInTheDocument()
     expect(screen.getAllByText('V $3,000.00')[0]).toBeInTheDocument()
     expect(screen.queryByText('undefined분할')).not.toBeInTheDocument()
-    expect(screen.getByTestId('strategy-card-mobile-top-row')).not.toHaveTextContent('MAX')
+    expect(screen.getByTestId('strategy-card-mobile-top-row')).not.toHaveTextContent('재투자')
   })
 
   it('hides next cycle row for VR cards', () => {

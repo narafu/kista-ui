@@ -114,7 +114,7 @@ describe('toStrategySubmission', () => {
     expect(body).toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 1200 })
   })
 
-  it('유형 누수: INFINITE 값이 남은 DCA 값 → 바디에 시드 모드·분할 수 없음', () => {
+  it('유형 누수: INFINITE 값이 남은 DCA 값 → 바디에 사이클 재시작 값·분할 수 없음', () => {
     const body = toStrategySubmission({ ...dca(), cycleAutoStart: true, cycleReinvestPercent: 100, divisionCount: 20 } as StrategyFormValues, ctx({ usesDivisionCount: true })).body
     expect(body).toEqual({ type: 'DCA', ticker: 'QLD', dca: { rules: [expect.any(Object)] } })
   })
