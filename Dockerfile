@@ -1,7 +1,7 @@
 # 베이스 이미지는 태그+digest로 고정한다 — 태그만 두면 같은 커밋도 빌드 시점마다 다른 node·alpine이 들어간다.
 # 세 단계가 같은 digest를 써야 한다(deps에서 설치한 네이티브 모듈을 runner가 그대로 쓴다). 갱신은 dependabot(docker)이 PR로 올린다
 # 1. 의존성 설치 단계
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS deps
+FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS deps
 RUN apk add --no-cache libc6-compat
 WORKDIR /app
 
@@ -9,7 +9,7 @@ COPY package.json package-lock.json* ./
 RUN npm ci
 
 # 2. 빌드 단계
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS builder
+FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS builder
 WORKDIR /app
 COPY --from=deps /app/node_modules ./node_modules
 COPY . .
@@ -24,7 +24,7 @@ RUN cp .env.production.public .env.production && if grep -nE '^[A-Z0-9_]+=[[:spa
 RUN npm run build
 
 # 3. 실행 단계
-FROM node:24-alpine@sha256:deb5d6677935319519001805859a80efb24b45a7e9e291f574809f3b938eba6f AS runner
+FROM node:26-alpine@sha256:df75aada7d777a1df91caffb68473c444bd6c9704280d878e6d66b4f638a58d3 AS runner
 WORKDIR /app
 
 ENV NODE_ENV=production
