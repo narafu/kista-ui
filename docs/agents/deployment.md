@@ -16,7 +16,7 @@
 
 설정:
 - API URL: `API_BASE_URL=http://host.docker.internal:8080` + `docker-compose.yml` `extra_hosts: host-gateway` 설정
-- Node.js 22 고정 필수 (undici v8 호환, 20으로 다운그레이드 금지)
+- Node.js 26 고정 — CI `node-version`과 `Dockerfile` 세 단계, `@types/node` 메이저를 함께 올린다(`@types/node`가 런타임보다 낮으면 새 API 타입이 빠진다). 직접 의존성 `undici` 8(SSE Route Handler)이 Node 22.19 이상을 요구하므로 그 아래로 내리지 않는다
 - 세부 쿠키, 프록시, Route Handler quirk는 `app/CLAUDE.md` 참고
 
 ## OCI 배포
