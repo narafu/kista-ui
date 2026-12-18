@@ -1,6 +1,42 @@
-# Dockerfile 베이스 이미지(node:26-alpine@sha256:…)의 digest 갱신 PR — 병합은 사람이 고른다(병합이 곧 배포)
+# 의존성 갱신 PR을 매주 월요일 09:00 KST에 연다 — 병합은 사람이 고른다(병합이 곧 배포라 자동 병합은 켜지 않는다)
+# minor·patch는 생태계별로 한 PR로 묶고, major(Next.js·React 등)는 함께 볼 것이 많아 따로 연다
 version: 2
 updates:
+  - package-ecosystem: npm
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: chore(deps)
+    open-pull-requests-limit: 5
+    groups:
+      npm-minor-patch:
+        update-types: [minor, patch]
+    # @types/node 메이저는 Node 런타임 메이저(아래 docker ignore)와 함께 손으로 올린다
+    ignore:
+      - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+
+  # 워크플로 액션은 SHA로 고정돼 있다 — dependabot이 SHA와 버전 주석을 함께 올린다
+  - package-ecosystem: github-actions
+    directory: /
+    schedule:
+      interval: weekly
+      day: monday
+      time: "09:00"
+      timezone: Asia/Seoul
+    commit-message:
+      prefix: chore(actions)
+    open-pull-requests-limit: 5
+    groups:
+      actions-minor-patch:
+        update-types: [minor, patch]
+
+  # Dockerfile 베이스 이미지(node:26-alpine@sha256:…)의 digest 갱신
   - package-ecosystem: docker
     directory: /
     schedule:
