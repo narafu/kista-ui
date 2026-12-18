@@ -12,6 +12,7 @@
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
     "test:e2e": "playwright test",
+    "test:smoke": "node scripts/stage-standalone.mjs && playwright test -c playwright.smoke.config.ts",
     "fetch:spec": "node scripts/fetch-spec.mjs",
     "visual-diff": "node scripts/visual-diff/run.mjs",
     "a11y-check": "node scripts/a11y-check/run.mjs",
