@@ -94,7 +94,8 @@ export function BacktestForm({ form }: Props) {
           </Select>
         </div>
 
-        <div className="grid grid-cols-2 gap-3">
+        {/* 모바일은 날짜 입력 두 개를 한 줄에 두면 iOS 달력 값이 겹친다(벤치마크 화면과 같은 이유) — sm부터 나란히 */}
+        <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <div>
             <Label htmlFor="backtestFrom" className={FIELD_LABEL_CLASS}>시작일</Label>
             {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력한 이른 날짜는 서버 400이 거부한다 */}

@@ -27,7 +27,7 @@ export function SegmentedTabs<T extends string>({ options, defaultValue, 'aria-l
             key={option.value}
             value={option.value}
             className={(state) => cn(
-              'flex min-h-9 shrink-0 items-center justify-center rounded px-2 text-xs font-medium transition-colors',
+              'flex min-h-10 shrink-0 items-center justify-center rounded px-2 text-xs font-medium transition-colors lg:min-h-9',
               state.active ? SEGMENT_ACTIVE_CLASS : SEGMENT_INACTIVE_CLASS,
               itemClassName,
             )}

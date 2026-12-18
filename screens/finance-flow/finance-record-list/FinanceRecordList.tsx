@@ -131,8 +131,8 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
       ) : (
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
-            <div className="flex flex-wrap gap-2">
-              <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-32" />
+            <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
+              <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
               <Input
                 type="search"
                 value={memoQuery}
@@ -142,14 +142,19 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                 className="w-full lg:w-48"
               />
             </div>
-            <CsvExportLink href={csvExportHref('/api/finance/transactions/export', listQuery)} />
+            <div className="flex items-start gap-2">
+              {transactions.length > 0 && <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={handleSort} />}
+              <div className="ml-auto">
+                <CsvExportLink href={csvExportHref('/api/finance/transactions/export', listQuery)} />
+              </div>
+            </div>
           </div>
 
           {transactions.length === 0 ? (
             <EmptyState variant="text" message="조건에 맞는 거래내역이 없습니다." />
           ) : (
             <div className="space-y-4" aria-busy={isPlaceholderData || undefined}>
-              <div className="hidden overflow-x-auto lg:block rounded-xl border border-border" role="region" aria-label="거래내역 표" tabIndex={0}>
+              <div className="hidden overflow-x-auto lg:block rounded-xl border border-border scroll-cue-x" role="region" aria-label="거래내역 표" tabIndex={0}>
                 <table className={cn('w-full min-w-[720px] text-sm', evenColumnsClass(4))} aria-label="거래내역">
                   <thead className="bg-muted/50">
                     <tr>
@@ -205,7 +210,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                 </table>
               </div>
 
-              <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={handleSort} />
               <ul className="m-0 list-none divide-y rounded-xl border border-border p-0 lg:hidden" aria-label="거래내역">
                 {transactions.map((t) => {
                   const entry = index.get(t.categoryId)

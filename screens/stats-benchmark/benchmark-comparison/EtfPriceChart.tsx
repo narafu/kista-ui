@@ -8,10 +8,10 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { fmtUsd, pnlTextClass } from '@shared/lib/format'
+import { dateAxisTickFormatter, fmtUsd, monthStartTicks, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { type EtfRequestSymbol } from '@domains/stats/model/types'
-import { formatCagr, formatHousingBenchmarkAxisDate, formatHousingBenchmarkDate } from '@domains/stats/lib/housingBenchmarkChartFormatters'
+import { formatCagr, formatHousingBenchmarkDate } from '@domains/stats/lib/housingBenchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -65,11 +65,12 @@ export function EtfPriceChart({ enabled, period, symbol, label }: Props) {
                 x="tradeDate"
                 title={`${label} 일별 종가`}
                 height="lg"
-                xFormat={formatHousingBenchmarkAxisDate}
-                yFormat={(value) => fmtUsd(value, 0)}
+                xFormat={dateAxisTickFormatter(points.map((p) => p.tradeDate))}
+                xAxis={{ ticks: monthStartTicks(points.map((p) => p.tradeDate)) }}
+                yFormat={(value) => `$${fmtUsd(value, 0)}`}
                 tooltip={{
                   labelFormatter: (tickLabel) => formatHousingBenchmarkDate(String(tickLabel)),
-                  formatter: (value) => fmtUsd(Number(value)),
+                  formatter: (value) => `$${fmtUsd(Number(value))}`,
                 }}
               >
                 <Line type="monotone" dataKey="close" name="종가" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} />

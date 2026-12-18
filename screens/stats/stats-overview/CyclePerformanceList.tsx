@@ -74,10 +74,10 @@ export function CyclePerformanceList({ typeFilter }: Props) {
             {typeFilter && <Badge tone="brand" size="sm">{labelOf('strategyTypes', typeFilter)}</Badge>}
             <RefreshingStatus active={isPlaceholderData} />
           </div>
-          <div className="flex flex-wrap gap-2">
-            <FilterSelect items={STATUS_OPTIONS} value={status} onChange={setStatus} ariaLabel="상태" triggerClassName="w-28" />
-            <FilterSelect items={accountOptions} value={accountId} onChange={setAccountId} ariaLabel="계좌" triggerClassName="w-32" />
-            <FilterSelect items={tickerOptions} value={ticker} onChange={setTicker} ariaLabel="종목" triggerClassName="w-28" />
+          <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
+            <FilterSelect items={STATUS_OPTIONS} value={status} onChange={setStatus} ariaLabel="상태" triggerClassName="w-full max-sm:px-1.5 sm:w-28" />
+            <FilterSelect items={accountOptions} value={accountId} onChange={setAccountId} ariaLabel="계좌" triggerClassName="w-full max-sm:px-1.5 sm:w-32" />
+            <FilterSelect items={tickerOptions} value={ticker} onChange={setTicker} ariaLabel="종목" triggerClassName="w-full max-sm:px-1.5 sm:w-28" />
           </div>
         </div>
         <div aria-busy={isPlaceholderData}>

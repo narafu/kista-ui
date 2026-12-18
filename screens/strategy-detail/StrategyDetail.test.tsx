@@ -1,5 +1,5 @@
 import { cloneElement, type ReactElement } from 'react'
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import type { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
@@ -37,19 +37,52 @@ vi.mock('@/components/ui/button-variants', () => ({
   buttonVariants: () => '',
 }))
 
-vi.mock('@/components/ui/alert-dialog', () => ({
-  AlertDialog: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogTrigger: ({ children, render, ...props }: React.ComponentProps<'button'> & { render?: React.ReactElement }) => (render ? cloneElement(render, props) : <button {...props}>{children}</button>),
-  AlertDialogContent: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
-  AlertDialogCancel: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
-  AlertDialogAction: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
-}))
+// 내용은 늘 그리고(data-open으로 열림 표시), 열림 상태만 트리거·닫기로 흉내 낸다 — ConfirmDialog 확인 버튼은 열려 있을 때만 눌린다
+vi.mock('@/components/ui/alert-dialog', async () => {
+  const { createContext, useContext } = await import('react')
+  const Ctx = createContext<{ open: boolean; onOpenChange: (open: boolean) => void }>({ open: false, onOpenChange: () => {} })
+  return {
+    AlertDialog: ({ children, open, onOpenChange }: { children: React.ReactNode; open: boolean; onOpenChange: (open: boolean) => void }) => <Ctx.Provider value={{ open, onOpenChange }}>{children}</Ctx.Provider>,
+    AlertDialogTrigger: function Trigger({ children, render, ...props }: React.ComponentProps<'button'> & { render?: React.ReactElement<React.ComponentProps<'button'>> }) {
+      const { onOpenChange } = useContext(Ctx)
+      if (!render) return <button {...props}>{children}</button>
+      return cloneElement(render, {
+        ...props,
+        onClick: (e: React.MouseEvent<HTMLButtonElement>) => {
+          render.props.onClick?.(e)
+          if (render.props['aria-disabled'] !== true) onOpenChange(true)
+        },
+      })
+    },
+    AlertDialogContent: function Content({ children }: { children: React.ReactNode }) {
+      const { open } = useContext(Ctx)
+      return <div role="alertdialog" data-open={open}>{children}</div>
+    },
+    AlertDialogHeader: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogTitle: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogDescription: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogFooter: ({ children }: { children: React.ReactNode }) => <div>{children}</div>,
+    AlertDialogCancel: function Cancel({ children, ...props }: React.ComponentProps<'button'>) {
+      const { onOpenChange } = useContext(Ctx)
+      return <button {...props} onClick={() => onOpenChange(false)}>{children}</button>
+    },
+    AlertDialogAction: ({ children, ...props }: React.ComponentProps<'button'>) => <button {...props}>{children}</button>,
+  }
+})
+
+// 다이얼로그 내용이 늘 그려지므로 같은 이름의 버튼이 둘 생긴다 — 트리거는 다이얼로그 밖의 버튼이다
+function triggerButton(name: string) {
+  const found = screen.getAllByRole('button', { name }).find((b) => !b.closest('[role="alertdialog"]'))
+  if (!found) throw new Error(`트리거 없음: ${name}`)
+  return found
+}
+
+function openDialog() {
+  return screen.getAllByRole('alertdialog').find((d) => d.dataset.open === 'true')
+}
 
 vi.mock('@shared/ui/kpi-card/KpiCard', () => ({
+  KPI_TILE_VALUE_CLASS: '',
   KpiCard: ({ label, value, sub }: { label: string; value?: React.ReactNode; sub?: React.ReactNode }) => (
     <div>
       {label}
@@ -63,7 +96,8 @@ vi.mock('@domains/strategy/cycle-history/StrategyTradesTab', () => ({
   StrategyTradesTab: () => <div>strategy-trades-tab</div>,
 }))
 
-vi.mock('./OrderRows', () => ({
+vi.mock('./OrderRows', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('./OrderRows')>()),
   OrderRows: ({ orders }: { orders: Array<{ ticker: string; direction: string }> }) => (
     <div data-testid="order-rows">{orders.map((o) => `${o.direction}-${o.ticker}`).join(',')}</div>
   ),
@@ -172,13 +206,34 @@ describe('StrategyDetail header card', () => {
       api: { 'PATCH /api/trading-cycles/{id}/pause': undefined, 'PATCH /api/trading-cycles/{id}/resume': undefined },
     })
 
-    fireEvent.click(screen.getByRole('button', { name: '일시중지' }))
+    fireEvent.click(triggerButton('일시중지'))
+    const pauseDialog = openDialog()!
+    expect(pauseDialog).toHaveTextContent('오늘 접수된 미체결 주문을 취소합니다')
+    fireEvent.click(within(pauseDialog).getByRole('button', { name: '일시중지' }))
     await waitFor(() => expect(requests.find((r) => r.method === 'PATCH')?.path).toBe('/api/trading-cycles/strategy-1/pause'))
+    await waitFor(() => expect(openDialog()).toBeUndefined())
     rerender(<StrategyDetail accountId="account-1" strategy={paused} />)
 
-    expect(screen.getByText('일시중지')).toBeInTheDocument()
-    fireEvent.click(screen.getByRole('button', { name: '재개' }))
+    expect(screen.getByTestId('strategy-status-group')).toHaveTextContent('일시중지')
+    fireEvent.click(triggerButton('재개'))
+    fireEvent.click(within(openDialog()!).getByRole('button', { name: '재개' }))
     await waitFor(() => expect(requests.filter((r) => r.method === 'PATCH').at(-1)?.path).toBe('/api/trading-cycles/strategy-1/resume'))
+  })
+
+  it('일시중지는 확인 전에 요청하지 않고, 닫기를 누르면 요청 없이 닫힌다', async () => {
+    const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: { 'PATCH /api/trading-cycles/{id}/pause': undefined },
+    })
+
+    // 열기 전에는 확인 버튼이 잠겨 있다
+    const confirm = screen.getAllByRole('button', { name: '일시중지' }).find((b) => b.closest('[role="alertdialog"]'))
+    expect(confirm).toBeDisabled()
+    fireEvent.click(triggerButton('일시중지'))
+    const dialog = openDialog()!
+    expect(requests.some((r) => r.method === 'PATCH')).toBe(false)
+    fireEvent.click(within(dialog).getByRole('button', { name: '닫기' }))
+    expect(openDialog()).toBeUndefined()
+    expect(requests.some((r) => r.method === 'PATCH')).toBe(false)
   })
 
   describe('주문이 없는 사유 안내 위치', () => {
@@ -638,7 +693,35 @@ describe('StrategyDetail unplaced order banner', () => {
   })
 })
 
+// 전체 취소는 증권사 주문을 바로 취소하므로 확인 다이얼로그를 거친다
+async function confirmCancelAll() {
+  fireEvent.click(screen.getByRole('button', { name: '전체 취소' }))
+  fireEvent.click(await screen.findByRole('button', { name: '모두 취소' }))
+}
+
 describe('StrategyDetail cancel-all toast', () => {
+  it('전체 취소는 방향별 건수를 확인받기 전에는 요청하지 않는다', async () => {
+    const data = orderPreview({
+      todayOrders: [
+        { id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' },
+        { id: 'o2', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 3, price: 19, status: 'PLACED' },
+        { id: 'o3', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'SELL', orderType: 'LOC', quantity: 2, price: 25, status: 'PLACED' },
+      ],
+    })
+    seedPreview({ data })
+
+    const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: { 'GET /api/trading-cycles/{id}/preview': data },
+    })
+    fireEvent.click(screen.getByRole('button', { name: '전체 취소' }))
+
+    expect(await screen.findByText(/매수 2건·매도 1건 주문을 취소합니다/)).toBeInTheDocument()
+    fireEvent.click(within(openDialog()!).getByRole('button', { name: '닫기' }))
+    // 닫으면 확인 버튼이 다시 잠긴다
+    expect(screen.getByRole('button', { name: '모두 취소' })).toBeDisabled()
+    expect(requests.some((r) => r.method === 'DELETE')).toBe(false)
+  })
+
   it('전체 취소 성공 시 로컬 상태 없이도 성공 토스트를 보여준다', async () => {
     const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' }] })
     seedPreview({ data })
@@ -649,10 +732,26 @@ describe('StrategyDetail cancel-all toast', () => {
         'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
       },
     })
-    fireEvent.click(screen.getByText('전체 취소'))
+    await confirmCancelAll()
 
     await waitFor(() => expect(vi.mocked(toast.success)).toHaveBeenCalledWith('1건을 모두 취소했습니다'))
     expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/trading-cycles/strategy-1/execute')
+  })
+
+  it('전체 취소로 취소할 주문이 사라지면 포커스를 카드 제목으로 옮긴다', async () => {
+    const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLANNED' }] })
+    seedPreview({ data })
+
+    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: {
+        'GET /api/trading-cycles/{id}/preview': orderPreview({ todayOrders: [] }), // 다시 받은 미리보기엔 취소할 주문이 없다
+        'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
+      },
+    })
+    await confirmCancelAll()
+
+    await waitFor(() => expect(screen.queryByRole('button', { name: '전체 취소' })).not.toBeInTheDocument())
+    expect(screen.getByRole('heading', { name: '다음 주문' })).toHaveFocus()
   })
 
   it('증권사 키 만료로 취소 실패하면 키 재등록을 안내한다', async () => {
@@ -665,7 +764,7 @@ describe('StrategyDetail cancel-all toast', () => {
         'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 1 },
       },
     })
-    fireEvent.click(screen.getByText('전체 취소'))
+    await confirmCancelAll()
 
     await waitFor(() => expect(vi.mocked(toast.error)).toHaveBeenCalledWith(expect.stringContaining('계좌 키를 다시 등록하세요')))
   })
@@ -680,7 +779,7 @@ describe('StrategyDetail cancel-all toast', () => {
         'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 1, credentialFailedCount: 0 },
       },
     })
-    fireEvent.click(screen.getByText('전체 취소'))
+    await confirmCancelAll()
 
     await waitFor(() => expect(vi.mocked(toast.warning)).toHaveBeenCalledWith(expect.stringContaining(text)))
   })

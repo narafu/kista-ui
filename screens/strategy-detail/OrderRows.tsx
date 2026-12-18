@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { cn } from '@shared/lib/utils'
 import { fmtShares, fmtUsd } from '@shared/lib/format'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
@@ -7,10 +8,11 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Badge } from '@shared/ui/Badge'
 import { evenColumnsClass, TableHeadCell } from '@shared/ui/TableHeadCell'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
-import { MobileSortControl } from '@shared/ui/MobileSortControl'
-import { useTableSort } from '@shared/lib/hooks/use-table-sort'
+import type { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { TableDataCell } from '@shared/ui/TableDataCell'
-import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
+import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
 
 interface OrderRowData {
   id?: string
@@ -23,11 +25,17 @@ interface OrderRowData {
   status?: string
 }
 
+export interface CancelOrderVars {
+  params: { path: { orderId: string } }
+}
+
 interface Props {
   orders: OrderRowData[]
-  onCancelOne?: (id: string) => void
+  /** 정렬 상태는 카드 머리의 모바일 정렬 컨트롤과 나눠 쓰므로 NextOrderCard가 갖는다 */
+  sort: OrderSort
+  /** 주면 접수된 주문(id 있음)마다 취소 버튼을 그린다. 증권사 주문을 바로 취소하므로 확인 다이얼로그를 거친다 */
+  cancelMutation?: ConfirmMutation<CancelOrderVars>
   cancellingId?: string | null
-  cancelPending?: boolean
 }
 
 // 접수 시점은 LIMIT·LIMIT_VWAP에서만 체결 기회가 달라진다(LOC·MOC·MOO는 언제 접수해도 결과가 같다).
@@ -43,9 +51,41 @@ function fmtOrderPrice(orderType: string, price: number) {
   return orderType === 'MOC' || orderType === 'MOO' ? '-' : `$${fmtUsd(price)}`
 }
 
-type SortKey = 'default' | 'direction' | 'orderType' | 'ticker' | 'price' | 'quantity'
+// 모바일은 손가락으로 누르므로 40px, PC 표 안에서는 행 높이를 지키려 xs 그대로 둔다
+const CANCEL_TRIGGER_CLASS = cn(buttonVariants({ variant: 'destructive', size: 'xs' }), 'max-lg:min-h-10 max-lg:px-3.5 max-lg:text-sm')
 
-const SORT_OPTIONS: { key: SortKey; label: string }[] = [
+function CancelOrderButton({ order, mutation, cancellingId }: { order: OrderRowData & { id: string }; mutation: ConfirmMutation<CancelOrderVars>; cancellingId?: string | null }) {
+  const { labelOf } = useMeta()
+  const [open, setOpen] = useState(false)
+  const busy = mutation.isPending
+  const direction = labelOf('orderDirections', order.direction)
+  return (
+    <ConfirmDialog
+      // disabled로 바꾸면 확인 후 포커스가 body로 빠져 트리거로 복귀하지 못한다
+      trigger={
+        <button type="button" aria-disabled={busy} onClick={blockTriggerWhile(busy)} className={CANCEL_TRIGGER_CLASS}>
+          {busy && cancellingId === order.id ? '취소 중…' : '취소'}
+        </button>
+      }
+      open={open}
+      onOpenChange={setOpen}
+      title={`${direction} 주문을 취소하시겠습니까?`}
+      description={`${order.ticker} ${direction} ${fmtShares(order.quantity)} (${labelOf('orderTypes', order.orderType)} ${fmtOrderPrice(order.orderType, order.price)}) 주문을 취소합니다.`}
+      confirmLabel="주문 취소"
+      pendingLabel="취소 중…"
+      cancelLabel="닫기"
+      mutation={mutation}
+      variables={{ params: { path: { orderId: order.id } } }}
+    />
+  )
+}
+
+export type SortKey = 'default' | 'direction' | 'orderType' | 'ticker' | 'price' | 'quantity'
+
+// 'default'는 헤더에 없는 키 — 전달받은 순서 유지
+export type OrderSort = ReturnType<typeof useTableSort<SortKey>>
+
+export const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'direction', label: '방향' },
   { key: 'orderType', label: '유형' },
   { key: 'ticker', label: '종목' },
@@ -53,11 +93,10 @@ const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'quantity', label: '수량' },
 ]
 
-export function OrderRows({ orders, onCancelOne, cancellingId, cancelPending }: Props) {
+export function OrderRows({ orders, sort, cancelMutation, cancellingId }: Props) {
   const { labelOf } = useMeta()
-  const hasCancel = !!onCancelOne
-  // 'default'는 헤더에 없는 키 — 전달받은 순서 유지
-  const { sortKey, sortDirection, handleSort } = useTableSort<SortKey>('default')
+  const hasCancel = !!cancelMutation
+  const { sortKey, sortDirection, handleSort } = sort
   const head = { activeKey: sortKey, direction: sortDirection, onSort: handleSort }
   const sorted = sortKey === 'default' ? orders : [...orders].sort((a, b) => {
     const dir = sortDirection === 'asc' ? 1 : -1
@@ -70,8 +109,6 @@ export function OrderRows({ orders, onCancelOne, cancellingId, cancelPending }: 
 
   return (
     <>
-      {/* 두 건 이하는 한눈에 보여 정렬할 이유가 없다 */}
-      {orders.length > 2 && <MobileSortControl {...head} options={SORT_OPTIONS} />}
       {/* 모바일 카드 리스트 — 주문 내역과 같은 카드 패턴 */}
       <ul className="space-y-2 p-4 lg:hidden">
         {sorted.map((o, i) => (
@@ -95,11 +132,7 @@ export function OrderRows({ orders, onCancelOne, cancellingId, cancelPending }: 
               <span className="text-muted-foreground">
                 주문가 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">{fmtOrderPrice(o.orderType, o.price)}</span> · 수량 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">{fmtShares(o.quantity)}</span>
               </span>
-              {hasCancel && o.id && (
-                <Button variant="destructive" size="xs" onClick={() => onCancelOne(o.id!)} disabled={cancelPending}>
-                  {cancelPending && cancellingId === o.id ? '취소 중…' : '취소'}
-                </Button>
-              )}
+              {cancelMutation && o.id && <CancelOrderButton order={{ ...o, id: o.id }} mutation={cancelMutation} cancellingId={cancellingId} />}
             </div>
           </li>
         ))}
@@ -140,11 +173,7 @@ export function OrderRows({ orders, onCancelOne, cancellingId, cancelPending }: 
               <TableDataCell className="tabular-nums whitespace-nowrap text-muted-foreground">{fmtShares(o.quantity)}</TableDataCell>
               {hasCancel && (
                 <TableDataCell>
-                  {o.id && (
-                    <Button variant="destructive" size="xs" onClick={() => onCancelOne(o.id!)} disabled={cancelPending}>
-                      {cancelPending && cancellingId === o.id ? '취소 중…' : '취소'}
-                    </Button>
-                  )}
+                  {cancelMutation && o.id && <CancelOrderButton order={{ ...o, id: o.id }} mutation={cancelMutation} cancellingId={cancellingId} />}
                 </TableDataCell>
               )}
             </tr>

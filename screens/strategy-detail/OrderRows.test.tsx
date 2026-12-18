@@ -2,24 +2,37 @@ import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import { OrderRows } from './OrderRows'
+import { useTableSort } from '@shared/lib/hooks/use-table-sort'
+import { OrderRows as Rows, type SortKey } from './OrderRows'
+
+// 정렬 상태는 NextOrderCard가 갖는다
+function OrderRows(props: Omit<React.ComponentProps<typeof Rows>, 'sort'>) {
+  return <Rows {...props} sort={useTableSort<SortKey>('default')} />
+}
 
 describe('OrderRows', () => {
-  it('shows cancel buttons for both planned and placed orders', () => {
-    const onCancelOne = vi.fn()
+  const cancelOrders = [
+    { id: 'order-1', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 250, status: 'PLANNED' },
+    { id: 'order-2', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 255, status: 'PLACED' },
+  ]
 
-    renderApp(
-      <OrderRows
-        orders={[
-          { id: 'order-1', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 250, status: 'PLANNED' },
-          { id: 'order-2', ticker: 'TSLA', direction: 'SELL', orderType: 'LOC', quantity: 1, price: 255, status: 'PLACED' },
-        ]}
-        onCancelOne={onCancelOne}
-        cancelPending={false}
-      />,
-    )
+  it('shows cancel buttons for both planned and placed orders', () => {
+    renderApp(<OrderRows orders={cancelOrders} cancelMutation={{ isPending: false, mutate: vi.fn() }} />)
 
     expect(screen.getAllByRole('button', { name: '취소' })).toHaveLength(4)
+  })
+
+  it('행 취소는 주문 내용을 확인받은 뒤에만 요청한다', async () => {
+    const mutate = vi.fn()
+    renderApp(<OrderRows orders={cancelOrders} cancelMutation={{ isPending: false, mutate }} />)
+
+    await userEvent.click(within(screen.getByRole('table')).getAllByRole('button', { name: '취소' })[1])
+    const dialog = await screen.findByRole('alertdialog')
+    expect(within(dialog).getByText(/TSLA 매도 1주 \(LOC \$255\.00\) 주문을 취소합니다/)).toBeInTheDocument()
+    expect(mutate).not.toHaveBeenCalled()
+
+    await userEvent.click(within(dialog).getByRole('button', { name: '주문 취소' }))
+    expect(mutate).toHaveBeenCalledWith({ params: { path: { orderId: 'order-2' } } }, expect.anything())
   })
 
   it('shows timing only for LIMIT·LIMIT_VWAP orders not submitted at open', () => {
@@ -78,14 +91,5 @@ describe('OrderRows', () => {
     await userEvent.click(screen.getByRole('button', { name: '주문가' })) // desc로 시작
     const tickers = () => within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => r.children[2].textContent)
     expect(tickers()).toEqual(['BBB', 'CCC', 'AAA'])
-  })
-
-  it('모바일 정렬 컨트롤은 세 건 이상일 때만 보인다', () => {
-    const order = (price: number) => ({ ticker: 'SOXL', direction: 'BUY' as const, orderType: 'LOC' as const, quantity: 1, price })
-    const { rerender } = renderApp(<OrderRows orders={[order(1), order(2)]} />)
-    expect(screen.queryByRole('combobox', { name: '정렬 기준' })).toBeNull()
-
-    rerender(<OrderRows orders={[order(1), order(2), order(3)]} />)
-    expect(screen.getByRole('combobox', { name: '정렬 기준' })).toBeInTheDocument()
   })
 })

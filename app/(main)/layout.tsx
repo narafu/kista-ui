@@ -33,6 +33,13 @@ export default async function MainLayout({ children }: Props) {
         {/* 모바일은 앱 셸(h-dvh) 안에서 main만 스크롤한다 — iOS standalone PWA에서 문서 스크롤 시 visualViewport가 어긋나
             position:fixed 하단 네비가 화면 밖으로 밀리던 문제(app_error_logs MOBILE_NAV_VIEWPORT_*)를 네비를 flex 형제로 둬 구조적으로 없앤다 */}
         <div className="flex lg:min-h-screen max-lg:h-dvh max-lg:overflow-hidden bg-background">
+        {/* 키보드 사용자가 사이드바 링크를 건너뛰고 바로 본문으로 갈 수 있게 한다 — 포커스를 받을 때만 보인다 */}
+        <a
+          href="#main-content"
+          className="sr-only focus:not-sr-only focus:fixed focus:top-3 focus:left-3 focus:z-50 focus:rounded-lg focus:bg-card focus:px-4 focus:py-2 focus:text-sm focus:font-medium focus:text-foreground focus:shadow-md focus:ring-3 focus:ring-ring/50 focus:outline-none"
+        >
+          본문으로 건너뛰기
+        </a>
         {/* useSearchParams를 Suspense로 감싸지 않는다 — cookies() 사용으로 이미 동적 렌더링이라 CSR bailout 없음, Suspense fallback은 사이드바 깜빡임 유발 */}
         <DesktopSidebar isAdmin={isAdmin} isAuthenticated={isAuthenticated} />
         <div className="flex flex-col flex-1 min-w-0 max-lg:min-h-0">
@@ -65,8 +72,16 @@ export default async function MainLayout({ children }: Props) {
             }
           />
           <PullToRefresh />
-          {/* scroll-pt-4: 라우트 이동 시 Next가 새 세그먼트에 scrollIntoView할 때 상단 패딩까지 보이게 한다 */}
-          <main data-scroll-root className="flex-1 p-4 lg:p-9 max-lg:min-h-0 max-lg:overflow-y-auto max-lg:scroll-pt-4">{children}</main>
+          {/* scroll-pt-4: 라우트 이동 시 Next가 새 세그먼트에 scrollIntoView할 때 상단 패딩까지 보이게 한다.
+              본문 폭은 관리자 화면과 같은 1600px에서 멈춰 아주 넓은 화면에서 카드가 늘어지지 않게 한다 */}
+          <main
+            id="main-content"
+            tabIndex={-1}
+            data-scroll-root
+            className="flex-1 p-4 outline-none lg:p-9 max-lg:min-h-0 max-lg:overflow-y-auto max-lg:scroll-pt-4"
+          >
+            <div className="mx-auto w-full max-w-[1600px]">{children}</div>
+          </main>
           <MobileBottomNav isAuthenticated={isAuthenticated} />
         </div>
         {isAuthenticated && <FcmBridge />}

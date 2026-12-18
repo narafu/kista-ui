@@ -82,7 +82,8 @@ describe('AssetRecordCheck', () => {
     renderApp(<AssetRecordCheck month="2026-08" />)
 
     // 투자는 기록됐으므로 나머지 세 카테고리(예적금, 대출, 부동산)가 미기록으로 표시된다
-    expect(await screen.findByText('예적금, 대출, 부동산')).toBeInTheDocument()
+    for (const label of ['예적금', '대출', '부동산']) expect(await screen.findByText(label)).toBeInTheDocument()
+    expect(screen.getByText('3개')).toBeInTheDocument()
   })
 
   it('전월 데이터가 없으면(previousMonth null) 전월 대비 누락 계좌 섹션을 표시하지 않는다', async () => {

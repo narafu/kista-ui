@@ -10,19 +10,29 @@ import type { Account, AccountLedgerTotals } from '@domains/account/model/types'
 
 interface Props {
   account: Account
-  deposit: number
-  posEvalUsd: number
+  deposit?: number | null
+  posEvalUsd?: number | null
+  brokerTotalsError?: boolean
+  onRetryBrokerTotals?: () => void
   ledgerTotals?: AccountLedgerTotals
   ledgerTotalsError?: boolean
 }
 
-export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, ledgerTotalsError }: Props) {
+export function AccountDetailTabs({ account, deposit, posEvalUsd, brokerTotalsError, onRetryBrokerTotals, ledgerTotals, ledgerTotalsError }: Props) {
   const { data, isError: strategiesError } = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
   const strategies = data?.items as Strategy[] | undefined
   const rightPanel = <TradesTab accountId={account.id} />
 
   const summary = (
-    <AccountSummaryCard account={account} deposit={deposit} posEvalUsd={posEvalUsd} ledgerTotals={ledgerTotals} ledgerTotalsError={ledgerTotalsError} />
+    <AccountSummaryCard
+      account={account}
+      deposit={deposit}
+      posEvalUsd={posEvalUsd}
+      brokerTotalsError={brokerTotalsError}
+      onRetryBrokerTotals={onRetryBrokerTotals}
+      ledgerTotals={ledgerTotals}
+      ledgerTotalsError={ledgerTotalsError}
+    />
   )
 
   return (
@@ -30,8 +40,14 @@ export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, 
       {/* 모바일: 계좌/전략 탭 — 데스크탑은 탭 없이 아래 그리드에 두 패널을 함께 보여준다 */}
       <SegmentedTabs
         aria-label="계좌 상세 탭"
-        defaultValue="summary"
+        // 전략 목록과 주문 경고가 두 번째 탭에 숨지 않게 전략 탭을 먼저 연다
+        defaultValue="strategy"
         options={[
+          {
+            value: 'strategy',
+            label: '전략',
+            content: <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />,
+          },
           {
             value: 'summary',
             label: '계좌',
@@ -42,19 +58,14 @@ export function AccountDetailTabs({ account, deposit, posEvalUsd, ledgerTotals, 
               </div>
             ),
           },
-          {
-            value: 'strategy',
-            label: '전략',
-            content: <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />,
-          },
         ]}
-        className="space-y-4 lg:hidden"
+        className="space-y-4 xl:hidden"
         listClassName="grid w-full grid-cols-2"
         itemClassName="text-sm"
       />
 
       {/* 데스크탑: 전체 레이아웃 */}
-      <div className="hidden lg:grid lg:grid-cols-2 lg:gap-6">
+      <div className="hidden xl:grid xl:grid-cols-2 xl:gap-6">
         <div className="space-y-6">
           {summary}
           <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />

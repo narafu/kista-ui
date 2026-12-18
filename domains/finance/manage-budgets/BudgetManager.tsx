@@ -124,7 +124,7 @@ export function BudgetManager({ type }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={setCategoryPath} className="min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-32 sm:grow-0 sm:basis-auto" />
+        <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={setCategoryPath} className="min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-36 sm:grow-0 sm:basis-auto" />
         <Select
           items={[
             { value: 'ALL', label: '전체 상태' },
@@ -163,12 +163,17 @@ export function BudgetManager({ type }: Props) {
             {paged.map((budget) => {
               const path = getCategoryPath(categories, budget.categoryId)
               const categoryName = path[path.length - 1]?.name ?? '(삭제된 카테고리)'
+              // 하위 카테고리 이름만 보이면 여러 부모 아래의 "기타"가 구분되지 않는다 — 상위 경로를 보조 글자로 붙인다
+              const parentPath = path.slice(0, -1).map((c) => c.name).join(' › ')
               const status = budgetStatus(budget, today)
               return (
                 <li key={budget.id} className="px-4 py-3">
                   <div className="flex items-center justify-between gap-3">
                     <div className="flex min-w-0 flex-1 items-center gap-1.5">
-                      <p className="min-w-0 truncate text-sm font-medium">{categoryName}</p>
+                      <p className="min-w-0 truncate text-sm font-medium">
+                        {parentPath && <span className="font-normal text-muted-foreground">{parentPath} › </span>}
+                        {categoryName}
+                      </p>
                       {/* 기본 필터가 진행중이라 진행중 배지는 생략 — 예외 상태만 표시 */}
                       {status === 'UPCOMING' && <Badge tone="info">예정</Badge>}
                       {status === 'ENDED' && <Badge tone="neutral">종료</Badge>}

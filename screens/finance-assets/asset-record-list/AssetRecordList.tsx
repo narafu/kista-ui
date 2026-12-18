@@ -212,9 +212,14 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
           onMarketChange={setMarket}
           onMemoQueryChange={setMemoQuery}
         />
-        <CsvExportLink
-          href={csvExportHref('/api/finance/asset-snapshots/export', { month, categoryId: categoryPath.at(-1), assetClass: assetClass === ALL_FILTER_VALUE ? undefined : assetClass, market: market === ALL_FILTER_VALUE ? undefined : market, memo: memoQuery.trim() })}
-        />
+        <div className="flex items-start gap-2">
+          {sorted.length > 0 && <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={handleSort} />}
+          <div className="ml-auto">
+            <CsvExportLink
+              href={csvExportHref('/api/finance/asset-snapshots/export', { month, categoryId: categoryPath.at(-1), assetClass: assetClass === ALL_FILTER_VALUE ? undefined : assetClass, market: market === ALL_FILTER_VALUE ? undefined : market, memo: memoQuery.trim() })}
+            />
+          </div>
+        </div>
       </div>
 
       {selectedIds.size > 0 && (
@@ -240,7 +245,6 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
             someSelected={someSelected}
             onToggleAll={toggleAll}
           />
-          <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={handleSort} />
           <AssetRecordMobileList rows={sorted} row={rowCtx} />
         </>
       )}

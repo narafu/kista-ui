@@ -3,6 +3,20 @@ import type { ReactNode } from 'react'
 import { Skeleton } from '@/components/ui/skeleton'
 import { InfoPopover } from '@shared/ui/InfoPopover'
 
+/**
+ * 큰 금액(원화 9~10자리 등)을 담는 KPI 값 — 자릿수가 맞게 tabular-nums.
+ * 모바일 2열 카드(360·390px)에 "1,234,567,890원"이 들어가도록 text-base로 시작하고,
+ * 그래도 넘치면 카드 밖으로 나가지 않게 [overflow-wrap:anywhere]로 줄을 바꾼다(break-keep은 단어 단위만 지킨다).
+ * 4열 격자는 xl부터 쓰므로(본문 폭이 넓어진 뒤) 글자도 2xl에서 한 단계만 키운다
+ */
+export const KPI_AMOUNT_VALUE_CLASS = 'break-keep text-base tabular-nums [overflow-wrap:anywhere] sm:text-xl 2xl:text-2xl'
+
+/**
+ * 상세 화면 KPI 타일 값(보유 수량·금액·백테스트 요약 등) — 금액보다 짧은 값이 많아 text-lg에서 시작해 lg부터 2xl로 키운다.
+ * 모바일 2열에서 10자리 원화가 들어가는 칸은 text-base + [overflow-wrap:anywhere]로 덮어 쓴다(AccountSummaryCard)
+ */
+export const KPI_TILE_VALUE_CLASS = 'text-lg sm:text-xl lg:text-2xl tabular-nums break-keep'
+
 interface Props {
   label: string
   value?: ReactNode
@@ -24,8 +38,9 @@ export function KpiCard({ label, value, sub, hint, className, valueClassName, sk
     >
       <div className="flex items-center gap-1">
         {/* 라벨은 숫자보다 작게 — 모바일에서 라벨이 값과 같은 크기면 핵심 숫자가 눈에 들어오지 않는다.
-            대소문자는 라벨 문자열 그대로 보인다(uppercase를 걸지 않는다) */}
-        <span className="min-w-0 text-sm font-semibold text-brand-fg-soft">
+            대소문자는 라벨 문자열 그대로 보인다(uppercase를 걸지 않는다).
+            색은 muted — 붉은 라벨 바로 아래 손익 빨강 값이 오면(라이트 1.09:1) 둘이 한 덩어리로 보인다 */}
+        <span className="min-w-0 text-sm font-medium text-muted-foreground">
           {label}
         </span>
         {hint && <InfoPopover label={label}>{hint}</InfoPopover>}

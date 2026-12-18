@@ -6,6 +6,7 @@ import { cn } from '@shared/lib/utils'
 import { fmtCompactMoneyNarrow, fmtMoney, maskAmount } from '@shared/lib/format'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { Surface } from '@shared/ui/Surface'
+import { CardTitle } from '@shared/ui/CardTitle'
 import { IconButton } from '@shared/ui/IconButton'
 import { Spinner } from '@shared/ui/Spinner'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -77,7 +78,7 @@ function TradeBadges({ summary, badgeClassName }: { summary: DayTradeSummary; ba
   )
 }
 
-const COMPACT_BADGE_CLASS = 'block rounded py-px text-[10px] leading-tight'
+const COMPACT_BADGE_CLASS = 'block rounded py-px text-[11px] leading-tight tabular-nums'
 
 // 주말·미국 휴장일에도 체결이 있으면 배지를 그린다
 function CompactRow({ rowStart, summary, holidaySet }: CompactRowProps) {
@@ -104,7 +105,7 @@ function CompactRow({ rowStart, summary, holidaySet }: CompactRowProps) {
 }
 
 // 좁은 칸에선 라벨·금액 2줄로 쌓아 칸 너비를 넘지 않게 한다(좌우 패딩 없음)
-const DAY_BADGE_CLASS = 'block rounded py-px text-[11px] font-semibold leading-tight'
+const DAY_BADGE_CLASS = 'block rounded py-px text-xs font-semibold leading-tight tabular-nums'
 
 interface CurrentRowProps {
   weekStart: Date
@@ -236,9 +237,7 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
 
   return (
     <Surface size="compact" className="flex flex-col gap-1">
-      <span className="text-sm font-semibold tracking-widest uppercase text-brand-fg-soft">
-        미국 휴장일 · 주간 거래
-      </span>
+      <CardTitle>미국 휴장일 · 주간 거래</CardTitle>
       <div className="flex items-center justify-between mb-1">
         <IconButton onClick={() => setDisplayWeekStart(d => addDays(d, -7))} aria-label="이전 주" className="-my-2.5">
           <ChevronLeft className="size-4" />

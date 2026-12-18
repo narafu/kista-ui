@@ -40,7 +40,7 @@ export default async function BudgetListPage({ params }: Props) {
   ])
 
   return (
-    <div className="max-w-lg mx-auto">
+    <div className="mx-auto max-w-3xl">
       <HydrationBoundary state={dehydrate(queryClient)}>
         <PageHeader eyebrow={label} eyebrowHref={`/finance/${slug}`} title={`${label} 예산 관리`} description="카테고리별 월 예산 추가·수정·삭제" />
         <BudgetManager type={type} />

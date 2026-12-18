@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import type { FearGreedSourceView } from '@domains/market/model/types'
 import FearGreedCardInner from './FearGreedCardInner'
+import { FEAR_GREED_RANGES } from './fearGreedRanges'
 
 describe('FearGreedCardInner', () => {
   it('shows a 데이터 없음 placeholder and no gauge when data is undefined', () => {
@@ -12,7 +13,7 @@ describe('FearGreedCardInner', () => {
         data={undefined}
         days={365}
         onDaysChange={vi.fn()}
-        daysOptions={[365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 
@@ -28,7 +29,7 @@ describe('FearGreedCardInner', () => {
         loading
         days={365}
         onDaysChange={vi.fn()}
-        daysOptions={[365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 
@@ -47,7 +48,7 @@ describe('FearGreedCardInner', () => {
         data={data}
         days={365}
         onDaysChange={vi.fn()}
-        daysOptions={[365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 
@@ -64,11 +65,11 @@ describe('FearGreedCardInner', () => {
         data={undefined}
         days={365}
         onDaysChange={onDaysChange}
-        daysOptions={[365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 
-    await user.click(screen.getByRole('button', { name: '90' }))
+    await user.click(screen.getByRole('button', { name: '3개월' }))
 
     expect(onDaysChange).toHaveBeenCalledWith(90)
   })
@@ -89,7 +90,7 @@ describe('FearGreedCardInner', () => {
         data={data}
         days={365}
         onDaysChange={vi.fn()}
-        daysOptions={[365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 
@@ -104,11 +105,11 @@ describe('FearGreedCardInner', () => {
         data={undefined}
         days={0}
         onDaysChange={vi.fn()}
-        daysOptions={[0, 365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 
-    expect(screen.getByRole('button', { name: 'ALL', pressed: true })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '전체', pressed: true })).toBeInTheDocument()
     expect(screen.getByText('주봉')).toBeInTheDocument()
   })
 
@@ -125,7 +126,7 @@ describe('FearGreedCardInner', () => {
         ]}
         days={0}
         onDaysChange={vi.fn()}
-        daysOptions={[0, 365, 180, 90, 30]}
+        daysOptions={FEAR_GREED_RANGES}
       />,
     )
 

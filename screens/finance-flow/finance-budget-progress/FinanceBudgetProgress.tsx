@@ -33,7 +33,8 @@ interface BreakdownBarProps {
   actual: number
   allocated: number
   remaining: number
-  percent: number
+  /** 실제 사용률(%, 서버 usageRatio × 100) — 막대는 100에서 멈추지만 글자는 120%처럼 그대로 보인다 */
+  usagePercent: number
   // 자체 예산이 없는 그룹(중간 카테고리) 행 — 하위 예산 합만 보여준다. 라벨은 굵게, 막대는 무채색, 숫자에 Σ.
   isGroup?: boolean
   // 소비는 예산을 넘으면 경고(빨강 "초과")지만, 수입·저축은 목표를 넘긴 것이라 좋은 신호다("초과 달성", 초록).
@@ -43,22 +44,26 @@ interface BreakdownBarProps {
 // 자산 화면(asset-overview/AssetOverviewParts)의 BreakdownBar와 막대(MeterBar)만 같고, 우측은 예산 대비(실적/할당, 잔여·초과)다.
 // 막대 색은 의미로만 정한다 — 진행은 브랜드 한 가지(--progress), 소비 초과만 위험색, 수입·저축 초과 달성은 성공색.
 // 카테고리별 색이나 파랑을 쓰면 시세의 하락(파랑)과 뜻이 섞이고, 초과 항목이 정상 항목과 같은 색이 돼 눈에 띄지 않는다.
-function barFillClass(isGroup: boolean, isOver: boolean, overIsGood: boolean): string {
+// 소비 예산은 90%를 넘으면 초과 전에 미리 알 수 있게 주의색으로 칠한다(초과=빨강과 구분)
+const NEAR_LIMIT_PERCENT = 90
+
+function barFillClass(isGroup: boolean, isOver: boolean, overIsGood: boolean, nearLimit: boolean): string {
   if (isGroup) return 'bg-muted-foreground/40'
-  if (!isOver) return 'bg-progress'
+  if (!isOver) return nearLimit ? 'bg-warn' : 'bg-progress'
   return overIsGood ? 'bg-status-ok' : 'bg-status-error'
 }
 
-function BreakdownBar({ label, actual, allocated, remaining, percent, isGroup = false, overIsGood }: BreakdownBarProps) {
+function BreakdownBar({ label, actual, allocated, remaining, usagePercent, isGroup = false, overIsGood }: BreakdownBarProps) {
   const isOver = remaining < 0
+  const nearLimit = !isGroup && !isOver && !overIsGood && usagePercent >= NEAR_LIMIT_PERCENT
   // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 금액 열이 폭을 다 써서 막대가 거의 사라진다.
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap">
       <span className={cn('min-w-0 flex-1 truncate text-sm sm:w-24 sm:flex-none sm:shrink-0', isGroup ? 'font-medium text-foreground' : 'text-muted-foreground')}>{label}</span>
       <MeterBar
-        percent={percent}
+        percent={Math.min(usagePercent, 100)}
         className="order-last basis-full sm:order-none sm:flex-1"
-        fillClassName={barFillClass(isGroup, isOver, overIsGood)}
+        fillClassName={barFillClass(isGroup, isOver, overIsGood, nearLimit)}
       />
       <span className="flex w-auto min-w-[9rem] shrink-0 flex-col items-end">
         <span className="text-sm font-medium tabular-nums">
@@ -66,17 +71,15 @@ function BreakdownBar({ label, actual, allocated, remaining, percent, isGroup = 
           {isGroup && <><span aria-hidden>Σ </span><span className="sr-only">하위 합계 </span></>}
           <span><Amount value={actual} currency="KRW" revealable={false} /> / <Amount value={allocated} currency="KRW" revealable={false} /></span>
         </span>
-        <span
-          className={cn(
-            'text-xs tabular-nums',
-            !isOver ? 'text-muted-foreground' : overIsGood ? 'text-status-ok' : 'text-destructive',
-          )}
-        >
-          {isOver ? (
-            <>{overIsGood ? '초과 달성' : '초과'} <Amount value={Math.abs(remaining)} currency="KRW" revealable={false} /></>
-          ) : (
-            <>잔여 <Amount value={remaining} currency="KRW" revealable={false} /></>
-          )}
+        <span className="flex items-baseline gap-1 text-xs tabular-nums">
+          {allocated > 0 && <span className="text-muted-foreground">{Math.round(usagePercent)}% ·</span>}
+          <span className={!isOver ? (nearLimit ? 'text-warn' : 'text-muted-foreground') : overIsGood ? 'text-status-ok' : 'text-destructive'}>
+            {isOver ? (
+              <>{overIsGood ? '초과 달성' : '초과'} <Amount value={Math.abs(remaining)} currency="KRW" revealable={false} /></>
+            ) : (
+              <>잔여 <Amount value={remaining} currency="KRW" revealable={false} /></>
+            )}
+          </span>
         </span>
       </span>
     </span>
@@ -119,7 +122,7 @@ function BudgetTreeRow({ node, onSelect, overIsGood, showUnused }: BudgetTreeRow
           actual={node.actual}
           allocated={node.allocated}
           remaining={node.remaining}
-          percent={Math.min(node.usageRatio * 100, 100)}
+          usagePercent={node.usageRatio * 100}
           isGroup={node.isGroup}
           overIsGood={overIsGood}
         />
@@ -145,6 +148,8 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
   const budgetTree = progressQuery.data?.nodes ?? []
   const unbudgeted = progressQuery.data?.unbudgeted ?? []
   const unusedCount = countUnused(budgetTree)
+  // 총 예산 사용률은 UI에서 합산하지 않는다(ui-api-contract: 합계·비율은 서버 책임) — 서버가 총계를 주면 다시 단다
+  const overIsGood = type !== 'EXPENSE'
 
   return (
     <Surface size="compact" className="flex flex-col gap-4 overflow-hidden text-sm">
@@ -161,7 +166,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
             ) : (
               <div className="space-y-2">
                 {budgetTree.map((node) => (
-                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} overIsGood={type !== 'EXPENSE'} showUnused={showUnused} />
+                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} overIsGood={overIsGood} showUnused={showUnused} />
                 ))}
                 {unusedCount > 0 && (
                   <div className="flex justify-center pt-2">
@@ -183,7 +188,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
                         type="button"
                         onClick={() => onCategorySelect(entry.categoryId)}
                         aria-label={`${entry.categoryName} 내역 보기`}
-                        className={cn(ROW_BUTTON_CLASS, 'min-w-0 flex-1 truncate text-sm')}
+                        className={cn(ROW_BUTTON_CLASS, 'min-w-0 flex-1 truncate text-sm max-lg:min-h-10')}
                       >
                         {entry.categoryName}
                       </button>

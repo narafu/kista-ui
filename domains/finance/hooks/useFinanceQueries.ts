@@ -13,7 +13,7 @@ import {
   flowSummaryQuery,
   flowTrendQuery,
 } from '../model/aggregateQueries'
-import type { AssetCompositionBasis, FinanceCategoryType } from '../model/types'
+import type { AssetCompositionBasis, FinanceCategory, FinanceCategoryType } from '../model/types'
 import type { Period, TrendRange } from '../lib/period'
 
 // 한 줄 목록 조회는 hook을 두지 않는다 — 소비처가 $api.useQuery('get', '/api/finance/…')를 직접 쓰고 data?.items를 읽는다.
@@ -38,12 +38,28 @@ export function useCanShareToGroup({ enabled = true }: { enabled?: boolean } = {
   return (data?.items.length ?? 0) > 0
 }
 
-// 집계 응답은 L1을 categoryId만 싣는다 — 카테고리 목록에서 이름을 찾는다(AssetForm·AssetRecordList와 같은 init이라 요청이 합쳐진다).
-// 최상위 items(L1)만 찾는다 — 집계가 주는 id는 L1뿐이다. 못 찾으면(로딩 중 포함) id를 그대로 돌려준다.
+const UNKNOWN_CATEGORY_LABEL = '알 수 없는 카테고리'
+
+function collectCategoryNames(categories: readonly FinanceCategory[], names: Map<string, string>) {
+  for (const category of categories) {
+    names.set(category.id, category.name)
+    collectCategoryNames(category.children ?? [], names)
+  }
+  return names
+}
+
+// 집계 응답은 카테고리를 categoryId만 싣는다 — 카테고리 목록에서 이름을 찾는다(AssetForm·AssetRecordList와 같은 init이라 요청이 합쳐진다).
+// 목록은 트리라 하위(children)까지 모두 담는다. 미기록 경고처럼 하위 id가 올 수 있다.
+// 로딩 중에는 "…", 다 받았는데 없거나(삭제된 카테고리 등) 목록 조회가 실패하면 id 대신 "알 수 없는 카테고리"를 보인다 — UUID는 사용자에게 의미가 없다.
+// 실패를 따로 보지 않으면 "…"가 로딩처럼 계속 남는다.
 export function useAssetCategoryLabel(): (categoryId: string) => string {
-  const { data } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } })
-  const names = useMemo(() => new Map((data?.items ?? []).map((category) => [category.id, category.name])), [data])
-  return useCallback((categoryId: string) => names.get(categoryId) ?? categoryId, [names])
+  const { data, isError } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } })
+  const names = useMemo(() => collectCategoryNames(data?.items ?? [], new Map()), [data])
+  const loaded = !!data || isError
+  return useCallback(
+    (categoryId: string) => names.get(categoryId) ?? (loaded ? UNKNOWN_CATEGORY_LABEL : '…'),
+    [names, loaded],
+  )
 }
 
 // ── 서버 집계. 수입/소비/저축 집계의 enabled: 자동 월 보정이 끝나기 전(기간 미확정)에는 조회하지 않게 한다.

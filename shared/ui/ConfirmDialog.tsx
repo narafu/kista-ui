@@ -15,7 +15,7 @@ import {
 import { Input } from '@/components/ui/input'
 
 /** useMutation 결과 중 이 다이얼로그가 쓰는 부분 */
-interface ConfirmMutation<V> {
+export interface ConfirmMutation<V> {
   isPending: boolean
   mutate: (variables: V, options?: { onSuccess?: () => void }) => void
 }
@@ -26,6 +26,8 @@ interface CommonProps {
   title: ReactNode
   description: ReactNode
   confirmLabel?: string
+  /** 닫기 버튼 문구. 확인 동작 자체가 "취소"(주문 취소 등)라 두 버튼이 헷갈릴 때 "닫기"로 바꾼다 */
+  cancelLabel?: string
   /** 기본값은 `confirmLabel + " 중…"` */
   pendingLabel?: string
   /** 확인 버튼 색. 삭제·연결 해제처럼 되돌릴 수 없는 동작이 기본이라 아닌 경우만 false */
@@ -61,7 +63,7 @@ interface MutationProps<V> extends CommonProps {
 type Props<V> = HandlerProps | MutationProps<V>
 
 export function ConfirmDialog<V = void>(props: Props<V>) {
-  const { open, onOpenChange, title, description, confirmLabel = '삭제', destructive = true, typeToConfirm, size = 'sm', trigger } = props
+  const { open, onOpenChange, title, description, confirmLabel = '삭제', cancelLabel = '취소', destructive = true, typeToConfirm, size = 'sm', trigger } = props
   const pendingLabel = props.pendingLabel ?? `${confirmLabel} 중…`
   // 열림·닫힘마다 회차를 올려, 닫힌 뒤(또는 다시 연 뒤) 도착한 이전 회차의 성공이 새 다이얼로그를 닫지 못하게 한다
   const round = useRef(0)
@@ -94,6 +96,7 @@ export function ConfirmDialog<V = void>(props: Props<V>) {
           title={title}
           description={description}
           confirmLabel={pending ? pendingLabel : confirmLabel}
+          cancelLabel={cancelLabel}
           destructive={destructive}
           typeToConfirm={typeToConfirm}
           pending={pending}
@@ -110,6 +113,7 @@ function ConfirmBody({
   title,
   description,
   confirmLabel,
+  cancelLabel,
   destructive,
   typeToConfirm,
   pending,
@@ -119,6 +123,7 @@ function ConfirmBody({
   title: ReactNode
   description: ReactNode
   confirmLabel: string
+  cancelLabel: string
   destructive: boolean
   typeToConfirm?: string
   pending: boolean
@@ -138,7 +143,7 @@ function ConfirmBody({
         <Input placeholder={typeToConfirm} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={`${typeToConfirm} 입력`} autoComplete="off" disabled={pending} className="h-11" />
       )}
       <AlertDialogFooter>
-        <AlertDialogCancel disabled={pending}>취소</AlertDialogCancel>
+        <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>
         <AlertDialogAction variant={destructive ? 'destructive' : 'default'} onClick={onConfirm} disabled={pending || blocked || !open}>
           {confirmLabel}
         </AlertDialogAction>

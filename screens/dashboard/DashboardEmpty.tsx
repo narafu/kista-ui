@@ -45,7 +45,7 @@ function GuestIntroCard() {
       </ul>
       <Link
         href="/login?next=/dashboard"
-        className={cn(buttonVariants({ variant: 'brand', size: 'cta' }), 'mt-5 w-full sm:w-auto')}
+        className={cn(buttonVariants({ variant: 'brand', size: 'form' }), 'mt-5 w-full sm:w-auto')}
       >
         로그인하고 시작하기
       </Link>

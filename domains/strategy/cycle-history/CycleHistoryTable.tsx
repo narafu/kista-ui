@@ -41,10 +41,11 @@ const COLUMNS: DataListColumn<CycleHistoryItem>[] = [
   { key: 'ticker', header: '티커', mobile: 'titleBadge', className: 'font-medium', cell: (e) => e.ticker ?? '-' },
   { key: 'holdings', header: '수량', mobile: 'badge', numeric: true, cell: (e) => fmtShares(e.holdings) },
   { key: 'avgPrice', header: '평단가', numeric: true, cell: (e) => usd(e.avgPrice) },
-  { key: 'deposit', header: '예수금', numeric: true, className: 'font-medium', cell: (e) => <Amount value={e.deposit ?? 0} currency="USD" /> },
+  { key: 'deposit', header: '예수금', numeric: true, className: 'font-medium', cell: (e) => <Amount value={e.deposit} currency="USD" /> },
   {
+    // 평단가×수량이라 시세 평가가 아닌 매입금액이다 — 이름이 "평가금액"이면 계좌 요약의 평가금과 헷갈린다
     key: 'evalAmount',
-    header: '평가금액',
+    header: '매입금액',
     mobile: 'hidden',
     numeric: true,
     className: 'font-medium',

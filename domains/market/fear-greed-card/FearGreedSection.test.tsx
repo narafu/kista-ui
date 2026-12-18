@@ -22,14 +22,14 @@ vi.mock('./FearGreedCard', () => ({
     error?: unknown
     days: number
     onDaysChange: (days: number) => void
-    daysOptions: readonly number[]
+    daysOptions: readonly { value: number; label: string }[]
   }) => (
     <div>
       <span>{title}</span>
       <span>{`${title} 점 ${data?.history.length ?? 0}`}</span>
       <span>{`${title} 증감 ${deltaHistory?.length ?? '기본'}`}</span>
       {!!error && !data && <span>{title} 데이터를 불러오지 못했습니다.</span>}
-      {daysOptions.map((n) => (
+      {daysOptions.map(({ value: n }) => (
         <button key={n} type="button" onClick={() => onDaysChange(n)}>
           {`${title} ${n}`}
         </button>

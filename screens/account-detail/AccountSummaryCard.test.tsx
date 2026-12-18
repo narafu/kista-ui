@@ -1,6 +1,6 @@
 import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, vi } from 'vitest'
 import { renderApp } from '@testing/renderApp'
 import type { Account } from '@domains/account/model/types'
 import { AccountSummaryCard } from './AccountSummaryCard'
@@ -113,5 +113,16 @@ describe('AccountSummaryCard', () => {
   it.each([{ status: 'OK' }, { status: 'NONE' }] as const)('apiKeyExpiry가 %j면 만료 배지가 없다', (apiKeyExpiry) => {
     renderApp(<AccountSummaryCard account={{ ...account, apiKeyExpiry }} deposit={0} posEvalUsd={0} />)
     expect(screen.queryByText(/API 키/)).not.toBeInTheDocument()
+  })
+
+  it('증권사 잔고가 없으면 $0.00 대신 "-"를 보이고, 실패하면 다시 시도할 수 있다', async () => {
+    const user = userEvent.setup()
+    const onRetry = vi.fn()
+    renderApp(<AccountSummaryCard account={account} brokerTotalsError onRetryBrokerTotals={onRetry} />)
+
+    expect(screen.queryByText('$0.00')).not.toBeInTheDocument()
+    expect(screen.getByText('증권사 잔고를 불러오지 못했습니다.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(onRetry).toHaveBeenCalledOnce()
   })
 })

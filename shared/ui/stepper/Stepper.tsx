@@ -19,7 +19,7 @@ export function Stepper({ steps, current }: StepperProps) {
               <div
                 className={cn(
                   'size-8 rounded-full flex items-center justify-center text-sm font-bold border-2 transition-colors',
-                  done   && 'bg-rose-600 border-rose-600 text-white',
+                  done   && 'bg-rose-600 border-rose-600 text-white dark:text-background',
                   active && 'bg-white border-rose-600 text-rose-600 dark:bg-background',
                   !done && !active && 'bg-muted border-border text-muted-foreground',
                 )}

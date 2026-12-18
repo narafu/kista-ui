@@ -13,13 +13,15 @@ interface Props {
 
 export function GlassCard({ children, className, maxWidth = '440px', topBar, texture }: Props) {
   return (
-    <div className={cn('relative min-h-screen flex items-center justify-center p-4 brand-radial-bg', texture && 'brand-radial-texture')}>
+    // topBar는 흐름 안의 행 — absolute로 띄우면 카드가 긴 화면(승인 대기)에서 390×750 기준 로고·로그아웃 줄이 카드 위에 겹친다.
+    // 카드는 my-auto로 남은 높이 가운데에 둔다
+    <div className={cn('relative flex min-h-dvh flex-col items-center p-4 brand-radial-bg', texture && 'brand-radial-texture')}>
       {topBar && (
-        <div className="absolute top-7 inset-x-7 sm:inset-x-9 flex items-center justify-between z-10">
+        <div className="z-10 flex w-full items-center justify-between px-3 pt-[max(0.75rem,env(safe-area-inset-top))] pb-4 sm:px-5">
           {topBar}
         </div>
       )}
-      <div className={cn('glass-card w-full p-8 sm:p-10', className)} style={{ maxWidth }}>
+      <div className={cn('glass-card my-auto w-full p-8 sm:p-10', className)} style={{ maxWidth }}>
         {children}
       </div>
     </div>

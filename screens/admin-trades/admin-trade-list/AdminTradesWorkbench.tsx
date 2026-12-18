@@ -60,6 +60,7 @@ export function AdminTradesWorkbench({ period }: Props) {
     { enabled: !!selectedAccountId },
   )
   // 계좌 현황 목록도 계좌별 전략 상태 배지를 싣는다 — 전역 규칙(/api/admin/accounts)이 둘 다 다시 받는다
+  // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
   const statusMutation = $api.useMutation('patch', '/api/admin/accounts/{accountId}/strategies/{strategyId}/status')
   const {
     items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
@@ -117,13 +118,6 @@ export function AdminTradesWorkbench({ period }: Props) {
     setStrategyParam(strategyId)
   }
 
-  function handleStrategyStatusToggle() {
-    if (!selectedAccountId || !selectedStrategy || selectedStrategy.status === 'ARCHIVED') return
-    const nextStatus = selectedStrategy.status === 'ACTIVE' ? 'PAUSED' : 'ACTIVE'
-    // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
-    statusMutation.mutate({ params: { path: { accountId: selectedAccountId, strategyId: selectedStrategy.id } }, body: { status: nextStatus } })
-  }
-
   return (
     <div className="space-y-4">
       <AdminTradeFilterPanel
@@ -138,14 +132,13 @@ export function AdminTradesWorkbench({ period }: Props) {
         selectedStrategyId={selectedStrategyId}
         selectedDirection={selectedDirection}
         selectedStatus={selectedStatus}
-        strategyStatusPending={statusMutation.isPending}
+        strategyStatusMutation={statusMutation}
         onUserChange={handleUserChange}
         onBrokerChange={handleBrokerChange}
         onAccountChange={handleAccountChange}
         onStrategyChange={handleStrategyChange}
         onDirectionChange={(direction) => setDirectionParam(direction ?? null)}
         onStatusChange={(status) => setStatusParam(status ?? null)}
-        onStrategyStatusToggle={handleStrategyStatusToggle}
       />
 
       <AdminTradesFeedback actionError={actionError} />

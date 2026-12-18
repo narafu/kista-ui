@@ -51,15 +51,15 @@ export function SettingsPageContent() {
         <TelegramSection hasTelegram={user?.hasTelegram ?? false} telegramBotUsername={user?.telegramBotUsername} currentChannel={notificationChannel} />
         <NotificationSettings currentChannel={notificationChannel} hasTelegram={user?.hasTelegram ?? false} />
         <div className="flex items-center gap-[14px] py-3">
-          <div className="flex-1"><div className="text-sm font-bold">매매 알림</div><div className="text-sm text-muted-foreground mt-0.5">매매 체결 결과 알림</div></div>
+          <div className="flex-1"><div className="text-sm font-bold">매매 알림</div><div className="mt-0.5 text-xs text-muted-foreground">매매 체결 결과 알림</div></div>
           <TradingAlertToggle type="TRADING_ALERT" label="매매 알림" channel={notificationChannel} />
         </div>
         <div className="flex items-center gap-[14px] py-3 border-t border-border">
-          <div className="flex-1"><div className="text-sm font-bold">장 시작/마감 알림</div><div className="text-sm text-muted-foreground mt-0.5">미국 장 개시 및 마감 시 알림</div></div>
+          <div className="flex-1"><div className="text-sm font-bold">장 시작/마감 알림</div><div className="mt-0.5 text-xs text-muted-foreground">미국 장 개시 및 마감 시 알림</div></div>
           <TradingAlertToggle type="MARKET_ALERT" label="장 시작/마감 알림" channel={notificationChannel} />
         </div>
         <div className="flex items-center gap-[14px] py-3 border-t border-border">
-          <div className="flex-1"><div className="text-sm font-bold">가계부 등록 알림</div><div className="text-sm text-muted-foreground mt-0.5">이번 달 가계부 미등록 시 월말 알림</div></div>
+          <div className="flex-1"><div className="text-sm font-bold">가계부 등록 알림</div><div className="mt-0.5 text-xs text-muted-foreground">이번 달 가계부 미등록 시 월말 알림</div></div>
           <TradingAlertToggle type="FINANCE_REMINDER" label="가계부 등록 알림" channel={notificationChannel} />
         </div>
       </Surface>

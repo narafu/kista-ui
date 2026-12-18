@@ -2,7 +2,7 @@
 
 import Link from 'next/link'
 import type { ReactNode } from 'react'
-import { ChevronRight } from 'lucide-react'
+import { Check, ChevronRight } from 'lucide-react'
 import { fmtDecimal, fmtDate } from '@shared/lib/format'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
@@ -14,6 +14,7 @@ import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/mo
 import type { Strategy } from '@domains/strategy/model/types'
 import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
+import { cn } from '@shared/lib/utils'
 import { DcaStrategyCard } from './DcaStrategyCard'
 import { StrategyCardFooterRow } from './StrategyCardFooterRow'
 
@@ -41,8 +42,19 @@ function getOrderSignal(warnings: OrderWarning[], hasTodayOrders: boolean, label
   return null
 }
 
+// 정상(접수 완료)은 초록 테두리 대신 체크 + "접수됨" 배지로 알린다 — 테두리는 경고·오류에만 써서 눈에 띄게 한다
 function OrderSignalBadge({ signal, className }: { signal: OrderSignal | null; className?: string }) {
-  if (!signal?.tone) return null
+  if (!signal) return null
+  if (!signal.tone) {
+    return (
+      // span에 붙인 aria-label은 읽히지 않는 경우가 많다 — 보이는 글자는 숨기고 전체 문구를 sr-only로 둔다
+      <Badge tone="ok" size="sm" className={cn('gap-1', className)}>
+        <Check className="size-3" aria-hidden="true" />
+        <span aria-hidden="true">접수됨</span>
+        <span className="sr-only">{signal.label}</span>
+      </Badge>
+    )
+  }
   return <Badge tone={signal.tone} size="sm" className={className}>{signal.label}</Badge>
 }
 
@@ -151,7 +163,7 @@ function PcLayout({ strategy, accountLabel, usesDivisionCount, isVr, scheduledSt
       {/* 하단 정보 행 — VR은 다음 사이클 시작일(상세와 같은 vr.nextRolloverDate), 그 외는 다음 사이클 시드 */}
       {isVr ? (
         <StrategyCardFooterRow label="다음 사이클 시작">
-          <span className="text-sm font-semibold text-foreground">
+          <span className="whitespace-nowrap text-sm font-semibold text-foreground">
             {strategy.vr?.nextRolloverDate ? fmtDate(strategy.vr.nextRolloverDate) : strategy.startDate ? '-' : '미설정'}
           </span>
         </StrategyCardFooterRow>
@@ -194,14 +206,14 @@ function CycleStrategyCard({ accountId, strategy, accountLabel }: Props) {
           style={{ background: statusAccent }}
         />
       )}
-      {orderSignal && (
+      {/* 경고·오류만 카드 전체를 테두리로 감싼다(주문 신호는 운영중일 때만 있어 왼쪽 상태 띠와 겹치지 않는다) */}
+      {orderSignal?.tone && (
         <span
           data-testid="strategy-order-border-accent"
-          className="pointer-events-none absolute inset-0 rounded-xl border-t-[3px] border-r-[3px] border-b-[3px] border-l-0"
+          className="pointer-events-none absolute inset-0 rounded-xl border-2"
           style={{ borderColor: orderSignal.color }}
         />
       )}
-      {orderSignal && !orderSignal.tone && <span className="sr-only">{orderSignal.label}</span>}
 
       <MobileLayout {...layoutProps} />
 
