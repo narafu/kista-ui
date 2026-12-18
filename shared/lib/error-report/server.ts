@@ -1,5 +1,5 @@
 import { getApiBaseUrlOrNull } from '@shared/lib/env'
-import { toClientErrorInput } from '../model/toClientErrorInput'
+import { toClientErrorInput } from './toClientErrorInput'
 
 // 예상된 연결 끊김은 오류가 아니다 — 클라이언트가 이동·취소한 요청(ResponseAborted),
 // api 재배포로 업스트림이 끊긴 체결 SSE(클라이언트 EventSource가 다시 연결한다).

@@ -3,7 +3,7 @@
 import { Suspense } from 'react'
 
 import { useAdminErrorLogsQuery } from '@domains/admin/hooks/useAdminErrorLogs'
-import { ErrorLogsSectionClient } from '@domains/admin/error-logs/ErrorLogsSectionClient'
+import { ErrorLogsSectionClient } from '@domains/admin/error-log/ErrorLogsSectionClient'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'

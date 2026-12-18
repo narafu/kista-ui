@@ -4,7 +4,7 @@ import { useReportClientError } from './useReportClientError'
 
 const { reportClientErrorMock } = vi.hoisted(() => ({ reportClientErrorMock: vi.fn() }))
 
-vi.mock('../api', () => ({ reportClientError: reportClientErrorMock }))
+vi.mock('./client', () => ({ reportClientError: reportClientErrorMock }))
 
 describe('useReportClientError', () => {
   it('truncates fields to kista-api size limits so the report is not rejected', () => {

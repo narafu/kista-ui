@@ -4,7 +4,7 @@ import { GlobalErrorReporter } from './GlobalErrorReporter'
 
 const { reportClientErrorMock } = vi.hoisted(() => ({ reportClientErrorMock: vi.fn() }))
 
-vi.mock('../api', () => ({ reportClientError: reportClientErrorMock }))
+vi.mock('./client', () => ({ reportClientError: reportClientErrorMock }))
 
 const fire = (message: string) => window.dispatchEvent(new ErrorEvent('error', { error: new Error(message) }))
 
