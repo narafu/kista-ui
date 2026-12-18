@@ -12,7 +12,7 @@ const strategy: Strategy = {
   type: 'INFINITE',
   status: 'ACTIVE',
   ticker: 'TQQQ',
-  cycleSeedType: 'NONE',
+  cycleAutoStart: false, cycleReinvestPercent: 100,
   isReverseMode: false,
   cycleInProgress: true,
   allowedActions: [],

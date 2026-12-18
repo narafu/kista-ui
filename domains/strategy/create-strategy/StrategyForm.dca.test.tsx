@@ -41,7 +41,7 @@ function rule(ruleKey: string, amount: number, o: Partial<DcaRule> = {}): DcaRul
 
 function existing(rules: DcaRule[]): Strategy {
   return {
-    id: 's1', accountId: 'a1', type: 'DCA', status: 'ACTIVE', ticker: 'QLD', cycleSeedType: 'NONE', isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
+    id: 's1', accountId: 'a1', type: 'DCA', status: 'ACTIVE', ticker: 'QLD', cycleAutoStart: false, cycleReinvestPercent: 100, isReverseMode: false, cycleInProgress: true, allowedActions: [], blockedActions: [],
     dca: { rules, currentHoldings: null, avgPrice: null },
   }
 }
@@ -221,7 +221,7 @@ describe('StrategyForm(DCA)', () => {
     fireEvent.click(screen.getByRole('button', { name: '등록' }))
     await waitFor(() => expect(created()).toBeDefined())
     expect(created()!.body).toEqual({
-      type: 'DCA', ticker: 'UPRO', cycleSeedType: 'NONE', scheduledStartDate: expect.any(String),
+      type: 'DCA', ticker: 'UPRO', scheduledStartDate: expect.any(String),
       dca: { rules: [{
         direction: 'BUY', frequency: 'DAILY', dayOfWeek: null, dayOfMonth: null, orderType: 'MOC', shortfall: 'PARTIAL',
         sizing: { type: 'AMOUNT', amount: 300, percent: null }, conditions: [],

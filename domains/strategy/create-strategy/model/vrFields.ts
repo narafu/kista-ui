@@ -1,4 +1,3 @@
-import type { CycleSeedType } from '@domains/strategy/model/types'
 import type { VrRampValues, VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import type { StrategyFormValues } from './strategyFormSchema'
 
@@ -39,10 +38,4 @@ export function toVrFields(values: StrategyFormValues): VrFields {
 export function signedRecurringAmount(mode: VrRecurringMode, amount: number | null): number {
   const magnitude = Math.abs(amount ?? 0)
   return mode === 'HOLD' ? 0 : mode === 'WITHDRAW' ? -magnitude : magnitude
-}
-
-// VR은 cycleSeedType 항상 NONE — 롤오버가 자체 사이클 교체 담당
-export function toCycleSeedType(isVr: boolean, autoStart: boolean, seedMode: 'KEEP' | 'MAX'): CycleSeedType {
-  if (isVr || !autoStart) return 'NONE'
-  return seedMode === 'KEEP' ? 'MAINTAIN' : 'MAX'
 }

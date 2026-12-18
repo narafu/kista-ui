@@ -149,7 +149,7 @@ export function computeCannotSubmit(input: {
 export type SeedCheck = 'ok' | 'loading' | 'failed'
 
 // 제출 불가 사유를 표시할 입력칸 — null이면 폼 하단에 둔다(여러 칸에 걸친 사유, 접힌 고급 설정 안의 밴드 폭·주기·램프)
-export type SubmitReasonField = 'holdings' | 'scheduledStart' | 'recurring' | 'ticker'
+export type SubmitReasonField = 'holdings' | 'scheduledStart' | 'recurring' | 'ticker' | 'reinvestPercent'
 
 export interface SubmitDisabled {
   message: string
@@ -164,6 +164,8 @@ export const SERVER_FIELD_SLOT: Record<string, SubmitReasonField> = {
   recurringAmount: 'recurring',
   // 종목 중복 등 — 칩 바로 아래에 보인다
   ticker: 'ticker',
+  // 재투자 비율 범위 밖 — 등록·수정 모두 칸이 있다
+  cycleReinvestPercent: 'reinvestPercent',
 }
 
 // 등록 입력 전에는 보이지 않는 서버 거절 — 입력값(예수금·보유·적립금) 지적만. 종목 중복·증권사 제한 등은 바로 보인다

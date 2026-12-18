@@ -17,7 +17,6 @@ const META = {
 function makeForm(codes: string[], over: Partial<UseBacktestFormResult> = {}): UseBacktestFormResult {
   return {
     meta: {
-      cycleSeedTypes: [],
       strategyTypes: codes.map((code) => ({ code, availableTickers: ['TQQQ', 'SOXL'] })),
       dcaCashFlowModes: testMeta.dcaCashFlowModes,
     },
@@ -50,12 +49,32 @@ describe('BacktestForm 전략 유형 선택', () => {
   })
 })
 
+describe('BacktestForm 사이클 연속', () => {
+  const HINT = /다음 사이클에 넣을 수익 비율/
+  const cycleForm = (cycleAutoStart: boolean) => makeForm(['INFINITE'], {
+    cycleAutoStart, setCycleAutoStart: vi.fn(), cycleReinvestPercent: 100, setCycleReinvestPercent: vi.fn(),
+  } as unknown as Partial<UseBacktestFormResult>)
+
+  it('이어가기를 고르면 비율 칸과 재투자 안내를 보인다', () => {
+    renderApp(<BacktestForm form={cycleForm(true)} />, { meta: META })
+
+    expect(screen.getByLabelText('수익 재투자 비율')).toBeInTheDocument()
+    expect(screen.getByText(HINT)).toBeInTheDocument()
+  })
+
+  it('연속 안 함이면 비율 칸과 재투자 안내를 숨긴다', () => {
+    renderApp(<BacktestForm form={cycleForm(false)} />, { meta: META })
+
+    expect(screen.queryByLabelText('수익 재투자 비율')).not.toBeInTheDocument()
+    expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+  })
+})
+
 describe('BacktestForm DCA', () => {
   it('현금 흐름 방식과 규칙 추가 버튼을 보이고, 사이클 연속 정책은 숨긴다', () => {
     const form = makeForm(['DCA'], {
       type: 'DCA',
       meta: {
-        cycleSeedTypes: [{ code: 'MAX', label: '전액 이월' }],
         strategyTypes: [{ code: 'DCA', availableTickers: ['UPRO'] }],
         dcaCashFlowModes: testMeta.dcaCashFlowModes,
       },

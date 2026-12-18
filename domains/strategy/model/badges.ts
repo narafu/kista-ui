@@ -1,11 +1,18 @@
-const CYCLE_SEED_BADGE_CLS: Record<string, string> = {
-  NONE:     'bg-muted text-foreground',
-  MAX:      'bg-info-bg text-info',
-  MAINTAIN: 'bg-status-ok-bg text-status-ok',
+// 사이클 재시작 정책 — 자동 시작 여부 + 다음 사이클에 넣을 직전 사이클 수익 비율(%)
+export interface CycleRestart {
+  cycleAutoStart: boolean
+  cycleReinvestPercent: number
 }
 
-export function seedBadgeClass(cycleSeedType: string): string {
-  return CYCLE_SEED_BADGE_CLS[cycleSeedType] ?? 'bg-muted text-foreground'
+// 배지 문구 — 서버 CycleRestartPolicy.label()(알림 문구)과 같은 표기
+export function cycleRestartLabel(s: CycleRestart): string {
+  return s.cycleAutoStart ? `재투자 ${s.cycleReinvestPercent}%` : '연속 안 함'
+}
+
+// 연속 안 함은 무채색, 수익을 빼는 0%는 초록, 수익을 넣는 비율은 파랑
+export function cycleRestartBadgeClass(s: CycleRestart): string {
+  if (!s.cycleAutoStart) return 'bg-muted text-foreground'
+  return s.cycleReinvestPercent === 0 ? 'bg-status-ok-bg text-status-ok' : 'bg-info-bg text-info'
 }
 
 /**

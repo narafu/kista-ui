@@ -11,8 +11,8 @@ describe('strategyFormSchema', () => {
   const valid = {
     type: 'INFINITE',
     ticker: 'SOXL',
-    autoStart: false,
-    seedMode: 'KEEP' as const,
+    cycleAutoStart: false,
+    cycleReinvestPercent: 0,
     divisionCount: 20,
   }
   const vrValid = { type: 'VR', ticker: 'TQQQ', recurringMode: 'HOLD' as const }
@@ -32,8 +32,12 @@ describe('strategyFormSchema', () => {
     expect(strategyFormSchema.safeParse({ ...valid, ticker: '' }).success).toBe(false)
   })
 
-  it('seedMode가 KEEP/MAX 외면 실패', () => {
-    expect(strategyFormSchema.safeParse({ ...valid, seedMode: 'INVALID' }).success).toBe(false)
+  it('재투자 비율이 0~100 정수가 아니면 실패', () => {
+    expect(strategyFormSchema.safeParse({ ...valid, cycleReinvestPercent: 101 }).success).toBe(false)
+    expect(strategyFormSchema.safeParse({ ...valid, cycleReinvestPercent: -1 }).success).toBe(false)
+    expect(strategyFormSchema.safeParse({ ...valid, cycleReinvestPercent: 12.5 }).success).toBe(false)
+    expect(strategyFormSchema.safeParse({ ...valid, cycleReinvestPercent: null }).success).toBe(false)
+    expect(strategyFormSchema.safeParse({ ...valid, cycleReinvestPercent: 50 }).success).toBe(true)
   })
 
   it('divisionCount는 양의 정수면 런타임 허용 목록 검증 전 스키마를 통과한다', () => {
@@ -162,17 +166,17 @@ describe('strategyFormDefaults', () => {
       divisionCount: { customizable: true, allowedValues: [20, 40], defaultValue: 40 },
     }), 'SOXL')).toEqual({
       type: 'INFINITE', ticker: 'SOXL', scheduledStartDate: todayKst(), initialDeposit: 0, initialHoldings: null, initialAvgPrice: null,
-      autoStart: true, seedMode: 'MAX', divisionCount: 40,
+      cycleAutoStart: true, cycleReinvestPercent: 100, divisionCount: 40,
     })
   })
 
   it('INFINITE 수정: 저장값(시드 포함 — 시드 수정 판정 기준), 보유·시작예정일은 null', () => {
-    const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleSeedType: 'MAINTAIN', divisionCount: 30, initialDeposit: 1200 })
+    const initial = strategy({ id: 's', type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 0, divisionCount: 30, initialDeposit: 1200 })
     expect(strategyFormDefaults(initial, 'PRIVACY', settings(), 'SOXL')).toEqual({
       type: 'INFINITE', ticker: 'TSLA', scheduledStartDate: null, initialDeposit: 1200, initialHoldings: null, initialAvgPrice: null,
-      autoStart: true, seedMode: 'KEEP', divisionCount: 30,
+      cycleAutoStart: true, cycleReinvestPercent: 0, divisionCount: 30,
     })
-    expect(strategyFormDefaults({ ...initial, cycleSeedType: 'NONE' }, 'INFINITE', undefined, 'SOXL')).toMatchObject({ autoStart: false, seedMode: 'MAX' })
+    expect(strategyFormDefaults({ ...initial, cycleAutoStart: false, cycleReinvestPercent: 100 }, 'INFINITE', undefined, 'SOXL')).toMatchObject({ cycleAutoStart: false, cycleReinvestPercent: 100 })
   })
 
   it('VR 등록: 메타 기본값(적립 방향·간격·밴드), 적립 금액 0, 램프 전부 null', () => {
@@ -194,7 +198,7 @@ describe('strategyFormDefaults', () => {
 
   it('등록 가능한 유형이 없으면(빈 type) 무한매수 칸 모양으로 두고 zod는 거절한다', () => {
     const v = strategyFormDefaults(undefined, '', undefined, '')
-    expect(v).toMatchObject({ type: '', ticker: '', initialDeposit: 0, autoStart: true, seedMode: 'MAX', divisionCount: 1 })
+    expect(v).toMatchObject({ type: '', ticker: '', initialDeposit: 0, cycleAutoStart: true, cycleReinvestPercent: 100, divisionCount: 1 })
     expect(createStrategyFormSchema(undefined).safeParse(v).success).toBe(false)
   })
 

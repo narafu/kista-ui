@@ -1,4 +1,4 @@
-import type { CycleSeedType, Strategy, StrategyRequest } from '@domains/strategy/model/types'
+import type { Strategy, StrategyRequest } from '@domains/strategy/model/types'
 import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import type { StrategyFieldSettings, StrategyTypeMeta } from '@domains/meta/model/types'
 import type { DivisionCount } from './strategyFormSchema'
@@ -11,7 +11,8 @@ export interface BuildStrategyPayloadInput {
   initial?: Strategy
   type: string
   ticker: string
-  cycleSeedType: CycleSeedType
+  // 사이클 재시작 정책 — VR은 롤오버가 사이클 교체를 맡아 빈 객체(서버가 등록은 자동 시작 끔, 수정은 현재 값 유지)
+  cycleRestart: Pick<StrategyRequest, 'cycleAutoStart' | 'cycleReinvestPercent'>
   seedUsd: number | null
   canEditSeed: boolean
   isVr: boolean
@@ -30,7 +31,7 @@ export interface BuildStrategyPayloadInput {
 // StrategyRequest 조립 — useStrategyForm 509-556 라인의 순수 추출. 부수효과 없음.
 export function buildStrategyPayload(input: BuildStrategyPayloadInput): StrategyRequest {
   const {
-    initial, type, ticker, cycleSeedType, seedUsd, canEditSeed, isVr, usesDivisionCount,
+    initial, type, ticker, cycleRestart, seedUsd, canEditSeed, isVr, usesDivisionCount,
     divisionCount, divisionCountSettings, runtimeStrategy, vrFields, recurringMode, rampDefaults, scheduledStartDate,
   } = input
   const {
@@ -47,7 +48,7 @@ export function buildStrategyPayload(input: BuildStrategyPayloadInput): Strategy
     ? {
         type: initial.type,
         ticker: initial.ticker,
-        cycleSeedType,
+        ...cycleRestart,
         ...(canEditSeed ? { initialDeposit: seedUsd ?? undefined } : {}),
       }
     : {
@@ -55,7 +56,7 @@ export function buildStrategyPayload(input: BuildStrategyPayloadInput): Strategy
         ticker: runtimeStrategy?.fields.ticker.customizable === false
           ? runtimeStrategy.fields.ticker.defaultValue
           : ticker,
-        cycleSeedType,
+        ...cycleRestart,
         initialDeposit: isVr ? normalizedInitialSeed : seedUsd ?? undefined,
         ...(usesDivisionCount ? {
           divisionCount: divisionCountSettings?.customizable === false

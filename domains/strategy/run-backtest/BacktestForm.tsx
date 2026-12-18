@@ -11,7 +11,6 @@ import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { AmountInput } from '@shared/ui/AmountInput'
 import type { BacktestType } from '@domains/strategy/backtest/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import type { CycleSeedType } from '@domains/strategy/model/types'
 import { ChoiceButton, OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
 import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
@@ -167,22 +166,33 @@ export function BacktestForm({ form }: Props) {
 
         {form.type === 'DCA' && <DcaBacktestRules form={form} editing={dcaEditing} />}
 
-        {(form.type === 'INFINITE' || form.type === 'PRIVACY') && form.meta.cycleSeedTypes.length > 0 && (
+        {(form.type === 'INFINITE' || form.type === 'PRIVACY') && (
           <div>
             <Label id="backtestCycleSeedLabel" className={FIELD_LABEL_CLASS}>사이클 연속</Label>
-            <div role="group" aria-labelledby="backtestCycleSeedLabel" className="grid grid-cols-3 gap-2">
-              {form.meta.cycleSeedTypes.map((t) => (
-                <ChoiceButton
-                  key={t.code}
-                  selected={form.cycleSeedType === t.code}
-                  disabled={form.isLoading}
-                  onClick={() => form.setCycleSeedType(t.code as CycleSeedType)}
-                >
-                  {t.label}
-                </ChoiceButton>
-              ))}
+            <div role="group" aria-labelledby="backtestCycleSeedLabel" className="grid grid-cols-2 gap-2">
+              <ChoiceButton selected={form.cycleAutoStart} disabled={form.isLoading} onClick={() => form.setCycleAutoStart(true)}>
+                다음 사이클 이어가기
+              </ChoiceButton>
+              <ChoiceButton selected={!form.cycleAutoStart} disabled={form.isLoading} onClick={() => form.setCycleAutoStart(false)}>
+                연속 안 함
+              </ChoiceButton>
             </div>
-            <p className="mt-2 text-sm text-muted-foreground">익절로 사이클이 끝난 뒤 다음 사이클을 이어갈지와 투자금 처리 방식</p>
+            {form.cycleAutoStart && (
+              <div className="mt-3">
+                <Label htmlFor="backtestReinvestPercent" className={FIELD_LABEL_CLASS}>수익 재투자 비율</Label>
+                <AmountInput
+                  id="backtestReinvestPercent"
+                  value={form.cycleReinvestPercent}
+                  onChange={form.setCycleReinvestPercent}
+                  unit="%"
+                  maxDecimals={0}
+                  disabled={form.isLoading}
+                  placeholder="100"
+                />
+                {/* 비율 안내는 이어가기를 고른 때만 — 연속 안 함이면 다음 사이클이 없다 */}
+                <p className="mt-2 text-sm text-muted-foreground">익절로 사이클이 끝난 뒤 다음 사이클에 넣을 수익 비율(0~100%) — 손실이면 비율과 무관하게 남은 금액으로 이어갑니다</p>
+              </div>
+            )}
           </div>
         )}
 

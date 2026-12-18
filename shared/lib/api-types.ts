@@ -2230,7 +2230,7 @@ export interface paths {
         };
         /**
          * 전략 백테스트
-         * @description 과거 일봉으로 전략을 시뮬레이션해 자산 곡선·성과 요약·해석 주의사항을 반환. initialHoldings/initialAvgPrice로 기존 보유 포지션부터 시작하는 백테스트도 가능(seed=0 허용, 단 예수금과 보유 중 하나는 있어야 함). VR은 운영 전략 등록과 같은 조건 — vrBandWidth/vrIntervalWeeks는 런타임 허용값만, 램프 8파라미터 미지정 시 recurringAmount별 기본값, vrInitialValue 미지정(또는 0)이면 첫 거래일 종가 × initialHoldings(보유 없으면 0에서 bootstrap 매수로 시작). cycleSeedType(INFINITE/PRIVACY): NONE=첫 사이클 종료 후 매매 중단, MAINTAIN=시작 금액으로 재시작(초과분은 유휴 현금), MAX(기본)=전액 이월.
+         * @description 과거 일봉으로 전략을 시뮬레이션해 자산 곡선·성과 요약·해석 주의사항을 반환. initialHoldings/initialAvgPrice로 기존 보유 포지션부터 시작하는 백테스트도 가능(seed=0 허용, 단 예수금과 보유 중 하나는 있어야 함). VR은 운영 전략 등록과 같은 조건 — vrBandWidth/vrIntervalWeeks는 런타임 허용값만, 램프 8파라미터 미지정 시 recurringAmount별 기본값, vrInitialValue 미지정(또는 0)이면 첫 거래일 종가 × initialHoldings(보유 없으면 0에서 bootstrap 매수로 시작). cycleAutoStart·cycleReinvestPercent(INFINITE/PRIVACY): cycleAutoStart=false면 첫 사이클 종료 후 매매 중단(기본 true), cycleReinvestPercent=새 사이클에 넣을 수익 비율 0~100(기본 100=전액 이월, 0=시작 금액 유지 — 넣지 않은 수익은 유휴 현금).
          */
         get: operations["run"];
         put?: never;
@@ -2756,7 +2756,7 @@ export interface components {
              * @example INFINITE
              * @enum {string}
              */
-            type: "INFINITE" | "PRIVACY" | "VR" | "DCA";
+            type: "PRIVACY" | "INFINITE" | "VR" | "DCA";
             /**
              * @description 거래 종목 (null이면 런타임 기본값, PRIVACY=SOXL/VR=TQQQ 외 명시값은 400)
              * @example TQQQ
@@ -2769,11 +2769,16 @@ export interface components {
              */
             initialDeposit?: number | null;
             /**
-             * @description 연속 사이클 정책 (null이면 NONE)
-             * @example NONE
-             * @enum {string|null}
+             * @description 사이클 종료 후 새 사이클 자동 시작 여부 (등록: null이면 false, 수정: null이면 유지 — VR·DCA는 false만 허용)
+             * @example true
              */
-            cycleSeedType?: "NONE" | "MAINTAIN" | "MAX" | null;
+            cycleAutoStart?: boolean | null;
+            /**
+             * Format: int32
+             * @description 새 사이클에 넣을 직전 사이클 수익 비율(%) 0~100 — 100=수익 전액 재투자, 0=시작 금액 유지(손실 땐 남은 금액). 등록: null이면 100, 수정: null이면 유지 — VR·DCA는 지정 불가
+             * @example 100
+             */
+            cycleReinvestPercent?: number | null;
             /**
              * Format: int32
              * @description 분할 수 (null이면 런타임 기본값)
@@ -2970,11 +2975,16 @@ export interface components {
              */
             startDate?: string | null;
             /**
-             * @description 연속 사이클 정책
-             * @example NONE
-             * @enum {string}
+             * @description 사이클 종료 후 새 사이클 자동 시작 여부
+             * @example true
              */
-            cycleSeedType: "NONE" | "MAINTAIN" | "MAX";
+            cycleAutoStart: boolean;
+            /**
+             * Format: int32
+             * @description 새 사이클에 넣는 직전 사이클 수익 비율(%) 0~100
+             * @example 100
+             */
+            cycleReinvestPercent: number;
             /**
              * Format: int32
              * @description 분할 수 (INFINITE 전략만 non-null)
@@ -3107,18 +3117,18 @@ export interface components {
             poolLimitFloor: number;
             /**
              * Format: date
-             * @description 다음 리밸런싱(롤오버) 예정일 = 사이클 시작일 + 주기. 이 날 이후 첫 마감 리포트에서 교체된다(평가 종가는 이 날, 미국 휴장일이면 직전 거래일). 종가가 없으면 다음 매매일에 재시도하므로 교체 전까지 지난 날짜일 수 있다. 종료된 전략·종료 사이클이면 null
+             * @description 다음 리밸런싱(롤오버) 예정일 = 사이클 시작일 + 주기, 그날이 비거래일(KST 일·월, 미국 휴장)이면 그 직전 거래일. 이 날 마감 리포트에서 이 날 종가로 평가해 교체된다. 종가가 없으면 다음 매매일에 재시도하므로 교체 전까지 지난 날짜일 수 있다. 종료된 전략·종료 사이클이면 null
              * @example 2026-12-24
              */
             nextRolloverDate?: string | null;
             /**
              * Format: int32
-             * @description 다음 롤오버(nextRolloverDate) 시점에 적용될 gradient — 램프 재계산 예정값, 롤오버 배치가 밀리면 달라질 수 있음. nextRolloverDate가 null이면 null
+             * @description 다음 롤오버(nextRolloverDate) 시점에 적용될 gradient — 램프 재계산 예정값(현재 사이클에 저장된 램프 주수 + 사이클 주기 기준, 휴장으로 앞당기거나 롤오버 배치가 밀려도 같다). nextRolloverDate가 null이면 null
              * @example 12
              */
             nextGradient?: number | null;
             /**
-             * @description 다음 롤오버(nextRolloverDate) 시점에 적용될 pool 상한 비율(0~1) — 램프 재계산 예정값, 롤오버 배치가 밀리면 달라질 수 있음. nextRolloverDate가 null이면 null
+             * @description 다음 롤오버(nextRolloverDate) 시점에 적용될 pool 상한 비율(0~1) — 램프 재계산 예정값(현재 사이클에 저장된 램프 주수 + 사이클 주기 기준, 휴장으로 앞당기거나 롤오버 배치가 밀려도 같다). nextRolloverDate가 null이면 null
              * @example 0.65
              */
             nextPoolLimitRate?: number | null;
@@ -3747,7 +3757,7 @@ export interface components {
              * @example TOSS
              * @enum {string}
              */
-            broker: "TOSS" | "MOCK" | "MERITZ";
+            broker: "MERITZ" | "TOSS" | "MOCK";
             /**
              * @description 계좌 기준 통화(증권사 파생)
              * @example USD
@@ -4441,7 +4451,7 @@ export interface components {
              * @example TOSS
              * @enum {string|null}
              */
-            broker?: "TOSS" | "MOCK" | "MERITZ" | null;
+            broker?: "MERITZ" | "TOSS" | "MOCK" | null;
             /** @description 증권사 앱 키 (신규 자격증명 테스트 시) */
             appKey?: string | null;
             /** @description 증권사 앱 시크릿 (신규 자격증명 테스트 시) */
@@ -5057,8 +5067,6 @@ export interface components {
             brokers: components["schemas"]["BrokerMeta"][];
             /** @description 전략 상태 목록 */
             strategyStatuses: components["schemas"]["EnumMeta"][];
-            /** @description 연속 사이클 정책 목록 */
-            cycleSeedTypes: components["schemas"]["EnumMeta"][];
             /** @description 자산군 목록 */
             assetClasses: components["schemas"]["EnumMeta"][];
             /** @description 시장 목록 */
@@ -5728,10 +5736,16 @@ export interface components {
              */
             ticker: string;
             /**
-             * @description 사이클 종료 후 재등록 정책
-             * @example NONE
+             * @description 사이클 종료 후 새 사이클 자동 시작 여부
+             * @example true
              */
-            cycleSeedType: string;
+            cycleAutoStart: boolean;
+            /**
+             * Format: int32
+             * @description 새 사이클에 넣는 직전 사이클 수익 비율(%) 0~100
+             * @example 100
+             */
+            cycleReinvestPercent: number;
             /** @description 최신 원장 (보유·평단가·예수금·평가금) — 계좌 목록 조회에서만 채우고 그 외 응답은 null */
             ledger?: components["schemas"]["AdminStrategyLedgerResponse"] | null;
         };
@@ -9577,7 +9591,7 @@ export interface operations {
         parameters: {
             query?: {
                 currency?: "KRW" | "USD";
-                type?: "INFINITE" | "PRIVACY" | "VR" | "DCA";
+                type?: "PRIVACY" | "INFINITE" | "VR" | "DCA";
                 /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
                 range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
                 /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
@@ -9605,7 +9619,7 @@ export interface operations {
     getCycles: {
         parameters: {
             query?: {
-                type?: "INFINITE" | "PRIVACY" | "VR" | "DCA";
+                type?: "PRIVACY" | "INFINITE" | "VR" | "DCA";
                 accountId?: string;
                 ticker?: "MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH";
                 status?: "ACTIVE" | "CLOSED";
@@ -10194,7 +10208,7 @@ export interface operations {
     run: {
         parameters: {
             query: {
-                type: "INFINITE" | "PRIVACY" | "VR" | "DCA";
+                type: "PRIVACY" | "INFINITE" | "VR" | "DCA";
                 ticker: "MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH";
                 from: string;
                 to: string;
@@ -10214,7 +10228,8 @@ export interface operations {
                 vrPGraceWeeks?: number;
                 vrPStepWeeks?: number;
                 vrPoolLimitFloor?: number;
-                cycleSeedType?: "NONE" | "MAINTAIN" | "MAX";
+                cycleAutoStart?: boolean;
+                cycleReinvestPercent?: number;
             };
             header?: never;
             path?: never;
@@ -10513,8 +10528,8 @@ export interface operations {
                 /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
                 to?: string | null;
                 userId?: string;
-                broker?: "TOSS" | "MOCK" | "MERITZ";
-                strategyType?: "INFINITE" | "PRIVACY" | "VR" | "DCA";
+                broker?: "MERITZ" | "TOSS" | "MOCK";
+                strategyType?: "PRIVACY" | "INFINITE" | "VR" | "DCA";
                 cursor?: string;
                 size?: number;
             };
@@ -10584,7 +10599,7 @@ export interface operations {
     seedPreview: {
         parameters: {
             query: {
-                type: "INFINITE" | "PRIVACY" | "VR" | "DCA";
+                type: "PRIVACY" | "INFINITE" | "VR" | "DCA";
                 ticker: "MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH";
                 divisionCount?: number;
             };

@@ -211,7 +211,7 @@ describe('useBacktestForm', () => {
       to: '2026-06-01',
       seed: 10000,
       divisionCount: 20,
-      cycleSeedType: 'MAX',
+      cycleAutoStart: true, cycleReinvestPercent: 100,
       vrBandWidth: undefined,
       vrIntervalWeeks: undefined,
       vrRecurringAmount: undefined,
@@ -338,28 +338,86 @@ describe('useBacktestForm', () => {
     expect(result.current.submitDisabledReason).toBe('G값과 주 단위 값은 정수로 입력하세요.')
   })
 
-  it('사이클 연속 정책은 INFINITE·PRIVACY에만 전달하고 VR에선 생략한다', async () => {
+  it('사이클 재시작 정책은 INFINITE·PRIVACY에만 전달하고 VR에선 생략한다', async () => {
     const { result, sent } = setup()
 
     act(() => {
       result.current.setSeed(10000)
       result.current.setFrom('2026-01-01')
       result.current.setTo('2026-06-01')
-      result.current.setCycleSeedType('NONE')
+      result.current.setCycleReinvestPercent(50)
     })
     act(() => {
       result.current.run()
     })
-    expect((await sent()).cycleSeedType).toBe('NONE')
+    expect(await sent()).toMatchObject({ cycleAutoStart: true, cycleReinvestPercent: 50 })
 
     act(() => {
       result.current.setType('VR')
     })
-    expect(result.current.cycleSeedType).toBe('MAX')
+    expect(result.current.cycleAutoStart).toBe(true)
+    expect(result.current.cycleReinvestPercent).toBe(100)
     act(() => {
       result.current.run()
     })
-    expect((await sent(2)).cycleSeedType).toBeUndefined()
+    const vr = await sent(2)
+    expect(vr.cycleAutoStart).toBeUndefined()
+    expect(vr.cycleReinvestPercent).toBeUndefined()
+  })
+
+  it('연속 안 함이면 자동 시작 false만 보내고 비율은 생략한다', async () => {
+    const { result, sent } = setup()
+
+    act(() => {
+      result.current.setSeed(10000)
+      result.current.setFrom('2026-01-01')
+      result.current.setTo('2026-06-01')
+      result.current.setCycleAutoStart(false)
+    })
+    act(() => {
+      result.current.run()
+    })
+    const body = await sent()
+    expect(body.cycleAutoStart).toBe(false)
+    expect(body.cycleReinvestPercent).toBeUndefined()
+  })
+})
+
+describe('useBacktestForm 재투자 비율 범위', () => {
+  it.each([-1, 101, 12.5])('이어가기에서 비율 %s는 보내기 전에 막는다', (bad) => {
+    const { result, requests } = setup()
+    act(() => {
+      result.current.setSeed(10000)
+      result.current.setFrom('2026-01-01')
+      result.current.setTo('2026-06-01')
+      result.current.setCycleReinvestPercent(bad)
+    })
+    expect(result.current.submitDisabledReason).toBe('수익 재투자 비율은 0~100 사이 정수로 입력하세요.')
+    act(() => {
+      result.current.run()
+    })
+    expect(requests).toHaveLength(0)
+  })
+
+  it('비율 0은 그대로 보내고, 연속 안 함이면 범위 밖 비율도 막지 않는다(보내지 않는다)', async () => {
+    const { result, sent } = setup()
+    act(() => {
+      result.current.setSeed(10000)
+      result.current.setFrom('2026-01-01')
+      result.current.setTo('2026-06-01')
+      result.current.setCycleReinvestPercent(0)
+    })
+    expect(result.current.submitDisabledReason).toBeNull()
+    act(() => {
+      result.current.run()
+    })
+    expect(await sent()).toMatchObject({ cycleAutoStart: true, cycleReinvestPercent: 0 })
+
+    act(() => {
+      result.current.setCycleReinvestPercent(150)
+      result.current.setCycleAutoStart(false)
+    })
+    expect(result.current.submitDisabledReason).toBeNull()
   })
 })
 
