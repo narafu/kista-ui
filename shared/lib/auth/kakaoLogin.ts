@@ -67,16 +67,10 @@ export function clearKakaoState(response: Response): void {
   response.headers.append('Set-Cookie', stateCookie('', 0, false))
 }
 
+// request.cookies(Next)가 쓸 때 인코딩한 값을 이미 한 번 디코딩해 돌려주므로 여기서 다시 디코딩하지 않는다
 export function readKakaoState(cookieValue: string | undefined): { state: string; next: string | null } | null {
   if (!cookieValue) return null
   const dot = cookieValue.indexOf('.')
   if (dot <= 0) return null
-  const state = cookieValue.slice(0, dot)
-  let next: string
-  try {
-    next = decodeURIComponent(cookieValue.slice(dot + 1))
-  } catch {
-    return null
-  }
-  return { state, next: next || null }
+  return { state: cookieValue.slice(0, dot), next: cookieValue.slice(dot + 1) || null }
 }
