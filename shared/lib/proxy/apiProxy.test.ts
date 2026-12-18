@@ -250,3 +250,25 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     expect(await response.json()).toEqual({ error: 'Failed' })
   })
 })
+
+describe('단일 프록시 — 출처 확인', () => {
+  it('다른 사이트에서 온 쓰기 요청은 업스트림에 보내지 않고 403으로 막는다', async () => {
+    const res = await apiProxy(new NextRequest('https://kista.test/api/accounts/a1', {
+      method: 'DELETE',
+      headers: { 'sec-fetch-site': 'cross-site' },
+    }))
+
+    expect(res.status).toBe(403)
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
+
+  it('같은 출처 쓰기 요청은 그대로 전달한다', async () => {
+    const res = await apiProxy(new NextRequest('https://kista.test/api/accounts/a1', {
+      method: 'DELETE',
+      headers: { 'sec-fetch-site': 'same-origin' },
+    }))
+
+    expect(res.status).toBe(204)
+    expect(fetchMock).toHaveBeenCalledOnce()
+  })
+})

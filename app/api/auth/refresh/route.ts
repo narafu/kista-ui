@@ -3,9 +3,13 @@ import { cookies } from 'next/headers'
 import { RT_COOKIE } from '@shared/lib/auth/cookies'
 import { REFRESH_UNAVAILABLE, refreshAccessToken } from '@shared/lib/auth/refresh'
 import { writeSession } from '@shared/lib/auth/session'
+import { rejectCrossSiteWrite } from '@shared/lib/proxy/originGuard'
 
 // 클라이언트 컴포넌트의 401 재시도용 — RT 쿠키로 AT 갱신 후 새 kista-token 쿠키 세팅
 export async function POST(request: NextRequest) {
+  const crossSite = rejectCrossSiteWrite(request)
+  if (crossSite) return crossSite
+
   const cookieStore = await cookies()
   const rt = cookieStore.get(RT_COOKIE)?.value
   if (!rt) return NextResponse.json({ error: 'No refresh token' }, { status: 401 })

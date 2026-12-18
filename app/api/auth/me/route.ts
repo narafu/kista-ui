@@ -1,8 +1,9 @@
-import { NextResponse } from 'next/server'
+import { NextResponse, type NextRequest } from 'next/server'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { getApiBaseUrl } from '@shared/lib/env'
 import { clearSession } from '@shared/lib/auth/session'
 import { fetchUpstream, noContent, relayUpstreamError, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
+import { rejectCrossSiteWrite } from '@shared/lib/proxy/originGuard'
 
 export async function GET() {
   const token = await getAuthToken()
@@ -18,7 +19,10 @@ export async function GET() {
   return NextResponse.json(await res.json())
 }
 
-export async function DELETE() {
+export async function DELETE(request: NextRequest) {
+  const crossSite = rejectCrossSiteWrite(request)
+  if (crossSite) return crossSite
+
   const token = await getAuthToken()
   if (!token) return unauthorizedJson()
 

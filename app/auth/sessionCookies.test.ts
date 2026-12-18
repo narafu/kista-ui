@@ -146,7 +146,7 @@ describe.each([
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     cookieJar.set('kista-token', 'at-1')
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
-    const res = await deleteMe()
+    const res = await deleteMe(new NextRequest('http://localhost:3000/api/auth/me', { method: 'DELETE', headers }))
     expect(res.status).toBe(204)
     const c = cookiesOf(res)
     expect([...c.keys()].sort()).toEqual(['kista-token', 'refresh_token'])
