@@ -1,6 +1,6 @@
 ---
 name: ui-audit
-description: 화면(라우트) 또는 디렉토리 단위로 UI 미흡점을 고정 체크리스트로 점검하고 file:line 표로 보고한다. 기본은 조사만(수정 없음). 예: /ui-audit /accounts/[id]/strategies/[sid], /ui-audit screens/strategy-detail --focus 상태표현,카피
+description: "화면(라우트) 또는 디렉토리 단위로 UI 미흡점을 고정 체크리스트로 점검하고 file:line 표로 보고한다. 기본은 조사만(수정 없음). 예: /ui-audit /accounts/[id]/strategies/[sid], /ui-audit screens/strategy-detail --focus 상태표현,카피"
 user-invocable: true
 ---
 
