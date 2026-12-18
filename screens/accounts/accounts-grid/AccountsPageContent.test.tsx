@@ -57,13 +57,13 @@ describe('AccountsPageContent', () => {
     expect(screen.queryByRole('group', { name: '증권사 필터' })).not.toBeInTheDocument()
   })
 
-  it('shows counts per broker and updates the url on selection', async () => {
+  it('shows each broker once and updates the url on selection', async () => {
     renderAccounts([toss, meritz, toss2])
-    expect(screen.getByRole('button', { name: '전체 3' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '토스증권 2' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '전체' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '토스증권' })).toBeInTheDocument()
 
     const replaceState = vi.spyOn(window.history, 'replaceState')
-    await userEvent.click(screen.getByRole('button', { name: '메리츠증권 1' }))
+    await userEvent.click(screen.getByRole('button', { name: '메리츠증권' }))
     expect(replaceState).toHaveBeenCalledWith(null, '', '?broker=MERITZ')
     replaceState.mockRestore()
   })
@@ -125,7 +125,7 @@ describe('AccountsPageContent', () => {
     const mock2: Account = { ...account, id: 'm2', nickname: '모의 2' }
     renderAccounts([account, toss, mock2, meritz])
 
-    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['전체 4', '토스증권 1', '메리츠증권 1', '모의계좌 2'])
+    expect(screen.getAllByRole('button').map((b) => b.textContent)).toEqual(['전체', '토스증권', '메리츠증권', '모의계좌'])
     const names = ['토스계좌 1', '메리츠 1', '캐시 계좌', '모의 2'].map((name) => screen.getByText(name))
     names.slice(1).forEach((node, i) => {
       expect(names[i].compareDocumentPosition(node) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()

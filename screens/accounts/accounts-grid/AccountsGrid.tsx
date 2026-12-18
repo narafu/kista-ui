@@ -42,22 +42,21 @@ export function AccountsGrid({ accounts }: Props) {
   const [param, setParam] = useUrlState('broker')
   const { findBroker } = useMeta()
 
-  // 계좌 목록 등장 순서대로 증권사별 개수를 센다
-  const counts = new Map<string, number>()
-  accounts.forEach((a) => counts.set(a.broker, (counts.get(a.broker) ?? 0) + 1))
+  // 계좌 목록 등장 순서대로 증권사를 모은다
+  const brokers = new Set<string>(accounts.map((a) => a.broker))
 
-  const broker = param && counts.has(param) ? param : ALL
+  const broker = param && brokers.has(param) ? param : ALL
   const filtered = broker === ALL ? accounts : accounts.filter((a) => a.broker === broker)
 
   return (
     <div className="space-y-4">
-      {counts.size > 1 && (
+      {brokers.size > 1 && (
         <div className="overflow-x-auto">
           <SegmentedToggle
             aria-label="증권사 필터"
             options={[
-              { value: ALL, label: `전체 ${accounts.length}` },
-              ...[...counts].map(([code, count]) => ({ value: code, label: `${findBroker(code)?.label ?? code} ${count}` })),
+              { value: ALL, label: '전체' },
+              ...[...brokers].map((code) => ({ value: code, label: findBroker(code)?.label ?? code })),
             ]}
             value={broker}
             onChange={(next) => setParam(next === ALL ? null : next)}
