@@ -1,6 +1,5 @@
 'use client'
 
-
 import { cn } from '@shared/lib/utils'
 import { fmtCompactMoneyNarrow, fmtMoney, maskAmount } from '@shared/lib/format'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
