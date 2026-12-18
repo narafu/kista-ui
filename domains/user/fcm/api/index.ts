@@ -26,12 +26,10 @@ export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Pro
   if (!isPushSupported()) return 'unsupported'
   if (!prompt && !hasPushPermission()) return Notification.permission === 'denied' ? 'denied' : 'needs-prompt'
 
-  const messaging = getFirebaseMessaging()
-  if (!messaging) return 'token-failed'
-
-  // iOS Safari 사용자 제스처 보존: requestPermission이 첫 await여야 한다. SW 등록은 promise만 시작해
-  // 권한 다이얼로그 대기 중에 설치가 끝나게 한다.
+  // iOS Safari 사용자 제스처 보존: requestPermission이 첫 await여야 한다. Messaging 지원 확인과 SW 등록은
+  // promise만 시작해 권한 다이얼로그 대기 중에 끝나게 한다.
   // 실패는 null로 받아 권한 거부로 일찍 끝나도 처리되지 않은 rejection이 남지 않게 한다
+  const messagingP = getFirebaseMessaging()
   const swReg = navigator.serviceWorker.register(SW_PATH).catch(() => null)
   if (prompt) {
     const permission = await Notification.requestPermission()
@@ -39,6 +37,8 @@ export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Pro
     if (permission === 'denied') return 'denied'
     if (permission !== 'granted') return 'token-failed'
   }
+  const messaging = await messagingP
+  if (!messaging) return 'token-failed'
   const registration = await swReg
   if (!registration) return 'token-failed'
 
@@ -97,7 +97,7 @@ export async function unregisterPush(): Promise<void> {
       // 이 기기에 이미 있는 구독만 지운다 — 없는데 getToken을 부르면 지우려고 새 구독을 만든다
       const registration = await navigator.serviceWorker.getRegistration(SW_PATH)
       if (!registration || !(await registration.pushManager.getSubscription())) return
-      const messaging = getFirebaseMessaging()
+      const messaging = await getFirebaseMessaging()
       if (!messaging) return
       token = await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
     }

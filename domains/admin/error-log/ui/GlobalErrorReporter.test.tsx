@@ -6,8 +6,7 @@ const { reportClientErrorMock } = vi.hoisted(() => ({ reportClientErrorMock: vi.
 
 vi.mock('../api', () => ({ reportClientError: reportClientErrorMock }))
 
-const fire = (message: string) =>
-  window.dispatchEvent(new ErrorEvent('error', { error: new Error(message) }))
+const fire = (message: string) => window.dispatchEvent(new ErrorEvent('error', { error: new Error(message) }))
 
 describe('GlobalErrorReporter', () => {
   beforeEach(() => reportClientErrorMock.mockClear())
@@ -74,5 +73,38 @@ describe('GlobalErrorReporter', () => {
     render(<GlobalErrorReporter />)
     window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: Object.create(null) }))
     expect(reportClientErrorMock.mock.calls[0][0].message).toBe('[object Object]')
+  })
+
+  const rejectWithStack = (stack: string) => {
+    const reason = Object.assign(new Error('Failed to connect to MetaMask'), { stack })
+    window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason }))
+  }
+
+  it('drops a rejection thrown only from a browser extension', () => {
+    render(<GlobalErrorReporter />)
+    rejectWithStack('Error: Failed to connect to MetaMask\n    at o (chrome-extension://nkbihfbeogaeaoehlefnkodbefgpgknn/scripts/inpage.js:1:1)')
+    rejectWithStack('Error: ext-2\nfn@moz-extension://abc/inpage.js:1:1')
+    expect(reportClientErrorMock).not.toHaveBeenCalled()
+  })
+
+  it('drops a window error whose filename is a browser extension', () => {
+    render(<GlobalErrorReporter />)
+    window.dispatchEvent(new ErrorEvent('error', { error: new Error('ext-3'), filename: 'safari-web-extension://abc/content.js' }))
+    expect(reportClientErrorMock).not.toHaveBeenCalled()
+  })
+
+  it('still reports an app error whose stack passes through an extension wrapper', () => {
+    render(<GlobalErrorReporter />)
+    rejectWithStack(`Error: app\n    at wrapped (chrome-extension://abc/hook.js:1:1)\n    at load (${location.origin}/_next/static/chunks/app.js:1:1)`)
+    expect(reportClientErrorMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('still reports a window error from an extension wrapper when the stack has app frames', () => {
+    render(<GlobalErrorReporter />)
+    const error = Object.assign(new Error('app-sync'), {
+      stack: `Error: app-sync\n    at wrapped (chrome-extension://abc/hook.js:1:1)\n    at load (${location.origin}/_next/static/chunks/app.js:1:1)`,
+    })
+    window.dispatchEvent(new ErrorEvent('error', { error, filename: 'chrome-extension://abc/hook.js' }))
+    expect(reportClientErrorMock).toHaveBeenCalledTimes(1)
   })
 })

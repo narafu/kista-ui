@@ -35,7 +35,7 @@ describe('푸시 등록', () => {
   beforeEach(() => {
     mockFcm()
     getTokenMock.mockReset().mockResolvedValue('tok')
-    getFirebaseMessagingMock.mockReset().mockReturnValue({})
+    getFirebaseMessagingMock.mockReset().mockResolvedValue({})
     requestPermission.mockReset().mockResolvedValue('granted')
     register.mockReset().mockResolvedValue({})
   })
@@ -126,7 +126,7 @@ describe('unregisterPush', () => {
     ;({ unregisterPush } = await import('./index'))
     mockFcm()
     getTokenMock.mockReset().mockResolvedValue('token/with special+chars')
-    getFirebaseMessagingMock.mockReset().mockReturnValue({})
+    getFirebaseMessagingMock.mockReset().mockResolvedValue({})
     requestPermission.mockReset()
     register.mockReset().mockResolvedValue({})
     getSubscription.mockReset().mockResolvedValue({})

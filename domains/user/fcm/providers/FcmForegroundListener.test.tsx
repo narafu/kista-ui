@@ -36,7 +36,7 @@ describe('FcmForegroundListener', () => {
     const notificationMock = vi.fn()
     const showNotification = vi.fn().mockResolvedValue(undefined)
 
-    getFirebaseMessagingMock.mockReturnValue(messaging)
+    getFirebaseMessagingMock.mockResolvedValue(messaging)
     onMessageMock.mockImplementation((_messaging, callback) => {
       handlers.push(callback)
       return vi.fn()
@@ -48,7 +48,7 @@ describe('FcmForegroundListener', () => {
     })
 
     render(<FcmForegroundListener />)
-    expect(handlers).toHaveLength(1)
+    await waitFor(() => expect(handlers).toHaveLength(1))
     const handleMessage = handlers[0]
     handleMessage({ notification: { title: '장 마감', body: '오늘 거래가 종료되었습니다.' } })
 
@@ -61,24 +61,37 @@ describe('FcmForegroundListener', () => {
     expect(notificationMock).not.toHaveBeenCalled()
   })
 
-  it('언마운트 시 foreground FCM 구독을 해제한다', () => {
+  it('언마운트 시 foreground FCM 구독을 해제한다', async () => {
     const unsubscribe = vi.fn()
 
-    getFirebaseMessagingMock.mockReturnValue({ app: 'firebase-app' })
+    getFirebaseMessagingMock.mockResolvedValue({ app: 'firebase-app' })
     onMessageMock.mockReturnValue(unsubscribe)
     vi.stubGlobal('Notification', Object.assign(vi.fn(), { permission: 'granted' }))
 
     const { unmount } = render(<FcmForegroundListener />)
+    await waitFor(() => expect(onMessageMock).toHaveBeenCalled())
     unmount()
 
     expect(unsubscribe).toHaveBeenCalledTimes(1)
   })
 
-  it('Firebase Messaging을 사용할 수 없으면 foreground 구독을 만들지 않는다', () => {
-    getFirebaseMessagingMock.mockReturnValue(null)
+  it('지원 확인 전에 언마운트하면 구독하지 않는다', async () => {
+    getFirebaseMessagingMock.mockResolvedValue({ app: 'firebase-app' })
+
+    const { unmount } = render(<FcmForegroundListener />)
+    unmount()
+    await Promise.resolve()
+
+    expect(onMessageMock).not.toHaveBeenCalled()
+  })
+
+  it('Firebase Messaging을 사용할 수 없으면 foreground 구독을 만들지 않는다', async () => {
+    getFirebaseMessagingMock.mockResolvedValue(null)
     vi.stubGlobal('Notification', Object.assign(vi.fn(), { permission: 'granted' }))
 
     render(<FcmForegroundListener />)
+    await waitFor(() => expect(getFirebaseMessagingMock).toHaveBeenCalled())
+    await Promise.resolve()
 
     expect(onMessageMock).not.toHaveBeenCalled()
   })

@@ -9,7 +9,17 @@ import { toClientErrorInput } from '../model/toClientErrorInput'
 const MAX_REPORTS = 20
 const sent = new Set<string>()
 
-function report(input: ReturnType<typeof toClientErrorInput>) {
+const EXTENSION_URL = /(?:chrome|moz|safari-web)-extension:\/\//
+
+// 브라우저 확장(MetaMask 등)이 페이지에 주입한 스크립트의 오류는 앱 오류가 아니다. 확장이 fetch 등을 감싸면 앱 오류 stack에도
+// 확장 프레임이 섞이므로, 앱 출처 프레임이 하나도 없을 때만 버린다
+function isExtensionNoise(stack: string | null | undefined, filename = ''): boolean {
+  const where = `${filename}\n${stack ?? ''}`
+  return EXTENSION_URL.test(where) && !where.includes(location.origin)
+}
+
+function report(input: ReturnType<typeof toClientErrorInput>, filename?: string) {
+  if (isExtensionNoise(input.stackTrace, filename)) return
   const key = `${input.errorType}:${input.message}`
   if (sent.has(key) || sent.size >= MAX_REPORTS) return
   sent.add(key)
@@ -21,7 +31,7 @@ export function GlobalErrorReporter() {
     const onError = (event: ErrorEvent) => {
       // 교차 출처 "Script error."·리소스 로드 실패는 error 객체가 없어 정보가 없다
       if (!event.error) return
-      report(toClientErrorInput(event.error, { pathname: location.pathname, source: 'window' }))
+      report(toClientErrorInput(event.error, { pathname: location.pathname, source: 'window' }), event.filename)
     }
     const onRejection = (event: PromiseRejectionEvent) => {
       report(toClientErrorInput(event.reason, { pathname: location.pathname, source: 'rejection' }, 'UnhandledRejection'))
