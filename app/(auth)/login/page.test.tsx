@@ -27,68 +27,51 @@ function stubSearchParams(query: Record<string, string>) {
   useSearchParamsMock.mockReturnValue(new URLSearchParams(query))
 }
 
-describe('LoginPage 카카오 로그인 next 파라미터', () => {
-  const originalClientId = process.env.NEXT_PUBLIC_KAKAO_CLIENT_ID
-
+// 카카오 authorize 주소와 일회용 state는 서버(/auth/login)가 만든다 — 버튼은 돌아갈 경로와 prompt만 넘긴다(app/auth/login/route.test.ts)
+describe('LoginPage 카카오 로그인 시작', () => {
   beforeEach(() => {
-    process.env.NEXT_PUBLIC_KAKAO_CLIENT_ID = 'test-client-id'
     Object.defineProperty(window, 'location', { value: { href: '', origin: 'http://localhost:3000' }, writable: true })
   })
 
   afterEach(() => {
-    process.env.NEXT_PUBLIC_KAKAO_CLIENT_ID = originalClientId
     vi.clearAllMocks()
   })
 
-  it('안전한 next가 있으면 카카오 OAuth state 파라미터에 실어 보낸다', async () => {
+  it('안전한 next가 있으면 /auth/login에 실어 보낸다 — 카카오 state에는 경로를 싣지 않는다', async () => {
     mockApi(metaReply(false))
     stubSearchParams({ next: '/accounts/new' })
     render(await LoginPage())
 
     await userEvent.click(screen.getByRole('button', { name: /카카오로 시작하기/ }))
 
-    const url = new URL(window.location.href)
-    expect(url.searchParams.get('state')).toBe('/accounts/new')
+    expect(window.location.href).toBe('/auth/login?next=%2Faccounts%2Fnew')
   })
 
-  it('외부 도메인을 가리키는 next는 오픈 리다이렉트로 악용되지 못하고 state에서 빠진다', async () => {
+  it('외부 도메인을 가리키는 next는 오픈 리다이렉트로 악용되지 못하고 빠진다', async () => {
     mockApi(metaReply(false))
     stubSearchParams({ next: 'https://evil.com' })
     render(await LoginPage())
 
     await userEvent.click(screen.getByRole('button', { name: /카카오로 시작하기/ }))
 
-    const url = new URL(window.location.href)
-    expect(url.searchParams.has('state')).toBe(false)
-  })
-
-  it('next가 없으면 state 파라미터를 붙이지 않는다', async () => {
-    mockApi(metaReply(false))
-    stubSearchParams({})
-    render(await LoginPage())
-
-    await userEvent.click(screen.getByRole('button', { name: /카카오로 시작하기/ }))
-
-    const url = new URL(window.location.href)
-    expect(url.searchParams.has('state')).toBe(false)
-  })
-
-  it('기본 로그인은 prompt 없이 보낸다', async () => {
-    mockApi(metaReply(false))
-    stubSearchParams({})
-    render(await LoginPage())
-
-    await userEvent.click(screen.getByRole('button', { name: /카카오로 시작하기/ }))
-    expect(new URL(window.location.href).searchParams.has('prompt')).toBe(false)
+    expect(window.location.href).toBe('/auth/login')
   })
 
   it('다른 카카오 계정으로 로그인은 prompt=login으로 보낸다', async () => {
     mockApi(metaReply(false))
-    stubSearchParams({})
+    stubSearchParams({ next: '/accounts/new' })
     render(await LoginPage())
 
     await userEvent.click(screen.getByRole('button', { name: '다른 카카오 계정으로 로그인' }))
-    expect(new URL(window.location.href).searchParams.get('prompt')).toBe('login')
+    expect(window.location.href).toBe('/auth/login?next=%2Faccounts%2Fnew&prompt=login')
+  })
+
+  it('콜백이 state 불일치로 돌려보내면 다시 시도하라고 안내한다', async () => {
+    mockApi(metaReply(false))
+    stubSearchParams({ error: 'state_mismatch' })
+    render(await LoginPage())
+
+    expect(screen.getByText('로그인 요청을 확인하지 못했습니다. 다시 시도해주세요.')).toBeInTheDocument()
   })
 })
 

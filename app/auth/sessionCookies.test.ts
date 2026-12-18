@@ -10,6 +10,7 @@ vi.mock('next/headers', () => ({
 }))
 
 import { GET as callback } from './callback/route'
+import { GET as kakaoLogin } from './login/route'
 import { POST as refreshRoute } from '../api/auth/refresh/route'
 import { POST as logoutRoute } from '../api/auth/logout/route'
 import { DELETE as deleteMe } from '../api/auth/me/route'
@@ -71,12 +72,27 @@ describe.each([
   it('로그인 콜백: AT 7일, RT는 api 것을 그대로, 상태 캐시 없음', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     vi.stubGlobal('fetch', vi.fn(async () => upstream({ accessToken: 'at-1', user: { status: 'ACTIVE' } }, RT_UPSTREAM)))
-    const res = await callback(new NextRequest('http://localhost:3000/auth/callback?code=abc', { headers }))
+    const res = await callback(new NextRequest('http://localhost:3000/auth/callback?code=abc&state=s1', {
+      headers: { ...headers, cookie: 'kista-kakao-state=s1.' },
+    }))
     const c = cookiesOf(res)
     expectSession(c.get('kista-token'), 'at-1', 604800, secure)
     expect(res.headers.getSetCookie()).toContain(RT_UPSTREAM)
     expect(c.has('kista-user-status')).toBe(false)
     expect(c.has('kista-user-role')).toBe(false)
+  })
+
+  // 카카오 로그인 state(로그인 CSRF 방지): 콜백 경로에만, 10분, HttpOnly·Lax — 카카오에서 돌아오는 최상위 GET에 실려야 한다
+  it('로그인 시작: state 쿠키는 콜백 경로에만 10분, 콜백이 결과와 상관없이 지운다', async () => {
+    vi.stubEnv('NEXT_PUBLIC_KAKAO_CLIENT_ID', 'cid')
+    const started = kakaoLogin(new NextRequest('http://localhost:3000/auth/login', { headers }))
+    expect(cookiesOf(started).get('kista-kakao-state')).toMatchObject({
+      maxAge: 600, httpOnly: true, sameSite: 'lax', secure, path: '/auth/callback',
+    })
+    const failed = await callback(new NextRequest('http://localhost:3000/auth/callback?code=abc&state=other', {
+      headers: { ...headers, cookie: 'kista-kakao-state=s1.' },
+    }))
+    expect(cookiesOf(failed).get('kista-kakao-state')).toMatchObject({ value: '', maxAge: 0, path: '/auth/callback' })
   })
 
   it('proxy 갱신: 새 AT 7일 + RT relay, 상태 캐시 없음', async () => {

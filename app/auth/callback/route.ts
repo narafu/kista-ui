@@ -5,15 +5,22 @@ import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { readJwtClaims } from '@shared/lib/auth/jwt'
 import { upstreamSetCookies } from '@shared/lib/auth/refresh'
 import { landingPath, SESSION_STATUSES, writeSession } from '@shared/lib/auth/session'
+import { clearKakaoState, KAKAO_STATE_COOKIE, kakaoRedirectUri, readKakaoState, requestOrigin } from '@shared/lib/auth/kakaoLogin'
 
+// state 쿠키(app/auth/login이 넣은 일회용 난수)는 결과와 상관없이 이 응답에서 지운다
 export async function GET(request: NextRequest) {
+  const response = await handleCallback(request)
+  clearKakaoState(response)
+  return response
+}
+
+async function handleCallback(request: NextRequest): Promise<NextResponse> {
   const { searchParams } = request.nextUrl
-  const host = request.headers.get('host') ?? 'localhost:3000'
-  const proto = request.headers.get('x-forwarded-proto') ?? 'http'
-  const origin = `${proto}://${host}`
+  const origin = requestOrigin(request)
   const code = searchParams.get('code')
-  // 카카오가 그대로 돌려주는 state에 로그인 전 원래 가려던 경로를 실어 보냄 (오픈 리다이렉트 방지 검증 포함)
-  const next = safeRedirectPath(searchParams.get('state'))
+  const saved = readKakaoState(request.cookies.get(KAKAO_STATE_COOKIE)?.value)
+  // 로그인 전 원래 가려던 경로는 쿠키에서 읽는다(오픈 리다이렉트 방지 검증 포함)
+  const next = safeRedirectPath(saved?.next)
   const nextQuery = next ? `&next=${encodeURIComponent(next)}` : ''
 
   if (!code) {
@@ -24,13 +31,21 @@ export async function GET(request: NextRequest) {
     )
   }
 
+  // 로그인 CSRF 방지: 이 브라우저가 시작한 로그인(쿠키의 state)과 카카오가 돌려준 state가 같을 때만 code를 쓴다.
+  // 다르면 공격자가 자기 계정의 code를 붙인 콜백 주소를 열게 한 것일 수 있어 api를 부르지 않는다
+  const returnedState = searchParams.get('state')
+  if (!saved || !returnedState || returnedState !== saved.state) {
+    console.warn(`[auth/callback] state 불일치로 거부. cookie=${saved ? 'present' : 'missing'} query=${returnedState ? 'present' : 'missing'}`)
+    return NextResponse.redirect(new URL(`/login?error=state_mismatch${nextQuery}`, origin))
+  }
+
   const apiUrl = getApiBaseUrlOrNull()
   if (!apiUrl) {
     console.error('[auth/callback] API_BASE_URL/NEXT_PUBLIC_API_BASE_URL 미설정')
     return NextResponse.redirect(new URL(`/login?error=server_error${nextQuery}`, origin))
   }
 
-  const redirectUri = `${origin}/auth/callback`
+  const redirectUri = kakaoRedirectUri(request)
 
   try {
     const res = await fetch(`${apiUrl}/api/auth/kakao/callback`, {
