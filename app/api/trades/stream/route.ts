@@ -18,15 +18,23 @@ export async function GET(request: NextRequest) {
   }
 
   // undici fetch 사용 — dispatcher 옵션이 전역 fetch에서 지원되지 않아 TypeError 발생
-  const upstream = await undiciFetch(`${getApiBaseUrl()}/api/trades/stream`, {
-    headers: {
-      Authorization: `Bearer ${token}`,
-      Accept: 'text/event-stream',
-      'Cache-Control': 'no-cache',
-    },
-    dispatcher: sseAgent,
-    signal: request.signal,
-  })
+  let upstream
+  try {
+    upstream = await undiciFetch(`${getApiBaseUrl()}/api/trades/stream`, {
+      headers: {
+        Authorization: `Bearer ${token}`,
+        Accept: 'text/event-stream',
+        'Cache-Control': 'no-cache',
+      },
+      dispatcher: sseAgent,
+      signal: request.signal,
+    })
+  } catch (error) {
+    // api 재시작·연결 거부 — 처리되지 않은 예외(500) 대신 502로 알리고 EventSource가 재연결하게 둔다.
+    // 브라우저가 먼저 끊은 경우(abort)는 응답을 받을 쪽이 없으니 로그를 남기지 않는다
+    if (!request.signal.aborted) console.error('[trades/stream] upstream connect failed:', error instanceof Error ? error.message : error)
+    return new Response('Upstream unavailable', { status: 502 })
+  }
 
   if (!upstream.ok) {
     // 업스트림 401/403(토큰 만료·권한 상실) → no-token 분기와 동일하게 auth-error 이벤트로 재연결 중단 유도
