@@ -4,7 +4,6 @@ import { useMemo, useState } from 'react'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { Switch } from '@/components/ui/switch'
-import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
@@ -12,17 +11,16 @@ import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
-import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { $api } from '@shared/api/client'
 import { cn } from '@shared/lib/utils'
-import { digitsOnly, formatAmountDisplay, fmtKrw, fmtYearMonthKo, todayKst } from '@shared/lib/format'
-import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { monthEndDate, shiftMonth } from '@domains/finance/lib/period'
 import { useBulkRegisterPreviewQuery, useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance/model/types'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
+import { flattenNode, flattenNodes, toBulkRegisterBody, type RowState } from './bulkRegisterPayload'
+import { BulkRegisterRow } from './BulkRegisterRow'
 
 // todayKst() 사용 — new Date()의 getFullYear/getMonth는 브라우저 로컬 타임존이라
 // KST가 아닌 기기·자정 근처(UTC 기준 전날)에서 소스/타겟월 기본값이 하루 어긋날 수 있다.
@@ -33,26 +31,13 @@ function thisMonth(): string {
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다
 const EMPTY_PREVIEW: BulkRegisterPreview = { asset: [], income: [], expense: [], saving: [] }
 
-interface RowState {
-  included: boolean
-  amount: number
-}
-
 interface Props {
   defaultSourceMonth?: string
   defaultTargetMonth?: string
 }
 
-function flattenNode(node: CategoryGroupNode): BulkRegisterItem[] {
-  return [...node.items, ...node.children.flatMap(flattenNode)]
-}
-function flattenNodes(nodes: CategoryGroupNode[]): BulkRegisterItem[] {
-  return nodes.flatMap(flattenNode)
-}
-
 export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Props) {
   const router = useRouter()
-  const { labelOf } = useMeta()
   const today = todayKst()
   const currentYear = Number(today.slice(0, 4))
   const [sourceMonth, setSourceMonth] = useState(defaultSourceMonth ?? shiftMonth(thisMonth(), -1))
@@ -116,33 +101,11 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
     // 대상월의 마지막 일자로 등록한다 — 월말 마감 시점 기준 자산·거래 기록이라는 성격에 맞춘다.
     const targetDate = monthEndDate(targetMonth)
 
-    const assets = flattenNodes(items.asset).flatMap((item) => {
-      const state = rowState(item)
-      return state.included ? [{
-        categoryId: item.categoryId,
-        accountId: item.accountId,
-        entryDate: targetDate,
-        assetClass: item.assetClass!,
-        market: item.market!,
-        strategy: item.strategy,
-        memo: item.memo,
-        amount: state.amount,
-      }] : []
-    })
-
-    const transactionsPayload = flattenNodes([...items.income, ...items.expense, ...items.saving]).flatMap((item) => {
-      const state = rowState(item)
-      return state.included ? [{
-        categoryId: item.categoryId,
-        transactionDate: targetDate,
-        amount: state.amount,
-        memo: item.memo,
-      }] : []
-    })
+    const body = toBulkRegisterBody(items, rowState, targetDate)
 
     mutation.mutate(
       {
-        body: { assets, transactions: transactionsPayload },
+        body,
         params: { query: { shareToGroup: canShareToGroup && shareToGroup ? true : undefined } },
       },
       {
@@ -161,58 +124,6 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           router.push('/finance')
         },
       },
-    )
-  }
-
-  function renderRow(item: BulkRegisterItem, showAssetColumns: boolean) {
-    const state = rowState(item)
-    // 같은 카테고리+메모 조합이 두 행 이상일 수 있어(예: 같은 가맹점 메모의 카드 결제 2건) 원본
-    // 금액까지 이어 붙여 접근성 이름을 행마다 고유하게 만든다 — categoryName+memo만으로는 충돌한다.
-    const rowLabel = `${item.categoryName}${item.memo ? ' ' + item.memo : ''} ${fmtKrw(item.amount)}`
-    return (
-      <div key={item.id} className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 border-t border-border first:border-t-0">
-        {/* 카테고리명은 이미 그룹 헤더(대/중/소분류)가 표시하므로 행에서 반복하지 않는다. 자산은 계좌(계좌명·기관·소유자) /
-            시장·자산군·운용전략 2줄로 고정하고 각 줄을 말줄임한다. 모바일은 카드 패딩 중첩 + 금액 입력·스위치를 빼면 글자 폭이
-            거의 남지 않아 텍스트를 한 줄 전체(basis-full)로 올리고 금액·스위치는 다음 줄 오른쪽으로 내린다. */}
-        {showAssetColumns ? (
-          <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-            <p className="text-sm truncate">
-              <span className="font-medium">{item.accountName ?? '계좌 미지정'}</span>
-              {(item.accountInstitution || item.accountOwner) && (
-                <span className="text-muted-foreground"> · {[item.accountInstitution, item.accountOwner].filter(Boolean).join(' · ')}</span>
-              )}
-            </p>
-            <p className="text-xs text-muted-foreground truncate">
-              {[labelOf('markets', item.market ?? ''), labelOf('assetClasses', item.assetClass ?? ''), item.strategy].filter(Boolean).join(' · ')}
-            </p>
-          </div>
-        ) : (
-          item.memo && (
-            <div className="min-w-0 basis-full sm:basis-0 sm:flex-1">
-              <p className="text-sm text-muted-foreground truncate">{item.memo}</p>
-            </div>
-          )
-        )}
-        <InputWithUnit unit="원" unitId={`${item.id}-unit`} className="ml-auto shrink-0">
-          <Input
-            inputMode="numeric"
-            value={formatAmountDisplay(String(state.amount))}
-            onChange={(e) => updateRow(item, { amount: Number(digitsOnly(e.target.value)) })}
-            onFocus={selectAllOnFocus}
-            disabled={!state.included}
-            // 원본과 다른 금액은 테두리로 표시한다(바꾼 줄을 한눈에 찾게)
-            data-changed={state.amount !== item.amount || undefined}
-            className="h-9 w-32 pr-8 text-right tabular-nums data-[changed]:border-brand-fg-soft"
-            aria-label={`${rowLabel} 금액`}
-            aria-describedby={`${item.id}-unit`}
-          />
-        </InputWithUnit>
-        <Switch
-          checked={state.included}
-          onCheckedChange={(next) => updateRow(item, { included: next })}
-          aria-label={`${rowLabel} 포함`}
-        />
-      </div>
     )
   }
 
@@ -243,7 +154,9 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
             />
           )}
         </div>
-        {node.items.map((item) => renderRow(item, showAssetColumns))}
+        {node.items.map((item) => (
+          <BulkRegisterRow key={item.id} item={item} state={rowState(item)} showAssetColumns={showAssetColumns} onChange={(patch) => updateRow(item, patch)} />
+        ))}
         {node.children.map((child) => renderGroupNode(child, depth + 1, showAssetColumns))}
       </div>
     )
