@@ -17,6 +17,8 @@
 설정:
 - API URL: `API_BASE_URL=http://host.docker.internal:8080` + `docker-compose.yml` `extra_hosts: host-gateway` 설정
 - Node.js 26 고정 — CI `node-version`과 `Dockerfile` 세 단계, `@types/node` 메이저를 함께 올린다(`@types/node`가 런타임보다 낮으면 새 API 타입이 빠진다). 직접 의존성 `undici` 8(SSE Route Handler)이 Node 22.19 이상을 요구하므로 그 아래로 내리지 않는다
+- 이미지 최적화를 끄고(`images.unoptimized`) sharp·`@img`를 standalone 추적에서 뺀다(`next.config.ts`) — 이미지는 `public/` 로고뿐이다. 원격 이미지를 `next/image`로 최적화해야 하면 둘 다 되돌린다
+- `.dockerignore`가 문서·`.claude`·워크플로·화면 점검 스크립트·`*.md`를 빌드 문맥에서 뺀다 — 빌드가 읽는 파일을 그 경로에 두지 않는다(`e2e/`는 `tests/`가 import해 타입 검사에 필요하다)
 - 세부 쿠키, 프록시, Route Handler quirk는 `app/CLAUDE.md` 참고
 
 ## OCI 배포
