@@ -1,0 +1,54 @@
+import { test, expect, type Page } from '@playwright/test'
+
+// api 없이 도는 스모크(playwright.smoke.config.ts) — CI가 만든 standalone 빌드를 띄워, 서버 쪽 api 호출이 없는 경로만 본다.
+// 빌드·proxy 인증 가드·로그인 화면이 깨지면 여기서 잡는다. 데이터가 필요한 화면은 로컬 kista-api를 쓰는 e2e(playwright.config.ts)가 본다
+
+// CSP(운영은 Report-Only)가 막았을 리소스를 모은다 — 위반이 있으면 강제 전환 때 화면이 깨진다
+async function watchCspViolations(page: Page) {
+  await page.addInitScript(() => {
+    const found: string[] = []
+    ;(window as unknown as { __cspViolations: string[] }).__cspViolations = found
+    document.addEventListener('securitypolicyviolation', (e) => {
+      found.push(`${e.effectiveDirective} ${e.blockedURI}`)
+    })
+  })
+  return () => page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations)
+}
+
+test.describe('api 없는 스모크', () => {
+  test('"/"는 /dashboard로 보낸다', async ({ request }) => {
+    const res = await request.get('/', { maxRedirects: 0 })
+    expect(res.status()).toBe(307)
+    expect(new URL(res.headers().location, 'http://x').pathname).toBe('/dashboard')
+  })
+
+  test('비로그인 사용자의 /accounts는 next를 담아 로그인 화면으로 보낸다', async ({ page }) => {
+    await page.goto('/accounts')
+    await expect(page).toHaveURL((url) => url.pathname === '/login' && url.searchParams.get('next') === '/accounts')
+    await expect(page.getByRole('button', { name: '카카오로 시작하기' })).toBeVisible()
+  })
+
+  test('비로그인 사용자의 /admin은 로그인 화면으로 보낸다', async ({ page }) => {
+    await page.goto('/admin')
+    await expect(page).toHaveURL((url) => url.pathname === '/login' && url.searchParams.get('next') === '/admin')
+  })
+
+  test('로그인 화면은 CSP 위반 없이 그려진다', async ({ page }) => {
+    const violations = await watchCspViolations(page)
+    await page.goto('/login')
+    await expect(page.getByRole('heading', { name: 'KISTA' })).toBeVisible()
+    await expect(page.getByRole('link', { name: '로그인 없이 둘러보기' })).toHaveAttribute('href', '/dashboard')
+    await page.waitForLoadState('networkidle')
+    expect(await violations()).toEqual([])
+  })
+
+  test('승인 대기 화면이 그려진다', async ({ page }) => {
+    await page.goto('/pending')
+    await expect(page.getByRole('heading', { name: '승인 대기 중입니다' })).toBeVisible()
+  })
+
+  test('없는 경로는 404다', async ({ request }) => {
+    const res = await request.get('/no-such-page')
+    expect(res.status()).toBe(404)
+  })
+})
