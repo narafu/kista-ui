@@ -1,4 +1,5 @@
 import nextPlugin from '@next/eslint-plugin-next'
+// 6.10.2는 peer가 eslint 9까지라 package.json overrides로 푼다 — eslint 10을 지원하는 버전이 나오면 overrides를 지운다
 import jsxA11y from 'eslint-plugin-jsx-a11y'
 import reactHooks from 'eslint-plugin-react-hooks'
 import tseslint from 'typescript-eslint'

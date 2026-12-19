@@ -15,9 +15,17 @@ updates:
     groups:
       npm-minor-patch:
         update-types: [minor, patch]
-    # @types/node 메이저는 Node 런타임 메이저(아래 docker ignore)와 함께 손으로 올린다
+      # 서로 같은 메이저를 peer로 요구한다 — 따로 올리면 npm ci가 ERESOLVE로 실패한다
+      vitest-major:
+        patterns: [vitest, "@vitest/*", "@testing-library/jest-dom"]
+        update-types: [major]
     ignore:
+      # Node 런타임 메이저(아래 docker ignore)와 함께 손으로 올린다
       - dependency-name: "@types/node"
+        update-types:
+          - version-update:semver-major
+      # openapi-typescript(5.x)·typescript-eslint(<6.1)의 peer 범위가 넓어지면 손으로 올린다
+      - dependency-name: typescript
         update-types:
           - version-update:semver-major
 

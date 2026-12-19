@@ -1,4 +1,4 @@
-import '@testing-library/jest-dom'
+import '@testing-library/jest-dom/vitest'
 import { afterEach, vi } from 'vitest'
 
 // 전역 대역 — next/navigation·next/link·sonner. 파일별 vi.mock이 있으면 그쪽이 이긴다.
