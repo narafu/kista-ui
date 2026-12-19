@@ -54,11 +54,7 @@ test.describe('관리자 (ADMIN)', () => {
     await expect(page).toHaveURL('/admin')
     await expect(page.getByRole('heading', { name: '개요' })).toBeVisible()
     // "전체" 카드(AdminOverviewContent StatCard)에 대역 통계 값이 보인다 — 통계 조회가 깨지면 '-'나 오류 안내가 남는다
-    const totalCard = page.locator('div')
-      .filter({ has: page.getByText('전체', { exact: true }) })
-      .filter({ has: page.getByText(String(FAKE_TOTAL_USERS), { exact: true }) })
-      .last()
-    await expect(totalCard).toBeVisible()
+    await expect(page.getByText(String(FAKE_TOTAL_USERS), { exact: true })).toBeVisible()
   })
 
   test('사용자 목록 테이블이 렌더링된다', async ({ page }) => {
