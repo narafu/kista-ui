@@ -107,4 +107,48 @@ describe('GlobalErrorReporter', () => {
     window.dispatchEvent(new ErrorEvent('error', { error, filename: 'chrome-extension://abc/hook.js' }))
     expect(reportClientErrorMock).toHaveBeenCalledTimes(1)
   })
+
+  describe('CSP 위반', () => {
+    const violate = (init: { effectiveDirective: string; blockedURI: string; sourceFile?: string }) =>
+      document.dispatchEvent(Object.assign(new Event('securitypolicyviolation'), { sourceFile: '', ...init }))
+
+    it('위반 1회를 CspViolation으로 보고한다', () => {
+      render(<GlobalErrorReporter />)
+      violate({ effectiveDirective: 'img-src', blockedURI: 'https://cdn.example.com/a.png', sourceFile: `${location.origin}/_next/static/chunks/app.js` })
+      expect(reportClientErrorMock).toHaveBeenCalledTimes(1)
+      const input = reportClientErrorMock.mock.calls[0][0]
+      expect(input.errorType).toBe('CspViolation')
+      expect(input.message).toBe('img-src https://cdn.example.com/a.png')
+      expect(input.context).toEqual({ pathname: location.pathname, source: 'csp', sourceFile: `${location.origin}/_next/static/chunks/app.js` })
+    })
+
+    it('같은 위반은 한 번만 보낸다', () => {
+      render(<GlobalErrorReporter />)
+      violate({ effectiveDirective: 'connect-src', blockedURI: 'https://dup.example.com/x' })
+      violate({ effectiveDirective: 'connect-src', blockedURI: 'https://dup.example.com/x' })
+      expect(reportClientErrorMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('확장 주소의 위반은 보내지 않는다', () => {
+      render(<GlobalErrorReporter />)
+      violate({ effectiveDirective: 'script-src', blockedURI: 'chrome-extension://abc/inpage.js' })
+      violate({ effectiveDirective: 'style-src', blockedURI: 'inline', sourceFile: 'moz-extension://abc/content.js' })
+      expect(reportClientErrorMock).not.toHaveBeenCalled()
+    })
+
+    it('주소의 쿼리스트링을 떼고 보낸다', () => {
+      render(<GlobalErrorReporter />)
+      violate({ effectiveDirective: 'frame-src', blockedURI: 'https://q.example.com/p?token=secret#h', sourceFile: `${location.origin}/page.js?v=1` })
+      const input = reportClientErrorMock.mock.calls[0][0]
+      expect(input.message).toBe('frame-src https://q.example.com/p')
+      expect(input.context.sourceFile).toBe(`${location.origin}/page.js`)
+    })
+
+    it('unmount 뒤에는 보내지 않는다', () => {
+      const { unmount } = render(<GlobalErrorReporter />)
+      unmount()
+      violate({ effectiveDirective: 'img-src', blockedURI: 'https://after.example.com/a.png' })
+      expect(reportClientErrorMock).not.toHaveBeenCalled()
+    })
+  })
 })

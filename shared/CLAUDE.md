@@ -19,6 +19,8 @@
 
 `lib/error-report/`는 전역 오류 보고다. 브라우저 오류는 `GlobalErrorReporter`(루트 레이아웃)와 `useReportClientError`(오류 경계 화면)가 `/api/client-errors`로, 서버 오류는 `instrumentation.ts`의 `reportServerError`가 kista-api로 직접(자기 프록시를 거치지 않아 재귀가 없다) 보낸다. 보고 실패는 화면에 영향을 주지 않게 여기서 흡수한다. 관리자 오류 로그 목록 화면은 `domains/admin/error-log`다(보는 쪽만 admin이다).
 
+`GlobalErrorReporter`는 CSP Report-Only 위반(`securitypolicyviolation`)도 `CspViolation`으로 같은 경로에 보낸다 — 지시어·차단 주소(쿼리 제거)를 메시지로, 확장 주소는 버리고, 같은 위반 1회·페이지당 상한은 오류와 같다. 강제 전환 판단은 이 로그로 한다.
+
 ## query
 
 `createQueryClient()`가 React Query 기본값을 중앙 관리한다(`staleTime=30s`, `gcTime=10m`, `retry=0`, `refetchOnWindowFocus=false`). 기본값은 이 파일에서만 바꾸고(다른 곳에서 `new QueryClient` 금지) 테스트를 함께 고친다. 개별 override에는 데이터 성격을 설명하는 주석이나 테스트가 있어야 한다. 경로별 `staleTime`은 `shared/api/cachePolicy.ts`의 `STALE_TIMES`(이유 주석 포함)가 정본이다.

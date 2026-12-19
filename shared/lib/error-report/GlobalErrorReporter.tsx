@@ -26,6 +26,22 @@ function report(input: ReturnType<typeof toClientErrorInput>, filename?: string)
   void reportClientError(input)
 }
 
+// CSP 위반 보고에 실을 주소는 쿼리·해시를 뗀다 — 토큰·검색어 같은 값이 오류 로그에 남지 않게 한다
+const withoutQuery = (uri: string) => uri.split(/[?#]/)[0]
+
+// CSP Report-Only 위반을 오류 로그로 모은다 — 콘솔에만 남으면 강제 전환 시점을 판단할 수 없다.
+// 확장이 주입한 리소스·스크립트의 위반은 앱 정책과 무관해 보내지 않는다
+function reportCspViolation(event: SecurityPolicyViolationEvent) {
+  if (EXTENSION_URL.test(event.blockedURI) || EXTENSION_URL.test(event.sourceFile)) return
+  const blocked = withoutQuery(event.blockedURI)
+  const message = [event.effectiveDirective, blocked].filter(Boolean).join(' ')
+  report(toClientErrorInput(message, {
+    pathname: location.pathname,
+    source: 'csp',
+    sourceFile: event.sourceFile ? withoutQuery(event.sourceFile) : undefined,
+  }, 'CspViolation'))
+}
+
 export function GlobalErrorReporter() {
   useEffect(() => {
     const onError = (event: ErrorEvent) => {
@@ -38,9 +54,11 @@ export function GlobalErrorReporter() {
     }
     window.addEventListener('error', onError)
     window.addEventListener('unhandledrejection', onRejection)
+    document.addEventListener('securitypolicyviolation', reportCspViolation)
     return () => {
       window.removeEventListener('error', onError)
       window.removeEventListener('unhandledrejection', onRejection)
+      document.removeEventListener('securitypolicyviolation', reportCspViolation)
     }
   }, [])
   return null
