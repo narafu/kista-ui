@@ -6,8 +6,9 @@ export function resolveBenchmarkLabel(
   data: HousingBenchmarkComparison | undefined,
   selectedRegionName: string,
 ) {
-  const fallback = selection.type === 'ETF' ? selection.symbol : `${selectedRegionName} 아파트 매매가격지수`
-  return data?.benchmark?.label ?? fallback
+  // ETF는 티커만 보인다 — 서버 label은 "QLD (ProShares Ultra QQQ (2x 레버리지))"처럼 정식 명칭을 붙여 온다
+  if (selection.type === 'ETF') return data?.benchmark?.symbol ?? selection.symbol
+  return data?.benchmark?.label ?? `${selectedRegionName} 아파트 매매가격지수`
 }
 
 export function buildFallbackBenchmark(

@@ -315,7 +315,7 @@ describe('HousingBenchmarkComparison', () => {
     const user = userEvent.setup()
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
 
-    await pick(user, '벤치마크 자산', 'QLD (ProShares Ultra QQQ)')
+    await pick(user, '벤치마크 자산', 'QLD')
 
     await expectBenchmark({
       scope: 'PORTFOLIO',
@@ -345,7 +345,7 @@ describe('HousingBenchmarkComparison', () => {
     expect(screen.queryByRole('option', { name: /SPY/ })).not.toBeInTheDocument()
     await user.keyboard('{Escape}')
 
-    await pick(user, '벤치마크 자산', 'QQQ (Invesco QQQ Trust)')
+    await pick(user, '벤치마크 자산', 'QQQ')
     await expectBenchmarkContaining({
       benchmarkType: 'ETF',
       symbol: 'QQQ',
@@ -368,14 +368,14 @@ describe('HousingBenchmarkComparison', () => {
   })
 
   // api가 심볼을 먼저 더하고 ui 생성 타입이 아직 모르는 경우라 타입을 우회한다
-  it('ui가 모르는 ETF 심볼도 일반 ETF 옵션으로 표시한다', async () => {
+  it('ui가 모르는 ETF 심볼도 티커만으로 옵션에 표시한다', async () => {
     const voo = 'VOO' as never
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
       benchmarkEtf: { allowedValues: [voo], defaultValue: voo },
     })
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '벤치마크 자산' }))
-    expect(await screen.findByRole('option', { name: 'VOO (ETF)' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: 'VOO' })).toBeInTheDocument()
     await expectBenchmarkContaining({
       benchmarkType: 'ETF',
       symbol: 'VOO',
@@ -486,13 +486,15 @@ describe('HousingBenchmarkComparison', () => {
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: 'ETF' }))
 
-    expect(await screen.findByText('QLD (ProShares Ultra QQQ (2x 레버리지)) · USD')).toBeInTheDocument()
+    // 서버 label의 정식 명칭은 버리고 티커만 보인다
+    expect(await screen.findByText('QLD · USD')).toBeInTheDocument()
     expect(screen.getByText('QLD 안내')).toBeInTheDocument()
     expect(screen.getByText('나스닥100 일일 수익률의 2배를 추종하는 레버리지 ETF입니다.')).toBeInTheDocument()
     expect(screen.getByText(/Alpaca Market Data/)).toBeInTheDocument()
     expect(screen.queryByText(/1 USD =/)).not.toBeInTheDocument()
-    expect(screen.getByText('QLD (ProShares Ultra QQQ (2x 레버리지)) (USD)')).toBeInTheDocument()
-    expect(screen.queryByText('QLD (ProShares Ultra QQQ (2x 레버리지)) (KRW)')).not.toBeInTheDocument()
+    expect(screen.getByText('QLD (USD)')).toBeInTheDocument()
+    expect(screen.queryByText('QLD (KRW)')).not.toBeInTheDocument()
+    expect(screen.queryByText(/ProShares/)).not.toBeInTheDocument()
   })
 
   it('투자 쪽 요약·범례 통화는 서버 quality.investmentCurrency를 따른다', async () => {

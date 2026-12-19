@@ -53,6 +53,7 @@ export function BenchmarkResult({
           investmentLabel={investmentLabel}
           investmentCurrency={investmentCurrency}
           benchmark={data.benchmark ?? fallbackBenchmark}
+          benchmarkLabel={benchmarkLabel}
           benchmarkCurrency={benchmarkCurrency}
         />
       </>

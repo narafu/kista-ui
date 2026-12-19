@@ -23,12 +23,7 @@ interface Props {
 const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
 
 export function BacktestForm({ form }: Props) {
-  const { labelOf, findTicker } = useMeta()
-  // "USD"는 통화가 아니라 종목이다 — 티커 옆에 종목 설명을 붙여 단위와 헷갈리지 않게 한다
-  const tickerLabel = (code: string) => {
-    const description = findTicker(code)?.description
-    return description ? `${code} · ${description}` : code
-  }
+  const { labelOf } = useMeta()
   const dcaEditing = useDcaRuleEditor({
     ruleAt: (i) => form.dcaRules[i],
     count: form.dcaRules.length,
@@ -78,7 +73,7 @@ export function BacktestForm({ form }: Props) {
         <div>
           <Label className={FIELD_LABEL_CLASS}>종목</Label>
           <Select
-            items={form.availableTickers.map((code) => ({ value: code, label: tickerLabel(code) }))}
+            items={form.availableTickers.map((code) => ({ value: code, label: code }))}
             value={form.ticker}
             onValueChange={(value) => { if (value) form.setTicker(value) }}
           >
@@ -87,7 +82,7 @@ export function BacktestForm({ form }: Props) {
             </SelectTrigger>
             <SelectContent>
               {form.availableTickers.map((code) => (
-                <SelectItem key={code} value={code}>{tickerLabel(code)}</SelectItem>
+                <SelectItem key={code} value={code}>{code}</SelectItem>
               ))}
             </SelectContent>
           </Select>

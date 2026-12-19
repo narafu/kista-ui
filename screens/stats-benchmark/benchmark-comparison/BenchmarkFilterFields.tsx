@@ -86,7 +86,7 @@ export function BenchmarkAssetSelect({
   regions: HousingBenchmarkRegion[]
   regionsQuery: QueryStatus
 }) {
-  const etfItems = etfBenchmarks.map((item) => ({ value: item.symbol, label: `${item.label} (${item.fullName})` }))
+  const etfItems = etfBenchmarks.map((item) => ({ value: item.symbol, label: item.label }))
   // code는 생성 타입상 optional — 코드 없는 지역은 선택지에서 뺀다
   const regionItems = regions.flatMap((region) => (region.code ? [{ value: region.code, label: region.name ?? region.code }] : []))
   return (
@@ -104,7 +104,7 @@ export function BenchmarkAssetSelect({
           <SelectContent>
             {etfBenchmarks.map((item) => (
               <SelectItem key={item.symbol} value={item.symbol}>
-                {item.label} ({item.fullName})
+                {item.label}
               </SelectItem>
             ))}
           </SelectContent>
