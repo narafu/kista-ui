@@ -72,7 +72,7 @@ export function CycleListBody({ cycles, accountsById, isLoading, isError, filter
       header: '계좌',
       cell: (c) => {
         const nickname = accountsById.get(c.accountId)?.nickname
-        return nickname ? <Badge tone="neutral" size="sm">{nickname}</Badge> : <span className="text-muted-foreground">-</span>
+        return nickname ? <Badge tone="neutral" size="sm" overflow="truncate">{nickname}</Badge> : <span className="text-muted-foreground">-</span>
       },
     },
     { key: 'strategy', header: '전략', mobile: 'badge', cell: (c) => <Badge tone="brand" size="sm">{labelOf('strategyTypes', c.strategyType)}</Badge> },

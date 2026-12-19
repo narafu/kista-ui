@@ -29,7 +29,7 @@ function ArchivedRow({ strategy, account, open, onOpenChange, onRemove, isDeleti
   return (
     <li className="flex items-center justify-between gap-3 px-4 py-3">
       <div className="flex min-w-0 flex-wrap items-center gap-2 text-sm">
-        {account && <Badge tone="neutral" size="sm">{account.nickname}</Badge>}
+        {account && <Badge tone="neutral" size="sm" overflow="truncate">{account.nickname}</Badge>}
         <Badge tone="brand" size="sm">{labelOf('strategyTypes', strategy.type)}</Badge>
         <span className="font-medium">{strategy.ticker}</span>
       </div>

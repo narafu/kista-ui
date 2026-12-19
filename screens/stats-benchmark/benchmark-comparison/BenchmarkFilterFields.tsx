@@ -14,6 +14,8 @@ import type { EtfBenchmarkContent } from './housingBenchmarkContent'
 
 // 목록이 비었을 때 안내용 비활성 항목 — disabled라 선택 불가이고 핸들러에서도 한 번 더 걸러낸다
 const EMPTY_ITEM = '__empty'
+// 전략 라벨에 계좌 별칭(최대 100자)이 붙는다 — 긴 선택값은 한 줄 말줄임(기본 SelectValue는 flex라 말줄임 없이 잘린다)
+const TRUNCATED_TRIGGER_CLASS = 'h-10 w-full *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate'
 
 type QueryStatus = { isLoading: boolean; isError: boolean }
 
@@ -44,10 +46,10 @@ export function StrategySelect({
     }),
   ]
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       <Label htmlFor="benchmark-strategy-select" className="text-xs font-medium text-muted-foreground">전략</Label>
       <Select items={strategyItems} value={toSelectValue(strategyItems, strategySelection)} onValueChange={(value) => { if (value && value !== EMPTY_ITEM) setStrategySelection(value) }}>
-        <SelectTrigger id="benchmark-strategy-select" aria-label="전략" className="h-10 w-full">
+        <SelectTrigger id="benchmark-strategy-select" aria-label="전략" className={TRUNCATED_TRIGGER_CLASS}>
           <SelectValue placeholder={strategies.length === 0 ? emptyListLabel(strategiesQuery, '전략 목록 불러오는 중', '전략 목록 조회 실패', '등록된 전략이 없습니다') : '전체'} />
         </SelectTrigger>
         <SelectContent>
@@ -90,7 +92,7 @@ export function BenchmarkAssetSelect({
   // code는 생성 타입상 optional — 코드 없는 지역은 선택지에서 뺀다
   const regionItems = regions.flatMap((region) => (region.code ? [{ value: region.code, label: region.name ?? region.code }] : []))
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       <Label htmlFor="benchmark-asset-select" className="text-xs font-medium text-muted-foreground">벤치마크 자산</Label>
       {activeAsset === 'ETF' ? (
         <Select
@@ -98,7 +100,7 @@ export function BenchmarkAssetSelect({
           value={toSelectValue(etfItems, etfSymbol)}
           onValueChange={(value) => { if (value) handleEtfSymbolChange(value as EtfBenchmarkSymbol) }}
         >
-          <SelectTrigger id="benchmark-asset-select" aria-label="벤치마크 자산" className="h-10 w-full">
+          <SelectTrigger id="benchmark-asset-select" aria-label="벤치마크 자산" className={TRUNCATED_TRIGGER_CLASS}>
             <SelectValue placeholder="자산 선택" />
           </SelectTrigger>
           <SelectContent>
@@ -116,7 +118,7 @@ export function BenchmarkAssetSelect({
           onValueChange={(value) => { if (value) setRegionCode(value) }}
           disabled={regions.length === 0}
         >
-          <SelectTrigger id="benchmark-asset-select" aria-label="벤치마크 자산" className="h-10 w-full">
+          <SelectTrigger id="benchmark-asset-select" aria-label="벤치마크 자산" className={TRUNCATED_TRIGGER_CLASS}>
             <SelectValue placeholder={emptyListLabel(regionsQuery, '지역 목록 불러오는 중', '지역 목록 조회 실패', '선택할 지역이 없습니다')} />
           </SelectTrigger>
           <SelectContent>

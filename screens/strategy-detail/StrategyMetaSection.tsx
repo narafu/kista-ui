@@ -2,7 +2,7 @@
 
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import { KpiCard } from '@shared/ui/kpi-card/KpiCard'
+import { KpiCard, KPI_TILE_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 import { cycleRestartBadgeClass, cycleRestartLabel } from '@domains/strategy/model/badges'
 import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/model/scheduled-start'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -16,7 +16,7 @@ import { HoldingGrid } from './HoldingGrid'
 import { recurringModeLabel } from './orderBannerCopy'
 
 // DcaStrategyDetail의 TILE과 같은 값 크기 — 모바일 2열 값 칸(약 100~115px)에 금액이 넘치지 않게 한 그리드 안에서 통일
-const TILE_VALUE = 'text-lg sm:text-xl lg:text-2xl tabular-nums break-keep'
+const TILE_VALUE = KPI_TILE_VALUE_CLASS
 
 interface Props {
   strategy: Strategy

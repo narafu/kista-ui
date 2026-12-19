@@ -197,7 +197,8 @@ export default function MarketChartCardInner({ category, range }: Props) {
           <span className="text-xs text-muted-foreground">일봉</span>
         </div>
         <div className="ml-auto flex items-center gap-1">
-          <InfoPopover label={selected.label} contentClassName="w-auto whitespace-nowrap">{selected.description}</InfoPopover>
+          {/* 넓은 화면은 설명을 한 줄로, 좁은 화면은 화면 폭 안에서 줄을 바꾼다 — 설명이 25~45자라 한 줄 고정이면 모바일에서 화면 밖으로 잘린다 */}
+          <InfoPopover label={selected.label} contentClassName="w-max max-w-[calc(100vw-2rem)]">{selected.description}</InfoPopover>
         </div>
       </div>
       <Select value={symbol} onValueChange={(value) => value && setSymbol(value)}>

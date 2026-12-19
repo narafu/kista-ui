@@ -29,7 +29,7 @@ export function ErrorLogItem({ log, checked = false, onCheckedChange, disabled =
         <div className="flex-1 min-w-0">
           {/* errorType 뱃지 — 관리자 디버깅용으로 원본 코드를 그대로 표시한다. 발생 시각은 같은 줄에 두고 좁은 화면에선 줄바꿈 */}
           <div className="flex items-center justify-between gap-x-2 gap-y-1 flex-wrap">
-            <Badge tone="brand" size="sm">{log.errorType}</Badge>
+            <Badge tone="brand" size="sm" overflow="wrap">{log.errorType}</Badge>
             <time dateTime={log.createdAt} className="text-sm text-muted-foreground">
               {fmtDateTime(log.createdAt)}
             </time>
