@@ -26,7 +26,8 @@ export function BacktestPageContent() {
 
   return (
     // PC에선 입력 폼(좌)과 결과(우)를 나란히 둬 폼이 화면 전체 너비로 늘어나지 않게 한다
-    <div className="grid gap-5 lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start">
+    // 모바일 1열도 grid-cols-1(minmax(0,1fr))로 정한다 — 열을 안 주면 암묵 열이 auto라 긴 종목명 같은 줄바꿈 안 되는 내용이 열을 화면보다 넓힌다
+    <div className="grid grid-cols-1 gap-5 lg:grid-cols-[26rem_minmax(0,1fr)] lg:items-start">
       <BacktestForm form={form} />
       {form.isLoading ? (
         <div ref={resultRef} role="status" aria-label="백테스트 실행 중" className="flex min-w-0 scroll-mt-20 flex-col gap-5">

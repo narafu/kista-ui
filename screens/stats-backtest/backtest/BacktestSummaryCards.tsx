@@ -12,6 +12,8 @@ interface Props {
 
 // 모바일 2열에서 큰 금액이 카드 밖으로 넘치지 않게 성과 탭(StatsKpiRow)과 같은 크기·줄바꿈 규칙을 쓴다
 const CARD_CLASS = 'min-w-0'
+// 카드 안 폭은 360px 화면에서 약 124px — "$1,234,567.89"(text-lg 약 140px)는 넘치므로 숫자 중간에서라도 줄을 바꾼다(AccountSummaryCard와 같은 규칙)
+const VALUE_CLASS = cn(KPI_TILE_VALUE_CLASS, '[overflow-wrap:anywhere]')
 
 // 백테스트 요약 카드 한 장 — 일반 요약과 DCA 요약(DcaBacktestSummaryCards)이 같은 크기·줄바꿈 규칙으로 그린다
 export function backtestSummaryCard(label: string, value: string | undefined, valueClassName?: string, sub?: string, skeleton = false) {
@@ -22,7 +24,7 @@ export function backtestSummaryCard(label: string, value: string | undefined, va
       sub={sub}
       skeleton={skeleton}
       className={CARD_CLASS}
-      valueClassName={cn(KPI_TILE_VALUE_CLASS, valueClassName)}
+      valueClassName={cn(VALUE_CLASS, valueClassName)}
     />
   )
 }

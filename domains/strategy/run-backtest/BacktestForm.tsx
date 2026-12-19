@@ -77,12 +77,13 @@ export function BacktestForm({ form }: Props) {
 
         <div>
           <Label className={FIELD_LABEL_CLASS}>종목</Label>
+          {/* 긴 선택값은 한 줄 말줄임으로 자른다 — 기본 SelectValue는 flex라 넘친 글자가 말줄임 없이 잘린다 */}
           <Select
             items={form.availableTickers.map((code) => ({ value: code, label: tickerLabel(code) }))}
             value={form.ticker}
             onValueChange={(value) => { if (value) form.setTicker(value) }}
           >
-            <SelectTrigger aria-label="종목" className="w-full" disabled={form.isLoading || form.availableTickers.length <= 1}>
+            <SelectTrigger aria-label="종목" className="w-full *:data-[slot=select-value]:block *:data-[slot=select-value]:truncate" disabled={form.isLoading || form.availableTickers.length <= 1}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
