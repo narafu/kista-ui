@@ -26,7 +26,7 @@ export default defineConfig({
       name: 'chromium',
       dependencies: ['account-cache'],
       testMatch: 'e2e/**/*.spec.ts',
-      // 스모크(e2e/smoke)는 api 없이 standalone 빌드로 따로 돈다(playwright.smoke.config.ts)
+      // 스모크(e2e/smoke)는 kista-api 대신 대역 api로 standalone 빌드에서 따로 돈다(playwright.smoke.config.ts)
       testIgnore: ['e2e/account-cache-consistency.spec.ts', 'e2e/smoke/**'],
     },
   ],

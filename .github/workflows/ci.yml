@@ -46,7 +46,7 @@ jobs:
         env:
           NEXT_PUBLIC_API_BASE_URL: https://placeholder.onrender.com
 
-      # api 없는 스모크(e2e/smoke) — 위에서 만든 standalone 빌드를 띄워 proxy 인증 가드·로그인 화면·CSP 위반을 본다.
+      # kista-api 없는 스모크(e2e/smoke) — 위에서 만든 standalone 빌드를 대역 api와 띄워 proxy 인증 가드·로그인·대시보드·관리자 화면 골격·CSP 위반을 본다.
       # PR과 배포 경로(main push → server-deploy의 workflow_call) 모두에서 실패하면 막는다
       - name: Install Playwright browser
         run: npx playwright install --with-deps chromium

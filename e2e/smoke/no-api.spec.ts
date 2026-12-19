@@ -1,7 +1,7 @@
 import { test, expect, type Page } from '@playwright/test'
 
-// api 없이 도는 스모크(playwright.smoke.config.ts) — CI가 만든 standalone 빌드를 띄워, 서버 쪽 api 호출이 없는 경로만 본다.
-// 빌드·proxy 인증 가드·로그인 화면이 깨지면 여기서 잡는다. 데이터가 필요한 화면은 로컬 kista-api를 쓰는 e2e(playwright.config.ts)가 본다
+// 스모크(playwright.smoke.config.ts) 중 서버 쪽 api 호출이 없는 경로 — 대역 api 응답에 기대지 않는다.
+// 빌드·proxy 인증 가드·로그인 화면이 깨지면 여기서 잡는다. 서버가 api를 부르는 화면의 골격은 fake-api.spec.ts가 본다
 
 // CSP(운영은 Report-Only)가 막았을 리소스를 모은다 — 위반이 있으면 강제 전환 때 화면이 깨진다
 async function watchCspViolations(page: Page) {
