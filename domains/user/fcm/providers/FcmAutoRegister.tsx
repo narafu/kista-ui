@@ -13,6 +13,8 @@ const TOAST_ID = 'fcm-auto-register'
 // 안내를 닫으면(닫기 버튼·스와이프) 이 기간 동안 다시 띄우지 않는다
 const SNOOZE_KEY = 'kista-push-prompt-snoozed-at'
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
+// 계속 떠 있으면 오른쪽 위 버튼(계좌 상세의 '수정' 등)을 가린다. 저절로 닫힌 것은 숨김 기간을 두지 않아 다음 진입에서 다시 알린다
+const TOAST_MS = 10_000
 
 function isSnoozed(): boolean {
   const at = Number(localStorage.getItem(SNOOZE_KEY))
@@ -36,7 +38,7 @@ async function enableFromToast() {
 function notify(result: PushRegistration, isMounted: () => boolean) {
   // 토큰 발급·서버 등록 실패는 일시적일 수 있어 다음 진입에서 다시 시도한다
   if (result === 'registered' || result === 'token-failed' || result === 'register-failed' || isSnoozed()) return
-  const common = { id: TOAST_ID, duration: Infinity, closeButton: true, onDismiss: () => isMounted() && snooze() }
+  const common = { id: TOAST_ID, duration: TOAST_MS, closeButton: true, onDismiss: () => isMounted() && snooze() }
   if (result === 'needs-prompt') {
     toast.info('이 기기에서 푸시 알림이 꺼져 있습니다', {
       ...common,
