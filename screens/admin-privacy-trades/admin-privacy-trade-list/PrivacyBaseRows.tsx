@@ -119,7 +119,12 @@ function OrderDetailsSection({
           <Plus className="size-3.5" />주문 추가
         </Button>
       </div>
-      {orders.length > 0 && <OrderDetailsTable orders={orders} onEditOrder={onEditOrder} onDeleteOrder={onDeleteOrder} />}
+      {orders.length > 0 && (
+        // 모바일 카드 안쪽 폭(360px 화면 약 294px)보다 표 최소 폭(배지·가격·수량·버튼 2개 약 380px)이 넓다 — 화면 대신 표만 가로로 민다
+        <div className="overflow-x-auto">
+          <OrderDetailsTable orders={orders} onEditOrder={onEditOrder} onDeleteOrder={onDeleteOrder} />
+        </div>
+      )}
     </div>
   )
 }

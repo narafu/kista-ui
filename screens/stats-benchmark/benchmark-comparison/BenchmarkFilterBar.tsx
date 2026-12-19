@@ -92,7 +92,7 @@ export function BenchmarkFilterBar({
       />
 
       <section aria-label="벤치마크 비교 필터" className="border-b border-border pb-4">
-        <div className="grid gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:items-end">
+        <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:items-end">
           {/* 투자 범위 토글 없이 전략 드롭다운 하나로 전체/없음/개별 전략을 모두 선택한다 — ETF·아파트 공통 */}
           <StrategySelect
             strategies={strategies}

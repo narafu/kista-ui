@@ -13,9 +13,10 @@ export const KPI_AMOUNT_VALUE_CLASS = 'break-keep text-base tabular-nums [overfl
 
 /**
  * 상세 화면 KPI 타일 값(보유 수량·금액·백테스트 요약 등) — 금액보다 짧은 값이 많아 text-lg에서 시작해 lg부터 2xl로 키운다.
- * 모바일 2열에서 10자리 원화가 들어가는 칸은 text-base + [overflow-wrap:anywhere]로 덮어 쓴다(AccountSummaryCard)
+ * 모바일 2열 값 칸은 360px 화면에서 약 100~124px라 "$123,456.78"(text-lg 약 120px)부터 넘친다 — 넘치면 숫자 중간에서라도 줄을 바꾼다.
+ * 10자리 원화가 들어가는 칸은 모바일 글자를 text-base로 덮어 쓴다(AccountSummaryCard)
  */
-export const KPI_TILE_VALUE_CLASS = 'text-lg sm:text-xl lg:text-2xl tabular-nums break-keep'
+export const KPI_TILE_VALUE_CLASS = 'text-lg sm:text-xl lg:text-2xl tabular-nums break-keep [overflow-wrap:anywhere]'
 
 interface Props {
   label: string

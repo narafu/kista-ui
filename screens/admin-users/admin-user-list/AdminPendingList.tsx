@@ -31,7 +31,7 @@ export function AdminPendingList({ max }: Props) {
 
   return (
     <div>
-      <div className="grid gap-3">
+      <div className="grid grid-cols-1 gap-3">
         {users.map((user) => (
           <div
             key={user.id}

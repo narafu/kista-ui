@@ -44,7 +44,7 @@ export function StrategySelect({
     }),
   ]
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       <Label htmlFor="benchmark-strategy-select" className="text-xs font-medium text-muted-foreground">전략</Label>
       <Select items={strategyItems} value={toSelectValue(strategyItems, strategySelection)} onValueChange={(value) => { if (value && value !== EMPTY_ITEM) setStrategySelection(value) }}>
         <SelectTrigger id="benchmark-strategy-select" aria-label="전략" className="h-10 w-full">
@@ -90,7 +90,7 @@ export function BenchmarkAssetSelect({
   // code는 생성 타입상 optional — 코드 없는 지역은 선택지에서 뺀다
   const regionItems = regions.flatMap((region) => (region.code ? [{ value: region.code, label: region.name ?? region.code }] : []))
   return (
-    <div className="grid gap-1">
+    <div className="grid grid-cols-1 gap-1">
       <Label htmlFor="benchmark-asset-select" className="text-xs font-medium text-muted-foreground">벤치마크 자산</Label>
       {activeAsset === 'ETF' ? (
         <Select

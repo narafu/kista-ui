@@ -189,7 +189,7 @@ function MobileItem({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
         <RowCheckbox snapshot={snapshot} row={row} className="mt-1" />
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-1.5 mb-1">
-            <Badge tone={assetCategoryBadgeTone(snapshot.rootCategoryId)} size="sm">{snapshot.categoryName}</Badge>
+            <Badge tone={assetCategoryBadgeTone(snapshot.rootCategoryId)} size="sm" overflow="truncate">{snapshot.categoryName}</Badge>
             <GroupSharedBadge groupId={snapshot.groupId} />
             <span className="text-xs text-muted-foreground">{fmtDate(snapshot.entryDate)}</span>
           </div>

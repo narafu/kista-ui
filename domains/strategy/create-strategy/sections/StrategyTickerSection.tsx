@@ -29,6 +29,8 @@ export function StrategyTickerSection({
   const fixedPrice = initial ? basePrice : fixedCode ? prices?.[fixedCode] ?? null : null
   // 5개부터는 한 줄에 가격이 들어가지 않아 4열로 줄을 바꾼다
   const wraps = availableTickers.length > 4
+  // 4개부터는 360px 화면에서 카드 폭이 약 76px라 좌우 여백을 줄여야 "$123.45"가 들어간다
+  const dense = availableTickers.length >= 4
 
   return (
     <div className="py-[18px] border-b border-border">
@@ -44,13 +46,14 @@ export function StrategyTickerSection({
                 selected={sel}
                 onClick={() => onTickerChange(code)}
                 disabled={loading}
-                className={cn('min-w-0 flex-1 py-2 text-center', wraps ? 'px-1' : 'px-3')}
+                className={cn('min-w-0 flex-1 py-2 text-center', dense ? 'px-1' : 'px-3')}
               >
                 <div className="text-sm font-[800]">
                   {code}
                 </div>
                 {price !== undefined && (
-                  <div className="text-sm text-muted-foreground mt-0.5 tabular-nums">
+                  // 네 자리 가격은 좁은 카드에서 숫자 중간에서라도 줄을 바꿔 카드 밖으로 나가지 않게 한다
+                  <div className="text-sm text-muted-foreground mt-0.5 tabular-nums [overflow-wrap:anywhere]">
                     ${fmtUsd(price)}
                   </div>
                 )}
