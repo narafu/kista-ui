@@ -111,6 +111,8 @@ async function addWorktree(label, commit) {
   worktrees.push(dir)
   // APFS clone(-c)라 node_modules 복사가 빠르고 디스크를 거의 안 쓴다. 비-APFS면 일반 복사로 폴백
   try { execFileSync('cp', ['-Rc', path.join(repo, 'node_modules'), dir]) } catch { cpSync(path.join(repo, 'node_modules'), path.join(dir, 'node_modules'), { recursive: true }) }
+  const lock = (d) => readFileSync(path.join(d, 'package-lock.json'), 'utf8')
+  if (lock(dir) !== lock(repo)) { log(`${label}: lock이 달라 npm ci`); execFileSync('npm', ['ci', '--no-audit', '--no-fund'], { cwd: dir, stdio: ['ignore', 'ignore', 'inherit'] }) }
   for (const f of ['.env', '.env.local']) if (existsSync(path.join(repo, f))) cpSync(path.join(repo, f), path.join(dir, f))
   return dir
 }

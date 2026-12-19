@@ -32,7 +32,7 @@ node scripts/visual-diff/sheet.mjs <out-dir> --only '^m-inf-.*-pc$' --crop 300,5
 - untracked 파일도 포함한다(`.gitignore` 대상 제외) — 새로 만든 컴포넌트가 빠지면 head가 컴파일되지 않기 때문이다. 다른 세션의 미커밋 변경이 섞이지 않게 `--path <pathspec>`(여러 번 가능)으로 범위를 좁힌다. 기본은 레포 전체다.
 - 임시 index로 patch를 뜨므로 메인 index(다른 세션이 staged한 것 포함)는 건드리지 않는다.
 - `--head`가 현재 HEAD가 아니면 거부한다. 범위 안에 변경이 없으면 중단한다. `report.json`의 `dirtyPatch`에 patch 경로가 남는다.
-- `package.json` 의존성 변경은 반영되지 않는다(node_modules는 메인 트리 것을 복사).
+- 커밋 안 된 `package.json`·`package-lock.json` 변경은 반영되지 않는다(양쪽 다 커밋의 lock 기준). 커밋된 의존성 변경은 반영된다 — `package-lock.json`이 메인 트리와 다른 쪽은 메인 `node_modules` 복사 대신 `npm ci`로 설치한다.
 
 ## 전제와 안전장치
 
