@@ -1,8 +1,10 @@
 import { test, expect } from '@playwright/test'
+import { FAKE_TOTAL_USERS } from './fakeApi'
 import { signInAs } from './fakeToken'
 
 // 대역 api(fakeApi.ts)로 도는 스모크 — 가짜 AT 클레임으로 proxy 역할·상태 분기를 보고, 서버가 api를 부르는 화면의 골격(제목·표 머리)을 본다.
-// 금액·목록 내용은 대역이 비워 두므로 단언하지 않는다. 실데이터 흐름은 로컬 kista-api를 쓰는 e2e(playwright.config.ts)가 본다
+// 대역은 화면이 그려지는 데 필요한 최소 데이터만 주므로 금액·목록 내용은 단언하지 않는다 — 관리자 개요 통계만 대역 값이 화면에 닿는지 본다.
+// 실데이터 흐름은 로컬 kista-api를 쓰는 e2e(playwright.config.ts)가 본다
 
 test.describe('proxy 인증 가드 (가짜 AT)', () => {
   test('USER role의 /admin 접근은 /dashboard로 보낸다', async ({ context, page, baseURL }) => {
@@ -47,10 +49,16 @@ test.describe('관리자 (ADMIN)', () => {
     await signInAs(context, baseURL!, { sub: 'e2e-admin', role: 'ADMIN', status: 'ACTIVE' })
   })
 
-  test('ADMIN은 /admin 개요에 접근할 수 있다', async ({ page }) => {
+  test('ADMIN은 /admin 개요에서 사용자 현황 통계를 본다', async ({ page }) => {
     await page.goto('/admin')
     await expect(page).toHaveURL('/admin')
     await expect(page.getByRole('heading', { name: '개요' })).toBeVisible()
+    // "전체" 카드(AdminOverviewContent StatCard)에 대역 통계 값이 보인다 — 통계 조회가 깨지면 '-'나 오류 안내가 남는다
+    const totalCard = page.locator('div')
+      .filter({ has: page.getByText('전체', { exact: true }) })
+      .filter({ has: page.getByText(String(FAKE_TOTAL_USERS), { exact: true }) })
+      .last()
+    await expect(totalCard).toBeVisible()
   })
 
   test('사용자 목록 테이블이 렌더링된다', async ({ page }) => {

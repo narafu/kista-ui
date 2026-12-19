@@ -23,7 +23,7 @@
 - `screens/<화면>/`: 한 화면의 조립. 화면끼리 import하지 않는다 — 두 화면이 쓰는 조각은 도메인 UI나 `shared/ui`로 내린다.
 - `domains/<도메인>/`: 한 도메인의 타입·순수 로직·hook·UI. 도메인은 `eslint.config.mjs`의 `domainDeps`에서 앞선 도메인만 import한다(순환을 막는 규칙은 이것 하나). 거스르는 조합은 화면에서 한다.
 - `shared/`: 도메인을 모르는 것.
-- `testing/`(`mockApi`·`renderApp`): 테스트 파일과 `vitest.setup.ts`만 import하고, `testing/`은 `domains/meta`와 `shared`만 import한다.
+- `testing/`(`mockApi`·`renderApp`): 테스트 파일·`e2e/`(스모크 대역 api의 `ApiHandlers` 타입)·`vitest.setup.ts`만 import하고, `testing/`은 `domains/meta`와 `shared`만 import한다.
 
 lint가 잡지 않는 구조 규칙:
 
