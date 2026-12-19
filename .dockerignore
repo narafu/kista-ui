@@ -7,3 +7,10 @@ build
 # 개인 로컬 값이 이미지 빌드에 섞이지 않게 — 빌드 공개 값은 추적되는 .env.production.public 하나다
 .env
 .env.production
+# 이미지에 필요 없는 문서·에이전트 설정·워크플로·화면 점검 스크립트 — 바뀌어도 빌드 캐시(COPY . .)가 깨지지 않게
+docs
+.claude
+.github
+scripts/visual-diff
+scripts/a11y-check
+*.md

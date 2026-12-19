@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import firebasePackage from 'firebase/package.json'
 
 describe('GET /firebase-messaging-sw.js', () => {
   afterEach(() => {
@@ -18,5 +19,14 @@ describe('GET /firebase-messaging-sw.js', () => {
     expect(body).toContain(
       'firebase.initializeApp({"apiKey":"k","authDomain":"","projectId":"p","storageBucket":"","messagingSenderId":"s","appId":"a"});',
     )
+  })
+
+  it('compat 스크립트를 설치된 firebase 패키지와 같은 버전으로 불러온다', async () => {
+    const { GET } = await import('./route')
+    const body = await (await GET()).text()
+    const versions = [...body.matchAll(/firebasejs\/([^/]+)\//g)].map((m) => m[1])
+
+    expect(versions).toHaveLength(2)
+    expect(new Set(versions)).toEqual(new Set([firebasePackage.version]))
   })
 })
