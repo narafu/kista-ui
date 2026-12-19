@@ -31,8 +31,9 @@ export async function GET(request: NextRequest) {
     })
   } catch (error) {
     // api 재시작·연결 거부 — 처리되지 않은 예외(500) 대신 502로 알리고 EventSource가 재연결하게 둔다.
-    // 브라우저가 먼저 끊은 경우(abort)는 응답을 받을 쪽이 없으니 로그를 남기지 않는다
-    if (!request.signal.aborted) console.error('[trades/stream] upstream connect failed:', error instanceof Error ? error.message : error)
+    // 브라우저가 먼저 끊은 경우(abort)는 응답을 받을 쪽이 없으니 로그를 남기지 않는다.
+    // error 객체를 그대로 넘겨 cause(ECONNREFUSED 등)까지 남긴다
+    if (!request.signal.aborted) console.error('[trades/stream] upstream connect failed:', error)
     return new Response('Upstream unavailable', { status: 502 })
   }
 

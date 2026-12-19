@@ -17,13 +17,15 @@ describe('/api/trades/stream GET', () => {
 
   it('업스트림 연결이 실패하면 처리되지 않은 예외 대신 502를 돌려준다', async () => {
     const consoleError = vi.spyOn(console, 'error').mockImplementation(() => {})
-    undiciFetchMock.mockRejectedValue(new TypeError('fetch failed'))
+    const failure = new TypeError('fetch failed', { cause: Object.assign(new Error('connect ECONNREFUSED'), { code: 'ECONNREFUSED' }) })
+    undiciFetchMock.mockRejectedValue(failure)
 
     const { GET } = await import('./route')
     const res = await GET(request())
 
     expect(res.status).toBe(502)
-    expect(consoleError).toHaveBeenCalledWith('[trades/stream] upstream connect failed:', 'fetch failed')
+    // cause가 남도록 error 객체를 그대로 넘긴다
+    expect(consoleError).toHaveBeenCalledWith('[trades/stream] upstream connect failed:', failure)
   })
 
   it('브라우저가 먼저 끊은 연결 실패는 로그를 남기지 않는다', async () => {
