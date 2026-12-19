@@ -4,9 +4,12 @@ import { getApiBaseUrl } from '@shared/lib/env'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { fetchUpstream, type HttpMethod, noContent, relayUpstreamError, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
 import { findProxyRoute, type ProxyRoute } from '@shared/lib/proxy/upstream'
+import { rejectCrossSiteWrite } from '@shared/lib/proxy/originGuard'
 
 // 브라우저 → kista-api 단일 프록시(app/api/[[...path]]). 허용 메서드·공개 여부는 upstream.ts 표
 export async function apiProxy(request: NextRequest): Promise<NextResponse> {
+  const crossSite = rejectCrossSiteWrite(request)
+  if (crossSite) return crossSite
   // 인코딩된 원래 경로를 그대로 넘긴다(경로 값을 다시 조립하지 않는다). `/`·`.`가 인코딩된 값은 아래 isSafePath가 404로 막는다 —
   // FCM 토큰은 [A-Za-z0-9_:-]라 걸리지 않는다
   const { pathname, search } = request.nextUrl

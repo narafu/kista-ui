@@ -2,7 +2,7 @@
 
 ## proxy.ts (Edge runtime)
 
-- **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백·승인 대기·반려 화면의 `PendingStatusWatcher` 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요
+- **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백·승인 대기·반려 화면의 `PendingStatusWatcher` 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요. `app/(admin)/layout.tsx`도 `isAdminToken`으로 한 번 더 막는다(비ADMIN → `notFound()`) — 미들웨어가 빠지는 경로가 생겨도 관리자 화면이 열리지 않게
 - **상태·역할은 AT 클레임(`status`·`role`)에서 읽는다**(서명 미검증 디코드, `shared/lib/auth/jwt.ts`). 상태가 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE` 401로 거절 → 브라우저가 refresh·재시도한 뒤 현재 화면을 다시 불러(`fetchWithSession`) proxy가 새 클레임으로 가른다. 대기·반려 화면은 `PendingStatusWatcher`가 `/me`를 30초마다·포커스마다 조회해 이 401을 만든다. `status` 클레임이 없는 AT(api 배포 전 발급)는 proxy가 한 번 갱신한다. 재신청 뒤에는 `reapply()`가 AT를 갱신한다
 - **리다이렉트 루프**: slow path 실패 시 무조건 `redirect('/')`하면 셀프 루프 → `ERR_TOO_MANY_REDIRECTS`. 비보호 경로(`/`, `/auth/*`)에선 실패해도 `response` 반환 필요
 - **리다이렉트 origin 구성**: `request.url`/`request.nextUrl.origin` 사용 금지 (컨테이너 hostname 반환). `request.nextUrl.clone()` + `url.pathname = '/...'` 패턴 사용
@@ -21,6 +21,7 @@
 
 ## Route Handler
 
+- **쓰기 요청은 출처를 확인한다**: 세션 쿠키로 상태를 바꾸는 핸들러(`apiProxy`·`auth/logout`·`auth/refresh`·`auth/me` DELETE)는 맨 앞에서 `rejectCrossSiteWrite`(`shared/lib/proxy/originGuard.ts`)를 부른다. `Sec-Fetch-Site`가 same-origin·none이 아니면, 그 헤더가 없을 땐 `Origin` 호스트가 Host(Caddy 뒤에선 `X-Forwarded-Host`)와 다르면 403. SameSite=Lax만으로는 다른 사이트의 최상위 POST 폼이 쿠키 삭제(강제 로그아웃)를 일으키는 것을 못 막는다. 새 쓰기 Route Handler를 만들면 같이 부른다
 - **Docker standalone**: Route Handler(Node.js runtime)에서 origin → `request.headers.get('host')` + `request.headers.get('x-forwarded-proto')` 직접 구성. `request.url` 사용 금지
 - **API URL**: `getApiBaseUrl()`/`getApiBaseUrlOrNull()`(`@shared/lib/env`) 경유 필수, `process.env.API_BASE_URL`·`NEXT_PUBLIC_API_BASE_URL` 직접 참조 금지
 - **프록시 라우트 인증 게이트**: 브라우저 → 백엔드 프록시는 `app/api/[[...path]]` 하나다. 표(`shared/lib/proxy/upstream.ts`)에 없는 경로는 404, 없는 메서드는 405이고, 기본은 인증 필수(토큰 없으면 백엔드 호출 전에 401)다. 공개(비인증) 엔드포인트는 표의 행에 `public: true`를 명시한다.

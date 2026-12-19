@@ -69,4 +69,21 @@ describe('/api/auth/logout POST', () => {
 
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  it('다른 사이트에서 온 POST는 403으로 막고 쿠키를 지우지 않는다', async () => {
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
+    stubCookies({ refresh_token: 'rt-1', 'kista-token': 'at-1' })
+    const fetchMock = vi.fn()
+    vi.stubGlobal('fetch', fetchMock)
+
+    const { POST } = await import('./route')
+    const res = await POST(new NextRequest('http://localhost:3000/api/auth/logout', {
+      method: 'POST',
+      headers: { origin: 'https://evil.example', 'sec-fetch-site': 'cross-site' },
+    }))
+
+    expect(res.status).toBe(403)
+    expect(res.headers.getSetCookie()).toEqual([])
+    expect(fetchMock).not.toHaveBeenCalled()
+  })
 })

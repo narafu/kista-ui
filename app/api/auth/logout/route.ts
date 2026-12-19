@@ -3,8 +3,13 @@ import { cookies } from 'next/headers'
 import { getApiBaseUrlOrNull } from '@shared/lib/env'
 import { KISTA_TOKEN_COOKIE, RT_COOKIE } from '@shared/lib/auth/cookies'
 import { clearSession } from '@shared/lib/auth/session'
+import { rejectCrossSiteWrite } from '@shared/lib/proxy/originGuard'
 
 export async function POST(request: NextRequest) {
+  // 다른 사이트의 POST 폼이 쿠키를 지워 강제 로그아웃시키지 못하게 한다
+  const crossSite = rejectCrossSiteWrite(request)
+  if (crossSite) return crossSite
+
   const cookieStore = await cookies()
   const rt = cookieStore.get(RT_COOKIE)?.value
   const at = cookieStore.get(KISTA_TOKEN_COOKIE)?.value
