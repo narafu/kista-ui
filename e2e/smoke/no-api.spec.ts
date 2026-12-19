@@ -56,4 +56,14 @@ test.describe('api 없는 스모크', () => {
     const res = await request.get('/no-such-page')
     expect(res.status()).toBe(404)
   })
+
+  // 404 HTML은 빌드 때 한 번 만들어져 주소를 모른다 — 주소를 첫 렌더에 그리면 hydration이 깨진다(React #418)
+  test('404 화면은 hydration 오류 없이 요청한 주소를 보여준다', async ({ page }) => {
+    const errors: string[] = []
+    page.on('pageerror', (e) => { errors.push(e.message) })
+    await page.goto('/no-such-page')
+    await expect(page.getByText('/no-such-page', { exact: true })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(errors).toEqual([])
+  })
 })
