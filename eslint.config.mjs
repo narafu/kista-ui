@@ -47,7 +47,7 @@ const screenNames = fs.readdirSync(new URL('./screens', import.meta.url), { with
 const scopeBan = (scopes, message) => ({ regex: `^(@|(\\.\\./)+)(${scopes})(/|$)`, message })
 // 같은 범위 폴더 안의 형제(../../account/…)로 건너가는 짧은 상대 경로
 const siblingBan = (names, message) => (names.length ? [{ regex: `^(\\.\\./)+(${names.join('|')})(/|$)`, message }] : [])
-const testingOnly = scopeBan('testing', 'testing/은 테스트 파일과 vitest.setup.ts에서만 import한다.')
+const testingOnly = scopeBan('testing', 'testing/은 테스트 파일·e2e·vitest.setup.ts에서만 import한다.')
 const boundary = (...patterns) => ({ '@typescript-eslint/no-restricted-imports': ['error', { patterns }] })
 // 테스트 파일은 testing/을 import할 수 있다 — 테스트용 객체 뒤에 실행 코드용 객체가 덮는다
 const scoped = (files, ...patterns) => [
@@ -55,7 +55,7 @@ const scoped = (files, ...patterns) => [
   { files, ignores: nonRuntimeFiles, rules: boundary(...patterns, testingOnly) },
 ]
 const boundaryConfigs = [
-  { files: ['**/*.{ts,tsx,mjs}'], ignores: [...nonRuntimeFiles, 'testing/**', 'vitest.setup.ts'], rules: boundary(testingOnly) },
+  { files: ['**/*.{ts,tsx,mjs}'], ignores: [...nonRuntimeFiles, 'testing/**', 'vitest.setup.ts', 'e2e/**'], rules: boundary(testingOnly) },
   ...scoped(['shared/**'], scopeBan('domains|screens|app', 'shared는 도메인·화면을 모른다. 두 도메인 이상이 쓰는 도메인 코드는 순서상 앞 도메인으로 내린다.')),
   // 테스트 공용 인프라(mockApi·renderApp)는 메타 번들만 안다
   { files: ['testing/**'], rules: boundary(scopeBan('domains/(?!meta(/|$))[^/]+|screens|app', 'testing/은 domains/meta와 shared만 import한다.')) },

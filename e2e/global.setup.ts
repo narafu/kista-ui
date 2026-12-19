@@ -29,7 +29,6 @@ setup('dev 토큰으로 격리된 E2E storageState 생성', async ({ request }) 
   for (const [role, file] of [
     ['user', 'user.json'],
     ['e2e', 'account-cache.json'], // dev 시드가 없는 빈 사용자(...0003)
-    ['admin', 'admin.json'],
   ] as const) {
     tokens[role] = await devToken(role)
     writeFileSync(`e2e/.auth/${file}`, JSON.stringify(storageState(tokens[role])))
