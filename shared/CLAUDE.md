@@ -19,7 +19,7 @@
 
 `lib/error-report/`는 전역 오류 보고다. 브라우저 오류는 `GlobalErrorReporter`(루트 레이아웃)와 `useReportClientError`(오류 경계 화면)가 `/api/client-errors`로, 서버 오류는 `instrumentation.ts`의 `reportServerError`가 kista-api로 직접(자기 프록시를 거치지 않아 재귀가 없다) 보낸다. 보고 실패는 화면에 영향을 주지 않게 여기서 흡수한다. 관리자 오류 로그 목록 화면은 `domains/admin/error-log`다(보는 쪽만 admin이다).
 
-`GlobalErrorReporter`는 CSP Report-Only 위반(`securitypolicyviolation`)도 `CspViolation`으로 같은 경로에 보낸다 — 지시어·차단 주소(쿼리 제거)를 메시지로, 확장 주소는 버리고, 같은 위반 1회·페이지당 상한은 오류와 같다. 강제 전환 판단은 이 로그로 한다.
+`GlobalErrorReporter`는 CSP Report-Only 위반(`securitypolicyviolation`)도 `CspViolation`으로 같은 경로에 보낸다 — 지시어·차단 주소(쿼리 제거)를 메시지로, 확장 주소는 버리고, 같은 위반 1회·페이지당 상한은 오류와 같다. 초기 로딩 중의 위반은 `ReportingObserver`(buffered)로 받는데, 이를 지원하지 않는 브라우저의 초기 위반과 서비스 워커의 위반은 모이지 않는다. 강제 전환 판단은 이 로그로 하되, 전환 전에 주요 화면과 서비스 워커의 콘솔을 한 번 직접 본다.
 
 ## query
 

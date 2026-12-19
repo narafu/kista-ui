@@ -144,6 +144,28 @@ describe('GlobalErrorReporter', () => {
       expect(input.context.sourceFile).toBe(`${location.origin}/page.js`)
     })
 
+    it('초기 로딩 중 쌓인 보고(buffered)를 받고, 같은 위반 이벤트와 합쳐 한 번만 보낸다', () => {
+      const disconnect = vi.fn()
+      const observerMock = vi.fn(function (this: object, callback: (reports: unknown[]) => void) {
+        return {
+          observe: () => callback([{ body: { effectiveDirective: 'style-src-elem', blockedURL: 'https://early.example.com/a.css?v=1', sourceFile: null } }]),
+          disconnect,
+        }
+      })
+      vi.stubGlobal('ReportingObserver', observerMock)
+      try {
+        const { unmount } = render(<GlobalErrorReporter />)
+        violate({ effectiveDirective: 'style-src-elem', blockedURI: 'https://early.example.com/a.css?v=1' })
+        expect(observerMock).toHaveBeenCalledWith(expect.any(Function), { types: ['csp-violation'], buffered: true })
+        expect(reportClientErrorMock).toHaveBeenCalledTimes(1)
+        expect(reportClientErrorMock.mock.calls[0][0].message).toBe('style-src-elem https://early.example.com/a.css')
+        unmount()
+        expect(disconnect).toHaveBeenCalledOnce()
+      } finally {
+        vi.unstubAllGlobals()
+      }
+    })
+
     it('unmount 뒤에는 보내지 않는다', () => {
       const { unmount } = render(<GlobalErrorReporter />)
       unmount()

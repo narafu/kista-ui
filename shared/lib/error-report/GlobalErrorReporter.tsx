@@ -31,15 +31,31 @@ const withoutQuery = (uri: string) => uri.split(/[?#]/)[0]
 
 // CSP Report-Only 위반을 오류 로그로 모은다 — 콘솔에만 남으면 강제 전환 시점을 판단할 수 없다.
 // 확장이 주입한 리소스·스크립트의 위반은 앱 정책과 무관해 보내지 않는다
-function reportCspViolation(event: SecurityPolicyViolationEvent) {
-  if (EXTENSION_URL.test(event.blockedURI) || EXTENSION_URL.test(event.sourceFile)) return
-  const blocked = withoutQuery(event.blockedURI)
-  const message = [event.effectiveDirective, blocked].filter(Boolean).join(' ')
+function reportCspViolation(directive: string, blockedUrl: string, sourceFile: string) {
+  if (EXTENSION_URL.test(blockedUrl) || EXTENSION_URL.test(sourceFile)) return
+  const message = [directive, withoutQuery(blockedUrl)].filter(Boolean).join(' ')
   report(toClientErrorInput(message, {
     pathname: location.pathname,
     source: 'csp',
-    sourceFile: event.sourceFile ? withoutQuery(event.sourceFile) : undefined,
+    sourceFile: sourceFile ? withoutQuery(sourceFile) : undefined,
   }, 'CspViolation'))
+}
+
+const onCspViolation = (event: SecurityPolicyViolationEvent) =>
+  reportCspViolation(event.effectiveDirective, event.blockedURI, event.sourceFile)
+
+// 이벤트 리스너는 hydration 뒤에 붙어 초기 로딩 중의 위반을 놓친다 — 브라우저가 쌓아 둔 보고(buffered)를 받아 메운다.
+// 지원하지 않는 브라우저는 이벤트만 쓴다. 둘 다 받은 위반은 report()의 중복 제거가 거른다
+function observeCspReports(): ReportingObserver | undefined {
+  if (typeof ReportingObserver === 'undefined') return undefined
+  const observer = new ReportingObserver((reports) => {
+    for (const { body } of reports) {
+      const violation = body as CSPViolationReportBody | null
+      if (violation) reportCspViolation(violation.effectiveDirective, violation.blockedURL ?? '', violation.sourceFile ?? '')
+    }
+  }, { types: ['csp-violation'], buffered: true })
+  observer.observe()
+  return observer
 }
 
 export function GlobalErrorReporter() {
@@ -54,11 +70,13 @@ export function GlobalErrorReporter() {
     }
     window.addEventListener('error', onError)
     window.addEventListener('unhandledrejection', onRejection)
-    document.addEventListener('securitypolicyviolation', reportCspViolation)
+    document.addEventListener('securitypolicyviolation', onCspViolation)
+    const cspObserver = observeCspReports()
     return () => {
       window.removeEventListener('error', onError)
       window.removeEventListener('unhandledrejection', onRejection)
-      document.removeEventListener('securitypolicyviolation', reportCspViolation)
+      document.removeEventListener('securitypolicyviolation', onCspViolation)
+      cspObserver?.disconnect()
     }
   }, [])
   return null

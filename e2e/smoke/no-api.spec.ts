@@ -5,14 +5,15 @@ import { test, expect, type Page } from '@playwright/test'
 
 // CSP(운영은 Report-Only)가 막았을 리소스를 모은다 — 위반이 있으면 강제 전환 때 화면이 깨진다
 async function watchCspViolations(page: Page) {
+  const found: string[] = []
+  // 화면이 이동해도 모은 값이 남게 테스트 쪽 배열에 쌓는다
+  await page.exposeFunction('__reportCsp', (violation: string) => { found.push(violation) })
   await page.addInitScript(() => {
-    const found: string[] = []
-    ;(window as unknown as { __cspViolations: string[] }).__cspViolations = found
     document.addEventListener('securitypolicyviolation', (e) => {
-      found.push(`${e.effectiveDirective} ${e.blockedURI}`)
+      ;(window as unknown as { __reportCsp: (violation: string) => void }).__reportCsp(`${e.effectiveDirective} ${e.blockedURI}`)
     })
   })
-  return () => page.evaluate(() => (window as unknown as { __cspViolations: string[] }).__cspViolations)
+  return found
 }
 
 test.describe('api 없는 스모크', () => {
@@ -39,12 +40,16 @@ test.describe('api 없는 스모크', () => {
     await expect(page.getByRole('heading', { name: 'KISTA' })).toBeVisible()
     await expect(page.getByRole('link', { name: '로그인 없이 둘러보기' })).toHaveAttribute('href', '/dashboard')
     await page.waitForLoadState('networkidle')
-    expect(await violations()).toEqual([])
+    expect(violations).toEqual([])
   })
 
-  test('승인 대기 화면이 그려진다', async ({ page }) => {
+  // 이 화면은 zod를 싣는다 — zod의 eval 시험이 꺼져 있는지(instrumentation-client.ts)도 함께 본다
+  test('승인 대기 화면은 CSP 위반 없이 그려진다', async ({ page }) => {
+    const violations = await watchCspViolations(page)
     await page.goto('/pending')
     await expect(page.getByRole('heading', { name: '승인 대기 중입니다' })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(violations).toEqual([])
   })
 
   test('없는 경로는 404다', async ({ request }) => {
