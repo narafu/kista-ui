@@ -14,11 +14,11 @@ const ETF_BENCHMARK: HousingBenchmark = {
 }
 
 describe('HousingBenchmarkInfo', () => {
-  it('ETF 벤치마크는 정식 명칭·위험 구분·설명과 Alpaca 출처를 표시한다', () => {
+  it('ETF 벤치마크는 위험 구분·설명과 Alpaca 출처를 표시하고 정식 명칭은 보이지 않는다', () => {
     render(<HousingBenchmarkInfo benchmark={ETF_BENCHMARK} notice="test notice" />)
 
     expect(screen.getByText('QLD 안내')).toBeInTheDocument()
-    expect(screen.getAllByText('ProShares Ultra QQQ').length).toBeGreaterThan(0)
+    expect(screen.queryByText(/ProShares/)).not.toBeInTheDocument()
     expect(screen.getByText('2배 레버리지')).toBeInTheDocument()
     expect(screen.getByText('나스닥100 일일 수익률의 2배를 추종하는 레버리지 ETF입니다.')).toBeInTheDocument()
     expect(screen.getByText(/Alpaca Market Data/)).toBeInTheDocument()

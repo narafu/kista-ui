@@ -12,17 +12,10 @@ export function HousingBenchmarkInfo({ benchmark, notice }: Props) {
 
   return (
     <section aria-labelledby="housing-benchmark-info-title" className="border-t border-border pt-5 text-sm">
-      <div className="flex flex-wrap items-baseline gap-x-2 gap-y-1">
-        <h2 id="housing-benchmark-info-title" className="font-medium text-foreground">{etfContent.label} 안내</h2>
-        <span className="text-xs text-muted-foreground">{etfContent.fullName}</span>
-      </div>
+      <h2 id="housing-benchmark-info-title" className="font-medium text-foreground">{etfContent.label} 안내</h2>
       <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,1fr)]">
         <div>
           <dl className="grid gap-3 sm:grid-cols-2">
-            <div>
-              <dt className="text-xs text-muted-foreground">정식 명칭</dt>
-              <dd className="mt-1 font-medium">{etfContent.fullName}</dd>
-            </div>
             <div>
               <dt className="text-xs text-muted-foreground">위험 구분</dt>
               <dd className="mt-1 font-medium">{etfContent.riskChipLabel}</dd>

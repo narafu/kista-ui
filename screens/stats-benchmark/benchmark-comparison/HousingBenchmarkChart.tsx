@@ -20,12 +20,12 @@ interface Props {
   points: HousingBenchmarkPoint[]
   investmentLabel: string
   benchmark: HousingBenchmark
+  benchmarkLabel: string
   investmentCurrency: Currency
   benchmarkCurrency: 'USD' | 'KRW'
 }
 
-export function HousingBenchmarkChart({ points, investmentLabel, investmentCurrency, benchmark, benchmarkCurrency }: Props) {
-  const benchmarkLabel = benchmark.label ?? '벤치마크'
+export function HousingBenchmarkChart({ points, investmentLabel, investmentCurrency, benchmark, benchmarkLabel, benchmarkCurrency }: Props) {
   // ETF는 거래일별, 아파트는 KB Land 주간 조사일별 — 두 경우 모두 point.baseDate가 실제 일자라
   // 툴팁은 항상 연도 포함 전체 일자 포맷터를 쓴다. 축은 아파트 기본 조회 기간이 1~5년이라
   // 연도 없는 MM.DD만으로는 어느 해인지 구분이 안 돼 별도로 연도를 포함한 포맷터를 쓴다.

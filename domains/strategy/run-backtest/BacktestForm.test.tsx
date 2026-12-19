@@ -49,6 +49,16 @@ describe('BacktestForm 전략 유형 선택', () => {
   })
 })
 
+describe('BacktestForm 종목 선택', () => {
+  it('메타에 종목 설명이 있어도 티커만 보인다', () => {
+    const meta = { ...META, tickers: [{ code: 'TQQQ', description: 'PROSHARES QQQ 3X', targetProfitRate: 0.15 }] }
+    renderApp(<BacktestForm form={makeForm(['INFINITE'])} />, { meta })
+
+    expect(screen.getByRole('combobox', { name: '종목' })).toHaveTextContent('TQQQ')
+    expect(screen.queryByText(/PROSHARES/)).not.toBeInTheDocument()
+  })
+})
+
 describe('BacktestForm 사이클 연속', () => {
   const HINT = /다음 사이클에 넣을 수익 비율/
   const cycleForm = (cycleAutoStart: boolean) => makeForm(['INFINITE'], {
