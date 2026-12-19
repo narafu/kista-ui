@@ -3,28 +3,26 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { isMockBroker } from '@shared/lib/api-schema'
-import { serverErrorFieldNames, useAppForm, type AppForm, type MutationLike } from '@shared/ui/form/useAppForm'
+import { serverErrorFieldNames, useAppForm } from '@shared/ui/form/useAppForm'
 import { actionState } from '@domains/strategy/model/actionState'
-import { useCreateStrategyMutation, useReconfigureDcaMutation, useUpdateStrategyMutation } from '@domains/strategy/hooks/useStrategyMutations'
 import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
-import type { Strategy, StrategyRequest, StrategyValidation } from '@domains/strategy/model/types'
+import type { Strategy } from '@domains/strategy/model/types'
 import type { VrRampDefaults } from '@domains/strategy/model/vrRamp'
-import { useAccountPricesQuery, type PriceMap } from '@domains/account/hooks/useAccountQueries'
+import { useAccountPricesQuery } from '@domains/account/hooks/useAccountQueries'
 import { type BrokerCode } from '@domains/account/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { type MetaBundle, type StrategyFieldSettings, type StrategyTypeMeta } from '@domains/meta/model/types'
 import {
   isInvalidBootstrap, isInvalidScheduledStart, isInvalidVr, isRuntimeValueInvalid, computeCannotSubmit, computeSubmitDisabled, computeVrAssets,
-  INPUT_VALUE_SERVER_FIELDS, SERVER_FIELD_SLOT, type SeedCheck, type SubmitDisabled, type SubmitReasonField,
+  type SeedCheck,
 } from './strategyFormGuards'
+import {
+  deriveRuntimeFields, deriveSeedPreview, isBelowMinSeed, isInvalidSeed, resolveSubmitReason, sameSeedScope, usableStrategyTypes, type ValidationBody,
+} from './strategyFormRuntime'
+import type { UseStrategyFormReturn } from './strategyFormTypes'
+import { useStrategySave } from './useStrategySave'
 import { toStrategySubmission, type StrategySubmission, type SubmissionContext } from './strategySubmission'
 import { toVrFields } from './vrFields'
 import { createStrategyFormSchema, strategyFormDefaults, type StrategyFormValues } from './strategyFormSchema'
-
-type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
-
-// 사유를 붙일 칸 — 비DCA 가드 칸 + DCA 규칙 목록
-export type StrategyReasonField = SubmitReasonField | 'rules'
 
 interface UseStrategyFormOptions {
   accountId: string
@@ -43,125 +41,6 @@ const VR_INLINE_ERROR_KEYS = [
 ]
 // 무한매수·프라이버시의 재투자 비율 칸 — 등록·수정 모두 있다
 const CYCLE_INLINE_ERROR_KEYS = ['cycleReinvestPercent']
-
-type ValidationBody = StrategyRequest | null
-// 검증 결과를 유지해도 되는 범위 — 시드 미리보기(최소 시드·기준가)는 유형·종목·분할 수로만 바뀐다
-const sameSeedScope = (a: ValidationBody, b: ValidationBody) =>
-  a?.type === b?.type && a?.ticker === b?.ticker && a?.divisionCount === b?.divisionCount
-
-// 메타에 있는 티커를 쓸 수 있는 유형만 — 유형별 availableTickers가 SSOT.
-// 숨겨진 유형이 기본 선택되지 않도록 활성 유형 자체를 거른다(폼 기본값은 무한매수법, 쓸 수 없으면 첫 활성 유형)
-export function usableStrategyTypes(
-  meta: Pick<MetaBundle, 'strategyTypes' | 'tickers'>,
-  broker: BrokerCode | undefined,
-) {
-  // 계좌 증권사가 supportedBrokers(빈 배열·누락 = 전체 허용)에 없으면 숨긴다 — 서버도 400으로 거절
-  return meta.strategyTypes
-    .filter(({ enabled, availableTickers, supportedBrokers }) =>
-      enabled
-        && availableTickers.some((t) => meta.tickers.some((m) => m.code === t))
-        && (!broker || !supportedBrokers?.length || supportedBrokers.includes(broker)))
-    .map(({ code }) => code)
-}
-
-// capability 파생 — isInfinite 휴리스틱 대신 백엔드 SSOT 사용
-export function deriveRuntimeFields(
-  initial: Strategy | undefined,
-  runtimeStrategy: RuntimeStrategySettings | undefined,
-  isTickerAllowed: (code: string) => boolean, // 메타에 있는 티커만
-  typeUsesDivisionCount: boolean, // meta divisionCounts 비어 있지 않음 — 카드·상세와 같은 기준
-) {
-  const divisionCountSettings = runtimeStrategy?.fields.divisionCount
-  const availableTickers = initial
-    ? [initial.ticker]
-    : (runtimeStrategy?.fields.ticker.allowedValues ?? []).filter(isTickerAllowed)
-  const configDefault = runtimeStrategy?.fields.ticker.defaultValue
-  return {
-    availableTickers,
-    // 설정 기본값이 허용 목록 밖이면(설정 드리프트) 첫 허용값으로 대체한다
-    defaultTicker: configDefault && availableTickers.includes(configDefault) ? configDefault : availableTickers[0] ?? '',
-    divisionCountSettings,
-    // 수정은 응답의 divisionCount 유무가 아니라 유형 meta로 판정 — 등록 응답이 PRIVACY에도 값을 싣던 적이 있다
-    usesDivisionCount: initial ? typeUsesDivisionCount : !!divisionCountSettings,
-    tickerCustomizable: initial ? false : runtimeStrategy?.fields.ticker.customizable ?? false,
-    vrSettings: {
-      recurringMode: runtimeStrategy?.fields.recurringMode as StrategyFieldSettings<string> | undefined,
-      bandWidth: runtimeStrategy?.fields.bandWidth,
-      intervalWeeks: runtimeStrategy?.fields.intervalWeeks,
-    },
-  }
-}
-
-// basePrice/minSeed는 서버 검증의 파생값 — VR 전략은 기준가·최소 시드를 쓰지 않고 가용 예수금만 쓴다
-function deriveSeedPreview(isVr: boolean, data: StrategyValidation['derived'] | undefined) {
-  // 서버 값은 증권사 주문가능액 − 다른 전략 원장이라 음수일 수 있다 — 참고값이므로 0으로 표시한다
-  const availableCash = data?.availableCash == null ? null : Math.max(0, data.availableCash)
-  if (isVr) return { basePrice: null, minSeed: null, seedUnavailableReason: null, availableCash }
-  return {
-    basePrice: data?.basePrice ?? null,
-    minSeed: data?.minSeed ?? null,
-    seedUnavailableReason: data?.skipReason ?? null,
-    availableCash,
-  }
-}
-
-// 최소 시드 판정 = 예수금 직접 입력 + 이미 보유 중인 평가금액(평단가 × 수량). 최소 시드는 서버 검증 응답이다
-export function isBelowMinSeed(input: { seedUsd: number | null; minSeed: number | null; avgPrice: number | null; quantity: number | null }): boolean {
-  const { seedUsd, minSeed, avgPrice, quantity } = input
-  return seedUsd !== null && minSeed !== null && seedUsd + (avgPrice ?? 0) * (quantity ?? 0) < minSeed
-}
-
-// 보유 평가금액만으로 충분하면 예수금 0도 허용
-// (VR 거치식이 초기 V값만으로 시드 0을 허용하는 것과 동일한 규칙 — 둘 다 완전히 비어있을 때만 차단)
-export function isInvalidSeed(input: { seedUsd: number | null; avgPrice: number | null; quantity: number | null }): boolean {
-  const { seedUsd, avgPrice, quantity } = input
-  return (avgPrice ?? 0) * (quantity ?? 0) <= 0 && (seedUsd ?? 0) <= 0
-}
-
-export interface UseStrategyFormReturn {
-  form: AppForm<StrategyFormValues>
-  // 지금 입력의 제출 종류·바디(검증 바디와 같다). DCA 규칙이 아직 바디를 만들 수 없으면 null
-  submission: StrategySubmission | null
-  onSubmit: (e: React.FormEvent<HTMLFormElement>) => void
-  // 유형을 바꾸면 그 유형의 기본값으로 다시 채운다 — 보유(평단가·수량)만 남는다
-  setType: (t: string) => void
-
-  usesDivisionCount: boolean
-  canEditSeed: boolean
-  availableTickers: string[]
-  defaultTicker: string
-  basePrice: number | null
-  prices: PriceMap | null
-  availableCash: number | null // 시드 미리보기의 가용 예수금 — 참고값·비율 채우기용 (모의계좌·조회 실패는 null)
-  // 서버 검증 파생값이 있는지 — DCA는 없을 때만 시드 미리보기로 가용 예수금을 따로 조회한다
-  hasValidationDerived: boolean
-  minSeed: number | null
-  isBelowMinSeed: boolean // 표시용 — 등록에서 예수금·보유 수량·적립 금액 입력이나 제출 전에는 false
-  isMock: boolean
-  divisionCountSettings?: StrategyFieldSettings<number>
-  tickerCustomizable: boolean
-  enabledStrategyTypes: string[]
-  runtimeConfigUnavailable: boolean
-  // 램프 파라미터 미입력 시 서버로 전송될 실제값 — "자동" 플레이스홀더에 표시. 메타에 램프표가 없으면 null(숫자 없이 "자동")
-  vrRampDefaults: VrRampDefaults | null
-  vrSettings: {
-    recurringMode?: StrategyFieldSettings<string>
-    bandWidth?: StrategyFieldSettings<number>
-    intervalWeeks?: StrategyFieldSettings<number>
-  }
-  initializing: boolean
-  cannotSubmit: boolean
-  submitDisabledReason: string | null
-  // 사유를 붙일 칸(DCA는 서버 거절의 규칙·보유·시작예정일 칸). null이면 폼 하단
-  submitDisabledField: StrategyReasonField | null
-  // PRIVACY 최소 시드 확인용 검증이 실패했을 때 다시 부른다
-  seedCheck: SeedCheck
-  retryValidation: () => void
-  // 서버 검증 경고(저장은 된다) — 지금 입력의 결과만
-  warnings: StrategyValidation['warnings']
-  // 검증 호출 실패 — 막지 않고 안내만(PRIVACY 최소 시드 확인 실패는 seedCheck가 따로 막는다)
-  validationUnavailable: boolean
-}
 
 // 초기 로딩 완료 후엔 true로 고정 — 타입 전환 시 재스켈레톤 방지
 function useInitializing(loadingBase: boolean) {
@@ -204,26 +83,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const revealed = !!initial || touched
   const [resolverValidationReason, setResolverValidationReason] = useState<string | null>(null)
 
-  // hook의 onSuccess(캐시 갱신)가 끝난 뒤 불린다 — 이동(onSuccess)은 useAppForm onDone이 한 번 한다
-  const handleSaved = (saved?: Strategy) => {
-    toast.success(initial ? '전략을 수정했습니다' : '전략을 등록했습니다')
-    // 오늘 시작인데 오늘 개장 배치(개장 시각) 이후 등록 — 동작은 그대로, 오늘 밤 장 시작 주문이 나가지 않음만 안내(DCA는 안내하지 않았다)
-    if (!initial && saved?.type !== 'DCA' && saved?.todayOpenBatchMissed) {
-      toast.info('오늘 개장 배치가 이미 지나 오늘 밤 장 시작 주문은 나가지 않습니다. 장 시작 주문은 다음 거래일부터 자동으로 나갑니다.', { duration: 10000 })
-    }
-  }
-  const create = useCreateStrategyMutation(handleSaved)
-  const update = useUpdateStrategyMutation(handleSaved)
-  const reconfigure = useReconfigureDcaMutation(handleSaved)
-  // 제출 종류(kind)로 mutation을 고른다 — 바디는 스펙 요청 타입이 아니라 빌더 결과라 좁히지 않는다
-  const mutation: MutationLike<StrategySubmission> = {
-    isPending: create.isPending || update.isPending || reconfigure.isPending,
-    mutate: (s, options) => {
-      if (s.kind === 'dca-config') reconfigure.mutate({ params: { path: { id: initial!.id } }, body: s.body }, options)
-      else if (s.kind === 'update') update.mutate({ params: { path: { id: initial!.id } }, body: s.body as never }, options)
-      else create.mutate({ params: { path: { accountId } }, body: s.body as never }, options)
-    },
-  }
+  const mutation = useStrategySave(accountId, initial)
 
   // 마지막으로 본 사이클 설정(자동 시작·재투자 비율) — VR·DCA 가지에는 칸이 없어, 무한매수류로 돌아올 때 되살린다(옛 폼은 이 값을 계속 들고 있었다)
   const lastCycleSettings = useRef<{ cycleAutoStart: boolean; cycleReinvestPercent: number | null } | null>(null)
@@ -369,28 +229,11 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   }
   const preSubmitDisabled = isDca ? null : computeSubmitDisabled(guardInput)
 
-  // 서버 거절은 로컬 규칙이 모두 통과한 뒤에 보인다(로컬이 즉시·구체적). 지금 입력의 결과만 쓴다 — 검증 중·실패면 막지 않고 제출에서 서버가 다시 거른다.
-  // DCA는 규칙이 없으면 보이지 않는다(종목 거절은 예외) — 서버가 빈 규칙을 거절해 손대기 전부터 오류가 뜬다(빈 목록은 zod가 제출 때 안내)
-  // 종목 거절(중복 등)은 규칙과 무관해 규칙이 없어도 보인다
-  const firstServerError = validation.current?.fieldErrors[0]
-  const serverError = isDca && dcaRuleCount === 0 && firstServerError?.field !== 'ticker' ? undefined : firstServerError
-  const serverField = serverError?.field ?? ''
-  const serverDisabled: (Omit<SubmitDisabled, 'field'> & { field: StrategyReasonField | null }) | null = serverError
-    ? {
-        message: serverError.detail,
-        // 보유·시작예정일 입력칸은 등록에만 있다 — 수정은 하단에 둔다(안 보이는 칸에 붙여 사유가 사라지지 않게). 재투자 비율 칸은 수정에도 있다. DCA 규칙은 'dca…' 경로
-        field: initial && SERVER_FIELD_SLOT[serverField] !== 'reinvestPercent' ? null
-          : isDca && serverField.startsWith('dca') ? 'rules'
-          : SERVER_FIELD_SLOT[serverField] ?? null,
-      }
-    : null
-  const submitDisabled = preSubmitDisabled ?? serverDisabled
-
   const untouchedLocal = revealed || isDca ? null : computeSubmitDisabled({ ...guardInput, revealInputReasons: false })
-  // VR 자산 거절은 서버가 필드를 주지 않아, 같은 로컬 사유를 숨기는 중인지로 가린다
-  const hidesServer = INPUT_VALUE_SERVER_FIELDS.includes(serverField)
-    || (isVr && !serverError?.field && preSubmitDisabled !== null)
-  const shownDisabled = revealed || isDca ? submitDisabled : untouchedLocal ?? (hidesServer ? null : serverDisabled)
+  const { submitDisabled, shownDisabled } = resolveSubmitReason({
+    revealed, isDca, isVr, isEdit: !!initial, dcaRuleCount,
+    fieldErrors: validation.current?.fieldErrors, preSubmitDisabled, untouchedLocal,
+  })
   const submitDisabledReason = shownDisabled?.message ?? resolverValidationReason
   // 특정 입력칸의 사유면 그 칸 아래에 표시한다(하단은 여러 칸에 걸친 사유·resolver 사유만)
   const submitDisabledField = shownDisabled?.field ?? null

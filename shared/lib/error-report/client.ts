@@ -1,5 +1,5 @@
 import { api } from '@shared/api/client'
-import type { ClientErrorLogInput } from '../model/types'
+import type { ClientErrorLogInput } from './types'
 
 // 오류 바운더리(error.tsx/global-error.tsx)에서 호출 — 리포트 실패가 화면에 영향을 주지 않도록 여기서 흡수
 export async function reportClientError(input: ClientErrorLogInput): Promise<void> {

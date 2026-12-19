@@ -1,7 +1,7 @@
 'use client'
 
 import { useEffect, useRef, useState } from 'react'
-import { createChart, CandlestickSeries, ColorType, LineSeries, LineStyle, TickMarkType, type IChartApi, type Time } from 'lightweight-charts'
+import { createChart, CandlestickSeries, ColorType, LineSeries, LineStyle, type IChartApi, type Time } from 'lightweight-charts'
 import { $api } from '@shared/api/client'
 import { CHART_CANDLE_COUNT } from '@domains/market/model/constants'
 import { cn } from '@shared/lib/utils'
@@ -10,22 +10,14 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { InfoPopover } from '@shared/ui/InfoPopover'
 import type { MarketChartCategory } from './marketChartCategories'
 import type { MarketChartRange } from './marketChartRange'
-import { fmtDate, fmtMonthDay, roundDecimal } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format'
 import { CardTitle } from '@shared/ui/CardTitle'
+import { MA_LINES, pricePrecision, readChartColors, tickMarkLabel, timeToDateStr } from './marketChartTheme'
 
 const CHART_HEIGHT = 280
 const RSI_PANE_HEIGHT = 100
 const RSI_OVERBOUGHT = 70
 const RSI_OVERSOLD = 30
-// 캔들이 상승 빨강(--pos)·하락 파랑(--neg)이라 겹치지 않는 금·초록·자주 계열 자산 팔레트를 쓰고(남색 4번은 RSI), 장기선 MA200은 회색으로 한 발 물린다
-const MA_LINES = [
-  { period: 20, key: 'sma20', colorVar: '--asset-series-3' },
-  { period: 50, key: 'sma50', colorVar: '--asset-series-5' },
-  { period: 120, key: 'sma120', colorVar: '--asset-series-6' },
-  { period: 200, key: 'sma200', colorVar: '--muted-foreground' },
-] as const // key = 서버 캔들의 SMA 필드(RAW 종가 기준)
-// 기본선은 무채색 — 과매수·과매도 구간만 pos/neg로 칠해 색 자체가 신호가 되게 한다(남색 기본선은 neg 파랑과 1.2~1.4:1로 붙었다)
-const RSI_COLOR_VAR = '--muted-foreground'
 const LINE_OPTIONS = { lineWidth: 1, priceLineVisible: false, lastValueVisible: false, crosshairMarkerVisible: false } as const
 
 // RSI 단일 on/off 토글용 — SegmentedToggle은 택1 그룹이라 쓰지 않고, 카드 헤더 토글(SegmentedToggle sm, 공포·탐욕 카드)과 같은 색·크기를 맞춘다
@@ -40,64 +32,6 @@ interface Props {
   category: MarketChartCategory
   // 표시 기간(거래일 수) — 대시보드 시장 구역 제목 옆 한 곳에서 모든 카드에 일괄 적용한다
   range: MarketChartRange
-}
-
-// 서버 캔들 날짜('YYYY-MM-DD')는 차트 안에서 BusinessDay 객체로 바뀌어 돌아온다 — 세 형태를 모두 'YYYY-MM-DD'로 되돌린다
-function timeToDateStr(time: Time): string {
-  if (typeof time === 'string') return time
-  if (typeof time === 'number') return new Date(time * 1000).toISOString().slice(0, 10)
-  return `${time.year}-${String(time.month).padStart(2, '0')}-${String(time.day).padStart(2, '0')}`
-}
-
-// 축 눈금을 앱의 다른 차트(공포탐욕 "11. 15.")와 같은 한글 표기로 맞춘다 — 기본값은 영어 월(Nov·Dec)이다
-function tickMarkLabel(time: Time, type: TickMarkType): string {
-  const dateStr = timeToDateStr(time)
-  if (type === TickMarkType.Year) return `${dateStr.slice(0, 4)}년`
-  if (type === TickMarkType.Month) return `${Number(dateStr.slice(5, 7))}월`
-  return fmtMonthDay(dateStr)
-}
-
-// 가격 자릿수는 가격대로 정한다 — 800.00처럼 큰 값의 소수 2자리는 축을 무겁게 하고 아래 눈금이 잘린다
-function pricePrecision(lastClose: number): number {
-  if (lastClose >= 1000) return 0
-  if (lastClose >= 100) return 1
-  return 2
-}
-
-// Chrome 111+에서 getComputedStyle이 oklch를 lab() 형태로 반환하며 lightweight-charts가 파싱하지 못함.
-// Canvas 픽셀 readback으로 항상 rgba()로 변환.
-function toRgba(cssColor: string): string {
-  if (cssColor.startsWith('rgb')) return cssColor
-  const canvas = document.createElement('canvas')
-  canvas.width = canvas.height = 1
-  const ctx = canvas.getContext('2d')!
-  ctx.fillStyle = cssColor
-  ctx.fillRect(0, 0, 1, 1)
-  const [r, g, b, a] = ctx.getImageData(0, 0, 1, 1).data
-  return `rgba(${r},${g},${b},${roundDecimal(a / 255, 3)})`
-}
-
-function readVar(varName: string, prop: 'color' | 'background-color' = 'color'): string {
-  const el = document.createElement('div')
-  el.style.setProperty(prop, `var(${varName})`)
-  document.body.appendChild(el)
-  const raw = prop === 'color' ? getComputedStyle(el).color : getComputedStyle(el).backgroundColor
-  el.remove()
-  return toRgba(raw)
-}
-
-function readChartColors() {
-  return {
-    // 카드(Surface)와 같은 배경 — --background를 쓰면 다크에서 카드 안에 더 어두운 사각형이 생긴다
-    background: readVar('--card', 'background-color'),
-    foreground: readVar('--foreground'),
-    mutedForeground: readVar('--muted-foreground'),
-    border: readVar('--border'),
-    pos: readVar('--pos'),
-    neg: readVar('--neg'),
-    maLines: MA_LINES.map(({ colorVar }) => readVar(colorVar)),
-    rsi: readVar(RSI_COLOR_VAR),
-  }
 }
 
 export default function MarketChartCardInner({ category, range }: Props) {

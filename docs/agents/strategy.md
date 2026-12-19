@@ -42,6 +42,7 @@
   - 폼 값 이름 = 요청 바디 이름(`initialHoldings`·`initialAvgPrice`·`scheduledStartDate`·`initialVrValue` 등). 제출 400 `fieldErrors`는 마운트된 칸(보유·시작예정일·VR 숫자 칸(초기 V·적립금·램프) — `useController`)에 붙고 나머지는 버튼 위 한 줄(`root.server`, `FormActions`)이다. 칸·버튼 위 제출 400 문장은 입력이 바뀌어 새 검증 결과가 도착할 때 지운다(결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다 — VR 재설정도 같다). 검증이 실패·꺼짐이라 새 결과가 오지 않으면 다음 제출까지 남긴다 — 다른 `useAppForm` 폼과 같고, 그때 유일한 사유라 입력마다 지우지 않는다(2026-12-05 결정)
   - 제출·검증 바디는 같은 `toStrategySubmission(values, ctx)`(종류로 `buildStrategyPayload`·`buildDcaCreatePayload`·`buildDcaConfig` 선택, 결과 `kind`로 create/update/dca-config mutation 선택)
   - 가드(`strategyFormGuards`)는 zod와 별개로 유지한다(2026-11-25 사용자 결정) — 입력은 `toVrFields(values)`
+  - 파일 나눔: 훅(`useStrategyForm`)은 상태·검증 쿼리·제출 흐름만 갖는다. 순수 파생(유형·종목 목록, 시드 미리보기, 제출 사유 고르기 `resolveSubmitReason`)은 `strategyFormRuntime`, 저장 mutation 선택·토스트는 `useStrategySave`, 반환 타입은 `strategyFormTypes`다
   - 섹션 예외: 시작예정일만 `FormField required`(`*`)다. 보유 쌍은 `AmountInput`이 `aria-describedby` 대신 `errorId`(주면 aria-invalid도 켬)를 받고 두 칸에 걸친 쌍 사유가 있어 `FormField` 밖에서 `useController`로 등록하고, 선택형 섹션(분할·종목·사이클·예수금)은 props 표시 컴포넌트를 유지해 골격이 `watch`/`setValue`로 연결한다. VR 숫자 칸은 `VrSection`이 칸별 `useController`로 마운트하고 그 ref를 `VrSettingsSection`→`VrFieldControls` `inputRefs`/`inputRef`로 넘긴다(접힌 고급 설정은 오류가 붙으면 열린다). 선택형(분할·종목·사이클·예수금·VR 밴드 폭·리밸런싱 주기)의 제출 400은 `root.server`다. 보유 쌍을 `FormField`로 바꾸지 않는 이유: 이미 `useController`+ref로 마운트돼 있어 `FormField`는 라벨·오류 색만 바꾼다
   - 유형을 바꾸면(`setType`) 그 유형 가지의 기본값으로 `reset`하되 옛 전환처럼 보유(평단가·수량)·시작예정일·사이클 설정(자동 시작·수익 재투자 비율 — VR·DCA를 거쳐 돌아와도 마지막 값)은 남긴다 — 다른 유형의 값(종목·분할 수·VR 설정·DCA 규칙·예수금)이 바디로 새지 않는다. 전환 전에 뜬 보유 칸 오류는 다시 검사해 남긴다. 같은 유형을 다시 고르면 아무것도 하지 않는다. 저장 중에는 유형 선택을 `fieldset disabled`로 잠근다
   - 수정의 시드 첫 값은 저장값(`initialDeposit`) — 시드 수정 판정(`seedUsd !== initial.initialDeposit`)의 기준이다
@@ -57,7 +58,7 @@
   - 섹션 순서는 다른 전략과 같이 종목 → 보유 → 시작예정일 → 예수금 → 규칙이다
   - 보유 시작값·예수금(`initialDeposit`, 계좌 통화·0 이상·0에서 시작하며 0·빈 값이면 생략)은 등록 전용이고, 수정은 읽기 전용 유형·예수금(`ReadOnlySeedSection`)을 보인다
   - 종목 카드에는 현재가를 보이며(5개부터 4열), 관리자 `ticker.customizable=false`면 기본 종목을 읽기 전용으로 보이고 payload·검증 바디도 기본 종목으로 강제한다
-  - `usableStrategyTypes`(`useStrategyForm.ts`)의 `enabledStrategyTypes`는 계좌 시장의 티커를 쓸 수 있는 유형만 남긴다
+  - `usableStrategyTypes`(`strategyFormRuntime.ts`)의 `enabledStrategyTypes`는 계좌 시장의 티커를 쓸 수 있는 유형만 남긴다
 - **입력 검증·제출**: 보유·시작예정일은 입력 즉시 검증하고, 막힌 제출은 첫 오류 칸(`aria-invalid`·`data-submit-reason`)으로 포커스를 옮긴다
   - 저장 중에는 유형 선택·규칙 줄·추가 버튼을 `fieldset disabled`로 잠근다
   - DCA는 원장 예수금·보유 안에서만 매수·매도한다(서버가 실잔고를 보지 않음)

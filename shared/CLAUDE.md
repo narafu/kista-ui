@@ -15,6 +15,10 @@
 
 `lib/date-range.ts`: `RangePreset`, `PRESET_RANGE_CODE`(URL 코드 → 서버 `range` 코드 표, 변환은 여기 하나), `resolveRange`/`resolveRangeStrict`(프리셋은 `{ range }`만, custom만 `{ from, to }`), `parseRangePreset`, 목록 한 번에 받는 건수 `PAGE_SIZE`(사용자가 고르지 않는다 — 이어 받기는 "더 보기"). 필터 UI(`UrlRangeFilterBar`·`RangeFilterControls`)는 프리셋 라벨을 메타에서 읽어 `domains/meta/ui`에 있다.
 
+## error-report
+
+`lib/error-report/`는 전역 오류 보고다. 브라우저 오류는 `GlobalErrorReporter`(루트 레이아웃)와 `useReportClientError`(오류 경계 화면)가 `/api/client-errors`로, 서버 오류는 `instrumentation.ts`의 `reportServerError`가 kista-api로 직접(자기 프록시를 거치지 않아 재귀가 없다) 보낸다. 보고 실패는 화면에 영향을 주지 않게 여기서 흡수한다. 관리자 오류 로그 목록 화면은 `domains/admin/error-log`다(보는 쪽만 admin이다).
+
 ## query
 
 `createQueryClient()`가 React Query 기본값을 중앙 관리한다(`staleTime=30s`, `gcTime=10m`, `retry=0`, `refetchOnWindowFocus=false`). 기본값은 이 파일에서만 바꾸고(다른 곳에서 `new QueryClient` 금지) 테스트를 함께 고친다. 개별 override에는 데이터 성격을 설명하는 주석이나 테스트가 있어야 한다. 경로별 `staleTime`은 `shared/api/cachePolicy.ts`의 `STALE_TIMES`(이유 주석 포함)가 정본이다.

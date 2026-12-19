@@ -5,7 +5,7 @@ import { renderApp } from '@testing/renderApp'
 import type { AppErrorLog } from '@domains/admin/model/types'
 import { ErrorLogsSectionContent } from './ErrorLogsSectionContent'
 
-vi.mock('@domains/admin/error-logs/ErrorLogsSectionClient', () => ({
+vi.mock('@domains/admin/error-log/ErrorLogsSectionClient', () => ({
   ErrorLogsSectionClient: ({ logs }: { logs: AppErrorLog[] }) => <div>{logs.map((log) => <span key={log.id}>{log.message}</span>)}</div>,
 }))
 

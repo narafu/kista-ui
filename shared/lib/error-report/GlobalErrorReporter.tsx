@@ -1,8 +1,8 @@
 'use client'
 
 import { useEffect } from 'react'
-import { reportClientError } from '../api'
-import { toClientErrorInput } from '../model/toClientErrorInput'
+import { reportClientError } from './client'
+import { toClientErrorInput } from './toClientErrorInput'
 
 // 같은 오류가 루프·타이머에서 반복돼도 페이지 로드 동안 1회만 보낸다. 메시지가 매번 달라지는 오류(id·시각 포함)는
 // 키로 못 막으므로 페이지 로드당 전송 수에도 상한을 둔다(서버 폭주 방지)

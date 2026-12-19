@@ -10,7 +10,8 @@ import { strategy, VR_RAMP_DEFAULTS_FIXTURE } from '@domains/strategy/model/fixt
 import type { Strategy } from '@domains/strategy/model/types'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderAppHook } from '@testing/renderApp'
-import { deriveRuntimeFields, isBelowMinSeed, isInvalidSeed, usableStrategyTypes, useStrategyForm } from './useStrategyForm'
+import { useStrategyForm } from './useStrategyForm'
+import { deriveRuntimeFields, isBelowMinSeed, isInvalidSeed, usableStrategyTypes } from './strategyFormRuntime'
 
 // todayKst() 기준 며칠 뒤/전 날짜를 yyyy-MM-dd로 계산 (달력일 산술만 필요 — UTC로 취급해도 안전)
 function addDaysToKstDate(days: number): string {
