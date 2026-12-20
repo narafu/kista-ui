@@ -1,8 +1,7 @@
 import { z } from 'zod'
 import { dcaRuleSchema } from '@domains/strategy/model/dcaRuleSchema'
-import { addGMaxBelowInitialIssue, vrRampShape } from '@domains/strategy/model/vrRampSchema'
+import { addGMaxBelowInitialIssue, addPoolFloorIssues, vrRampShape } from '@domains/strategy/model/vrRampSchema'
 import { VR_INTEGER, VR_NONNEGATIVE } from '@domains/strategy/model/vrFieldMessages'
-import { POOL_LIMIT_FLOOR_ZERO_MESSAGE } from '@domains/strategy/model/poolLimitRamp'
 import { EMPTY_VR_RAMP, type VrRampDefaults, type VrRecurringMode } from '@domains/strategy/model/vrRamp'
 import { usLastSettledDate } from '@shared/lib/date-range'
 
@@ -69,14 +68,11 @@ function refineVrRamp(ramp: BacktestFormValues['vrRamp'], defaults: VrRampDefaul
     gStepWeeks: ramp.gStepWeeks,
     gMax: ramp.gMax,
   }, ['vrRamp', 'gMax'])
-  const initialPoolLimitRate = ramp.initialPoolLimitRate ?? defaults?.initialPoolLimitRate
-  if (ramp.poolLimitFloor != null && initialPoolLimitRate != null && ramp.poolLimitFloor > initialPoolLimitRate) {
-    ctx.addIssue({ code: 'custom', path: ['vrRamp', 'poolLimitFloor'], message: 'Pool 한도 하한은 초기값 이하여야 합니다.' })
-  }
-  // Pool 한도 단계 주기가 0(램프 비활성화)이 아니면 하한은 0보다 커야 한다
-  if (ramp.poolLimitFloor === 0 && ramp.pStepWeeks !== 0) {
-    ctx.addIssue({ code: 'custom', path: ['vrRamp', 'poolLimitFloor'], message: POOL_LIMIT_FLOOR_ZERO_MESSAGE })
-  }
+  addPoolFloorIssues(ctx, {
+    initialPoolLimitRate: ramp.initialPoolLimitRate ?? defaults?.initialPoolLimitRate,
+    pStepWeeks: ramp.pStepWeeks,
+    poolLimitFloor: ramp.poolLimitFloor,
+  }, ['vrRamp', 'poolLimitFloor'])
 }
 
 // 전략을 바꾸면 그 전략 전용 입력은 새 전략의 meta 기본값으로 돌아간다(기간·자금·DCA 규칙은 남긴다)

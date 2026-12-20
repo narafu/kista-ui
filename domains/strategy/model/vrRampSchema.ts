@@ -2,6 +2,7 @@ import { z } from 'zod'
 import {
   VR_FLOOR_RATE, VR_G_MAX_BELOW_INITIAL, VR_INITIAL_RATE, VR_INTEGER, VR_NONNEGATIVE, VR_POSITIVE,
 } from './vrFieldMessages'
+import { poolLimitFloorReason } from './poolLimitRamp'
 
 const nonnegativeInt = () => z.number().int(VR_INTEGER).nonnegative(VR_NONNEGATIVE).nullable().optional()
 
@@ -30,4 +31,17 @@ export function addGMaxBelowInitialIssue(
   if (gStepWeeks !== 0 && gMax != null && initialGradient != null && gMax < initialGradient) {
     ctx.addIssue({ code: 'custom', path, message: VR_G_MAX_BELOW_INITIAL })
   }
+}
+
+// Pool 한도 하한 교차 오류(초기값 이하, 단계 주기가 0이 아니면 0 초과) — eff는 addGMaxBelowInitialIssue처럼 유효값.
+// path는 폼에서 하한 칸의 경로 — 램프를 묶음 안에 둔 폼(백테스트 vrRamp.poolLimitFloor)만 넘긴다
+export function addPoolFloorIssues(
+  ctx: z.RefinementCtx,
+  eff: { initialPoolLimitRate?: number | null; pStepWeeks?: number | null; poolLimitFloor?: number | null },
+  path: PropertyKey[] = ['poolLimitFloor'],
+): void {
+  const message = poolLimitFloorReason({
+    poolLimitFloor: eff.poolLimitFloor, initialPoolLimitRate: eff.initialPoolLimitRate, pStepWeeks: eff.pStepWeeks,
+  })
+  if (message) ctx.addIssue({ code: 'custom', path, message })
 }
