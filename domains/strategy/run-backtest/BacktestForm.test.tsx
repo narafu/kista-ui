@@ -143,13 +143,14 @@ describe('BacktestForm DCA', () => {
     expect(await screen.findByRole('alert')).toHaveTextContent('규칙을 추가하세요.')
   })
 
-  it('규칙 없이 실행하면 규칙 목록에 오류를 보이고 보내지 않는다', async () => {
+  it('규칙 없이 실행하면 규칙 목록에 오류를 보이고 그 문장으로 포커스를 옮기며 보내지 않는다', async () => {
     const { requests, user } = setup()
     await user.click(screen.getByText('적립식'))
     await user.click(screen.getByRole('button', { name: '실행' }))
 
     expect(await screen.findByRole('alert')).toHaveTextContent('규칙을 추가하세요.')
     expect(requests).toHaveLength(0)
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveFocus())
   })
 })
 

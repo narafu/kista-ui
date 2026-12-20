@@ -24,7 +24,7 @@ export function useBacktestForm() {
   const [defaults] = useState(() => backtestDefaultValues())
   // 램프 교차 검증의 "자동" 값은 meta에서 온다 — meta가 바뀔 때만 스키마를 다시 만든다
   const schema = useMemo(() => createBacktestFormSchema((mode) => vrRampDefaultsOf(meta, mode)), [meta])
-  // 막힌 제출의 포커스 대상을 찾을 폼 요소 — 제출 이벤트에서 잡는다
+  // 막힌 제출의 포커스 대상을 찾을 폼 요소 — BacktestForm이 <form ref>로 붙인다(등록·재설정 폼과 같은 방식)
   const formRef = useRef<HTMLFormElement | null>(null)
 
   const appForm = useAppForm({
@@ -32,8 +32,9 @@ export function useBacktestForm() {
     mutation,
     defaultValues: defaults,
     toPayload: (v: BacktestFormValues) => buildBacktestParams(v, resolveBacktestOptions(meta, v)),
-    // 첫 오류 칸으로 — 램프·적립금 칸은 고급 설정(details) 안에 접혀 있을 수 있어 펼친 뒤 포커스한다
-    onInvalid: () => focusFirstInvalid(formRef.current),
+    // 첫 오류 칸으로 — 램프·적립금 칸은 고급 설정(details) 안에 접혀 있을 수 있어 펼친 뒤 포커스한다.
+    // 입력이 없는 규칙 목록 오류(data-submit-reason)도 대상이다(전략 등록 폼과 같은 선택자)
+    onInvalid: () => focusFirstInvalid(formRef.current, '[aria-invalid="true"], [data-submit-reason]'),
   })
 
   // 지난 실행 오류는 새 제출을 시작하거나 전략을 바꾸면 치운다(검증에서 막혀 요청이 안 나가도) — 새 입력과 모순된 문구가 남지 않게.
@@ -44,7 +45,6 @@ export function useBacktestForm() {
   const form: AppForm<BacktestFormValues> = {
     ...appForm,
     submit: (e) => {
-      formRef.current = e?.currentTarget instanceof HTMLFormElement ? e.currentTarget : null
       setDismissedError(mutation.error)
       return appForm.submit(e)
     },
@@ -78,6 +78,7 @@ export function useBacktestForm() {
     meta,
     /** 입력·검증·제출과 진행 상태(form.isPending) */
     form,
+    formRef,
     values,
     options,
     setType,

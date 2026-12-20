@@ -53,7 +53,7 @@ export function BacktestForm({ backtest }: Props) {
   return (
     // overflow-clip — hidden과 달리 스크롤 상자를 만들지 않아 아래 실행 버튼 줄이 화면 아래에 붙는다
     <Surface size="flush" className="flex flex-col gap-4 overflow-clip pt-4 text-sm">
-      <form onSubmit={form.submit} noValidate className="flex flex-col gap-5 px-4 pt-6">
+      <form ref={backtest.formRef} onSubmit={form.submit} noValidate className="flex flex-col gap-5 px-4 pt-6">
         <div>
           <Label id="backtestTypeLabel" className={FIELD_LABEL_CLASS}>매매 전략</Label>
           <div role="group" aria-labelledby="backtestTypeLabel" className="grid grid-cols-2 gap-2.5">
