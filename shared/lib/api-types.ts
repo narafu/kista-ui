@@ -5124,7 +5124,7 @@ export interface components {
             marketSessions: components["schemas"]["EnumMeta"][];
             /** @description 벤치마크 자산 종류 목록 */
             benchmarkAssetTypes: components["schemas"]["EnumMeta"][];
-            /** @description ETF 벤치마크 심볼 목록 (description=ETF 정식 명칭) */
+            /** @description ETF 벤치마크 심볼 목록 (label=티커) */
             etfBenchmarkSymbols: components["schemas"]["EnumMeta"][];
             /** @description 가계부 그룹 초대 상태 목록 */
             financeInvitationStatuses: components["schemas"]["EnumMeta"][];

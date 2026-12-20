@@ -9,7 +9,7 @@ const ETF_BENCHMARK: HousingBenchmark = {
   regionCode: null,
   regionName: null,
   symbol: 'QLD',
-  label: 'QLD (ProShares Ultra QQQ (2x 레버리지))',
+  label: 'QLD',
   sourceUpdatedDate: '2026-07-01',
 }
 

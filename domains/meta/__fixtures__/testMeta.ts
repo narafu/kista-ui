@@ -159,11 +159,11 @@ export const testMeta = {
     { code: 'ETF', label: 'ETF' },
   ],
   etfBenchmarkSymbols: [
-    { code: 'SPY', label: 'SPY', description: 'SPDR S&P 500 ETF Trust' },
-    { code: 'QQQ', label: 'QQQ', description: 'Invesco QQQ Trust' },
-    { code: 'QLD', label: 'QLD', description: 'ProShares Ultra QQQ (2x 레버리지)' },
-    { code: 'IBIT', label: 'IBIT', description: 'iShares Bitcoin Trust' },
-    { code: 'ETHA', label: 'ETHA', description: 'iShares Ethereum Trust' },
+    { code: 'SPY', label: 'SPY' },
+    { code: 'QQQ', label: 'QQQ' },
+    { code: 'QLD', label: 'QLD' },
+    { code: 'IBIT', label: 'IBIT' },
+    { code: 'ETHA', label: 'ETHA' },
   ],
   financeGroupRoles: [{ code: 'OWNER', label: '소유자' }, { code: 'MEMBER', label: '멤버' }],
   financeInvitationStatuses: [

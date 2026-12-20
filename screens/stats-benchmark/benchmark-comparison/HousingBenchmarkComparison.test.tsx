@@ -127,7 +127,7 @@ const QLD_STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
     regionCode: null,
     regionName: null,
     symbol: 'QLD',
-    label: 'QLD (ProShares Ultra QQQ (2x 레버리지))',
+    label: 'QLD',
     sourceUpdatedDate: '2026-07-01',
   },
   quality: {
@@ -486,7 +486,7 @@ describe('HousingBenchmarkComparison', () => {
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: 'ETF' }))
 
-    // 서버 label의 정식 명칭은 버리고 티커만 보인다
+    // 서버 label은 티커만이고 정식 명칭은 보이지 않는다
     expect(await screen.findByText('QLD · USD')).toBeInTheDocument()
     expect(screen.getByText('QLD 안내')).toBeInTheDocument()
     expect(screen.getByText('나스닥100 일일 수익률의 2배를 추종하는 레버리지 ETF입니다.')).toBeInTheDocument()
