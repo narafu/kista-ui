@@ -13,7 +13,7 @@ import type { HousingBenchmarkRegion } from '@domains/stats/model/types'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
-import { formatGrowth, formatHousingBenchmarkAxisMonth, formatHousingBenchmarkMonth, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/housingBenchmarkChartFormatters'
+import { formatGrowth, formatBenchmarkAxisMonth, formatBenchmarkMonth, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/benchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -134,10 +134,10 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
                 x="baseMonth"
                 title={`${regionLabel} 아파트 5분위 월별 매매평균가격 선 차트`}
                 height="lg"
-                xFormat={formatHousingBenchmarkAxisMonth}
+                xFormat={formatBenchmarkAxisMonth}
                 yFormat={(value) => fmtKrwEok(value, 0)}
                 tooltip={{
-                  labelFormatter: (label) => formatHousingBenchmarkMonth(String(label)),
+                  labelFormatter: (label) => formatBenchmarkMonth(String(label)),
                   formatter: (value) => fmtKrwEok(Number(value)),
                   itemSorter: (item) => -Number(item.value),
                 }}

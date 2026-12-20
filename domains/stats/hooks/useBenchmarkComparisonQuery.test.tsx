@@ -7,13 +7,13 @@ import type { Schema } from '@shared/lib/api-schema'
 import { mockApi } from '@testing/mockApi'
 import type {
   BenchmarkComparisonQuery,
-  HousingBenchmark,
-  HousingBenchmarkComparison,
-  HousingBenchmarkPoint,
-  HousingBenchmarkQuality,
-  HousingBenchmarkSummary,
+  BenchmarkDefinition,
+  BenchmarkComparisonResult,
+  BenchmarkPoint,
+  BenchmarkQuality,
+  BenchmarkSummary,
 } from '../model/types'
-import { useHousingBenchmarkQuery } from './useStatsQueries'
+import { useBenchmarkComparisonQuery } from './useStatsQueries'
 
 type Equal<Left, Right> = (
   <Value>() => Value extends Left ? 1 : 2
@@ -21,23 +21,23 @@ type Equal<Left, Right> = (
 type Assert<Condition extends true> = Condition
 
 type _BenchmarkMatchesSchema = Assert<Equal<
-  HousingBenchmark,
+  BenchmarkDefinition,
   Schema<'HousingBenchmarkDefinition'>
 >>
 type _SummaryMatchesSchema = Assert<Equal<
-  HousingBenchmarkSummary,
+  BenchmarkSummary,
   Schema<'HousingBenchmarkSummary'>
 >>
 type _PointMatchesSchema = Assert<Equal<
-  HousingBenchmarkPoint,
+  BenchmarkPoint,
   Schema<'HousingBenchmarkPoint'>
 >>
 type _QualityMatchesSchema = Assert<Equal<
-  HousingBenchmarkQuality,
+  BenchmarkQuality,
   Schema<'HousingBenchmarkQuality'>
 >>
 type _ComparisonMatchesSchema = Assert<Equal<
-  HousingBenchmarkComparison,
+  BenchmarkComparisonResult,
   Schema<'HousingBenchmarkComparisonResponse'>
 >>
 
@@ -49,7 +49,7 @@ const params: BenchmarkComparisonQuery = {
   to: '2026-07-01',
 }
 
-const response: HousingBenchmarkComparison = {
+const response: BenchmarkComparisonResult = {
   scope: 'PORTFOLIO',
   strategy: null,
   benchmark: {
@@ -82,7 +82,7 @@ function createWrapper(queryClient: QueryClient) {
   }
 }
 
-describe('useHousingBenchmarkQuery', () => {
+describe('useBenchmarkComparisonQuery', () => {
   let queryClient: QueryClient
 
   beforeEach(() => {
@@ -95,7 +95,7 @@ describe('useHousingBenchmarkQuery', () => {
 
   it('uses every filter in the request', async () => {
     const { requests } = mockApi({ 'GET /api/stats/housing-benchmark': response })
-    const { result } = renderHook(() => useHousingBenchmarkQuery(params, true), {
+    const { result } = renderHook(() => useBenchmarkComparisonQuery(params, true), {
       wrapper: createWrapper(queryClient),
     })
 
@@ -114,7 +114,7 @@ describe('useHousingBenchmarkQuery', () => {
   it('sends symbol instead of regionCode for ETF benchmarks', async () => {
     const { requests } = mockApi({ 'GET /api/stats/housing-benchmark': response })
     const etfParams: BenchmarkComparisonQuery = { scope: 'STRATEGY', strategyId: 's1', benchmarkType: 'ETF', symbol: 'SPY' }
-    const { result } = renderHook(() => useHousingBenchmarkQuery(etfParams, true), {
+    const { result } = renderHook(() => useBenchmarkComparisonQuery(etfParams, true), {
       wrapper: createWrapper(queryClient),
     })
 
@@ -125,7 +125,7 @@ describe('useHousingBenchmarkQuery', () => {
 
   it('does not request data while disabled', async () => {
     const { requests } = mockApi({ 'GET /api/stats/housing-benchmark': response })
-    const { result } = renderHook(() => useHousingBenchmarkQuery(params, false), {
+    const { result } = renderHook(() => useBenchmarkComparisonQuery(params, false), {
       wrapper: createWrapper(queryClient),
     })
 
@@ -140,7 +140,7 @@ describe('useHousingBenchmarkQuery', () => {
       'GET /api/stats/housing-benchmark': () => (++calls === 1 ? response : new Promise<never>(() => {})),
     })
     const { result, rerender } = renderHook(
-      ({ queryParams }) => useHousingBenchmarkQuery(queryParams, true),
+      ({ queryParams }) => useBenchmarkComparisonQuery(queryParams, true),
       {
         initialProps: { queryParams: params },
         wrapper: createWrapper(queryClient),
@@ -163,7 +163,7 @@ describe('useHousingBenchmarkQuery', () => {
       'GET /api/stats/housing-benchmark': () => (++calls === 1 ? response : new Promise<never>(() => {})),
     })
     const { result, rerender } = renderHook(
-      ({ queryParams }) => useHousingBenchmarkQuery(queryParams, true),
+      ({ queryParams }) => useBenchmarkComparisonQuery(queryParams, true),
       { initialProps: { queryParams: params }, wrapper: createWrapper(queryClient) },
     )
     await waitFor(() => expect(result.current.data).toEqual(response))

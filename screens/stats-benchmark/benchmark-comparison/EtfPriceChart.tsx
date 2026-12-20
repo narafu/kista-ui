@@ -11,7 +11,7 @@ import type { PeriodQuery } from '@shared/lib/date-range'
 import { dateAxisTickFormatter, fmtUsd, monthStartTicks, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { type EtfRequestSymbol } from '@domains/stats/model/types'
-import { formatGrowth, formatHousingBenchmarkDate, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/housingBenchmarkChartFormatters'
+import { formatGrowth, formatBenchmarkDate, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/benchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -69,7 +69,7 @@ export function EtfPriceChart({ enabled, period, symbol }: Props) {
                 xAxis={{ ticks: monthStartTicks(points.map((p) => p.tradeDate)) }}
                 yFormat={(value) => `$${fmtUsd(value, 0)}`}
                 tooltip={{
-                  labelFormatter: (tickLabel) => formatHousingBenchmarkDate(String(tickLabel)),
+                  labelFormatter: (tickLabel) => formatBenchmarkDate(String(tickLabel)),
                   formatter: (value) => `$${fmtUsd(Number(value))}`,
                 }}
               >

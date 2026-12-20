@@ -1,6 +1,6 @@
 import type { EtfBenchmarkSymbol } from '@domains/stats/model/types'
 import { fmtDate } from '@shared/lib/format'
-import { ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK, getEtfBenchmarkContent } from './housingBenchmarkContent'
+import { ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK, getEtfBenchmarkContent } from './etfBenchmarkContent'
 
 interface Props {
   symbol: EtfBenchmarkSymbol
@@ -8,12 +8,12 @@ interface Props {
   sourceUpdatedDate?: string
 }
 
-export function HousingBenchmarkInfo({ symbol, notice, sourceUpdatedDate }: Props) {
+export function EtfBenchmarkInfo({ symbol, notice, sourceUpdatedDate }: Props) {
   const etfContent = getEtfBenchmarkContent(symbol)
 
   return (
-    <section aria-labelledby="housing-benchmark-info-title" className="border-t border-border pt-5 text-sm">
-      <h2 id="housing-benchmark-info-title" className="font-medium text-foreground">{etfContent.label} 안내</h2>
+    <section aria-labelledby="etf-benchmark-info-title" className="border-t border-border pt-5 text-sm">
+      <h2 id="etf-benchmark-info-title" className="font-medium text-foreground">{etfContent.label} 안내</h2>
       <div className="mt-4 grid gap-5 lg:grid-cols-[minmax(0,1.5fr)_minmax(16rem,1fr)]">
         <div>
           <dl className="grid gap-3 sm:grid-cols-2">

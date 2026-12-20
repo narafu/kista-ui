@@ -10,8 +10,8 @@ import { renderApp } from '@testing/renderApp'
 import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { type MetaBundle } from '@domains/meta/model/types'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
-import type { HousingBenchmark, HousingBenchmarkComparison as HousingBenchmarkComparisonData } from '@domains/stats/model/types'
-import { HousingBenchmarkComparison } from './HousingBenchmarkComparison'
+import type { BenchmarkDefinition, BenchmarkComparisonResult as BenchmarkComparisonData } from '@domains/stats/model/types'
+import { BenchmarkComparison } from './BenchmarkComparison'
 
 vi.mock('@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend', () => ({
   HousingQuintileTrend: ({ enabled, period }: { enabled: boolean; period?: { range?: string } }) => (
@@ -42,7 +42,7 @@ vi.mock('recharts', async (importOriginal) => ({
   CartesianGrid: () => null,
 }))
 
-const HOUSING_BENCHMARK: HousingBenchmark = {
+const HOUSING_BENCHMARK: BenchmarkDefinition = {
   assetType: 'HOUSING',
   regionCode: '1100000000',
   regionName: '서울',
@@ -51,7 +51,7 @@ const HOUSING_BENCHMARK: HousingBenchmark = {
   sourceUpdatedDate: '2026-07-01',
 }
 
-const COMPARISON: HousingBenchmarkComparisonData = {
+const COMPARISON: BenchmarkComparisonData = {
   scope: 'PORTFOLIO',
   strategy: null,
   benchmark: HOUSING_BENCHMARK,
@@ -88,7 +88,7 @@ const COMPARISON: HousingBenchmarkComparisonData = {
   emptyReason: null,
 }
 
-const STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
+const STRATEGY_COMPARISON: BenchmarkComparisonData = {
   ...COMPARISON,
   scope: 'STRATEGY',
   strategy: {
@@ -98,7 +98,7 @@ const STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
   },
 }
 
-const GANGNAM_STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
+const GANGNAM_STRATEGY_COMPARISON: BenchmarkComparisonData = {
   ...STRATEGY_COMPARISON,
   benchmark: {
     ...HOUSING_BENCHMARK,
@@ -108,7 +108,7 @@ const GANGNAM_STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
   },
 }
 
-const QLD_STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
+const QLD_STRATEGY_COMPARISON: BenchmarkComparisonData = {
   ...STRATEGY_COMPARISON,
   benchmark: {
     assetType: 'ETF',
@@ -145,7 +145,7 @@ const ACCOUNTS = [
 const PENDING = Symbol('pending')
 type Reply<T> = T | Promise<T> | typeof PENDING | 'error'
 const net: {
-  benchmark: (query: URLSearchParams) => Reply<HousingBenchmarkComparisonData>
+  benchmark: (query: URLSearchParams) => Reply<BenchmarkComparisonData>
   strategies: Reply<unknown[]>
   accounts: Reply<unknown[]>
   currencies: string[]
@@ -163,7 +163,7 @@ function respond<T>(reply: Reply<T>) {
   return reply === 'error' ? apiError(500) : reply
 }
 
-function mockQuery(data: HousingBenchmarkComparisonData = COMPARISON) {
+function mockQuery(data: BenchmarkComparisonData = COMPARISON) {
   net.benchmark = () => data
 }
 
@@ -199,7 +199,7 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
   await user.click(await screen.findByRole('option', { name: option }))
 }
 
-describe('HousingBenchmarkComparison', () => {
+describe('BenchmarkComparison', () => {
   beforeEach(() => {
     vi.clearAllMocks()
     resetNet()
@@ -217,7 +217,7 @@ describe('HousingBenchmarkComparison', () => {
   })
 
   it('기본 렌더링은 ETF 탭·3개월 기간이 활성화된다', async () => {
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     // 전략 드롭다운이 두 자산 탭 모두 항상 노출되므로 진입 즉시 전략 목록(보관 제외)을 불러온다
     await waitFor(() => expect(requests.find((r) => r.path === '/api/trading-cycles')?.query.has('includeArchived')).toBe(false))
@@ -235,7 +235,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('아파트 탭에서 포트폴리오·서울·1년 비교와 서버 지수 및 장기 요약을 표시한다', async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
@@ -264,7 +264,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('전략 범위와 전략·지역·기간 필터를 요청에 반영한다', async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
     const strategySelect = screen.getByRole('combobox', { name: '전략' })
@@ -300,7 +300,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('ETF 탭에서 ETF 옵션을 선택하면 훅에 benchmarkType·symbol을 반영해 요청한다', async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await pick(user, '벤치마크 자산', 'QLD')
 
@@ -315,7 +315,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('meta의 ETF 기본값과 목록으로 벤치마크 자산을 렌더링한다', async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
       benchmarkEtf: { allowedValues: ['QQQ', 'IBIT'], defaultValue: 'IBIT' },
     })
 
@@ -343,7 +343,7 @@ describe('HousingBenchmarkComparison', () => {
     // 레이아웃이 새 meta로 MetaProvider를 다시 그리는 상황 — 같은 트리 모양으로 감싸 컴포넌트 상태를 유지한 채 meta만 바꾼다
     const withEtf = (benchmarkEtf: MetaBundle['benchmarkEtf']) => (
       <MetaProvider meta={{ ...testMeta, benchmarkEtf }}>
-        <HousingBenchmarkComparison enabled defaultTo="2026-07-17" />
+        <BenchmarkComparison enabled defaultTo="2026-07-17" />
       </MetaProvider>
     )
     const { rerender } = render(withEtf(testMeta.benchmarkEtf))
@@ -357,7 +357,7 @@ describe('HousingBenchmarkComparison', () => {
   // api가 심볼을 먼저 더하고 ui 생성 타입이 아직 모르는 경우라 타입을 우회한다
   it('ui가 모르는 ETF 심볼도 티커만으로 옵션에 표시한다', async () => {
     const voo = 'VOO' as never
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
       benchmarkEtf: { allowedValues: [voo], defaultValue: voo },
     })
 
@@ -371,7 +371,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it("전략 드롭다운에서 '전체'/'없음'/개별 전략을 전환하면 scope와 canQuery가 함께 바뀐다", async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
     const strategySelect = screen.getByRole('combobox', { name: '전략' })
@@ -387,7 +387,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it("전략 드롭다운에서 '없음'을 선택하면 비교 대신 선택 지역의 매매가격지수만 표시한다", async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, (queryClient) => {
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, (queryClient) => {
       queryClient.setQueryData(indexSeriesKey({ range: 'LAST_1_YEAR', regionCode: '1100000000' }), {
         points: [
           { baseDate: '2026-01-05', indexValue: 100.5 },
@@ -409,14 +409,14 @@ describe('HousingBenchmarkComparison', () => {
   })
 
   it('ETF 탭(기본 탭)에서는 HousingQuintileTrend를 렌더하지 않는다', () => {
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     expect(screen.queryByTestId('housing-extras-stub')).not.toBeInTheDocument()
   })
 
   it("전략 드롭다운에서 '없음'에서 다시 '전체'로 되돌리면 비교 화면이 복원된다", async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
     await pick(user, '전략', '없음 (벤치마크만 보기)')
@@ -430,7 +430,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('아파트 탭은 ETF 안내 박스 대신 통화·환율 기준 notice만 표시한다', async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
     expect(screen.queryByText('서울 3분위 안내')).not.toBeInTheDocument()
@@ -440,10 +440,10 @@ describe('HousingBenchmarkComparison', () => {
   it('scope 변경 중에는 필터만 즉시 바꾸고 응답 라벨은 이전 스냅샷을 유지한 뒤 함께 갱신한다', async () => {
     const user = userEvent.setup()
     // 전략 범위 응답은 테스트가 풀어 줄 때까지 오지 않는다 — 그동안 hook의 placeholderData가 이전(포트폴리오) 응답을 보여 준다
-    let release!: (data: HousingBenchmarkComparisonData) => void
-    const strategyReply = new Promise<HousingBenchmarkComparisonData>((resolve) => { release = resolve })
+    let release!: (data: BenchmarkComparisonData) => void
+    const strategyReply = new Promise<BenchmarkComparisonData>((resolve) => { release = resolve })
     net.benchmark = (query) => (query.get('scope') === 'STRATEGY' ? strategyReply : COMPARISON)
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: '아파트' }))
     await screen.findByText('전체 포트폴리오 (USD): investmentIndex')
 
@@ -471,7 +471,7 @@ describe('HousingBenchmarkComparison', () => {
     const user = userEvent.setup()
     const QLD_PORTFOLIO = { ...QLD_STRATEGY_COMPARISON, scope: 'PORTFOLIO' as const, strategy: null }
     net.benchmark = (query) => (query.get('benchmarkType') === 'ETF' ? QLD_PORTFOLIO : (PENDING as never))
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     expect(await screen.findByText('QLD (USD): benchmarkIndex')).toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: '아파트' }))
@@ -484,7 +484,7 @@ describe('HousingBenchmarkComparison', () => {
   it('아파트에서 ETF로 돌아와도 아파트 비교 결과를 ETF 탭에 보이지 않는다', async () => {
     const user = userEvent.setup()
     net.benchmark = (query) => (query.get('benchmarkType') === 'HOUSING' ? COMPARISON : (PENDING as never))
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     await user.click(screen.getByRole('button', { name: '아파트' }))
     expect(await screen.findByText('서울 아파트 매매가격지수 (KRW): benchmarkIndex')).toBeInTheDocument()
 
@@ -504,7 +504,7 @@ describe('HousingBenchmarkComparison', () => {
       benchmark: { ...QLD_STRATEGY_COMPARISON.benchmark, symbol: 'SPY', label: 'SPY' },
       quality: { ...QLD_STRATEGY_COMPARISON.quality, notice: COMPARISON_NOTICE },
     })
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     expect(await screen.findByText(COMPARISON_NOTICE)).toBeInTheDocument()
 
     await pick(user, '전략', '없음 (벤치마크만 보기)')
@@ -517,7 +517,7 @@ describe('HousingBenchmarkComparison', () => {
     const user = userEvent.setup()
     mockQuery(QLD_STRATEGY_COMPARISON)
     // 안내 박스는 지금 고른 심볼을 따른다 — 응답 심볼(QLD)과 맞추려고 QLD를 기본값으로 둔다
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
       benchmarkEtf: { allowedValues: ['SPY', 'QLD'], defaultValue: 'QLD' },
     })
     await user.click(screen.getByRole('button', { name: 'ETF' }))
@@ -535,7 +535,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('투자 쪽 요약·범례 통화는 서버 quality.investmentCurrency를 따른다', async () => {
     mockQuery({ ...QLD_STRATEGY_COMPARISON, quality: { ...QLD_STRATEGY_COMPARISON.quality, investmentCurrency: 'KRW' } })
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     expect(await screen.findByText('INFINITE · SOXL · KRW')).toBeInTheDocument()
     expect(screen.getByText('INFINITE · SOXL (KRW): investmentIndex')).toBeInTheDocument()
@@ -544,7 +544,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it("ETF 탭 전략 드롭다운에서 '전체'/'없음'/개별 전략을 전환하면 scope와 canQuery가 함께 바뀐다", async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     const strategySelect = screen.getByRole('combobox', { name: '전략' })
     expect(strategySelect).toHaveTextContent('전체')
@@ -563,7 +563,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it("ETF 탭에서 '없음'을 선택하면 비교 대신 선택 심볼의 가격 추이만 표시한다", async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, (queryClient) => {
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, (queryClient) => {
       queryClient.setQueryData(etfSeriesKey({ range: 'LAST_3_MONTHS', symbol: 'SPY' }), {
         points: [
           { tradeDate: '2026-01-05', close: 400.5 },
@@ -583,7 +583,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('전략 목록 로딩 중에는 드롭다운에 안내 옵션을 표시한다', async () => {
     net.strategies = PENDING
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '전략' }))
     expect(await screen.findByRole('option', { name: '전략 목록 불러오는 중' })).toBeInTheDocument()
@@ -591,7 +591,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('전략 목록 조회 실패 시 드롭다운에 안내 옵션을 표시한다', async () => {
     net.strategies = 'error'
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '전략' }))
     expect(await screen.findByRole('option', { name: '전략 목록 조회 실패' })).toBeInTheDocument()
@@ -602,7 +602,7 @@ describe('HousingBenchmarkComparison', () => {
     net.strategies = 'error'
     mockQuery(STRATEGY_COMPARISON)
     // 캐시에 오래된 목록이 있으면 마운트 때 다시 받다가 실패한다 — 데이터는 그대로 두고 error만 켜진다
-    const { queryClient } = render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, (client) => {
+    const { queryClient } = render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, (client) => {
       client.setQueryData($api.queryOptions('get', '/api/trading-cycles').queryKey, { items: STRATEGIES } as never, { updatedAt: 0 })
     })
     await waitFor(() => expect(queryClient.getQueryState($api.queryOptions('get', '/api/trading-cycles').queryKey)?.error).not.toBeNull())
@@ -616,7 +616,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('실제 빈 전략 목록이면 드롭다운에 안내 옵션을 표시한다', async () => {
     net.strategies = []
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '전략' }))
     expect(await screen.findByRole('option', { name: '등록된 전략이 없습니다' })).toBeInTheDocument()
@@ -624,7 +624,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('계좌 목록이 아직 로딩 중이면 모의계좌 필터링 전에는 전략 목록을 확정하지 않는다', async () => {
     net.accounts = PENDING
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '전략' }))
     expect(await screen.findByRole('option', { name: '전략 목록 불러오는 중' })).toBeInTheDocument()
@@ -633,14 +633,14 @@ describe('HousingBenchmarkComparison', () => {
 
   it('계좌 목록 조회가 실패하면 전략 목록도 오류로 표시한다', async () => {
     net.accounts = 'error'
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '전략' }))
     expect(await screen.findByRole('option', { name: '전략 목록 조회 실패' })).toBeInTheDocument()
   })
 
   it('전략 선택 드롭다운 옵션 라벨 앞에 계좌 닉네임을 표시한다', async () => {
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     await userEvent.setup().click(screen.getByRole('combobox', { name: '전략' }))
     expect(await screen.findByRole('option', { name: '[메인계좌] INFINITE · SOXL' })).toBeInTheDocument()
@@ -649,7 +649,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('지역 목록이 아직 없으면 아파트 자산 Select에 지역 코드 대신 안내 placeholder를 표시한다', async () => {
     const user = userEvent.setup()
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, { regions: false })
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, { regions: false })
     await user.click(screen.getByRole('button', { name: '아파트' }))
 
     const trigger = screen.getByRole('combobox', { name: '벤치마크 자산' })
@@ -669,7 +669,7 @@ describe('HousingBenchmarkComparison', () => {
         ticker: 'MAGX', cycleAutoStart: false, cycleReinvestPercent: 100, isReverseMode: false,
       },
     ]
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     const user = userEvent.setup()
     await user.click(screen.getByRole('combobox', { name: '전략' }))
@@ -680,7 +680,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('선택된 전략이 목록에서 사라지면 전체로 되돌아간다', async () => {
     const user = userEvent.setup()
-    const { queryClient } = render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    const { queryClient } = render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
     await pick(user, '전략', '[메인계좌] INFINITE · SOXL')
     await expectBenchmarkContaining({ scope: 'STRATEGY', strategyId: 'strategy-1' })
     await screen.findByText('INFINITE · SOXL (USD): investmentIndex')
@@ -701,7 +701,7 @@ describe('HousingBenchmarkComparison', () => {
   it('데이터 부족 사유는 자산별로 다른 단위(거래일/주)로 안내한다', async () => {
     const user = userEvent.setup()
     mockQuery({ ...COMPARISON, summary: null, points: [], emptyReason: 'INSUFFICIENT_OVERLAP' })
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     expect(await screen.findByText(/최소 2개 거래일/)).toBeInTheDocument()
 
@@ -711,14 +711,14 @@ describe('HousingBenchmarkComparison', () => {
 
   it('빈 사유를 안내한다', async () => {
     mockQuery({ ...COMPARISON, summary: null, points: [], emptyReason: 'NO_INVESTMENT_DATA' })
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     expect(await screen.findByText(/선택한 기간에 전략 운용 기록이 없습니다\./)).toBeInTheDocument()
   })
 
   it('비교 섹션 조회가 실패하면 오류를 표시한다', async () => {
     net.benchmark = () => 'error'
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     expect(await screen.findByRole('alert')).toHaveTextContent('벤치마크 비교를 불러오지 못했습니다.')
     expect(screen.queryByText('종료 사이클 손익')).not.toBeInTheDocument()
@@ -726,7 +726,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('최초 로딩 중 차트 높이를 보존하는 상태를 표시한다', () => {
     net.benchmark = () => PENDING
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     expect(screen.getByLabelText('벤치마크 비교 불러오는 중')).toBeInTheDocument()
     expect(screen.getByTestId('housing-benchmark-chart-skeleton')).toHaveClass('min-h-[240px]')
@@ -734,7 +734,7 @@ describe('HousingBenchmarkComparison', () => {
 
   it('전체 포트폴리오는 고른 합산 통화로 요청하고 통화가 2개 이상이면 통화 선택을 보여준다', async () => {
     net.currencies = ['KRW', 'USD']
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     const group = await screen.findByRole('group', { name: '통화' })
     await userEvent.setup().click(within(group).getByRole('button', { name: 'KRW' }))

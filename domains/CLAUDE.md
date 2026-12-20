@@ -6,7 +6,7 @@
 
 - **요청·응답·enum 타입은 `shared/lib/api-schema.ts`의 `Schema<'…'>`에서 파생한다**: 수기 enum 유니언·별도 재선언을 두지 않는다. 예외는 스펙 enum의 부분집합(`DcaOrderType`은 `Extract`).
 - 모든 도메인이 `$api` 경로 키다. query·mutation hook을 두지 않는다 — 소비처가 `$api.useQuery`·`$api.useMutation`을 직접 쓰고, 무효화·실패 토스트는 전역 `MutationCache`(`shared/api/cachePolicy.ts`)가 한다.
-  - 남기는 hook은 실제 로직이 있는 것뿐이다: 커서 무한목록, 낙관적 갱신(`useUpdateNotificationPrefMutation`), 요청 파라미터 정리(`useHousingBenchmarkQuery`, 가계부 집계), 여러 요청을 묶는 것(벌크 삭제, 오류 로그 일괄 삭제), 소비처가 여럿인 참조 조회(`useMonthlyHolidaysQuery`·`useMarketSessionQuery`), `select`가 있는 조회(`useAccountsQuery` 모의계좌 정렬, `useAccountPricesQuery`, `useDailyTradesRangeQuery`), 캐시를 직접 고치는 계좌·전략 mutation.
+  - 남기는 hook은 실제 로직이 있는 것뿐이다: 커서 무한목록, 낙관적 갱신(`useUpdateNotificationPrefMutation`), 요청 파라미터 정리(`useBenchmarkComparisonQuery`, 가계부 집계), 여러 요청을 묶는 것(벌크 삭제, 오류 로그 일괄 삭제), 소비처가 여럿인 참조 조회(`useMonthlyHolidaysQuery`·`useMarketSessionQuery`), `select`가 있는 조회(`useAccountsQuery` 모의계좌 정렬, `useAccountPricesQuery`, `useDailyTradesRangeQuery`), 캐시를 직접 고치는 계좌·전략 mutation.
   - 남긴 mutation hook도 `$api.useMutation`이라 실패 토스트는 전역이다(호출부 `onError` 금지는 `ui.md`). 서버 prefetch는 `createServerApi(token).queryOptions(…)`로 같은 키를 만든다.
 - **가변 SSR 데이터**: 요청별 QueryClient에서 prefetch/dehydrate한다. Server Component prop을 query의 canonical `initialData`로 쓰지 않는다.
 - **삭제 후 캐시 정리**: list는 `setQueryData`로 항목을 빼고 삭제 identifier의 detail/live key만 `removeQueries`한다. 도메인 루트 전체 삭제(경로가 `/api/accounts`로 시작하는 predicate 같은 것)는 금지한다.
@@ -43,7 +43,7 @@
   - `summary`·`equity-curve`·`housing-benchmark`(PORTFOLIO)는 `currency`로 합산 통화를 받는다(생략 시 USD). 통화 목록 `availableCurrencies`는 요청 통화와 무관해 `useStatsCurrency`가 USD summary에서 읽는다. 선택이 없으면 USD, 없으면 첫 통화다. 통화 무관 무효화는 `invalidateApiPaths(queryClient, ['/api/stats/summary'])`(접두).
   - `cycles`는 `accountId`·`ticker`(서버 enum — 잘못된 값은 400)·`status`(`ACTIVE|CLOSED`) 필터(`StatsCyclesFilters`, 전부 AND)를 받는 커서 페이지형이다(서버 정렬 `created_at DESC, id DESC`).
   - 미종료 사이클은 `byType[].winRate`/`avgReturnRate`/`avgDurationDays`와 `pnl`/`returnRate`/`durationDays`/`endDate`/`endAmount`가 `null`일 수 있다 — 렌더할 때 null 가드 필수.
-- **서버 TTL**: `summary`/`equity-curve`/`housing-benchmark`는 kista-api가 사용자 단위 5-10분 TTL 캐시를 둔다. 체결 시에는 kista-api가 그 키를 비우지만 그 외 mutation으로는 안 비워져, `invalidateApiPaths(queryClient, ['/api/stats'])` 직후 다시 받아도 이전 값이 올 수 있다 — React Query 캐시 문제로 오진하지 않는다.
+- **서버 TTL**: `summary`/`equity-curve`/`housing-benchmark`는 kista-api가 사용자 단위 5-10분 TTL 캐시를 둔다. `summary`/`equity-curve`는 체결·투자금 변경 때 kista-api가 그 키를 비우지만 `housing-benchmark`는 비우지 않고 TTL(10분)로만 바뀐다. 그래서 `invalidateApiPaths(queryClient, ['/api/stats'])` 직후 다시 받아도 이전 값이 올 수 있다 — React Query 캐시 문제로 오진하지 않는다.
 
 ## admin
 

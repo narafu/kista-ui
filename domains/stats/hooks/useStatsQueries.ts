@@ -9,7 +9,7 @@ type Query<P extends keyof paths> = NonNullable<paths[P] extends { get: { parame
 
 // 필터가 바뀌어도 이전 차트를 그대로 보이다가 새 응답으로 바꾼다(placeholderData) — 단 자산 종류(ETF↔아파트)가
 // 바뀌면 이전 응답은 다른 자산의 결과라 보이지 않고 로딩 상태로 둔다
-export function useHousingBenchmarkQuery(query: BenchmarkComparisonQuery, enabled: boolean) {
+export function useBenchmarkComparisonQuery(query: BenchmarkComparisonQuery, enabled: boolean) {
   return $api.useQuery('get', '/api/stats/housing-benchmark', { params: { query } }, {
     enabled,
     placeholderData: (previous) => (previous?.benchmark.assetType === query.benchmarkType ? previous : undefined),

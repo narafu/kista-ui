@@ -1,16 +1,16 @@
 'use client'
 
-import type { HousingBenchmarkComparison } from '@domains/stats/model/types'
+import type { BenchmarkComparisonResult } from '@domains/stats/model/types'
 import type { Currency } from '@shared/lib/api-schema'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
-import { HousingBenchmarkChart } from './HousingBenchmarkChart'
-import { HousingBenchmarkSummary } from './HousingBenchmarkSummary'
+import { BenchmarkComparisonChart } from './BenchmarkComparisonChart'
+import { BenchmarkComparisonSummary } from './BenchmarkComparisonSummary'
 import { emptyMessage } from './model/benchmarkPeriods'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface Props {
-  query: { isLoading: boolean; isError: boolean; data: HousingBenchmarkComparison | undefined }
+  query: { isLoading: boolean; isError: boolean; data: BenchmarkComparisonResult | undefined }
   activeAsset: 'ETF' | 'HOUSING'
   investmentLabel: string
   investmentCurrency: Currency
@@ -37,14 +37,14 @@ export function BenchmarkResult({
   if (data.summary && (data.points?.length ?? 0) > 0) {
     return (
       <>
-        <HousingBenchmarkSummary
+        <BenchmarkComparisonSummary
           summary={data.summary}
           investmentLabel={investmentLabel}
           investmentCurrency={investmentCurrency}
           benchmarkLabel={data.benchmark.label}
           benchmarkCurrency={benchmarkCurrency}
         />
-        <HousingBenchmarkChart
+        <BenchmarkComparisonChart
           points={data.points ?? []}
           investmentLabel={investmentLabel}
           investmentCurrency={investmentCurrency}

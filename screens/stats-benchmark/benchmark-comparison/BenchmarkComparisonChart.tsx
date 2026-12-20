@@ -5,33 +5,33 @@ import { ChartFrame } from '@shared/ui/chart/ChartFrame'
 import { Line } from 'recharts'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
-import type { HousingBenchmark, HousingBenchmarkPoint } from '@domains/stats/model/types'
+import type { BenchmarkDefinition, BenchmarkPoint } from '@domains/stats/model/types'
 import {
-  formatHousingBenchmarkAxisDate,
-  formatHousingBenchmarkAxisWeek,
-  formatHousingBenchmarkDate,
-  formatHousingBenchmarkSeriesLabel,
-  formatHousingBenchmarkTooltipValue,
-  housingBenchmarkChartNotice,
-  type HousingBenchmarkSeriesKey,
-} from '@domains/stats/lib/housingBenchmarkChartFormatters'
+  formatBenchmarkAxisDate,
+  formatBenchmarkAxisWeek,
+  formatBenchmarkDate,
+  formatBenchmarkSeriesLabel,
+  formatBenchmarkTooltipValue,
+  benchmarkChartNotice,
+  type BenchmarkSeriesKey,
+} from '@domains/stats/lib/benchmarkChartFormatters'
 
 interface Props {
-  points: HousingBenchmarkPoint[]
+  points: BenchmarkPoint[]
   investmentLabel: string
-  benchmark: HousingBenchmark
+  benchmark: BenchmarkDefinition
   benchmarkLabel: string
   investmentCurrency: Currency
   benchmarkCurrency: 'USD' | 'KRW'
 }
 
-export function HousingBenchmarkChart({ points, investmentLabel, investmentCurrency, benchmark, benchmarkLabel, benchmarkCurrency }: Props) {
+export function BenchmarkComparisonChart({ points, investmentLabel, investmentCurrency, benchmark, benchmarkLabel, benchmarkCurrency }: Props) {
   // ETF는 거래일별, 아파트는 KB Land 주간 조사일별 — 두 경우 모두 point.baseDate가 실제 일자라
   // 툴팁은 항상 연도 포함 전체 일자 포맷터를 쓴다. 축은 아파트 기본 조회 기간이 1~5년이라
   // 연도 없는 MM.DD만으로는 어느 해인지 구분이 안 돼 별도로 연도를 포함한 포맷터를 쓴다.
   const isDaily = benchmark.assetType === 'ETF'
-  const formatAxisLabel = isDaily ? formatHousingBenchmarkAxisDate : formatHousingBenchmarkAxisWeek
-  const formatTooltipLabel = formatHousingBenchmarkDate
+  const formatAxisLabel = isDaily ? formatBenchmarkAxisDate : formatBenchmarkAxisWeek
+  const formatTooltipLabel = formatBenchmarkDate
 
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
@@ -46,11 +46,11 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-0.5 w-3.5 rounded-full bg-chart-1" />
-              {formatHousingBenchmarkSeriesLabel(investmentLabel, investmentCurrency)}
+              {formatBenchmarkSeriesLabel(investmentLabel, investmentCurrency)}
             </span>
             <span className="flex items-center gap-1.5">
               <span className="inline-block h-0 w-3.5 border-t-2 border-dashed border-muted-foreground" />
-              {formatHousingBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
+              {formatBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
             </span>
           </div>
         </div>
@@ -66,9 +66,9 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
           tooltip={{
             labelFormatter: (label) => formatTooltipLabel(String(label)),
             formatter: (value, name, item) => {
-              const point = item.payload as HousingBenchmarkPoint
+              const point = item.payload as BenchmarkPoint
               return [
-                formatHousingBenchmarkTooltipValue(value, item.dataKey as HousingBenchmarkSeriesKey, point, isDaily),
+                formatBenchmarkTooltipValue(value, item.dataKey as BenchmarkSeriesKey, point, isDaily),
                 String(name),
               ]
             },
@@ -77,7 +77,7 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
           <Line
             type="monotone"
             dataKey="investmentIndex"
-            name={formatHousingBenchmarkSeriesLabel(investmentLabel, investmentCurrency)}
+            name={formatBenchmarkSeriesLabel(investmentLabel, investmentCurrency)}
             stroke="var(--chart-1)"
             strokeWidth={2.5}
             dot={false}
@@ -85,7 +85,7 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
           <Line
             type="monotone"
             dataKey="benchmarkIndex"
-            name={formatHousingBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
+            name={formatBenchmarkSeriesLabel(benchmarkLabel, benchmarkCurrency)}
             // 투자선(chart-1)과 chart-2는 다크 1.07:1로 사실상 같은 색 — 비교 기준선은 무채색 점선으로 뺀다(라이트 4.9:1, 다크 7.0:1)
             stroke="var(--muted-foreground)"
             strokeWidth={2}
@@ -94,7 +94,7 @@ export function HousingBenchmarkChart({ points, investmentLabel, investmentCurre
           />
         </ChartFrame>
         <p className="mt-2 text-xs text-muted-foreground">
-          {housingBenchmarkChartNotice(isDaily)}
+          {benchmarkChartNotice(isDaily)}
           {points[0]?.baseDate ? ` 비교 시작일은 ${formatTooltipLabel(points[0].baseDate)}입니다.` : ''}
         </p>
       </div>

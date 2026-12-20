@@ -2,12 +2,12 @@ import { Surface } from '@shared/ui/Surface'
 import type { Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'
 import { pnlTextClass, fmtSignedPercent, fmtSignedPercentPoint } from '@shared/lib/format'
-import type { HousingBenchmarkSummary as HousingBenchmarkSummaryData } from '@domains/stats/model/types'
+import type { BenchmarkSummary as BenchmarkSummaryData } from '@domains/stats/model/types'
 import { TableHeadCell } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 
 interface Props {
-  summary: HousingBenchmarkSummaryData
+  summary: BenchmarkSummaryData
   investmentLabel: string
   benchmarkLabel: string
   investmentCurrency: Currency
@@ -16,8 +16,8 @@ interface Props {
 
 const METRICS: {
   label: string
-  investmentKey: keyof HousingBenchmarkSummaryData
-  benchmarkKey: keyof HousingBenchmarkSummaryData
+  investmentKey: keyof BenchmarkSummaryData
+  benchmarkKey: keyof BenchmarkSummaryData
   /** 낙폭은 늘 0 이하라 손익색(파랑=하락)을 입히면 모든 값이 '나쁨'처럼 보인다 — 백테스트처럼 무채색으로 둔다 */
   neutral?: boolean
 }[] = [
@@ -39,7 +39,7 @@ const METRICS: {
   },
 ]
 
-export function HousingBenchmarkSummary({ summary, investmentLabel, investmentCurrency, benchmarkLabel, benchmarkCurrency }: Props) {
+export function BenchmarkComparisonSummary({ summary, investmentLabel, investmentCurrency, benchmarkLabel, benchmarkCurrency }: Props) {
   const annualizedUnavailable = summary.investmentAnnualizedReturn == null || summary.benchmarkAnnualizedReturn == null
 
   return (

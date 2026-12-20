@@ -10,7 +10,7 @@ import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
-import { formatGrowth, formatHousingBenchmarkAxisWeek, formatHousingBenchmarkDate, formatHousingIndexValue, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/housingBenchmarkChartFormatters'
+import { formatGrowth, formatBenchmarkAxisWeek, formatBenchmarkDate, formatIndexValue, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/benchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -64,11 +64,11 @@ export function HousingPriceIndexChart({ enabled, period, regionCode, regionLabe
                 x="baseDate"
                 title={`${regionLabel} 아파트 매매가격지수 선 차트`}
                 height="lg"
-                xFormat={formatHousingBenchmarkAxisWeek}
+                xFormat={formatBenchmarkAxisWeek}
                 yWidth={40}
                 tooltip={{
-                  labelFormatter: (label) => formatHousingBenchmarkDate(String(label)),
-                  formatter: (value) => formatHousingIndexValue(value),
+                  labelFormatter: (label) => formatBenchmarkDate(String(label)),
+                  formatter: (value) => formatIndexValue(value),
                 }}
               >
                 <Line type="monotone" dataKey="indexValue" name="매매가격지수" stroke="var(--chart-2)" strokeWidth={2.5} dot={false} />

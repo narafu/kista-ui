@@ -26,12 +26,12 @@ export type StatsCyclesFilters = {
 // 벤치마크 비교 요청 쿼리 — 필터 훅이 서버 계약 모양 그대로 만든다(HOUSING이면 regionCode, ETF면 symbol)
 export type BenchmarkComparisonQuery = NonNullable<paths['/api/stats/housing-benchmark']['get']['parameters']['query']>
 
-export type HousingBenchmark = Schema<'HousingBenchmarkDefinition'>
-export type HousingBenchmarkSummary = Schema<'HousingBenchmarkSummary'>
-export type HousingBenchmarkPoint = Schema<'HousingBenchmarkPoint'>
-export type HousingBenchmarkQuality = Schema<'HousingBenchmarkQuality'>
-export type HousingBenchmarkComparison = Schema<'HousingBenchmarkComparisonResponse'>
-export type BenchmarkEmptyReason = NonNullable<HousingBenchmarkComparison['emptyReason']>
+export type BenchmarkDefinition = Schema<'HousingBenchmarkDefinition'>
+export type BenchmarkSummary = Schema<'HousingBenchmarkSummary'>
+export type BenchmarkPoint = Schema<'HousingBenchmarkPoint'>
+export type BenchmarkQuality = Schema<'HousingBenchmarkQuality'>
+export type BenchmarkComparisonResult = Schema<'HousingBenchmarkComparisonResponse'>
+export type BenchmarkEmptyReason = NonNullable<BenchmarkComparisonResult['emptyReason']>
 
 export type HousingBenchmarkSeries = Schema<'HousingBenchmarkSeriesResponse'>
 export type HousingBenchmarkRegion = Schema<'HousingBenchmarkRegionItem'>
