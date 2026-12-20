@@ -10,7 +10,7 @@ import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
-import { formatCagr, formatHousingBenchmarkAxisWeek, formatHousingBenchmarkDate, formatHousingIndexValue } from '@domains/stats/lib/housingBenchmarkChartFormatters'
+import { formatGrowth, formatHousingBenchmarkAxisWeek, formatHousingBenchmarkDate, formatHousingIndexValue, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/housingBenchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -29,20 +29,20 @@ export function HousingPriceIndexChart({ enabled, period, regionCode, regionLabe
   )
   const data = query.data
   const points = useMemo(() => data?.points ?? [], [data])
-  // 조회 기간 첫·마지막 지수 기준 연평균 상승률(CAGR, 서버 계산) — 배지용
-  const cagr = data?.cagr ?? null
+  // 조회 기간 첫·마지막 지수 기준 상승률(서버 계산) — 배지용
+  const growth = growthValue(data?.cagr, data?.periodReturn)
 
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
       <div className="px-4 pb-3">
         <SectionTitle className="flex flex-wrap items-center gap-1.5">
           {regionLabel} 아파트 매매가격지수
-          <span className={cn('text-xs', cagr == null ? 'text-muted-foreground' : pnlTextClass(cagr))}>
-            {formatCagr(cagr)}
+          <span className={cn('text-xs', growth == null ? 'text-muted-foreground' : pnlTextClass(growth))}>
+            {formatGrowth(data?.cagr, data?.periodReturn)}
           </span>
         </SectionTitle>
         <p className="mt-1 text-xs text-muted-foreground">
-          KB Land 주간 조사일 기준 · 투자 기록과 비교하지 않는 원본 지수입니다. 배지는 조회 기간 연평균 상승률입니다.
+          KB Land 주간 조사일 기준 · 투자 기록과 비교하지 않는 원본 지수입니다. {GROWTH_BADGE_NOTE}
         </p>
       </div>
       <div className="px-2 pb-4 sm:px-6 sm:pb-6">

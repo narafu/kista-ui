@@ -47,16 +47,17 @@ export function formatHousingBenchmarkAxisMonth(value: string) {
   return parsed ? `${parsed.year}.${String(parsed.month).padStart(2, '0')}` : value
 }
 
+// 아래 일자 포맷터는 비교·원본 일별/주별 차트 전용이라 입력이 항상 YYYY-MM-DD다 — 형식이 다르면 그대로 보인다
 export function formatHousingBenchmarkDate(value: string) {
   const parsed = parseDate(value)
-  return parsed ? `${parsed.year}년 ${parsed.month}월 ${parsed.day}일` : formatHousingBenchmarkMonth(value)
+  return parsed ? `${parsed.year}년 ${parsed.month}월 ${parsed.day}일` : value
 }
 
 export function formatHousingBenchmarkAxisDate(value: string) {
   const parsed = parseDate(value)
   return parsed
     ? `${String(parsed.month).padStart(2, '0')}.${String(parsed.day).padStart(2, '0')}`
-    : formatHousingBenchmarkAxisMonth(value)
+    : value
 }
 
 // 아파트(주간) 축 전용 — 기본 조회 기간이 1~5년이라 연도 없는 MM.DD만으로는 축만 훑을 때
@@ -65,14 +66,27 @@ export function formatHousingBenchmarkAxisWeek(value: string) {
   const parsed = parseDate(value)
   return parsed
     ? `${parsed.year.slice(2)}.${String(parsed.month).padStart(2, '0')}.${String(parsed.day).padStart(2, '0')}`
-    : formatHousingBenchmarkAxisMonth(value)
+    : value
 }
 
-export function formatCagr(value: number | null) {
-  if (value == null) return '-'
+function signedPercent(value: number) {
   const pct = value * 100
-  return `${pct >= 0 ? '+' : ''}${fmtDecimal(pct, 1)}%/년`
+  return `${pct >= 0 ? '+' : ''}${fmtDecimal(pct, 1)}%`
 }
+
+// 원본 시세 배지 — 조회 기간이 1년 이상이면 연평균(서버 cagr), 그보다 짧으면 기간 상승률(서버 periodReturn)
+export function formatGrowth(cagr: number | null | undefined, periodReturn: number | null | undefined) {
+  if (cagr != null) return `${signedPercent(cagr)}/년`
+  if (periodReturn != null) return `${signedPercent(periodReturn)} (기간)`
+  return '-'
+}
+
+// 배지 색 기준 값 — 연평균이 있으면 그것, 없으면 기간 상승률
+export function growthValue(cagr: number | null | undefined, periodReturn: number | null | undefined) {
+  return cagr ?? periodReturn ?? null
+}
+
+export const GROWTH_BADGE_NOTE = '배지는 조회 기간이 1년 이상이면 연평균, 그보다 짧으면 기간 상승률입니다.'
 
 // 비교 차트(투자·벤치마크 정규화 지수)와 '없음' 선택 시 단독 매매가격지수 차트가 함께 사용한다
 export function formatHousingIndexValue(value: unknown) {

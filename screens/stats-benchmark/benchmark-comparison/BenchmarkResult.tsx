@@ -1,6 +1,6 @@
 'use client'
 
-import type { HousingBenchmark, HousingBenchmarkComparison } from '@domains/stats/model/types'
+import type { HousingBenchmarkComparison } from '@domains/stats/model/types'
 import type { Currency } from '@shared/lib/api-schema'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
@@ -14,9 +14,7 @@ interface Props {
   activeAsset: 'ETF' | 'HOUSING'
   investmentLabel: string
   investmentCurrency: Currency
-  benchmarkLabel: string
   benchmarkCurrency: 'USD' | 'KRW'
-  fallbackBenchmark: HousingBenchmark
 }
 
 export function BenchmarkResult({
@@ -24,9 +22,7 @@ export function BenchmarkResult({
   activeAsset,
   investmentLabel,
   investmentCurrency,
-  benchmarkLabel,
   benchmarkCurrency,
-  fallbackBenchmark,
 }: Props) {
   const data = query.data
   if (query.isLoading) return <BenchmarkLoading />
@@ -45,15 +41,15 @@ export function BenchmarkResult({
           summary={data.summary}
           investmentLabel={investmentLabel}
           investmentCurrency={investmentCurrency}
-          benchmarkLabel={benchmarkLabel}
+          benchmarkLabel={data.benchmark.label}
           benchmarkCurrency={benchmarkCurrency}
         />
         <HousingBenchmarkChart
           points={data.points ?? []}
           investmentLabel={investmentLabel}
           investmentCurrency={investmentCurrency}
-          benchmark={data.benchmark ?? fallbackBenchmark}
-          benchmarkLabel={benchmarkLabel}
+          benchmark={data.benchmark}
+          benchmarkLabel={data.benchmark.label}
           benchmarkCurrency={benchmarkCurrency}
         />
       </>

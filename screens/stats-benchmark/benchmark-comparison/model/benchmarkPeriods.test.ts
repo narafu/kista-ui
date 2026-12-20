@@ -5,7 +5,6 @@ import {
   toMonthEnd,
   subtractMonths,
   toMonthInput,
-  uniqueSymbols,
 } from './benchmarkPeriods'
 
 describe('toMonthInput', () => {
@@ -61,24 +60,12 @@ describe('emptyMessage', () => {
     expect(emptyMessage('INSUFFICIENT_OVERLAP', false)).toContain('최소 2주')
   })
 
-  it('INSUFFICIENT_COMMON_MONTHS도 동일하게 처리한다', () => {
-    expect(emptyMessage('INSUFFICIENT_COMMON_MONTHS', true)).toContain('거래일')
-    expect(emptyMessage('INSUFFICIENT_COMMON_MONTHS', false)).toContain('최소 2주')
-  })
-
   it('NO_INVESTMENT_DATA는 운용 기록 없음 문구를 반환한다', () => {
     expect(emptyMessage('NO_INVESTMENT_DATA', true)).toContain('선택한 기간에 전략 운용 기록이 없습니다.')
   })
 
-  it('그 외 사유·null·undefined는 기본 문구를 반환한다', () => {
+  it('사유가 없으면 기본 문구를 반환한다', () => {
     expect(emptyMessage(null, true)).toBe('비교할 수 있는 데이터가 충분하지 않습니다.')
     expect(emptyMessage(undefined, true)).toBe('비교할 수 있는 데이터가 충분하지 않습니다.')
-    expect(emptyMessage('UNKNOWN_REASON', true)).toBe('비교할 수 있는 데이터가 충분하지 않습니다.')
-  })
-})
-
-describe('uniqueSymbols', () => {
-  it('공백 제거·대문자 정규화 후 중복을 제거한다', () => {
-    expect(uniqueSymbols([' spy ', 'SPY', 'qqq', ''])).toEqual(['SPY', 'QQQ'])
   })
 })

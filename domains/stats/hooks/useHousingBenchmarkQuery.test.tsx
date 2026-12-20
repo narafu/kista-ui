@@ -6,10 +6,9 @@ import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import type { Schema } from '@shared/lib/api-schema'
 import { mockApi } from '@testing/mockApi'
 import type {
+  BenchmarkComparisonQuery,
   HousingBenchmark,
   HousingBenchmarkComparison,
-  HousingBenchmarkParams,
-  HousingBenchmarkPeriod,
   HousingBenchmarkPoint,
   HousingBenchmarkQuality,
   HousingBenchmarkSummary,
@@ -24,10 +23,6 @@ type Assert<Condition extends true> = Condition
 type _BenchmarkMatchesSchema = Assert<Equal<
   HousingBenchmark,
   Schema<'HousingBenchmarkDefinition'>
->>
-type _PeriodMatchesSchema = Assert<Equal<
-  HousingBenchmarkPeriod,
-  Schema<'HousingBenchmarkPeriod'>
 >>
 type _SummaryMatchesSchema = Assert<Equal<
   HousingBenchmarkSummary,
@@ -46,7 +41,7 @@ type _ComparisonMatchesSchema = Assert<Equal<
   Schema<'HousingBenchmarkComparisonResponse'>
 >>
 
-const params: HousingBenchmarkParams = {
+const params: BenchmarkComparisonQuery = {
   scope: 'PORTFOLIO',
   benchmarkType: 'HOUSING',
   regionCode: '11680',
@@ -65,7 +60,6 @@ const response: HousingBenchmarkComparison = {
     label: '강남구 매매가격지수',
     sourceUpdatedDate: '2026-07-01',
   },
-  period: { fromDate: '2021-07-01', toDate: '2026-07-01', pointCount: 61 },
   summary: null,
   points: [{
     baseDate: '2026-07-01',
@@ -74,9 +68,7 @@ const response: HousingBenchmarkComparison = {
     investmentPeriodReturn: 3.2,
     benchmarkPeriodReturn: 1.4,
   }],
-  currentExchangeRate: null,
   quality: {
-    method: 'MONTHLY',
     investmentCurrency: 'USD',
     benchmarkCurrency: 'KRW',
     notice: 'test',
@@ -121,7 +113,7 @@ describe('useHousingBenchmarkQuery', () => {
 
   it('sends symbol instead of regionCode for ETF benchmarks', async () => {
     const { requests } = mockApi({ 'GET /api/stats/housing-benchmark': response })
-    const etfParams: HousingBenchmarkParams = { scope: 'STRATEGY', strategyId: 's1', benchmarkType: 'ETF', symbol: 'SPY' }
+    const etfParams: BenchmarkComparisonQuery = { scope: 'STRATEGY', strategyId: 's1', benchmarkType: 'ETF', symbol: 'SPY' }
     const { result } = renderHook(() => useHousingBenchmarkQuery(etfParams, true), {
       wrapper: createWrapper(queryClient),
     })
@@ -163,5 +155,23 @@ describe('useHousingBenchmarkQuery', () => {
 
     expect(result.current.data).toEqual(response)
     expect(result.current.isPlaceholderData).toBe(true)
+  })
+
+  it('does not keep the other asset type response while switching ETF and housing', async () => {
+    let calls = 0
+    const { requests } = mockApi({
+      'GET /api/stats/housing-benchmark': () => (++calls === 1 ? response : new Promise<never>(() => {})),
+    })
+    const { result, rerender } = renderHook(
+      ({ queryParams }) => useHousingBenchmarkQuery(queryParams, true),
+      { initialProps: { queryParams: params }, wrapper: createWrapper(queryClient) },
+    )
+    await waitFor(() => expect(result.current.data).toEqual(response))
+
+    rerender({ queryParams: { scope: 'PORTFOLIO', benchmarkType: 'ETF', symbol: 'SPY' } })
+
+    await waitFor(() => expect(requests).toHaveLength(2))
+    expect(result.current.data).toBeUndefined()
+    expect(result.current.isLoading).toBe(true)
   })
 })

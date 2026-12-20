@@ -14,7 +14,7 @@ const BASE_SUMMARY: HousingBenchmarkSummaryData = {
 }
 
 describe('HousingBenchmarkSummary', () => {
-  it('연환산 수익률이 모두 있으면 1년 미만 안내를 표시하지 않는다', () => {
+  it('연환산 수익률이 모두 있으면 1년 이하 안내를 표시하지 않는다', () => {
     render(
       <HousingBenchmarkSummary
         summary={BASE_SUMMARY}
@@ -25,10 +25,10 @@ describe('HousingBenchmarkSummary', () => {
       />,
     )
 
-    expect(screen.queryByText(/1년 미만/)).not.toBeInTheDocument()
+    expect(screen.queryByText(/1년\(365일\)을 넘지 않아/)).not.toBeInTheDocument()
   })
 
-  it('연환산 수익률이 null이면 1년 미만이라 미표시라는 안내를 표시한다', () => {
+  it('연환산 수익률이 null이면 1년을 넘지 않아 미표시라는 안내를 표시한다', () => {
     render(
       <HousingBenchmarkSummary
         summary={{ ...BASE_SUMMARY, investmentAnnualizedReturn: null, benchmarkAnnualizedReturn: null }}
@@ -39,7 +39,7 @@ describe('HousingBenchmarkSummary', () => {
       />,
     )
 
-    expect(screen.getByText(/1년 미만/)).toBeInTheDocument()
+    expect(screen.getByText(/1년\(365일\)을 넘지 않아/)).toBeInTheDocument()
   })
 
   it('투자 통화는 서버가 준 전략 계좌 통화로 표기한다', () => {

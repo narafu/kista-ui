@@ -1,8 +1,8 @@
 import type { EtfBenchmarkSymbol } from '@domains/stats/model/types'
 
-// ETF 벤치마크 안내: 서버 quality.notice가 누락된 경우에도 통화 기준 안내가 사라지지 않도록 하는 클라이언트 폴백
+// ETF 안내 박스 기본 문구 — 비교 응답이 없을 때('없음' 선택·응답 전) 데이터 기준을 알린다. 비교 응답이 있으면 서버 quality.notice를 쓴다
 export const ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK =
-  '전략 운용 기록 기반 근사치입니다. 투자 성과는 전략 계좌 통화, ETF 벤치마크는 USD 기준이며 현재 환율은 성과 계산에 반영하지 않습니다.'
+  'ETF 벤치마크는 USD, 배당을 넣지 않은 종가(분할만 조정) 기준입니다. 원본 시세 차트의 날짜는 미국 거래일입니다.'
 
 export interface EtfBenchmarkContent {
   symbol: EtfBenchmarkSymbol
@@ -49,12 +49,11 @@ const ETF_BENCHMARKS: EtfBenchmarkContent[] = [
   },
 ]
 
-// 표에 없는 심볼은 API가 UI보다 먼저 새 ETF를 내린 경우다 — 소개 없이 심볼만 보인다
-export function getEtfBenchmarkContent(symbol: string): EtfBenchmarkContent {
-  const normalizedSymbol = symbol.trim().toUpperCase() as EtfBenchmarkSymbol
-  return ETF_BENCHMARKS.find((item) => item.symbol === normalizedSymbol) ?? {
-    symbol: normalizedSymbol,
-    label: normalizedSymbol,
+// 표에 없는 심볼은 API가 UI보다 먼저 새 ETF를 내린 경우다 — 소개 없이 심볼만 보인다(meta 심볼은 이미 대문자 티커)
+export function getEtfBenchmarkContent(symbol: EtfBenchmarkSymbol): EtfBenchmarkContent {
+  return ETF_BENCHMARKS.find((item) => item.symbol === symbol) ?? {
+    symbol,
+    label: symbol,
     riskChipLabel: '-',
     description: '아직 소개가 준비되지 않은 ETF입니다.',
   }

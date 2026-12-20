@@ -1,14 +1,15 @@
-import type { EtfBenchmarkSymbol, HousingBenchmark } from '@domains/stats/model/types'
+import type { EtfBenchmarkSymbol } from '@domains/stats/model/types'
 import { fmtDate } from '@shared/lib/format'
 import { ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK, getEtfBenchmarkContent } from './housingBenchmarkContent'
 
 interface Props {
-  benchmark?: HousingBenchmark
-  notice?: string
+  symbol: EtfBenchmarkSymbol
+  notice?: string           // 비교 응답의 통화·데이터 기준 안내 — 없으면('없음' 선택·응답 전) 클라이언트 기본 문구
+  sourceUpdatedDate?: string
 }
 
-export function HousingBenchmarkInfo({ benchmark, notice }: Props) {
-  const etfContent = getEtfBenchmarkContent((benchmark?.symbol ?? 'SPY') as EtfBenchmarkSymbol)
+export function HousingBenchmarkInfo({ symbol, notice, sourceUpdatedDate }: Props) {
+  const etfContent = getEtfBenchmarkContent(symbol)
 
   return (
     <section aria-labelledby="housing-benchmark-info-title" className="border-t border-border pt-5 text-sm">
@@ -38,8 +39,7 @@ export function HousingBenchmarkInfo({ benchmark, notice }: Props) {
           <p className="mt-2 text-foreground">{notice ?? ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK}</p>
           <p className="mt-1">
             데이터 출처: Alpaca Market Data (일별 종가)
-            {benchmark?.sourceUpdatedDate ? ` · 업데이트 ` : ''}
-            {benchmark?.sourceUpdatedDate ? <time dateTime={benchmark.sourceUpdatedDate}>{fmtDate(benchmark.sourceUpdatedDate)}</time> : null}
+            {sourceUpdatedDate ? <> · 업데이트 <time dateTime={sourceUpdatedDate}>{fmtDate(sourceUpdatedDate)}</time></> : null}
           </p>
         </div>
       </div>

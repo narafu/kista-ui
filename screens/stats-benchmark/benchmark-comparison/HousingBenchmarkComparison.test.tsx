@@ -20,7 +20,7 @@ vi.mock('@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend', 
 }))
 
 const API_QUALITY_NOTICE =
-  '전략 운용 기록 기반 근사치입니다. 투자 성과는 USD, 아파트 매매가격지수는 KRW 현지 통화 기준이며 현재 환율은 성과 계산에 반영하지 않습니다. 벤치마크 시점은 KB Land 주간 조사일(매주 월요일) 기준입니다.'
+  '전략 운용 기록 기반 근사치입니다. 투자 성과는 USD, 아파트 매매가격지수는 KRW 현지 통화 기준이며 환율은 반영하지 않습니다. 벤치마크 시점은 KB Land 주간 조사일(매주 월요일) 기준이며, 투자 최대 낙폭도 그 주간 시점으로 계산합니다.'
 
 const MOCK_REGIONS = [
   { code: '1100000000', name: '서울' },
@@ -55,11 +55,6 @@ const COMPARISON: HousingBenchmarkComparisonData = {
   scope: 'PORTFOLIO',
   strategy: null,
   benchmark: HOUSING_BENCHMARK,
-  period: {
-    fromDate: '2021-07-01',
-    toDate: '2026-07-01',
-    pointCount: 61,
-  },
   summary: {
     investmentCumulativeReturn: 0.842,
     benchmarkCumulativeReturn: 0.517,
@@ -85,14 +80,7 @@ const COMPARISON: HousingBenchmarkComparisonData = {
       benchmarkPeriodReturn: -0.004,
     },
   ],
-  currentExchangeRate: {
-    midRate: 1365.2,
-    fetchedAt: '2026-07-19T01:30:00Z',
-    source: 'FRANKFURTER',
-    rateDate: '2026-07-17',
-  },
   quality: {
-    method: 'ESTIMATED_TIME_WEIGHTED_RETURN',
     investmentCurrency: 'USD',
     benchmarkCurrency: 'KRW',
     notice: API_QUALITY_NOTICE,
@@ -131,7 +119,6 @@ const QLD_STRATEGY_COMPARISON: HousingBenchmarkComparisonData = {
     sourceUpdatedDate: '2026-07-01',
   },
   quality: {
-    method: 'ESTIMATED_TIME_WEIGHTED_RETURN',
     investmentCurrency: 'USD',
     benchmarkCurrency: 'USD',
     notice: '전략 운용 기록 기반 근사치입니다. 투자와 ETF 벤치마크 모두 USD 기준이며 환율 변수가 없습니다.',
@@ -510,7 +497,13 @@ describe('HousingBenchmarkComparison', () => {
   it("ETF 탭에서 '없음'을 고르면 안내 박스에 직전 비교 응답의 통화 안내를 쓰지 않는다", async () => {
     const user = userEvent.setup()
     const COMPARISON_NOTICE = '비교 응답에서 온 안내 문구'
-    mockQuery({ ...QLD_STRATEGY_COMPARISON, scope: 'PORTFOLIO', strategy: null, quality: { ...QLD_STRATEGY_COMPARISON.quality, notice: COMPARISON_NOTICE } })
+    mockQuery({
+      ...QLD_STRATEGY_COMPARISON,
+      scope: 'PORTFOLIO',
+      strategy: null,
+      benchmark: { ...QLD_STRATEGY_COMPARISON.benchmark, symbol: 'SPY', label: 'SPY' },
+      quality: { ...QLD_STRATEGY_COMPARISON.quality, notice: COMPARISON_NOTICE },
+    })
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
     expect(await screen.findByText(COMPARISON_NOTICE)).toBeInTheDocument()
 
@@ -523,7 +516,10 @@ describe('HousingBenchmarkComparison', () => {
   it('ETF 벤치마크 응답은 USD 통화 표기와 ETF 안내 문구를 표시한다', async () => {
     const user = userEvent.setup()
     mockQuery(QLD_STRATEGY_COMPARISON)
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    // 안내 박스는 지금 고른 심볼을 따른다 — 응답 심볼(QLD)과 맞추려고 QLD를 기본값으로 둔다
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, {
+      benchmarkEtf: { allowedValues: ['SPY', 'QLD'], defaultValue: 'QLD' },
+    })
     await user.click(screen.getByRole('button', { name: 'ETF' }))
 
     // 서버 label은 티커만이고 정식 명칭은 보이지 않는다
@@ -701,20 +697,10 @@ describe('HousingBenchmarkComparison', () => {
     expect(screen.getByRole('combobox', { name: '전략' })).toHaveTextContent('전체')
   })
 
-  it('현재 환율이 null이어도 차트·요약·비교표를 유지한다', async () => {
-    mockQuery({ ...COMPARISON, currentExchangeRate: null })
-    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
-
-    expect(await screen.findByTestId('housing-benchmark-chart')).toBeInTheDocument()
-    expect(screen.getByText('+32.5%p')).toBeInTheDocument()
-    expect(screen.getByRole('table', { name: '장기 성과 지표 비교' })).toBeInTheDocument()
-    expect(screen.queryByText(/1 USD =/)).not.toBeInTheDocument()
-    expect(screen.queryByText(/환율.*불러오지 못/)).not.toBeInTheDocument()
-  })
 
   it('데이터 부족 사유는 자산별로 다른 단위(거래일/주)로 안내한다', async () => {
     const user = userEvent.setup()
-    mockQuery({ ...COMPARISON, summary: null, points: [], emptyReason: 'INSUFFICIENT_COMMON_MONTHS' })
+    mockQuery({ ...COMPARISON, summary: null, points: [], emptyReason: 'INSUFFICIENT_OVERLAP' })
     render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
 
     expect(await screen.findByText(/최소 2개 거래일/)).toBeInTheDocument()

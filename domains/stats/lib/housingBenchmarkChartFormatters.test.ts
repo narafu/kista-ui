@@ -1,6 +1,8 @@
 import { describe, expect, it } from 'vitest'
 import type { HousingBenchmarkPoint } from '@domains/stats/model/types'
 import {
+  formatGrowth,
+  growthValue,
   formatHousingBenchmarkAxisDate,
   formatHousingBenchmarkAxisMonth,
   formatHousingBenchmarkAxisWeek,
@@ -56,5 +58,12 @@ describe('housing benchmark chart formatters', () => {
     expect(housingBenchmarkChartNotice(false)).toBe('주간 지수와 수익률은 서버 계산값입니다.')
     expect(housingBenchmarkChartNotice(true)).toBe('일별 지수와 수익률은 서버 계산값입니다.')
     expect(housingBenchmarkChartNotice(false)).not.toContain('환율')
+  })
+
+  it('원본 시세 배지는 1년 이상이면 연평균, 짧으면 기간 상승률, 둘 다 없으면 -를 보인다', () => {
+    expect(formatGrowth(0.1, 0.25)).toBe('+10.0%/년')
+    expect(formatGrowth(null, -0.032)).toBe('-3.2% (기간)')
+    expect(formatGrowth(null, null)).toBe('-')
+    expect(growthValue(null, -0.032)).toBe(-0.032)
   })
 })
