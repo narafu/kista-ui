@@ -2,6 +2,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import {
   kstDateMinusDays,
   kstWeekStartDate,
+  usLastSettledDate,
   parseRangePreset,
   resolveRange,
   resolveRangeStrict,
@@ -90,5 +91,24 @@ describe('parseRangePreset', () => {
     expect(parseRangePreset('180d', '30d', presets)).toBe('180d')
     expect(parseRangePreset('7d', '30d', presets)).toBe('30d')
     expect(parseRangePreset('bogus', '30d', presets)).toBe('30d')
+  })
+})
+
+describe('usLastSettledDate', () => {
+  it('뉴욕 16:16 전이면 뉴욕 어제가 마지막 확정일이다', () => {
+    // 2026-12-18 16:15 뉴욕(EST) = 21:15Z = KST 12-19 06:15
+    expect(usLastSettledDate(new Date('2026-12-18T21:15:00Z'))).toBe('2026-12-17')
+  })
+
+  it('뉴욕 16:16부터는 뉴욕 오늘이다 — KST 오전·낮에는 전날 미국장 봉까지 고를 수 있다', () => {
+    expect(usLastSettledDate(new Date('2026-12-18T21:16:00Z'))).toBe('2026-12-18')
+    // KST 12-19 13:00 = 뉴욕 12-18 23:00
+    expect(usLastSettledDate(new Date('2026-12-19T04:00:00Z'))).toBe('2026-12-18')
+  })
+
+  it('서머타임에도 뉴욕 현지 시각으로 판정한다', () => {
+    // 2026-07-10 16:16 뉴욕(EDT) = 20:16Z
+    expect(usLastSettledDate(new Date('2026-07-10T20:15:00Z'))).toBe('2026-07-09')
+    expect(usLastSettledDate(new Date('2026-07-10T20:16:00Z'))).toBe('2026-07-10')
   })
 })
