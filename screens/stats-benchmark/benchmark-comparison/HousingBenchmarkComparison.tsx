@@ -62,7 +62,8 @@ export function HousingBenchmarkComparison({ enabled, defaultTo }: Props) {
   const isPortfolio = baseParams.scope === 'PORTFOLIO'
   const params = isPortfolio ? { ...baseParams, currency } : baseParams
   const query = useHousingBenchmarkQuery(params, enabled && canQuery)
-  const data = query.data
+  // '없음'에서는 요청을 멈춰도 같은 키의 캐시(직전 '전체' 응답)가 남아 있어 그 값을 쓰지 않는다
+  const data = canQuery ? query.data : undefined
   const benchmarkLabel = resolveBenchmarkLabel(selection, data, selectedRegionName)
   // 투자 통화는 STRATEGY면 전략 계좌 통화(USD·KRW), 전체 포트폴리오면 요청한 합산 통화 — 서버 quality가 SSOT
   const investmentCurrency = toCurrency(data?.quality?.investmentCurrency) ?? 'USD'

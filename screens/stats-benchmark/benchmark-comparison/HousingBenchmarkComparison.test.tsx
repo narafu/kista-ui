@@ -480,6 +480,46 @@ describe('HousingBenchmarkComparison', () => {
     expect(screen.queryByText('전체 포트폴리오 · USD')).not.toBeInTheDocument()
   })
 
+  it('자산 탭을 바꾸면 새 응답이 올 때까지 이전 자산의 비교 결과를 보이지 않는다', async () => {
+    const user = userEvent.setup()
+    const QLD_PORTFOLIO = { ...QLD_STRATEGY_COMPARISON, scope: 'PORTFOLIO' as const, strategy: null }
+    net.benchmark = (query) => (query.get('benchmarkType') === 'ETF' ? QLD_PORTFOLIO : (PENDING as never))
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    expect(await screen.findByText('QLD (USD): benchmarkIndex')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: '아파트' }))
+
+    // 아파트 응답이 오기 전 — ETF 결과를 아파트 탭 아래에 남기지 않고 로딩으로 둔다
+    expect(await screen.findByRole('status', { name: '벤치마크 비교 불러오는 중' })).toBeInTheDocument()
+    expect(screen.queryByText('QLD (USD): benchmarkIndex')).not.toBeInTheDocument()
+  })
+
+  it('아파트에서 ETF로 돌아와도 아파트 비교 결과를 ETF 탭에 보이지 않는다', async () => {
+    const user = userEvent.setup()
+    net.benchmark = (query) => (query.get('benchmarkType') === 'HOUSING' ? COMPARISON : (PENDING as never))
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    await user.click(screen.getByRole('button', { name: '아파트' }))
+    expect(await screen.findByText('서울 아파트 매매가격지수 (KRW): benchmarkIndex')).toBeInTheDocument()
+
+    await user.click(screen.getByRole('button', { name: 'ETF' }))
+
+    expect(await screen.findByRole('status', { name: '벤치마크 비교 불러오는 중' })).toBeInTheDocument()
+    expect(screen.queryByText('서울 아파트 매매가격지수 (KRW): benchmarkIndex')).not.toBeInTheDocument()
+  })
+
+  it("ETF 탭에서 '없음'을 고르면 안내 박스에 직전 비교 응답의 통화 안내를 쓰지 않는다", async () => {
+    const user = userEvent.setup()
+    const COMPARISON_NOTICE = '비교 응답에서 온 안내 문구'
+    mockQuery({ ...QLD_STRATEGY_COMPARISON, scope: 'PORTFOLIO', strategy: null, quality: { ...QLD_STRATEGY_COMPARISON.quality, notice: COMPARISON_NOTICE } })
+    render(<HousingBenchmarkComparison enabled defaultTo="2026-07-17" />)
+    expect(await screen.findByText(COMPARISON_NOTICE)).toBeInTheDocument()
+
+    await pick(user, '전략', '없음 (벤치마크만 보기)')
+
+    expect(screen.queryByText(COMPARISON_NOTICE)).not.toBeInTheDocument()
+    expect(screen.getByText('SPY 안내')).toBeInTheDocument()
+  })
+
   it('ETF 벤치마크 응답은 USD 통화 표기와 ETF 안내 문구를 표시한다', async () => {
     const user = userEvent.setup()
     mockQuery(QLD_STRATEGY_COMPARISON)
