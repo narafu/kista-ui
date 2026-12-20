@@ -7,6 +7,11 @@ export type EtfBenchmarkSymbol = string
 export type EtfRequestSymbol = NonNullable<NonNullable<paths['/api/stats/housing-benchmark/etf-series']['get']['parameters']['query']>['symbol']>
 
 export type StrategyTypeStats = Schema<'TypeStats'>
+
+// 누적 자산 추이 기간 토글 — 서버 range 프리셋 코드 그대로 쓴다(날짜 계산은 서버). 생성 스펙의 range enum 안에서만 고른다
+type EquityCurveRange = NonNullable<NonNullable<paths['/api/stats/equity-curve']['get']['parameters']['query']>['range']>
+export const EQUITY_CURVE_RANGES = ['LAST_30_DAYS', 'LAST_3_MONTHS', 'LAST_6_MONTHS', 'LAST_1_YEAR', 'ALL'] as const satisfies readonly EquityCurveRange[]
+export type RangeKey = (typeof EQUITY_CURVE_RANGES)[number]
 export type StatsSummary = Schema<'StatsSummaryResponse'>
 
 export type EquityPoint = Schema<'EquityCurvePoint'>

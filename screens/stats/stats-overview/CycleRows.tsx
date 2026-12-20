@@ -18,14 +18,9 @@ function pnlClass(value: number | null | undefined) {
   return cn('tabular-nums', value != null ? pnlTextClass(value) : 'text-muted-foreground')
 }
 
-// 금액 색은 표시 단위로 반올림한 값으로 정한다 — "+0원"이 음수 색으로 보이지 않게
-function pnlMoneyClass(pnl: CyclePerformance['pnl']) {
-  return pnlClass(pnl == null ? pnl : roundMoney(pnl, 'USD'))
-}
-
-// 행 통화는 주식 계좌 통화(USD)다
-function PnlText({ pnl }: { pnl: CyclePerformance['pnl'] }) {
-  return <Amount value={pnl} currency="USD" signed />
+// 금액 색은 표시 단위로 반올림한 값으로 정한다 — "+0원"이 음수 색으로 보이지 않게. 금액 단위는 행의 계좌 통화
+function pnlMoneyClass({ pnl, currency }: CyclePerformance) {
+  return pnlClass(pnl == null ? pnl : roundMoney(pnl, currency))
 }
 
 // 날짜 안에서는 줄을 바꾸지 않는다 — PC 반쪽 폭에서도 "~" 앞뒤로만 나뉜다
@@ -78,7 +73,7 @@ export function CycleListBody({ cycles, accountsById, isLoading, isError, filter
     { key: 'strategy', header: '전략', mobile: 'badge', cell: (c) => <Badge tone="brand" size="sm">{labelOf('strategyTypes', c.strategyType)}</Badge> },
     { key: 'ticker', header: '종목', mobile: 'title', className: 'font-medium tabular-nums', cell: (c) => c.ticker ?? '-' },
     { key: 'period', header: '기간', className: 'text-muted-foreground', cell: (c) => <Period cycle={c} /> },
-    { key: 'pnl', header: '손익', numeric: true, className: (c) => pnlMoneyClass(c.pnl), cell: (c) => <PnlText pnl={c.pnl} /> },
+    { key: 'pnl', header: '손익', numeric: true, className: pnlMoneyClass, cell: (c) => <Amount value={c.pnl} currency={c.currency} signed /> },
     { key: 'returnRate', header: '수익률', numeric: true, className: (c) => pnlClass(c.returnRate), cell: (c) => fmtSignedPercent(c.returnRate) },
   ]
   return (
