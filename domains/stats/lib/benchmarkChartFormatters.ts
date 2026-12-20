@@ -74,16 +74,12 @@ function signedPercent(value: number) {
   return `${pct >= 0 ? '+' : ''}${fmtDecimal(pct, 1)}%`
 }
 
-// 원본 시세 배지 — 조회 기간이 1년 이상이면 연평균(서버 cagr), 그보다 짧으면 기간 상승률(서버 periodReturn)
-export function formatGrowth(cagr: number | null | undefined, periodReturn: number | null | undefined) {
-  if (cagr != null) return `${signedPercent(cagr)}/년`
-  if (periodReturn != null) return `${signedPercent(periodReturn)} (기간)`
-  return '-'
-}
-
-// 배지 색 기준 값 — 연평균이 있으면 그것, 없으면 기간 상승률
-export function growthValue(cagr: number | null | undefined, periodReturn: number | null | undefined) {
-  return cagr ?? periodReturn ?? null
+// 원본 시세 배지 — 조회 기간이 1년 이상이면 연평균(서버 cagr), 그보다 짧으면 기간 상승률(서버 periodReturn).
+// value는 배지 색(손익) 기준, text는 표시 문구
+export function growthBadge(cagr: number | null | undefined, periodReturn: number | null | undefined): { value: number | null; text: string } {
+  if (cagr != null) return { value: cagr, text: `${signedPercent(cagr)}/년` }
+  if (periodReturn != null) return { value: periodReturn, text: `${signedPercent(periodReturn)} (기간)` }
+  return { value: null, text: '-' }
 }
 
 export const GROWTH_BADGE_NOTE = '배지는 조회 기간이 1년 이상이면 연평균, 그보다 짧으면 기간 상승률입니다.'

@@ -22,7 +22,7 @@ interface Props {
   benchmark: BenchmarkDefinition
   benchmarkLabel: string
   investmentCurrency: Currency
-  benchmarkCurrency: 'USD' | 'KRW'
+  benchmarkCurrency: Currency
 }
 
 export function BenchmarkComparisonChart({ points, investmentLabel, investmentCurrency, benchmark, benchmarkLabel, benchmarkCurrency }: Props) {

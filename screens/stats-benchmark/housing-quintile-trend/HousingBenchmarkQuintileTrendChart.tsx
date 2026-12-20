@@ -13,7 +13,7 @@ import type { HousingBenchmarkRegion } from '@domains/stats/model/types'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
-import { formatGrowth, formatBenchmarkAxisMonth, formatBenchmarkMonth, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/benchmarkChartFormatters'
+import { formatBenchmarkAxisMonth, formatBenchmarkMonth, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -98,7 +98,7 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
               // 현재 조회 기간(상단 "비교 기간" 토글) 첫·마지막 시점 기준 상승률(서버 계산) — 범례 배지용
               const cagr = data?.quintileCagr[series.cagrKey]
               const periodReturn = data?.quintilePeriodReturn[series.cagrKey]
-              const growth = growthValue(cagr, periodReturn)
+              const badge = growthBadge(cagr, periodReturn)
               return (
                 <span key={series.dataKey} className="flex items-center gap-1.5">
                   <span
@@ -106,8 +106,8 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
                     style={{ backgroundColor: series.color }}
                   />
                   {series.label}
-                  <span className={cn('text-xs', growth == null ? 'text-muted-foreground' : pnlTextClass(growth))}>
-                    {formatGrowth(cagr, periodReturn)}
+                  <span className={cn('text-xs', badge.value == null ? 'text-muted-foreground' : pnlTextClass(badge.value))}>
+                    {badge.text}
                   </span>
                 </span>
               )

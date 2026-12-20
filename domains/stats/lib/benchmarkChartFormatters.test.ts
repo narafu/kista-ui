@@ -1,8 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import type { BenchmarkPoint } from '@domains/stats/model/types'
 import {
-  formatGrowth,
-  growthValue,
+  growthBadge,
   formatBenchmarkAxisDate,
   formatBenchmarkAxisMonth,
   formatBenchmarkAxisWeek,
@@ -61,9 +60,8 @@ describe('benchmark chart formatters', () => {
   })
 
   it('원본 시세 배지는 1년 이상이면 연평균, 짧으면 기간 상승률, 둘 다 없으면 -를 보인다', () => {
-    expect(formatGrowth(0.1, 0.25)).toBe('+10.0%/년')
-    expect(formatGrowth(null, -0.032)).toBe('-3.2% (기간)')
-    expect(formatGrowth(null, null)).toBe('-')
-    expect(growthValue(null, -0.032)).toBe(-0.032)
+    expect(growthBadge(0.1, 0.25)).toEqual({ value: 0.1, text: '+10.0%/년' })
+    expect(growthBadge(null, -0.032)).toEqual({ value: -0.032, text: '-3.2% (기간)' })
+    expect(growthBadge(null, null)).toEqual({ value: null, text: '-' })
   })
 })

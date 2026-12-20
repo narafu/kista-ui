@@ -11,7 +11,7 @@ interface Props {
   investmentLabel: string
   benchmarkLabel: string
   investmentCurrency: Currency
-  benchmarkCurrency: 'USD' | 'KRW'
+  benchmarkCurrency: Currency
 }
 
 const METRICS: {

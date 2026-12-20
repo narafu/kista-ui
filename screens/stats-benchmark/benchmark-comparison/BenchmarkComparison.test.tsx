@@ -9,7 +9,7 @@ import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { type MetaBundle } from '@domains/meta/model/types'
-import { testMeta } from '@domains/meta/__fixtures__/testMeta'
+import { testLabelOf, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { BenchmarkDefinition, BenchmarkComparisonResult as BenchmarkComparisonData } from '@domains/stats/model/types'
 import { BenchmarkComparison } from './BenchmarkComparison'
 
@@ -698,22 +698,12 @@ describe('BenchmarkComparison', () => {
   })
 
 
-  it('데이터 부족 사유는 자산별로 다른 단위(거래일/주)로 안내한다', async () => {
-    const user = userEvent.setup()
-    mockQuery({ ...COMPARISON, summary: null, points: [], emptyReason: 'INSUFFICIENT_OVERLAP' })
-    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
-    expect(await screen.findByText(/최소 2개 거래일/)).toBeInTheDocument()
-
-    await user.click(screen.getByRole('button', { name: '아파트' }))
-    expect(await screen.findByText(/최소 2주/)).toBeInTheDocument()
-  })
-
-  it('빈 사유를 안내한다', async () => {
+  it('빈 사유는 메타 라벨과 다음 행동 안내로 보인다', async () => {
     mockQuery({ ...COMPARISON, summary: null, points: [], emptyReason: 'NO_INVESTMENT_DATA' })
     render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
 
-    expect(await screen.findByText(/선택한 기간에 전략 운용 기록이 없습니다\./)).toBeInTheDocument()
+    expect(await screen.findByText(`${testLabelOf('benchmarkEmptyReasons', 'NO_INVESTMENT_DATA')}. 기간을 넓히거나 전략을 '없음'으로 바꾸면 벤치마크 시세만 볼 수 있습니다.`)).toBeInTheDocument()
   })
 
   it('비교 섹션 조회가 실패하면 오류를 표시한다', async () => {

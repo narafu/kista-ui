@@ -1,6 +1,6 @@
 'use client'
 
-import { useCallback, useState } from 'react'
+import { useState } from 'react'
 import type { BenchmarkComparisonQuery, EtfBenchmarkSymbol, EtfRequestSymbol } from '@domains/stats/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { DEFAULT_HOUSING_REGION_CODE } from '@domains/stats/lib/housingRegionDefaults'
@@ -93,10 +93,8 @@ export function useBenchmarkFilters(
   const [userEtfSymbol, setUserEtfSymbol] = useState<EtfBenchmarkSymbol | null>(null)
   const etfSymbol = userEtfSymbol !== null && runtimeEtf.symbols.includes(userEtfSymbol) ? userEtfSymbol : runtimeEtf.defaultSymbol
 
-  const updateTab = useCallback(
-    (patch: Partial<TabFilter>) => setTabs((current) => ({ ...current, [asset]: { ...current[asset], ...patch } })),
-    [asset],
-  )
+  const updateTab = (patch: Partial<TabFilter>) =>
+    setTabs((current) => ({ ...current, [asset]: { ...current[asset], ...patch } }))
   const tab = tabs[asset]
   const strategy = effectiveStrategy(tab.strategy, knownStrategyIds)
   const selection: BenchmarkSelection = asset === 'ETF' ? { type: 'ETF', symbol: etfSymbol } : { type: 'HOUSING', regionCode }

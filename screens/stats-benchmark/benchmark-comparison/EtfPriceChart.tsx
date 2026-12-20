@@ -11,7 +11,7 @@ import type { PeriodQuery } from '@shared/lib/date-range'
 import { dateAxisTickFormatter, fmtUsd, monthStartTicks, pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { type EtfRequestSymbol } from '@domains/stats/model/types'
-import { formatGrowth, formatBenchmarkDate, GROWTH_BADGE_NOTE, growthValue } from '@domains/stats/lib/benchmarkChartFormatters'
+import { formatBenchmarkDate, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -31,15 +31,15 @@ export function EtfPriceChart({ enabled, period, symbol }: Props) {
   const data = query.data
   const points = useMemo(() => data?.points ?? [], [data])
   // 조회 기간 첫·마지막 종가 기준 상승률(서버 계산) — 배지용
-  const growth = growthValue(data?.cagr, data?.periodReturn)
+  const badge = growthBadge(data?.cagr, data?.periodReturn)
 
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
       <div className="px-4 pb-3">
         <SectionTitle className="flex flex-wrap items-center gap-1.5">
           {label} 가격 추이
-          <span className={cn('text-xs', growth == null ? 'text-muted-foreground' : pnlTextClass(growth))}>
-            {formatGrowth(data?.cagr, data?.periodReturn)}
+          <span className={cn('text-xs', badge.value == null ? 'text-muted-foreground' : pnlTextClass(badge.value))}>
+            {badge.text}
           </span>
         </SectionTitle>
         <p className="mt-1 text-xs text-muted-foreground">

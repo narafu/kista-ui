@@ -120,7 +120,7 @@
 - **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 필터·각주는 `DataList` 밖에 둔다.
 - **표**: `DataList`를 쓰는 표는 정렬·열 폭을 `DataList`가 한다. 아직 전환하지 않은 표는 `TableHeadCell`·`TableDataCell`을 짝으로 쓰고 다음을 따른다.
   - 헤더·셀은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮지 않는다. 이유: 사용자 결정 — 열 간격을 고르게 하려고 자릿수 어긋남은 감수한다.
-  - 숫자 셀은 `tabular-nums whitespace-nowrap`. 열 폭은 `<table>`에 `evenColumnsClass(n)`으로 균등 분배한다(안 주면 남는 폭이 긴 한 열로 몰린다). 내용 폭만 쓸 열(아이콘·체크박스)은 헤더에 `w-px`를 주고 n에서 뺀다. 퍼센트로 고정한 `HousingBenchmarkSummary`는 예외.
+  - 숫자 셀은 `tabular-nums whitespace-nowrap`. 열 폭은 `<table>`에 `evenColumnsClass(n)`으로 균등 분배한다(안 주면 남는 폭이 긴 한 열로 몰린다). 내용 폭만 쓸 열(아이콘·체크박스)은 헤더에 `w-px`를 주고 n에서 뺀다. 퍼센트로 고정한 `BenchmarkComparisonSummary`는 예외.
   - 정렬은 `SortableHeadCell` + `MobileSortControl` + `useTableSort`(`DataList`는 `useDataListSort`). 페이지네이션 이전 전량에 적용하고 null 행은 맨 아래다. 현재 페이지만 클라이언트 정렬하는 표와 날짜 그룹 표에는 쓰지 않는다(현재 페이지만 정렬돼 오해를 부른다). 서버가 정렬하는 커서 목록은 헤더가 서버 sort를 바꾼다. 정렬 안 된 기본 순서가 필요하면 헤더에 없는 `'default'` 키를 초기값으로 쓴다.
 - **표기**: 주식 수량은 `fmtShares`("12주")로 쓰고 `${n}주`를 손으로 잇지 않는다. 주문 유형은 `useMeta().labelOf('orderTypes', …)`가 괄호 설명을 뗀 코드형 이름("LOC")이라 다시 가공하지 않는다.
 - **색 토큰**: 대기·일반 정보는 `--info`/`--info-bg`, 관리자 액센트는 `--admin-fg`/`--admin-bg`, 실패는 `--status-error`/`--status-error-bg`. 상태색은 `--warn`·`--status-ok`·`--status-error` 계열(각 `*-bg` 짝)을 쓴다. `--gold`는 다크 오버라이드가 있어 라이트 전용 골드값을 다크에서 그대로 쓰지 않는다. 그라데이션·반응형 그리드는 `globals.css` 정의를 따른다.

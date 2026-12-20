@@ -7,7 +7,6 @@ import { useBenchmarkComparisonQuery } from '@domains/stats/hooks/useStatsQuerie
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
 import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
-import { toCurrency } from '@shared/lib/api-schema'
 import { HousingQuintileTrend } from '@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
 import { BenchmarkResult } from './BenchmarkResult'
@@ -45,9 +44,6 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
   const query = useBenchmarkComparisonQuery(comparisonQuery, enabled && compares)
   // '없음'에서는 요청을 멈춰도 같은 키의 캐시(직전 '전체' 응답)가 남아 있어 그 값을 쓰지 않는다
   const data = compares ? query.data : undefined
-  // 투자 통화는 STRATEGY면 전략 계좌 통화(USD·KRW), 전체 포트폴리오면 요청한 합산 통화 — 서버 quality가 SSOT
-  const investmentCurrency = toCurrency(data?.quality.investmentCurrency) ?? 'USD'
-  const benchmarkCurrency: 'USD' | 'KRW' = data?.quality.benchmarkCurrency === 'USD' ? 'USD' : 'KRW'
   const investmentLabel = resolveInvestmentLabel(data, (type) => labelOf('strategyTypes', type))
   // ETF 안내 박스는 지금 고른 심볼의 응답일 때만 서버 안내·갱신일을 쓴다(심볼을 바꾼 직후 이전 응답 제외)
   const etfData = data?.benchmark.symbol === filters.etfSymbol ? data : undefined
@@ -67,10 +63,7 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
       {compares ? (
         <BenchmarkResult
           query={{ isLoading: query.isLoading, isError: query.isError, data }}
-          activeAsset={asset}
           investmentLabel={investmentLabel}
-          investmentCurrency={investmentCurrency}
-          benchmarkCurrency={benchmarkCurrency}
         />
       ) : asset === 'HOUSING' ? (
         <HousingPriceIndexChart
@@ -93,7 +86,7 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
       ) : null}
 
       {/* 아파트 비교의 통화·조사일 기준 안내 — 문구는 서버가 투자 통화별로 만든다 — ETF는 위 안내 섹션이 같은 notice를 보여준다 */}
-      {asset === 'HOUSING' && data?.benchmark.assetType === 'HOUSING' ? (
+      {asset === 'HOUSING' && data ? (
         <p className="text-xs leading-5 text-muted-foreground">{data.quality.notice}</p>
       ) : null}
 
