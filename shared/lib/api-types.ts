@@ -4900,7 +4900,7 @@ export interface components {
             investmentMaxDrawdown: number;
             benchmarkMaxDrawdown: number;
         };
-        HousingBenchmarkQuintileCagr: {
+        HousingBenchmarkQuintileRates: {
             firstQuintile?: number | null;
             secondQuintile?: number | null;
             thirdQuintile?: number | null;
@@ -4918,8 +4918,8 @@ export interface components {
         };
         HousingBenchmarkSeriesResponse: {
             points: components["schemas"]["HousingBenchmarkSeriesPoint"][];
-            quintileCagr: components["schemas"]["HousingBenchmarkQuintileCagr"];
-            quintilePeriodReturn: components["schemas"]["HousingBenchmarkQuintileCagr"];
+            quintileCagr: components["schemas"]["HousingBenchmarkQuintileRates"];
+            quintilePeriodReturn: components["schemas"]["HousingBenchmarkQuintileRates"];
             /** Format: date */
             sourceUpdatedDate?: string | null;
         };
