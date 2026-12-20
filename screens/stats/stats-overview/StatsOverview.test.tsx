@@ -263,6 +263,36 @@ describe('StatsOverview', () => {
     renderWithClient(<StatsOverview />)
 
     const group = await screen.findByRole('group', { name: '전략 타입' })
-    await waitFor(() => expect(within(group).getAllByRole('button').map((b) => b.textContent)).toHaveLength(4)) // 전체 + 요약 2종 + DCA
+    // testMeta는 strategyTypes 라벨을 비워 두어 코드가 라벨로 보인다 — 전체 + 요약 2종 + 요약에 없는 DCA
+    await waitFor(() => expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['전체', 'INFINITE', 'PRIVACY', 'DCA']))
+  })
+
+  it('통계가 비는 통화로 바꾸면 타입 토글과 함께 사이클 성과의 타입 필터도 풀린다', async () => {
+    const user = userEvent.setup()
+    const soxl = {
+      cycleId: 'cycle-1', accountId: 'account-1', strategyType: 'INFINITE', ticker: 'SOXL',
+      startDate: '2026-06-01', endDate: null, pnl: 120, returnRate: 0.12, currency: 'USD',
+    } as const
+    statsApi({
+      'GET /api/stats/summary': (req) => req.query.get('currency') === 'KRW'
+        ? { ...SUMMARY, byType: [], availableCurrencies: ['KRW', 'USD'] }
+        : { ...SUMMARY, availableCurrencies: ['KRW', 'USD'] },
+      'GET /api/stats/equity-curve': (req) => (req.query.get('currency') === 'KRW' ? { points: [] } : CURVE),
+      // DCA로 거르면 빈 목록, 타입 필터가 없으면 SOXL 한 행
+      'GET /api/stats/cycles': (req) => ({ items: req.query.get('type') === 'DCA' ? [] : [soxl], hasMore: false }),
+      'GET /api/trading-cycles': { items: [strategy({ type: 'DCA' })] },
+    })
+
+    renderWithClient(<StatsOverview />)
+
+    const types = await screen.findByRole('group', { name: '전략 타입' })
+    await user.click(await within(types).findByRole('button', { name: 'DCA' }))
+    await waitFor(() => expect(screen.queryAllByText('SOXL')).toHaveLength(0))
+
+    await user.click(within(screen.getByRole('group', { name: '통화' })).getByRole('button', { name: 'KRW' }))
+
+    expect(await screen.findByText(/아직 집계된 통계가 없습니다/)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '전략 타입' })).not.toBeInTheDocument()
+    expect((await screen.findAllByText('SOXL')).length).toBeGreaterThan(0)
   })
 })

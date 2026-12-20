@@ -7,9 +7,14 @@ import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { EQUITY_CURVE_RANGES, type RangeKey } from '@domains/stats/model/types'
+import type { paths } from '@shared/lib/api-types'
 import type { NormalizedRow } from './lib/normalizeEquityCurve'
 import { StrategyTypeFilterToggle } from './StrategyTypeFilterToggle'
+
+// 기간 토글 — 서버 range 프리셋 코드 그대로 쓴다(날짜 계산은 서버). 생성 스펙의 range enum 안에서만 고른다
+type EquityCurveRange = NonNullable<NonNullable<paths['/api/stats/equity-curve']['get']['parameters']['query']>['range']>
+const EQUITY_CURVE_RANGES = ['LAST_30_DAYS', 'LAST_3_MONTHS', 'LAST_6_MONTHS', 'LAST_1_YEAR', 'ALL'] as const satisfies readonly EquityCurveRange[]
+export type RangeKey = (typeof EQUITY_CURVE_RANGES)[number]
 
 interface Props {
   // 곡선 조회 실패 — 제목·토글은 남겨 사이클 성과 타입 필터를 계속 쓸 수 있게 하고 본문만 오류로 바꾼다

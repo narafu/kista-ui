@@ -4,7 +4,6 @@ import { useState } from 'react'
 import { $api } from '@shared/api/client'
 import type { StrategyType } from '@shared/lib/api-schema'
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
-import type { RangeKey } from '@domains/stats/model/types'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { cn } from '@shared/lib/utils'
 import { EmptyState } from '@shared/ui/EmptyState'
@@ -12,7 +11,7 @@ import { CardSkeleton } from '@shared/ui/CardSkeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { normalizeEquityCurve } from './lib/normalizeEquityCurve'
 import { StatsKpiRow } from './StatsKpiRow'
-import { EquityCurveChart } from './EquityCurveChart'
+import { EquityCurveChart, type RangeKey } from './EquityCurveChart'
 import { StrategyTypeComparison } from './StrategyTypeComparison'
 import { CyclePerformanceList } from './CyclePerformanceList'
 
@@ -48,6 +47,8 @@ export function StatsOverview() {
 
   const isEmpty = !loading && !summaryFailed && !curveFailed && byType.length === 0 && rows.length === 0
   const showComparison = !loading && !isEmpty && !summaryFailed
+  // 빈 상태에선 타입 토글이 사라지므로 목록에도 타입 필터를 걸지 않는다(모의계좌 전용 타입을 고른 채 통화를 바꿔도 목록이 걸러진 채 남지 않게). 고른 값은 두었다가 통계가 다시 보이면 쓴다
+  const listTypeFilter = isEmpty ? undefined : strategyTypeFilter
 
   return (
     <div className="flex flex-col gap-4">
@@ -81,7 +82,7 @@ export function StatsOverview() {
       {/* 넓은 PC(2xl): 사이클 성과 / 전략 유형 비교 2단. 두 표가 6열이라 xl 반쪽 폭에서는 잘려 2xl부터 나눈다. 비교가 없으면 사이클 성과가 전체 폭.
           요약·추이는 모의계좌를 빼고 집계하지만 사이클 목록은 포함하므로, 통계가 비어 있어도 목록은 보여준다 */}
       <div className={cn('flex flex-col gap-4', showComparison && '2xl:grid 2xl:grid-cols-2 2xl:items-start')}>
-        <CyclePerformanceList typeFilter={strategyTypeFilter} />
+        <CyclePerformanceList typeFilter={listTypeFilter} />
         {showComparison && <StrategyTypeComparison byType={byType} currency={currency} />}
       </div>
     </div>
