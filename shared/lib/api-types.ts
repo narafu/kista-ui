@@ -4841,14 +4841,14 @@ export interface components {
             availableCurrencies: ("KRW" | "USD")[];
         };
         TypeStats: {
-            /** Format: int32 */
-            activeCycleCount: number;
-            avgDurationDays?: number | null;
-            avgReturnRate?: number | null;
+            type: string;
             /** Format: int32 */
             closedCycleCount: number;
+            /** Format: int32 */
+            activeCycleCount: number;
+            avgReturnRate?: number | null;
+            avgDurationDays?: number | null;
             realizedPnl: number;
-            type: string;
             unrealizedPnl: number;
         };
         HousingBenchmarkComparisonResponse: {
@@ -4982,19 +4982,19 @@ export interface components {
         };
         CyclePerformanceResponse: {
             /** Format: uuid */
-            accountId: string;
-            /** @enum {string} */
-            currency: "KRW" | "USD";
-            /** Format: uuid */
             cycleId: string;
+            /** Format: uuid */
+            accountId: string;
+            strategyType: string;
+            ticker?: string | null;
+            /** Format: date */
+            startDate: string;
             /** Format: date */
             endDate?: string | null;
             pnl?: number | null;
             returnRate?: number | null;
-            /** Format: date */
-            startDate: string;
-            strategyType: string;
-            ticker?: string | null;
+            /** @enum {string} */
+            currency: "KRW" | "USD";
         };
         BenchmarkEtfMeta: {
             /** @description 허용 값 목록 */
