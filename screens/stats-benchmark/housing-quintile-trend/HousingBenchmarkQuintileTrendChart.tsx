@@ -13,7 +13,7 @@ import type { HousingBenchmarkRegion } from '@domains/stats/model/types'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
-import { formatHousingBenchmarkAxisMonth, formatHousingBenchmarkMonth, formatCagr } from '@domains/stats/lib/housingBenchmarkChartFormatters'
+import { formatBenchmarkAxisMonth, formatBenchmarkMonth, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
 
 interface Props {
   enabled: boolean
@@ -80,7 +80,7 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
                   if (region) onRegionChange?.(region)
                 }}
               >
-                <SelectTrigger aria-label="비교 지역" className="h-8 px-2 text-base font-semibold text-foreground lg:text-lg">
+                <SelectTrigger aria-label="5분위 지역" className="h-8 px-2 text-base font-semibold text-foreground lg:text-lg">
                   <SelectValue placeholder="지역 선택" />
                 </SelectTrigger>
                 <SelectContent>
@@ -91,12 +91,14 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
               </Select>
               아파트 5분위 가격 추이
             </SectionTitle>
-            <p className="mt-1 text-xs text-muted-foreground">월별 매매평균가격 (억원) · 상단 벤치마크 지역과 별도로 선택 · 배지는 조회 기간 연평균 상승률</p>
+            <p className="mt-1 text-xs text-muted-foreground">월별 매매평균가격 (억원) · 상단 벤치마크 지역과 별도로 선택 · {GROWTH_BADGE_NOTE}</p>
           </div>
           <div className="flex flex-wrap gap-x-4 gap-y-1 text-xs text-muted-foreground">
             {[...QUINTILE_SERIES].reverse().map((series) => {
-              // 현재 조회 기간(상단 "비교 기간" 토글) 첫·마지막 시점 기준 연평균 상승률(CAGR, 서버 계산) — 범례 배지용
-              const cagr = data?.quintileCagr[series.cagrKey] ?? null
+              // 현재 조회 기간(상단 "비교 기간" 토글) 첫·마지막 시점 기준 상승률(서버 계산) — 범례 배지용
+              const cagr = data?.quintileCagr[series.cagrKey]
+              const periodReturn = data?.quintilePeriodReturn[series.cagrKey]
+              const badge = growthBadge(cagr, periodReturn)
               return (
                 <span key={series.dataKey} className="flex items-center gap-1.5">
                   <span
@@ -104,8 +106,8 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
                     style={{ backgroundColor: series.color }}
                   />
                   {series.label}
-                  <span className={cn('text-xs', cagr == null ? 'text-muted-foreground' : pnlTextClass(cagr))}>
-                    {formatCagr(cagr)}
+                  <span className={cn('text-xs', badge.value == null ? 'text-muted-foreground' : pnlTextClass(badge.value))}>
+                    {badge.text}
                   </span>
                 </span>
               )
@@ -132,10 +134,10 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
                 x="baseMonth"
                 title={`${regionLabel} 아파트 5분위 월별 매매평균가격 선 차트`}
                 height="lg"
-                xFormat={formatHousingBenchmarkAxisMonth}
+                xFormat={formatBenchmarkAxisMonth}
                 yFormat={(value) => fmtKrwEok(value, 0)}
                 tooltip={{
-                  labelFormatter: (label) => formatHousingBenchmarkMonth(String(label)),
+                  labelFormatter: (label) => formatBenchmarkMonth(String(label)),
                   formatter: (value) => fmtKrwEok(Number(value)),
                   itemSorter: (item) => -Number(item.value),
                 }}

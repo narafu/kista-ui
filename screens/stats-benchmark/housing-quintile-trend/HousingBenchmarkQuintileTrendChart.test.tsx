@@ -43,6 +43,7 @@ const SERIES: HousingBenchmarkSeries = {
   ],
   sourceUpdatedDate: '2026-07-01',
   quintileCagr: {},
+  quintilePeriodReturn: {},
 }
 
 const REGIONS: HousingBenchmarkRegionsList = {
@@ -86,7 +87,7 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
   })
 
   it('points가 비어있으면 EmptyState를 표시한다', async () => {
-    setup({ 'GET /api/stats/housing-benchmark/series': { points: [], sourceUpdatedDate: '2026-07-01', quintileCagr: {} } })
+    setup({ 'GET /api/stats/housing-benchmark/series': { points: [], sourceUpdatedDate: '2026-07-01', quintileCagr: {}, quintilePeriodReturn: {} } })
     renderApp(<HousingBenchmarkQuintileTrendChart enabled />)
 
     expect(await screen.findByText('표시할 서울 아파트 시세 데이터가 없습니다.')).toBeInTheDocument()
@@ -125,20 +126,20 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
     const { requests } = setup()
     renderApp(<HousingBenchmarkQuintileTrendChart enabled period={{ range: 'LAST_5_YEARS' }} />)
 
-    await pick(user, '비교 지역', '전국')
+    await pick(user, '5분위 지역', '전국')
 
     await waitFor(() => expect(requests.some((r) => r.path === '/api/stats/housing-benchmark/series'
       && r.query.get('range') === 'LAST_5_YEARS' && r.query.get('regionCode') === '0000000000')).toBe(true))
-    expect(screen.getByRole('combobox', { name: '비교 지역' })).toHaveTextContent('전국')
+    expect(screen.getByRole('combobox', { name: '5분위 지역' })).toHaveTextContent('전국')
     expect(await screen.findByLabelText(/전국 아파트 5분위 월별 매매평균가격 선 차트/)).toBeInTheDocument()
   })
 
-  it('비교 지역 옵션을 서울/수도권/전국 순서로만 표시하고, 그 외 지역(부산 등)은 제외한다', async () => {
+  it('5분위 지역 옵션을 서울/수도권/전국 순서로만 표시하고, 그 외 지역(부산 등)은 제외한다', async () => {
     const user = userEvent.setup()
     setup()
     renderApp(<HousingBenchmarkQuintileTrendChart enabled />)
 
-    await user.click(screen.getByRole('combobox', { name: '비교 지역' }))
+    await user.click(screen.getByRole('combobox', { name: '5분위 지역' }))
     await waitFor(async () => expect((await screen.findAllByRole('option')).map((option) => option.textContent)).toEqual(['서울', '수도권', '전국']))
     expect(screen.queryByRole('option', { name: '부산' })).not.toBeInTheDocument()
   })
@@ -152,7 +153,7 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
     // 초기 선택(서울)은 상위 기본값과 같아 마운트 시에는 알리지 않는다
     expect(onRegionChange).not.toHaveBeenCalled()
 
-    await pick(user, '비교 지역', '수도권')
+    await pick(user, '5분위 지역', '수도권')
 
     expect(onRegionChange).toHaveBeenLastCalledWith({ code: '4100000000', name: '수도권' })
   })
@@ -163,7 +164,7 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
     renderApp(<HousingBenchmarkQuintileTrendChart enabled />)
 
     await screen.findByTestId('housing-benchmark-quintile-trend-chart')
-    expect(screen.getByRole('combobox', { name: '비교 지역' })).not.toHaveTextContent(/^\d{10}$/)
+    expect(screen.getByRole('combobox', { name: '5분위 지역' })).not.toHaveTextContent(/^\d{10}$/)
   })
 
   it('지역 목록 조회 실패 시 서울 하나만 fallback으로 표시한다', async () => {
@@ -172,7 +173,7 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
     renderApp(<HousingBenchmarkQuintileTrendChart enabled />)
 
     await screen.findByTestId('housing-benchmark-quintile-trend-chart')
-    await user.click(screen.getByRole('combobox', { name: '비교 지역' }))
+    await user.click(screen.getByRole('combobox', { name: '5분위 지역' }))
     const options = await screen.findAllByRole('option')
     expect(options).toHaveLength(1)
     expect(options[0]).toHaveTextContent('서울')

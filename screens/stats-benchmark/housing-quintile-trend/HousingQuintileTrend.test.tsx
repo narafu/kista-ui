@@ -18,7 +18,7 @@ vi.mock('recharts', async (importOriginal) => ({
   CartesianGrid: () => null,
 }))
 
-const SERIES: HousingBenchmarkSeries = { points: [], quintileCagr: {} }
+const SERIES: HousingBenchmarkSeries = { points: [], quintileCagr: {}, quintilePeriodReturn: {} }
 const REGIONS: HousingBenchmarkRegionsList = {
   regions: [
     { code: '1100000000', name: '서울' },
@@ -43,7 +43,7 @@ describe('HousingQuintileTrend', () => {
 
     expect(screen.getByText('서울 아파트 5분위 안내')).toBeInTheDocument()
 
-    await pick(user, '비교 지역', '수도권')
+    await pick(user, '5분위 지역', '수도권')
 
     expect(await screen.findByText('수도권 아파트 5분위 안내')).toBeInTheDocument()
   })

@@ -1,92 +1,35 @@
 'use client'
 
-import type { Account } from '@domains/account/model/types'
-import type { EtfBenchmarkSymbol, HousingBenchmarkRegion } from '@domains/stats/model/types'
-import type { Strategy } from '@domains/strategy/model/types'
+import type { HousingBenchmarkRegion } from '@domains/stats/model/types'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import type { Period } from './model/benchmarkPeriods'
-import {
-  BenchmarkAssetSelect,
-  CustomDateRange,
-  CustomMonthRange,
-  StrategySelect,
-} from './BenchmarkFilterFields'
-import type { EtfBenchmarkContent } from './housingBenchmarkContent'
+import { BenchmarkAssetSelect, CustomDateRange, CustomMonthRange, StrategySelect, type EtfOption } from './BenchmarkFilterFields'
+import type { BenchmarkAsset, BenchmarkFilters } from './model/useBenchmarkFilters'
+import type { StrategyChoices } from './model/useBenchmarkStrategyOptions'
 
-const ASSET_OPTIONS: { value: 'ETF' | 'HOUSING'; label: string }[] = [
+const ASSET_OPTIONS: { value: BenchmarkAsset; label: string }[] = [
   { value: 'ETF', label: 'ETF' },
   { value: 'HOUSING', label: '아파트' },
 ]
 
-interface BenchmarkFilterBarProps {
-  activeAsset: 'ETF' | 'HOUSING'
-  setActiveAsset: (asset: 'ETF' | 'HOUSING') => void
-  strategies: Strategy[]
-  strategiesQuery: { isLoading: boolean; isError: boolean }
-  accountsById: Map<string, Account>
-  strategySelection: string
-  setStrategySelection: (value: string) => void
-  etfSymbol: EtfBenchmarkSymbol
-  handleEtfSymbolChange: (symbol: EtfBenchmarkSymbol) => void
-  etfBenchmarks: (EtfBenchmarkContent & { symbol: EtfBenchmarkSymbol })[]
-  regionCode: string
-  setRegionCode: (regionCode: string) => void
-  regions: HousingBenchmarkRegion[]
-  regionsQuery: { isLoading: boolean; isError: boolean }
-  period: Period
-  setPeriod: (period: Period) => void
-  periods: { value: Period; label: string }[]
-  isCustomPeriod: boolean
+interface Props {
+  filters: BenchmarkFilters
+  strategyChoices: StrategyChoices
+  etfOptions: EtfOption[]
+  regionChoices: { regions: HousingBenchmarkRegion[]; status: { isLoading: boolean; isError: boolean } }
   defaultTo: string
-  customFromMonth: string
-  setCustomFromMonth: (value: string) => void
-  customToMonth: string
-  setCustomToMonth: (value: string) => void
-  customFromDate: string
-  setCustomFromDate: (value: string) => void
-  customToDate: string
-  setCustomToDate: (value: string) => void
   showRefetchingStatus: boolean
 }
 
-export function BenchmarkFilterBar({
-  activeAsset,
-  setActiveAsset,
-  strategies,
-  strategiesQuery,
-  accountsById,
-  strategySelection,
-  setStrategySelection,
-  etfSymbol,
-  handleEtfSymbolChange,
-  etfBenchmarks,
-  regionCode,
-  setRegionCode,
-  regions,
-  regionsQuery,
-  period,
-  setPeriod,
-  periods,
-  isCustomPeriod,
-  defaultTo,
-  customFromMonth,
-  setCustomFromMonth,
-  customToMonth,
-  setCustomToMonth,
-  customFromDate,
-  setCustomFromDate,
-  customToDate,
-  setCustomToDate,
-  showRefetchingStatus,
-}: BenchmarkFilterBarProps) {
+export function BenchmarkFilterBar({ filters, strategyChoices, etfOptions, regionChoices, defaultTo, showRefetchingStatus }: Props) {
+  const isCustom = filters.period === 'CUSTOM'
   return (
     <>
       <SegmentedToggle
         aria-label="벤치마크 자산 유형"
         options={ASSET_OPTIONS}
-        value={activeAsset}
-        onChange={setActiveAsset}
+        value={filters.asset}
+        onChange={filters.setAsset}
         className="grid w-full grid-cols-2 sm:w-[240px]"
         itemClassName="min-h-10 px-4 text-sm"
       />
@@ -94,51 +37,28 @@ export function BenchmarkFilterBar({
       <section aria-label="벤치마크 비교 필터" className="border-b border-border pb-4">
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2 xl:grid-cols-3 xl:items-end">
           {/* 투자 범위 토글 없이 전략 드롭다운 하나로 전체/없음/개별 전략을 모두 선택한다 — ETF·아파트 공통 */}
-          <StrategySelect
-            strategies={strategies}
-            strategiesQuery={strategiesQuery}
-            accountsById={accountsById}
-            strategySelection={strategySelection}
-            setStrategySelection={setStrategySelection}
-          />
+          <StrategySelect choices={strategyChoices} value={filters.strategy} onChange={filters.setStrategy} />
 
-          <BenchmarkAssetSelect
-            activeAsset={activeAsset}
-            etfSymbol={etfSymbol}
-            handleEtfSymbolChange={handleEtfSymbolChange}
-            etfBenchmarks={etfBenchmarks}
-            regionCode={regionCode}
-            setRegionCode={setRegionCode}
-            regions={regions}
-            regionsQuery={regionsQuery}
-          />
+          {filters.asset === 'ETF' ? (
+            <BenchmarkAssetSelect.Etf options={etfOptions} value={filters.etfSymbol} onChange={filters.setEtfSymbol} />
+          ) : (
+            <BenchmarkAssetSelect.Region choices={regionChoices} value={filters.regionCode} onChange={filters.setRegionCode} />
+          )}
 
           <div>
             <p className="text-xs font-medium text-muted-foreground">비교 기간</p>
             <SegmentedToggle
               aria-label="비교 기간"
-              options={periods}
-              value={period}
-              onChange={setPeriod}
+              options={filters.periodOptions}
+              value={filters.period}
+              onChange={filters.setPeriod}
               className="mt-1 grid w-full grid-cols-5"
               itemClassName="min-h-10 px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             />
-            {isCustomPeriod && activeAsset === 'ETF' ? (
-              <CustomDateRange
-                customFromDate={customFromDate}
-                setCustomFromDate={setCustomFromDate}
-                customToDate={customToDate}
-                setCustomToDate={setCustomToDate}
-                defaultTo={defaultTo}
-              />
-            ) : isCustomPeriod ? (
-              <CustomMonthRange
-                customFromMonth={customFromMonth}
-                setCustomFromMonth={setCustomFromMonth}
-                customToMonth={customToMonth}
-                setCustomToMonth={setCustomToMonth}
-                defaultTo={defaultTo}
-              />
+            {isCustom && filters.asset === 'ETF' ? (
+              <CustomDateRange range={filters.custom} onChange={filters.setCustom} defaultTo={defaultTo} />
+            ) : isCustom ? (
+              <CustomMonthRange range={filters.custom} onChange={filters.setCustom} defaultTo={defaultTo} />
             ) : null}
           </div>
         </div>

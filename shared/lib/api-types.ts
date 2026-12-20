@@ -4854,24 +4854,14 @@ export interface components {
             unrealizedPnl: number;
         };
         HousingBenchmarkComparisonResponse: {
+            benchmark: components["schemas"]["HousingBenchmarkDefinition"];
+            /** @enum {string|null} */
+            emptyReason?: "NO_INVESTMENT_DATA" | "INSUFFICIENT_OVERLAP" | null;
+            points: components["schemas"]["HousingBenchmarkPoint"][];
+            quality: components["schemas"]["HousingBenchmarkQuality"];
             scope: string;
             strategy?: components["schemas"]["HousingBenchmarkStrategyInfo"] | null;
-            benchmark: components["schemas"]["HousingBenchmarkDefinition"];
-            period: components["schemas"]["HousingBenchmarkPeriod"];
             summary?: components["schemas"]["HousingBenchmarkSummary"] | null;
-            points: components["schemas"]["HousingBenchmarkPoint"][];
-            currentExchangeRate?: components["schemas"]["HousingBenchmarkCurrentExchangeRate"] | null;
-            quality: components["schemas"]["HousingBenchmarkQuality"];
-            emptyReason?: string | null;
-        };
-        HousingBenchmarkCurrentExchangeRate: {
-            midRate: number;
-            /** Format: date-time */
-            fetchedAt: string;
-            /** Format: date */
-            rateDate: string;
-            /** @enum {string} */
-            source: "FRANKFURTER";
         };
         HousingBenchmarkDefinition: {
             assetType: string;
@@ -4882,14 +4872,6 @@ export interface components {
             /** Format: date */
             sourceUpdatedDate?: string | null;
         };
-        HousingBenchmarkPeriod: {
-            /** Format: date */
-            fromDate?: string | null;
-            /** Format: date */
-            toDate?: string | null;
-            /** Format: int32 */
-            pointCount: number;
-        };
         HousingBenchmarkPoint: {
             /** Format: date */
             baseDate: string;
@@ -4899,9 +4881,8 @@ export interface components {
             benchmarkPeriodReturn?: number | null;
         };
         HousingBenchmarkQuality: {
-            method: string;
-            investmentCurrency: string;
             benchmarkCurrency: string;
+            investmentCurrency: string;
             notice: string;
         };
         HousingBenchmarkStrategyInfo: {
@@ -4919,7 +4900,7 @@ export interface components {
             investmentMaxDrawdown: number;
             benchmarkMaxDrawdown: number;
         };
-        HousingBenchmarkQuintileCagr: {
+        HousingBenchmarkQuintileRates: {
             firstQuintile?: number | null;
             secondQuintile?: number | null;
             thirdQuintile?: number | null;
@@ -4937,9 +4918,10 @@ export interface components {
         };
         HousingBenchmarkSeriesResponse: {
             points: components["schemas"]["HousingBenchmarkSeriesPoint"][];
+            quintileCagr: components["schemas"]["HousingBenchmarkQuintileRates"];
+            quintilePeriodReturn: components["schemas"]["HousingBenchmarkQuintileRates"];
             /** Format: date */
             sourceUpdatedDate?: string | null;
-            quintileCagr: components["schemas"]["HousingBenchmarkQuintileCagr"];
         };
         HousingBenchmarkRegionItem: {
             code: string;
@@ -4954,10 +4936,11 @@ export interface components {
             indexValue: number;
         };
         HousingPriceIndexSeriesResponse: {
+            cagr?: number | null;
+            periodReturn?: number | null;
             points: components["schemas"]["HousingPriceIndexSeriesPoint"][];
             /** Format: date */
             sourceUpdatedDate?: string | null;
-            cagr?: number | null;
         };
         EtfPriceSeriesPoint: {
             /** Format: date */
@@ -4965,8 +4948,9 @@ export interface components {
             close: number;
         };
         EtfPriceSeriesResponse: {
-            points: components["schemas"]["EtfPriceSeriesPoint"][];
             cagr?: number | null;
+            periodReturn?: number | null;
+            points: components["schemas"]["EtfPriceSeriesPoint"][];
         };
         EquityCurvePoint: {
             /** Format: date */
@@ -5059,93 +5043,95 @@ export interface components {
             description?: string | null;
         };
         MetaBundle: {
-            /** @description 전략 타입 목록 */
-            strategyTypes: components["schemas"]["StrategyTypeMeta"][];
-            /** @description 티커 목록 */
-            tickers: components["schemas"]["TickerMeta"][];
-            /** @description 증권사 목록 */
-            brokers: components["schemas"]["BrokerMeta"][];
-            /** @description 전략 상태 목록 */
-            strategyStatuses: components["schemas"]["EnumMeta"][];
+            /** @description API 키 만료일 출처 목록 */
+            apiKeyExpirySources: components["schemas"]["EnumMeta"][];
+            /** @description API 키 만료 상태 목록 (계좌 응답 apiKeyExpiry.status 코드값) */
+            apiKeyExpiryStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 가입 승인 필수 여부 (RuntimeConfigService auth.approvalRequired와 같은 값) */
+            approvalRequired: boolean;
             /** @description 자산군 목록 */
             assetClasses: components["schemas"]["EnumMeta"][];
-            /** @description 시장 목록 */
-            markets: components["schemas"]["EnumMeta"][];
-            /** @description 재무 계좌 유형 목록 */
-            financeAccountTypes: components["schemas"]["EnumMeta"][];
-            /** @description 재무 카테고리 유형 목록 */
-            financeCategoryTypes: components["schemas"]["EnumMeta"][];
-            /** @description 주문 유형 목록 */
-            orderTypes: components["schemas"]["EnumMeta"][];
-            /** @description 주문 방향 목록 */
-            orderDirections: components["schemas"]["EnumMeta"][];
-            /** @description 주문 상태 목록 */
-            orderStatuses: components["schemas"]["EnumMeta"][];
-            /** @description 주문 접수 시점 목록 */
-            orderTimings: components["schemas"]["EnumMeta"][];
-            /** @description DCA 실행 주기 목록 */
-            dcaFrequencies: components["schemas"]["EnumMeta"][];
-            /** @description DCA 조건 연산자 목록 */
-            dcaOperators: components["schemas"]["EnumMeta"][];
-            /** @description DCA 회차 미주문 사유 목록 */
-            dcaSkipReasons: components["schemas"]["EnumMeta"][];
-            /** @description DCA 회차 판정 상태 목록 */
-            dcaExecutionStatuses: components["schemas"]["EnumMeta"][];
-            /** @description DCA 규칙 규모 유형 목록 */
-            dcaSizingTypes: components["schemas"]["EnumMeta"][];
-            /** @description DCA 규칙 부족 정책 목록 */
-            dcaShortfallPolicies: components["schemas"]["EnumMeta"][];
-            /** @description DCA 백테스트 현금 흐름 방식 목록 */
-            dcaCashFlowModes: components["schemas"]["EnumMeta"][];
+            /** @description 벤치마크 자산 종류 목록 */
+            benchmarkAssetTypes: components["schemas"]["EnumMeta"][];
+            /** @description 벤치마크 비교가 빈 이유 목록 (비교 응답 emptyReason 코드값) */
+            benchmarkEmptyReasons: components["schemas"]["EnumMeta"][];
+            /** @description ETF 벤치마크 비교 자산 허용값·기본값 */
+            benchmarkEtf: components["schemas"]["BenchmarkEtfMeta"];
+            /** @description 증권사 목록 */
+            brokers: components["schemas"]["BrokerMeta"][];
+            /** @description 통화 목록 */
+            currencies: components["schemas"]["EnumMeta"][];
+            /** @description 목록 기간 프리셋 목록 (range 파라미터 코드) */
+            dateRangePresets: components["schemas"]["EnumMeta"][];
             /**
              * @description DCA 백테스트 현금 흐름 방식 기본값 — 요청에서 cashFlowMode를 생략하면 서버가 쓰는 값
              * @enum {string}
              */
             dcaCashFlowModeDefault: "SEED_ONLY" | "DEPOSIT_PER_ROUND";
+            /** @description DCA 백테스트 현금 흐름 방식 목록 */
+            dcaCashFlowModes: components["schemas"]["EnumMeta"][];
+            /** @description DCA 회차 판정 상태 목록 */
+            dcaExecutionStatuses: components["schemas"]["EnumMeta"][];
+            /** @description DCA 실행 주기 목록 */
+            dcaFrequencies: components["schemas"]["EnumMeta"][];
             /** @description DCA 조건 지표 목록 */
             dcaIndicators: components["schemas"]["DcaIndicatorMeta"][];
-            /** @description 계정 상태 목록 */
-            userStatuses: components["schemas"]["EnumMeta"][];
-            /** @description 사용자 권한 목록 */
-            userRoles: components["schemas"]["EnumMeta"][];
-            /** @description VR 정기 입출금 방향 목록 */
-            recurringModes: components["schemas"]["EnumMeta"][];
-            /** @description 통화 목록 */
-            currencies: components["schemas"]["EnumMeta"][];
-            /** @description 목록 기간 프리셋 목록 (range 파라미터 코드) */
-            dateRangePresets: components["schemas"]["EnumMeta"][];
-            /** @description API 키 만료일 출처 목록 */
-            apiKeyExpirySources: components["schemas"]["EnumMeta"][];
+            /** @description DCA 조건 연산자 목록 */
+            dcaOperators: components["schemas"]["EnumMeta"][];
+            /** @description DCA 규칙 부족 정책 목록 */
+            dcaShortfallPolicies: components["schemas"]["EnumMeta"][];
+            /** @description DCA 규칙 규모 유형 목록 */
+            dcaSizingTypes: components["schemas"]["EnumMeta"][];
+            /** @description DCA 회차 미주문 사유 목록 */
+            dcaSkipReasons: components["schemas"]["EnumMeta"][];
+            /** @description ETF 벤치마크 심볼 목록 (label=티커) */
+            etfBenchmarkSymbols: components["schemas"]["EnumMeta"][];
+            /** @description 재무 계좌 유형 목록 */
+            financeAccountTypes: components["schemas"]["EnumMeta"][];
+            /** @description 재무 카테고리 유형 목록 */
+            financeCategoryTypes: components["schemas"]["EnumMeta"][];
+            /** @description 가계부 그룹 멤버 역할 목록 */
+            financeGroupRoles: components["schemas"]["EnumMeta"][];
+            /** @description 가계부 그룹 초대 상태 목록 */
+            financeInvitationStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 시장 주문 접수 세션 목록 */
+            marketSessions: components["schemas"]["EnumMeta"][];
+            /** @description 시장 목록 */
+            markets: components["schemas"]["EnumMeta"][];
+            /** @description 다음 주문 미리보기 skip 사유 목록 */
+            nextOrdersSkipReasons: components["schemas"]["EnumMeta"][];
             /** @description 알림 채널 목록 */
             notificationChannels: components["schemas"]["EnumMeta"][];
             /** @description 알림 종류 목록 */
             notificationTypes: components["schemas"]["EnumMeta"][];
-            /** @description 시장 주문 접수 세션 목록 */
-            marketSessions: components["schemas"]["EnumMeta"][];
-            /** @description 벤치마크 자산 종류 목록 */
-            benchmarkAssetTypes: components["schemas"]["EnumMeta"][];
-            /** @description ETF 벤치마크 심볼 목록 (label=티커) */
-            etfBenchmarkSymbols: components["schemas"]["EnumMeta"][];
-            /** @description 가계부 그룹 초대 상태 목록 */
-            financeInvitationStatuses: components["schemas"]["EnumMeta"][];
-            /** @description 가계부 그룹 멤버 역할 목록 */
-            financeGroupRoles: components["schemas"]["EnumMeta"][];
-            /** @description 다음 주문 미리보기 skip 사유 목록 */
-            nextOrdersSkipReasons: components["schemas"]["EnumMeta"][];
-            /** @description 전략 행위 목록 (전략 응답 allowedActions·blockedActions 코드값) */
-            strategyActions: components["schemas"]["EnumMeta"][];
-            /** @description 전략 행위 막힘 사유 목록 (blockedActions[].reasonCode 코드값) */
-            strategyActionBlockReasons: components["schemas"]["EnumMeta"][];
-            /** @description API 키 만료 상태 목록 (계좌 응답 apiKeyExpiry.status 코드값) */
-            apiKeyExpiryStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 주문 방향 목록 */
+            orderDirections: components["schemas"]["EnumMeta"][];
             /** @description 다음 주문 미리보기 경고 코드 목록 (미리보기 warnings[].code 코드값) */
             orderPreviewWarningCodes: components["schemas"]["EnumMeta"][];
+            /** @description 주문 상태 목록 */
+            orderStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 주문 접수 시점 목록 */
+            orderTimings: components["schemas"]["EnumMeta"][];
+            /** @description 주문 유형 목록 */
+            orderTypes: components["schemas"]["EnumMeta"][];
+            /** @description VR 정기 입출금 방향 목록 */
+            recurringModes: components["schemas"]["EnumMeta"][];
+            /** @description 전략 행위 막힘 사유 목록 (blockedActions[].reasonCode 코드값) */
+            strategyActionBlockReasons: components["schemas"]["EnumMeta"][];
+            /** @description 전략 행위 목록 (전략 응답 allowedActions·blockedActions 코드값) */
+            strategyActions: components["schemas"]["EnumMeta"][];
+            /** @description 전략 상태 목록 */
+            strategyStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 전략 타입 목록 */
+            strategyTypes: components["schemas"]["StrategyTypeMeta"][];
             /** @description 전략 입력 검증 경고 코드 목록 (검증 전용 엔드포인트 warnings[].code 코드값) */
             strategyValidationWarningCodes: components["schemas"]["EnumMeta"][];
-            /** @description 가입 승인 필수 여부 (RuntimeConfigService auth.approvalRequired와 같은 값) */
-            approvalRequired: boolean;
-            /** @description ETF 벤치마크 비교 자산 허용값·기본값 */
-            benchmarkEtf: components["schemas"]["BenchmarkEtfMeta"];
+            /** @description 티커 목록 */
+            tickers: components["schemas"]["TickerMeta"][];
+            /** @description 사용자 권한 목록 */
+            userRoles: components["schemas"]["EnumMeta"][];
+            /** @description 계정 상태 목록 */
+            userStatuses: components["schemas"]["EnumMeta"][];
         };
         StrategyFieldsMeta: {
             /** @description 종목 생성 설정 (customizable/allowedValues/defaultValue) */

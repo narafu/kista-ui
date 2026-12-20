@@ -1,33 +1,32 @@
 'use client'
 
-import type { HousingBenchmark, HousingBenchmarkComparison } from '@domains/stats/model/types'
-import type { Currency } from '@shared/lib/api-schema'
+import type { BenchmarkComparisonResult, BenchmarkEmptyReason } from '@domains/stats/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { toCurrency } from '@shared/lib/api-schema'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
-import { HousingBenchmarkChart } from './HousingBenchmarkChart'
-import { HousingBenchmarkSummary } from './HousingBenchmarkSummary'
-import { emptyMessage } from './model/benchmarkPeriods'
+import { BenchmarkComparisonChart } from './BenchmarkComparisonChart'
+import { BenchmarkComparisonSummary } from './BenchmarkComparisonSummary'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface Props {
-  query: { isLoading: boolean; isError: boolean; data: HousingBenchmarkComparison | undefined }
-  activeAsset: 'ETF' | 'HOUSING'
+  query: { isLoading: boolean; isError: boolean; data: BenchmarkComparisonResult | undefined }
   investmentLabel: string
-  investmentCurrency: Currency
-  benchmarkLabel: string
-  benchmarkCurrency: 'USD' | 'KRW'
-  fallbackBenchmark: HousingBenchmark
 }
 
-export function BenchmarkResult({
-  query,
-  activeAsset,
-  investmentLabel,
-  investmentCurrency,
-  benchmarkLabel,
-  benchmarkCurrency,
-  fallbackBenchmark,
-}: Props) {
+// 빈 사유 다음에 붙이는 다음 행동 안내 — 사유 문장 자체는 서버 메타(benchmarkEmptyReasons) 라벨이다
+const EMPTY_NEXT_STEP: Record<BenchmarkEmptyReason, string> = {
+  INSUFFICIENT_OVERLAP: '비교 기간을 넓혀 보세요.',
+  NO_INVESTMENT_DATA: "기간을 넓히거나 전략을 '없음'으로 바꾸면 벤치마크 시세만 볼 수 있습니다.",
+}
+
+function emptyMessage(reason: BenchmarkEmptyReason | null | undefined, reasonLabel: (reason: BenchmarkEmptyReason) => string) {
+  if (!reason) return '비교할 수 있는 데이터가 충분하지 않습니다.'
+  return `${reasonLabel(reason)}. ${EMPTY_NEXT_STEP[reason]}`
+}
+
+export function BenchmarkResult({ query, investmentLabel }: Props) {
+  const { labelOf } = useMeta()
   const data = query.data
   if (query.isLoading) return <BenchmarkLoading />
   if (query.isError && !data) {
@@ -39,27 +38,30 @@ export function BenchmarkResult({
   }
   if (!data) return null
   if (data.summary && (data.points?.length ?? 0) > 0) {
+    // 투자 통화는 STRATEGY면 전략 계좌 통화, 전체 포트폴리오면 요청한 합산 통화 — 기본값은 서버가 예상 밖 값을 줄 때만 쓰인다
+    const investmentCurrency = toCurrency(data.quality.investmentCurrency) ?? 'USD'
+    const benchmarkCurrency = toCurrency(data.quality.benchmarkCurrency) ?? 'KRW'
     return (
       <>
-        <HousingBenchmarkSummary
+        <BenchmarkComparisonSummary
           summary={data.summary}
           investmentLabel={investmentLabel}
           investmentCurrency={investmentCurrency}
-          benchmarkLabel={benchmarkLabel}
+          benchmarkLabel={data.benchmark.label}
           benchmarkCurrency={benchmarkCurrency}
         />
-        <HousingBenchmarkChart
+        <BenchmarkComparisonChart
           points={data.points ?? []}
           investmentLabel={investmentLabel}
           investmentCurrency={investmentCurrency}
-          benchmark={data.benchmark ?? fallbackBenchmark}
-          benchmarkLabel={benchmarkLabel}
+          benchmark={data.benchmark}
+          benchmarkLabel={data.benchmark.label}
           benchmarkCurrency={benchmarkCurrency}
         />
       </>
     )
   }
-  return <EmptyState message={emptyMessage(data.emptyReason, activeAsset === 'ETF')} />
+  return <EmptyState message={emptyMessage(data.emptyReason, (reason) => labelOf('benchmarkEmptyReasons', reason))} />
 }
 
 function BenchmarkLoading() {

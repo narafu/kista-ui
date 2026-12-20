@@ -2,22 +2,22 @@ import { Surface } from '@shared/ui/Surface'
 import type { Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'
 import { pnlTextClass, fmtSignedPercent, fmtSignedPercentPoint } from '@shared/lib/format'
-import type { HousingBenchmarkSummary as HousingBenchmarkSummaryData } from '@domains/stats/model/types'
+import type { BenchmarkSummary as BenchmarkSummaryData } from '@domains/stats/model/types'
 import { TableHeadCell } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 
 interface Props {
-  summary: HousingBenchmarkSummaryData
+  summary: BenchmarkSummaryData
   investmentLabel: string
   benchmarkLabel: string
   investmentCurrency: Currency
-  benchmarkCurrency: 'USD' | 'KRW'
+  benchmarkCurrency: Currency
 }
 
 const METRICS: {
   label: string
-  investmentKey: keyof HousingBenchmarkSummaryData
-  benchmarkKey: keyof HousingBenchmarkSummaryData
+  investmentKey: keyof BenchmarkSummaryData
+  benchmarkKey: keyof BenchmarkSummaryData
   /** 낙폭은 늘 0 이하라 손익색(파랑=하락)을 입히면 모든 값이 '나쁨'처럼 보인다 — 백테스트처럼 무채색으로 둔다 */
   neutral?: boolean
 }[] = [
@@ -39,7 +39,7 @@ const METRICS: {
   },
 ]
 
-export function HousingBenchmarkSummary({ summary, investmentLabel, investmentCurrency, benchmarkLabel, benchmarkCurrency }: Props) {
+export function BenchmarkComparisonSummary({ summary, investmentLabel, investmentCurrency, benchmarkLabel, benchmarkCurrency }: Props) {
   const annualizedUnavailable = summary.investmentAnnualizedReturn == null || summary.benchmarkAnnualizedReturn == null
 
   return (
@@ -85,7 +85,7 @@ export function HousingBenchmarkSummary({ summary, investmentLabel, investmentCu
         <div className="px-3 pb-1 pt-4 sm:px-5">
           <h2 className="text-sm font-medium text-foreground">장기 성과 지표</h2>
           {annualizedUnavailable ? (
-            <p className="mt-1 text-xs text-muted-foreground">비교 기간이 1년 미만이라 연평균 수익률은 표시하지 않습니다.</p>
+            <p className="mt-1 text-xs text-muted-foreground">비교 기간이 1년(365일)을 넘지 않아 연평균 수익률은 표시하지 않습니다.</p>
           ) : null}
         </div>
         <table className="w-full table-fixed text-xs sm:text-sm" aria-label="장기 성과 지표 비교">

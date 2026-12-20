@@ -165,6 +165,10 @@ export const testMeta = {
     { code: 'IBIT', label: 'IBIT' },
     { code: 'ETHA', label: 'ETHA' },
   ],
+  benchmarkEmptyReasons: [
+    { code: 'NO_INVESTMENT_DATA', label: '기간 안에 투자 기록이 없습니다' },
+    { code: 'INSUFFICIENT_OVERLAP', label: '투자와 벤치마크가 겹치는 시점이 부족합니다' },
+  ],
   financeGroupRoles: [{ code: 'OWNER', label: '소유자' }, { code: 'MEMBER', label: '멤버' }],
   financeInvitationStatuses: [
     { code: 'PENDING', label: '대기' },
