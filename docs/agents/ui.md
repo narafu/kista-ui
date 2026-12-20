@@ -56,6 +56,7 @@
 - **필수는 `FormField`의 `required`(`*`)로만 표기한다**: 선택 필드에는 표기를 두지 않고 라벨에 "(선택)"·"(필수)"를 쓰지 않는다.
 - **zod 스키마는 형식만 검증한다**: 서버 한도·교차 규칙은 넣지 않는다(서버 검증이 정본). 생성·수정은 호출부가 mode로 hook 하나를 골라 `mutation`에 넘긴다. 성공 토스트는 `successMessage`(hook이 이미 띄우면 생략).
 - **서버 400은 폼마다 이름 대응표를 두지 않는다**: `useAppForm`이 `field`가 등록된 칸이면 그 칸에, 아니면 `root.server`로 모아 `FormActions`(쓰지 않는 폼은 `FormServerError`)가 그린다. `FormField` 밖에서 그리는 칸은 `useFieldRef(control, name)`로 이름을 마운트한다. `useAppForm` 밖에서 폼 안에 실패를 보일 때는 `apiInlineMsg`·`apiFieldMsg`를 쓰고 토스트에는 쓰지 않는다.
+- **막힌 제출은 첫 오류 칸으로 포커스한다**: `FormField` 밖(setValue)으로 그리는 칸도 `useFieldRef` ref를 입력에 건다. 칸이 접힌 `<details>`(고급 설정) 안에 있을 수 있으면 `onInvalid`에서 `focusFirstInvalid(폼 요소)`로 펼친 뒤 포커스하고, 서버 400 칸 오류용으로 `useOpenOnNewError(오류 칸 이름들)` ref를 `<details>`에 건다(`shared/ui/form/`).
 - **잠금이면 Enter 제출도 막는다**: `<form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))}>`. 제출 전 확인 단계가 있으면 `form.handleSubmit(열기)` 뒤 확인 버튼에서 `form.submit()`.
 
 ### 서버 상태

@@ -125,6 +125,85 @@ describe('useBacktestForm', () => {
     await waitFor(() => expect(result.current.errorMessage).toBe(detail))
   })
 
+  describe('지난 실행 오류', () => {
+    const detail = '예수금 또는 기존 보유(수량·평균단가) 중 하나는 있어야 합니다.'
+    const rejectSeed = apiError(400, { status: 400, title: 'Bad Request', detail })
+
+    it('새 제출을 시작하면 지운다 — 검증에서 막혀 요청이 나가지 않아도', async () => {
+      const { result, requests, set, submit } = setup({ 'GET /api/backtest': rejectSeed })
+
+      set({ ...PERIOD })
+      await submit()
+      await waitFor(() => expect(result.current.errorMessage).toBe(detail))
+
+      // 예수금을 채웠지만 다른 칸(시작일)이 비어 검증에서 막힌다
+      set({ seed: 10000, from: '' })
+      await submit()
+
+      expect(requests).toHaveLength(1)
+      expect(result.current.errorMessage).toBeNull()
+    })
+
+    it('전략을 바꾸면 지운다 — DCA "회차마다 입금"과 모순된 예수금 문구가 남지 않는다', async () => {
+      const { result, set, submit } = setup({ 'GET /api/backtest': rejectSeed })
+
+      set({ ...PERIOD })
+      await submit()
+      await waitFor(() => expect(result.current.errorMessage).toBe(detail))
+
+      act(() => result.current.setType('DCA'))
+
+      expect(result.current.errorMessage).toBeNull()
+    })
+
+    it('칸에 붙지 않은 서버 칸 오류(root.server)도 새 제출·전략 전환에서 지운다', async () => {
+      const unmatched = '알 수 없는 칸의 오류입니다.'
+      const { result, set, submit, errorOf } = setup({
+        'GET /api/backtest': apiError(400, { status: 400, title: 'Bad Request', detail: 'Validation Failed', fieldErrors: [{ field: 'unknownParam', detail: unmatched }] }),
+      })
+      const rootError = () => errorOf('root.server')?.message
+
+      set({ ...PERIOD })
+      await submit()
+      await waitFor(() => expect(rootError()).toBe(unmatched))
+      set({ from: '' })
+      await submit()
+      expect(rootError()).toBeUndefined()
+
+      set({ ...PERIOD })
+      await submit()
+      await waitFor(() => expect(rootError()).toBe(unmatched))
+      act(() => result.current.setType('VR'))
+      expect(rootError()).toBeUndefined()
+    })
+
+    it('새 실행이 다시 실패하면 그 오류는 보인다', async () => {
+      const { result, requests, set, submit } = setup({ 'GET /api/backtest': rejectSeed })
+
+      set({ ...PERIOD })
+      await submit()
+      await waitFor(() => expect(result.current.errorMessage).toBe(detail))
+      await submit()
+
+      await waitFor(() => expect(requests).toHaveLength(2))
+      await waitFor(() => expect(result.current.errorMessage).toBe(detail))
+    })
+
+    it('지난 결과와 낡음 표시는 막힌 제출 뒤에도 남는다', async () => {
+      const { result, set, submit } = setup({ 'GET /api/backtest': {} as never })
+
+      set({ ...PERIOD, seed: 10000 })
+      await submit()
+      await waitFor(() => expect(result.current.result).toBeDefined())
+
+      set({ from: '' })
+      await submit()
+
+      expect(result.current.result).toBeDefined()
+      expect(result.current.isResultStale).toBe(true)
+    })
+  })
+
   it('평단가·수량만으로도(예수금 0) 보낸다', async () => {
     const { set, submit, sent } = setup()
 

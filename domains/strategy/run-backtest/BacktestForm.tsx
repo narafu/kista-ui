@@ -13,25 +13,23 @@ import { amountFieldProps } from '@shared/ui/form/amountFieldProps'
 import { useFieldArray } from 'react-hook-form'
 import type { BacktestType } from '@domains/strategy/backtest/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import type { VrRampValues } from '@domains/strategy/model/vrRamp'
-import { ChoiceButton, OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
+import { ChoiceButton } from '@domains/strategy/ui/VrFieldControls'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
 import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import { DcaBacktestRules } from './DcaBacktestRules'
+import { VrBacktestSettings } from './VrBacktestSettings'
+import { FIELD_LABEL_CLASS, FORM_FIELD_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult
 }
 
-// 칸 라벨은 등록 폼(StrategyFieldLabel)처럼 굵게 — FormField 칸도 labelClassName으로 같은 굵기를 준다
-const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
-const FORM_FIELD_LABEL_CLASS = 'font-bold'
+const TO_HINT_ID = 'backtestTo-hint'
 
 export function BacktestForm({ backtest }: Props) {
   const { labelOf } = useMeta()
   const { form, values, options, meta } = backtest
   const disabled = form.isPending
-  const errors = form.formState.errors
   // 규칙 목록은 필드 배열 — 추가·수정·삭제 뒤 제출한 폼이면 다시 검증해 "규칙 0개" 오류가 따라간다
   const dcaRules = useFieldArray({ control: form.control, name: 'dcaRules' })
   const dcaEditing = useDcaRuleEditor({
@@ -51,11 +49,6 @@ export function BacktestForm({ backtest }: Props) {
       </Surface>
     )
   }
-
-  const rampErrors = Object.fromEntries(
-    Object.entries(errors.vrRamp ?? {}).map(([field, e]) => [field, (e as { message?: string } | undefined)?.message]),
-  ) as Partial<Record<keyof VrRampValues, string>>
-  const recurringError = errors.vrRecurringAmountAbs?.message
 
   return (
     // overflow-clip — hidden과 달리 스크롤 상자를 만들지 않아 아래 실행 버튼 줄이 화면 아래에 붙는다
@@ -103,24 +96,21 @@ export function BacktestForm({ backtest }: Props) {
           </Select>
         </div>
 
-        {/* 모바일은 날짜 입력 두 개를 한 줄에 두면 iOS 달력 값이 겹친다(벤치마크 화면과 같은 이유) — sm부터 나란히 */}
+        {/* 모바일은 날짜 입력 두 개를 한 줄에 두면 iOS 달력 값이 겹친다(벤치마크 화면과 같은 이유) — sm부터 나란히.
+            확정일 안내는 두 칸 아래에 걸쳐 둔다 — 한 칸 폭에서는 줄이 바뀌어 두 칸 높이가 어긋난다 */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FormField control={form.control} name="from" id="backtestFrom" label="시작일" labelClassName={FORM_FIELD_LABEL_CLASS} required>
             {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력한 이른 날짜는 서버 400이 거부한다 */}
             {(f) => <Input {...f} type="date" min={backtest.dcaMinFrom ?? undefined} max={backtest.maxTo} disabled={disabled} />}
           </FormField>
-          <FormField
-            control={form.control}
-            name="to"
-            id="backtestTo"
-            label="종료일"
-            labelClassName={FORM_FIELD_LABEL_CLASS}
-            required
-            // 미국장 일봉은 뉴욕 16:16(한국 아침 6시대)에 확정된다 — 그 전 날짜까지만 고를 수 있다
-            hint={`확정된 일봉은 ${backtest.maxTo}까지입니다.`}
-          >
-            {(f) => <Input {...f} type="date" max={backtest.maxTo} disabled={disabled} />}
+          <FormField control={form.control} name="to" id="backtestTo" label="종료일" labelClassName={FORM_FIELD_LABEL_CLASS} required>
+            {(f) => (
+              <Input {...f} aria-describedby={[TO_HINT_ID, f['aria-describedby']].filter(Boolean).join(' ')}
+                type="date" max={backtest.maxTo} disabled={disabled} />
+            )}
           </FormField>
+          {/* 미국장 일봉은 뉴욕 16:16(한국 아침 6시대)에 확정된다 — 그 전 날짜까지만 고를 수 있다 */}
+          <p id={TO_HINT_ID} className="-mt-1 text-xs text-muted-foreground sm:col-span-2">확정된 일봉은 {backtest.maxTo}까지입니다.</p>
         </div>
 
         <FormField control={form.control} name="seed" id="backtestSeed" label="예수금" labelClassName={FORM_FIELD_LABEL_CLASS}>
@@ -197,68 +187,7 @@ export function BacktestForm({ backtest }: Props) {
           </div>
         )}
 
-        {values.type === 'VR' && (
-          <div className="py-[18px] border-t border-border">
-            <Label className={FIELD_LABEL_CLASS}>밸류 리밸런싱 설정</Label>
-
-            <div className="grid grid-cols-1 gap-y-5">
-              <div>
-                <RecurringModeField
-                  mode={options.vrRecurringMode}
-                  setMode={(m) => form.setValue('vrRecurringMode', m)}
-                  modeLabel={(m) => labelOf('recurringModes', m)}
-                  amount={values.vrRecurringAmountAbs}
-                  setAmount={(v) => form.setValue('vrRecurringAmountAbs', v !== null ? Math.round(v) : null, { shouldValidate: form.formState.isSubmitted })}
-                  disabled={disabled}
-                  setting={options.settings?.recurringMode}
-                  errorId={recurringError ? 'backtestVrRecurring-error' : undefined}
-                />
-                {recurringError && <p id="backtestVrRecurring-error" role="alert" className="mt-1 text-sm text-status-error">{recurringError}</p>}
-              </div>
-            </div>
-
-            <details className="mt-4 group">
-              <summary className="cursor-pointer select-none text-sm font-bold text-muted-foreground list-none flex items-center gap-1.5">
-                <span className="transition-transform group-open:rotate-90">▸</span>
-                고급 설정
-              </summary>
-              <div className="grid grid-cols-1 gap-y-5 mt-4">
-                {/* 고급 설정 안 칸들(VrFieldControls)과 같은 라벨 모양 */}
-                <FormField control={form.control} name="vrInitialValue" id="backtestVrInitialValue" label="초기 V" labelClassName={VR_FIELD_LABEL_CLASS} className="">
-                  {(f) => (
-                    <AmountInput {...amountFieldProps(f)}
-                      unit="USD" currency="USD" disabled={disabled} />
-                  )}
-                </FormField>
-                <OptionChoiceGroup
-                  label="밴드 폭"
-                  suffix="%"
-                  value={options.vrBandWidth}
-                  setting={options.settings?.bandWidth}
-                  disabled={disabled}
-                  onSelect={(v) => form.setValue('vrBandWidth', v)}
-                />
-                <OptionChoiceGroup
-                  label="리밸런싱 주기"
-                  suffix="주"
-                  value={options.vrIntervalWeeks}
-                  setting={options.settings?.intervalWeeks}
-                  disabled={disabled}
-                  onSelect={(v) => form.setValue('vrIntervalWeeks', v)}
-                />
-              </div>
-              {options.rampDefaults && (
-                <VrRampFields
-                  fields={values.vrRamp}
-                  setField={(field, value) => form.setValue(`vrRamp.${field}`, value, { shouldValidate: form.formState.isSubmitted })}
-                  disabled={disabled}
-                  rampDefaults={options.rampDefaults}
-                  errors={rampErrors}
-                />
-              )}
-            </details>
-          </div>
-        )}
+        {values.type === 'VR' && <VrBacktestSettings backtest={backtest} />}
 
         {backtest.errorMessage && (
           <p role="alert" className="text-sm font-semibold text-status-error">{backtest.errorMessage}</p>

@@ -1,11 +1,12 @@
 'use client'
 
-import { useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { useWatch } from 'react-hook-form'
 import { $api } from '@shared/api/client'
 import { apiFieldErrors, apiInlineMsg } from '@shared/api/errors'
 import { usLastSettledDate } from '@shared/lib/date-range'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { focusFirstInvalid } from '@shared/ui/form/focusFirstInvalid'
+import { useAppForm, type AppForm } from '@shared/ui/form/useAppForm'
 import type { MetaBundle } from '@domains/meta/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBacktestMutation } from '@domains/strategy/backtest/hooks/useBacktestMutation'
@@ -19,16 +20,35 @@ import { STRATEGY_SPECIFIC_DEFAULTS, backtestDefaultValues, createBacktestFormSc
 export function useBacktestForm() {
   const { meta } = useMeta()
   const mutation = useBacktestMutation()
-  // 기본 기간·스키마는 처음 그린 시각·meta 기준으로 고정한다 — 다시 그릴 때마다 바뀌면 초기화·낡음 비교가 흔들린다
+  // 기본 기간은 처음 그린 시각 기준으로 고정한다 — 다시 그릴 때마다 바뀌면 초기화·낡음 비교가 흔들린다
   const [defaults] = useState(() => backtestDefaultValues())
-  const [schema] = useState(() => createBacktestFormSchema((mode) => vrRampDefaultsOf(meta, mode)))
+  // 램프 교차 검증의 "자동" 값은 meta에서 온다 — meta가 바뀔 때만 스키마를 다시 만든다
+  const schema = useMemo(() => createBacktestFormSchema((mode) => vrRampDefaultsOf(meta, mode)), [meta])
+  // 막힌 제출의 포커스 대상을 찾을 폼 요소 — 제출 이벤트에서 잡는다
+  const formRef = useRef<HTMLFormElement | null>(null)
 
-  const form = useAppForm({
+  const appForm = useAppForm({
     schema,
     mutation,
     defaultValues: defaults,
     toPayload: (v: BacktestFormValues) => buildBacktestParams(v, resolveBacktestOptions(meta, v)),
+    // 첫 오류 칸으로 — 램프·적립금 칸은 고급 설정(details) 안에 접혀 있을 수 있어 펼친 뒤 포커스한다
+    onInvalid: () => focusFirstInvalid(formRef.current),
   })
+
+  // 지난 실행 오류는 새 제출을 시작하거나 전략을 바꾸면 치운다(검증에서 막혀 요청이 안 나가도) — 새 입력과 모순된 문구가 남지 않게.
+  // mutation.reset()은 결과까지 지우므로 쓰지 않고, 치운 오류 객체만 기억해 그 오류를 숨긴다. 새 실패는 새 오류 객체라 다시 보인다.
+  // 칸·root.server 오류는 RHF가 제출(handleSubmit)·reset 때 스스로 지운다
+  const [dismissedError, setDismissedError] = useState<unknown>(null)
+  const runError = mutation.error != null && mutation.error !== dismissedError ? mutation.error : null
+  const form: AppForm<BacktestFormValues> = {
+    ...appForm,
+    submit: (e) => {
+      formRef.current = e?.currentTarget instanceof HTMLFormElement ? e.currentTarget : null
+      setDismissedError(mutation.error)
+      return appForm.submit(e)
+    },
+  }
 
   const values = useWatch({ control: form.control }) as BacktestFormValues
   const options = resolveBacktestOptions(meta, values)
@@ -36,6 +56,7 @@ export function useBacktestForm() {
 
   // 전략을 바꾸면 전략 전용 입력을 새 전략의 meta 기본값으로 되돌린다
   function setType(next: BacktestType) {
+    setDismissedError(mutation.error)
     form.reset({ ...form.getValues(), ...STRATEGY_SPECIFIC_DEFAULTS, type: next }, { keepDefaultValues: true })
   }
 
@@ -49,8 +70,8 @@ export function useBacktestForm() {
     && JSON.stringify(mutation.variables) !== JSON.stringify(buildBacktestParams(values, options))
 
   // 칸에 붙는 서버 오류(fieldErrors)는 useAppForm이 그 칸에 그린다 — 칸 오류가 없는 실패(업무 규칙 400·네트워크)만 폼 아래 문장으로
-  const errorMessage = mutation.error && apiFieldErrors(mutation.error).length === 0
-    ? apiInlineMsg(mutation.error, '백테스트 실행에 실패했습니다. 잠시 후 다시 시도해주세요.')
+  const errorMessage = runError && apiFieldErrors(runError).length === 0
+    ? apiInlineMsg(runError, '백테스트 실행에 실패했습니다. 잠시 후 다시 시도해주세요.')
     : null
 
   return {
@@ -107,7 +128,7 @@ export function resolveBacktestOptions(meta: MetaBundle, values: BacktestFormVal
     vrBandWidth: values.vrBandWidth ?? settings?.bandWidth?.defaultValue ?? null,
     vrIntervalWeeks: values.vrIntervalWeeks ?? settings?.intervalWeeks?.defaultValue ?? null,
     vrRecurringMode,
-    rampDefaults: typeMeta?.vrRampDefaults?.[vrRecurringMode] ?? null,
+    rampDefaults: vrRampDefaultsOf(meta, vrRecurringMode),
     // 고르지 않았으면 서버가 cashFlowMode 생략 시 쓰는 기본값(meta)
     dcaCashFlowMode: (values.dcaCashFlowMode ?? meta.dcaCashFlowModeDefault) as DcaCashFlowMode,
   }

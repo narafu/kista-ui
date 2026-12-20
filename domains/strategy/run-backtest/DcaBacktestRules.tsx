@@ -5,8 +5,7 @@ import { ChoiceButton } from '@domains/strategy/ui/VrFieldControls'
 import { DcaRuleList } from '@domains/strategy/ui/DcaRuleList'
 import type { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
-
-const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
+import { FIELD_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult

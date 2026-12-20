@@ -2,7 +2,7 @@ import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@testing/renderApp'
-import { mockApi, type ApiHandlers } from '@testing/mockApi'
+import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { usLastSettledDate } from '@shared/lib/date-range'
 import { BacktestForm } from './BacktestForm'
@@ -150,5 +150,90 @@ describe('BacktestForm DCA', () => {
 
     expect(await screen.findByRole('alert')).toHaveTextContent('규칙을 추가하세요.')
     expect(requests).toHaveLength(0)
+  })
+})
+
+describe('BacktestForm 지난 실행 오류', () => {
+  const detail = '예수금 또는 기존 보유(수량·평균단가) 중 하나는 있어야 합니다.'
+
+  it('예수금 없이 실행해 받은 400 문구는 DCA로 바꾸면 사라진다 — "회차마다 입금" 설명과 모순되지 않게', async () => {
+    const { user } = setup({ 'GET /api/backtest': apiError(400, { status: 400, title: 'Bad Request', detail }) })
+
+    await user.click(screen.getByRole('button', { name: '실행' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(detail)
+
+    await user.click(screen.getByText('적립식'))
+
+    expect(screen.getByText('매수 회차마다 입금 설명')).toBeInTheDocument()
+    expect(screen.queryByText(detail)).not.toBeInTheDocument()
+  })
+
+  it('400 뒤 예수금을 채워 다시 실행했는데 검증에서 막혀도 지난 문구는 사라진다', async () => {
+    const { requests, user } = setup({ 'GET /api/backtest': apiError(400, { status: 400, title: 'Bad Request', detail }) })
+
+    await user.click(screen.getByRole('button', { name: '실행' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(detail)
+
+    await user.type(screen.getByLabelText('예수금'), '10000')
+    await user.clear(screen.getByLabelText('시작일'))
+    await user.click(screen.getByRole('button', { name: '실행' }))
+
+    expect(await screen.findByText('시작일을 선택하세요.')).toBeInTheDocument()
+    expect(screen.queryByText(detail)).not.toBeInTheDocument()
+    expect(requests).toHaveLength(1)
+  })
+})
+
+describe('BacktestForm VR 오류 칸 포커스', () => {
+  // 램프 칸은 적립 모드별 자동 값표가 있어야 그린다
+  const VR_META = {
+    ...META,
+    strategyTypes: [
+      strategyTypeMeta({
+        code: 'VR', label: 'VR', availableTickers: ['TQQQ'],
+        vrRampDefaults: {
+          DEPOSIT: { initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20, initialPoolLimitRate: 1.0, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5 },
+          HOLD: { initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20, initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5 },
+          WITHDRAW: { initialGradient: 40, gGraceWeeks: 52, gStepWeeks: 26, gMax: 50, initialPoolLimitRate: 0.1, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.1 },
+        },
+      }),
+    ],
+  }
+  const summary = () => screen.getByText(/고급 설정/)
+  const advanced = () => summary().closest('details')!
+
+  it('접힌 고급 설정 안 칸(G값 상한)의 교차 오류로 막히면 고급 설정을 펼치고 그 칸으로 포커스한다', async () => {
+    const { requests, user } = setup({}, VR_META)
+    await user.click(screen.getByText('VR'))
+    await user.type(screen.getByLabelText('예수금'), '10000')
+
+    // 펼쳐 G값 상한을 초기 G값(자동 10)보다 작게 넣고 다시 접는다
+    await user.click(summary())
+    await user.type(screen.getByLabelText('G값 상한'), '5')
+    await user.click(summary())
+    expect(advanced().open).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: '실행' }))
+
+    expect(await screen.findByText('G값 상한은 초기값 이상이어야 합니다.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByLabelText('G값 상한')).toHaveFocus())
+    expect(advanced().open).toBe(true)
+    expect(requests).toHaveLength(0)
+  })
+
+  it('서버 400이 고급 설정 안 칸(초기 V)에 붙인 오류도 고급 설정을 펼치고 그 칸으로 포커스한다', async () => {
+    const message = '초기 V는 0 이상이어야 합니다.'
+    const { user } = setup({
+      'GET /api/backtest': apiError(400, { status: 400, title: 'Bad Request', detail: 'Validation Failed', fieldErrors: [{ field: 'vrInitialValue', detail: message }] }),
+    }, VR_META)
+    await user.click(screen.getByText('VR'))
+    await user.type(screen.getByLabelText('예수금'), '10000')
+    expect(advanced().open).toBe(false)
+
+    await user.click(screen.getByRole('button', { name: '실행' }))
+
+    expect(await screen.findByText(message)).toBeInTheDocument()
+    expect(advanced().open).toBe(true)
+    await waitFor(() => expect(screen.getByLabelText('초기 V')).toHaveFocus())
   })
 })
