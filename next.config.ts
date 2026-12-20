@@ -33,6 +33,9 @@ const nextConfig: NextConfig = {
   // 배포 버전 — 빌드와 다른 서버를 만난 탭이 청크 404 대신 전체 새로고침으로 복구한다(로컬은 미설정)
   deploymentId: process.env.DEPLOYMENT_VERSION || undefined,
   allowedDevOrigins: ["127.0.0.1", "localhost"],
+  // `next dev`가 AGENTS.md를 만들지 않게 한다 — 에이전트 지침은 CLAUDE.md와 docs/agents/에 둔다
+  agentRules: false,
+  experimental: { agentUpgrade: false },
   async headers() {
     if (process.env.NODE_ENV !== "production") return [];
     return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy-Report-Only", value: CSP_REPORT_ONLY }] }];
