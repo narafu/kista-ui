@@ -19,13 +19,15 @@ export const vrRampShape = {
   poolLimitFloor: z.number().nonnegative(VR_FLOOR_RATE).max(1, VR_FLOOR_RATE).nullable().optional(),
 }
 
-// gMax가 초기 gradient보다 작은 교차 오류 — eff는 "입력값 ?? 기본/현재값"으로 계산한 유효값
+// gMax가 초기 gradient보다 작은 교차 오류 — eff는 "입력값 ?? 기본/현재값"으로 계산한 유효값.
+// path는 폼에서 gMax 칸의 경로 — 램프를 묶음 안에 둔 폼(백테스트 vrRamp.gMax)만 넘긴다
 export function addGMaxBelowInitialIssue(
   ctx: z.RefinementCtx,
   eff: { initialGradient?: number | null; gStepWeeks?: number | null; gMax?: number | null },
+  path: PropertyKey[] = ['gMax'],
 ): void {
   const { initialGradient, gStepWeeks, gMax } = eff
   if (gStepWeeks !== 0 && gMax != null && initialGradient != null && gMax < initialGradient) {
-    ctx.addIssue({ code: 'custom', path: ['gMax'], message: VR_G_MAX_BELOW_INITIAL })
+    ctx.addIssue({ code: 'custom', path, message: VR_G_MAX_BELOW_INITIAL })
   }
 }

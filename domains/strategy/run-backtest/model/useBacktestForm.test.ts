@@ -215,6 +215,40 @@ describe('useBacktestForm', () => {
     expect(requests).toHaveLength(0)
   })
 
+  it('램프 값이 초기값과 모순되면 그 칸에 오류를 붙이고 보내지 않는다 — 비운 초기 G는 적립 모드의 자동 값으로 본다', async () => {
+    const { result, set, submit, requests, errorOf } = setup()
+
+    act(() => result.current.setType('VR'))
+    // 거치(meta 기본 모드) 자동 초기 G = 10 — G값 상한 5는 그보다 작다
+    set({ ...PERIOD, seed: 10000, vrInitialValue: 5000 })
+    set({ vrRamp: { ...result.current.values.vrRamp, gMax: 5 } })
+    await submit()
+    expect(errorOf('vrRamp.gMax')?.message).toBe('G값 상한은 초기값 이상이어야 합니다.')
+    expect(requests).toHaveLength(0)
+
+    // 인출 모드 자동 초기 G = 40 — 상한 30도 모순
+    set({ vrRecurringMode: 'WITHDRAW', vrRecurringAmountAbs: 100, vrRamp: { ...result.current.values.vrRamp, gMax: 30 } })
+    await submit()
+    expect(errorOf('vrRamp.gMax')?.message).toBe('G값 상한은 초기값 이상이어야 합니다.')
+    expect(requests).toHaveLength(0)
+  })
+
+  it('Pool 한도 하한은 초기값 이하이고, 단계 주기가 0이 아니면 0보다 커야 한다', async () => {
+    const { result, set, submit, requests, errorOf } = setup()
+
+    act(() => result.current.setType('VR'))
+    // 거치 자동 초기 Pool 한도 0.75 — 하한 0.8은 그보다 크다
+    set({ ...PERIOD, seed: 10000 })
+    set({ vrRamp: { ...result.current.values.vrRamp, poolLimitFloor: 0.8 } })
+    await submit()
+    expect(errorOf('vrRamp.poolLimitFloor')?.message).toBe('Pool 한도 하한은 초기값 이하여야 합니다.')
+
+    set({ vrRamp: { ...result.current.values.vrRamp, poolLimitFloor: 0, pStepWeeks: 26 } })
+    await submit()
+    expect(errorOf('vrRamp.poolLimitFloor')?.message).toBeTruthy()
+    expect(requests).toHaveLength(0)
+  })
+
   it('마지막 실행 입력과 현재 입력이 다르면 결과를 낡음으로 표시한다', async () => {
     const { result, set, submit, sent } = setup()
 

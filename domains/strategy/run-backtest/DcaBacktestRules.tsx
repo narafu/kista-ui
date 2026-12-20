@@ -18,7 +18,8 @@ export function DcaBacktestRules({ backtest, editing }: Props) {
   const { form, meta, options } = backtest
   const modes = meta.dcaCashFlowModes ?? []
   const selected = modes.find((m) => m.code === options.dcaCashFlowMode)
-  const rulesError = form.formState.errors.dcaRules?.message
+  // 필드 배열 동작(추가·삭제) 뒤 재검증은 배열 전체 오류를 root에 둔다 — 제출 때 오류는 배열 자리에 붙는다
+  const rulesError = form.formState.errors.dcaRules?.message ?? form.formState.errors.dcaRules?.root?.message
   return (
     <>
       {modes.length > 0 && (

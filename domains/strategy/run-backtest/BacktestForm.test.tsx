@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { renderApp } from '@testing/renderApp'
@@ -123,6 +123,24 @@ describe('BacktestForm DCA', () => {
 
     expect(screen.getByRole('button', { name: /매수 규칙 추가/ })).toBeInTheDocument()
     expect(screen.queryByText('사이클 연속')).not.toBeInTheDocument()
+  })
+
+  it('제출한 뒤 규칙을 지워 0개가 되면 규칙 목록 오류가 다시 뜬다', async () => {
+    const { requests, user } = setup()
+    await user.click(screen.getByText('적립식'))
+
+    fireEvent.click(screen.getByRole('button', { name: '매수 규칙 추가' }))
+    fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '300' } })
+    fireEvent.click(screen.getByRole('button', { name: '완료' }))
+    const row = await screen.findByRole('button', { name: /금액 \$300/ })
+
+    await user.click(screen.getByRole('button', { name: '실행' }))
+    await waitFor(() => expect(requests.filter((r) => r.path === '/api/backtest/dca')).toHaveLength(1))
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+
+    fireEvent.click(row)
+    fireEvent.click(screen.getByRole('button', { name: '규칙 삭제' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent('규칙을 추가하세요.')
   })
 
   it('규칙 없이 실행하면 규칙 목록에 오류를 보이고 보내지 않는다', async () => {

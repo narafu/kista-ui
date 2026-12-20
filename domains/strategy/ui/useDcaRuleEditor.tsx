@@ -11,7 +11,7 @@ type FocusTarget = number | DcaDirection
 
 // 규칙 목록을 어디에 두는지(react-hook-form useFieldArray·useState)만 호출부가 정한다
 interface DcaRuleStore {
-  ruleAt: (index: number) => DcaRuleFormValues
+  ruleAt: (index: number) => DcaRuleFormValues | undefined
   count: number
   add: (rule: DcaRuleFormValues) => void
   update: (index: number, rule: DcaRuleFormValues) => void
@@ -55,11 +55,13 @@ export function useDcaRuleEditor({ ruleAt, count, add, update, remove, backtest 
   }
 
   let editor: ReactNode = null
-  if (editing) {
+  // 삭제한 규칙은 편집 화면이 닫히기 전(history.back의 popstate는 비동기) 한 번 더 그려질 때 이미 없다 — 그 사이엔 그리지 않는다
+  const initial = editing && (editing.index == null ? buildDcaRuleDefaults(editing.direction) : ruleAt(editing.index))
+  if (editing && initial) {
     const { index, direction } = editing
     editor = (
       <DcaRuleEditor
-        initial={index == null ? buildDcaRuleDefaults(direction) : ruleAt(index)}
+        initial={initial}
         isNew={index == null}
         backtest={backtest}
         onCancel={() => exit(() => {})}

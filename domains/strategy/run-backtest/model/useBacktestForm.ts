@@ -1,39 +1,37 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useState } from 'react'
 import { useWatch } from 'react-hook-form'
+import { $api } from '@shared/api/client'
 import { apiFieldErrors, apiInlineMsg } from '@shared/api/errors'
-import { useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
+import { usLastSettledDate } from '@shared/lib/date-range'
+import { useAppForm } from '@shared/ui/form/useAppForm'
+import type { MetaBundle } from '@domains/meta/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBacktestMutation } from '@domains/strategy/backtest/hooks/useBacktestMutation'
-import type { BacktestRunParams, BacktestType } from '@domains/strategy/backtest/model/types'
-import { STRATEGY_SPECIFIC_DEFAULTS, backtestDefaultValues, backtestFormSchema, type BacktestFormValues } from './backtestFormSchema'
-import { resolveBacktestOptions } from './backtestOptions'
-import { buildBacktestParams } from './buildBacktestParams'
-import { useDcaFearGreedCoverage } from './useDcaFearGreedCoverage'
-import { usLastSettledDate } from '@shared/lib/date-range'
+import type { BacktestParams, BacktestRunParams, BacktestType, DcaBacktestParams, DcaCashFlowMode } from '@domains/strategy/backtest/model/types'
+import { toDcaRuleRequest, type DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
+import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'
+import { STRATEGY_SPECIFIC_DEFAULTS, backtestDefaultValues, createBacktestFormSchema, type BacktestFormValues } from './backtestFormSchema'
 
-// 백테스트 폼 조립 — 입력·검증·제출은 useAppForm, 선택값 기본값은 backtestOptions, 요청 모양은 buildBacktestParams가 맡는다.
+// 백테스트 폼 조립 — 입력·검증·제출은 useAppForm, 선택값 기본값은 resolveBacktestOptions, 요청 모양은 buildBacktestParams가 맡는다.
 // 실행 결과(mutation)는 폼이 바뀌어도 남기고, 결과를 만든 입력과 비교해 낡음만 표시한다
 export function useBacktestForm() {
   const { meta } = useMeta()
   const mutation = useBacktestMutation()
-  // 기본 기간은 처음 그린 시각 기준으로 고정한다 — 다시 그릴 때마다 바뀌면 초기화·낡음 비교가 흔들린다
+  // 기본 기간·스키마는 처음 그린 시각·meta 기준으로 고정한다 — 다시 그릴 때마다 바뀌면 초기화·낡음 비교가 흔들린다
   const [defaults] = useState(() => backtestDefaultValues())
+  const [schema] = useState(() => createBacktestFormSchema((mode) => vrRampDefaultsOf(meta, mode)))
 
-  const runMutation: MutationLike<BacktestRunParams> = {
-    isPending: mutation.isPending,
-    mutate: (params, options) => mutation.mutate(params, options),
-  }
   const form = useAppForm({
-    schema: backtestFormSchema,
-    mutation: runMutation,
+    schema,
+    mutation,
     defaultValues: defaults,
     toPayload: (v: BacktestFormValues) => buildBacktestParams(v, resolveBacktestOptions(meta, v)),
   })
 
   const values = useWatch({ control: form.control }) as BacktestFormValues
-  const options = useMemo(() => resolveBacktestOptions(meta, values), [meta, values])
+  const options = resolveBacktestOptions(meta, values)
   const coverage = useDcaFearGreedCoverage(values.type === 'DCA', values.dcaRules)
 
   // 전략을 바꾸면 전략 전용 입력을 새 전략의 meta 기본값으로 되돌린다
@@ -57,6 +55,7 @@ export function useBacktestForm() {
 
   return {
     meta,
+    /** 입력·검증·제출과 진행 상태(form.isPending) */
     form,
     values,
     options,
@@ -72,9 +71,127 @@ export function useBacktestForm() {
     /** 결과를 만든 입력 — 폼이 바뀌어도 결과 해석은 이 값 기준이다 */
     resultParams: mutation.variables,
     isResultStale,
-    isLoading: mutation.isPending,
     errorMessage,
   }
 }
 
 export type UseBacktestFormResult = ReturnType<typeof useBacktestForm>
+
+// --- meta 기본값 파생 ---
+
+function typeMetaOf(meta: MetaBundle, type: BacktestType) {
+  return meta.strategyTypes.find((t) => t.code === type)
+}
+
+// 적립 모드(null = meta 기본 모드)의 VR 램프 "자동" 값 — 스키마의 램프 교차 검증과 입력 placeholder가 같은 값을 쓴다
+function vrRampDefaultsOf(meta: MetaBundle, mode: VrRecurringMode | null) {
+  const vr = typeMetaOf(meta, 'VR')
+  const resolved: VrRecurringMode = mode ?? vr?.fields?.recurringMode?.defaultValue ?? 'HOLD'
+  return vr?.vrRampDefaults?.[resolved] ?? null
+}
+
+// 운영 전략 등록과 같은 범위로 백테스트한다 — 선택지·기본값과 VR 램프 기본값표는 meta가 SSOT.
+// 사용자가 고르지 않은 값(null)은 읽는 시점에 meta 기본값으로 파생한다(서버 상태를 폼 값에 미러링 금지)
+export function resolveBacktestOptions(meta: MetaBundle, values: BacktestFormValues) {
+  const typeMeta = typeMetaOf(meta, values.type)
+  const settings = typeMeta?.fields
+  const availableTickers = typeMeta?.availableTickers ?? []
+  const divisionCountOptions = settings?.divisionCount?.allowedValues ?? typeMeta?.divisionCounts ?? []
+  const vrRecurringMode: VrRecurringMode = values.vrRecurringMode ?? settings?.recurringMode?.defaultValue ?? 'HOLD'
+  return {
+    settings,
+    availableTickers,
+    ticker: values.ticker ?? settings?.ticker?.defaultValue ?? availableTickers[0] ?? '',
+    divisionCountOptions,
+    divisionCount: values.divisionCount ?? settings?.divisionCount?.defaultValue ?? divisionCountOptions[0] ?? null,
+    vrBandWidth: values.vrBandWidth ?? settings?.bandWidth?.defaultValue ?? null,
+    vrIntervalWeeks: values.vrIntervalWeeks ?? settings?.intervalWeeks?.defaultValue ?? null,
+    vrRecurringMode,
+    rampDefaults: typeMeta?.vrRampDefaults?.[vrRecurringMode] ?? null,
+    // 고르지 않았으면 서버가 cashFlowMode 생략 시 쓰는 기본값(meta)
+    dcaCashFlowMode: (values.dcaCashFlowMode ?? meta.dcaCashFlowModeDefault) as DcaCashFlowMode,
+  }
+}
+
+export type BacktestOptions = ReturnType<typeof resolveBacktestOptions>
+
+// --- 요청 조립 ---
+
+// 폼 값(+ meta로 채운 선택값) → 실행 입력. 비운 칸(null)은 생략해 서버 기본값을 쓴다
+export function buildBacktestParams(values: BacktestFormValues, options: BacktestOptions): BacktestRunParams {
+  return values.type === 'DCA' ? buildDcaParams(values, options) : buildSeedParams(values, options)
+}
+
+// 보유 수량이 있을 때만 시작 포지션을 보낸다 — 평단가만 있는 경우의 짝 검증은 서버가 한다
+function startingPosition(values: BacktestFormValues) {
+  const holdings = values.initialHoldings
+  const hasHoldings = holdings != null && holdings > 0
+  return {
+    initialHoldings: hasHoldings ? holdings : undefined,
+    initialAvgPrice: hasHoldings ? (values.initialAvgPrice ?? undefined) : undefined,
+  }
+}
+
+function buildDcaParams(values: BacktestFormValues, options: BacktestOptions): DcaBacktestParams {
+  return {
+    type: 'DCA',
+    // 폼 ticker는 meta 문자열이고 요청 스키마는 종목 enum이다 — 허용 종목은 서버가 판정한다
+    ticker: options.ticker as DcaBacktestParams['ticker'],
+    from: values.from,
+    to: values.to,
+    seed: values.seed ?? 0,
+    ...startingPosition(values),
+    cashFlowMode: options.dcaCashFlowMode,
+    rules: values.dcaRules.map(toDcaRuleRequest),
+  }
+}
+
+function buildSeedParams(values: BacktestFormValues, options: BacktestOptions): BacktestParams {
+  const isVr = values.type === 'VR'
+  const vrOnly = <T,>(value: T | null | undefined) => (isVr ? (value ?? undefined) : undefined)
+  const recurringAbs = values.vrRecurringAmountAbs ?? 0
+  const vrRecurringAmount = options.vrRecurringMode === 'HOLD' ? 0 : options.vrRecurringMode === 'WITHDRAW' ? -recurringAbs : recurringAbs
+  const ramp = values.vrRamp
+  return {
+    type: values.type as BacktestParams['type'],
+    ticker: options.ticker as BacktestParams['ticker'],
+    from: values.from,
+    to: values.to,
+    seed: values.seed ?? 0,
+    ...startingPosition(values),
+    divisionCount: values.type === 'INFINITE' ? (options.divisionCount ?? undefined) : undefined,
+    cycleAutoStart: isVr ? undefined : values.cycleAutoStart,
+    // 비운 칸은 생략 — 서버가 100으로 채운다. 자동 시작을 끄면 비율은 의미가 없어 보내지 않는다
+    cycleReinvestPercent: isVr || !values.cycleAutoStart ? undefined : (values.cycleReinvestPercent ?? undefined),
+    vrBandWidth: vrOnly(options.vrBandWidth),
+    vrIntervalWeeks: vrOnly(options.vrIntervalWeeks),
+    vrRecurringAmount: isVr ? vrRecurringAmount : undefined,
+    vrInitialValue: vrOnly(values.vrInitialValue),
+    // 램프 미입력(null)은 생략 — 서버가 운영 등록과 같은 recurringMode별 기본값으로 채운다
+    vrInitialGradient: vrOnly(ramp.initialGradient),
+    vrGGraceWeeks: vrOnly(ramp.gGraceWeeks),
+    vrGStepWeeks: vrOnly(ramp.gStepWeeks),
+    vrGMax: vrOnly(ramp.gMax),
+    vrInitialPoolLimitRate: vrOnly(ramp.initialPoolLimitRate),
+    vrPGraceWeeks: vrOnly(ramp.pGraceWeeks),
+    vrPStepWeeks: vrOnly(ramp.pStepWeeks),
+    vrPoolLimitFloor: vrOnly(ramp.poolLimitFloor),
+  }
+}
+
+// --- 공포탐욕 이력 ---
+
+// 공포탐욕 조건은 저장된 지수 이력 시작일 이후로만 판정할 수 있다(decisions.md "DCA 백테스트" D9).
+// 시작일 입력의 min과 이력이 없을 때의 안내에만 쓴다 — 이른 시작일 거부는 서버 400이 판정한다
+function useDcaFearGreedCoverage(isDca: boolean, rules: DcaRuleFormValues[]) {
+  const usesFearGreed = isDca && rules.some((r) => r.conditions.some((c) => c.indicator === 'FEAR_GREED'))
+  const coverage = $api.useQuery('get', '/api/backtest/dca/coverage', {}, {
+    enabled: usesFearGreed,
+    select: (d) => d.fearGreedFrom ?? null,
+  })
+  return {
+    minFrom: usesFearGreed ? (coverage.data ?? null) : null,
+    // 조회는 성공했는데 이력이 없음 — 실패·조회 중과 구분해 안내한다
+    unavailable: usesFearGreed && coverage.isSuccess && coverage.data == null,
+  }
+}

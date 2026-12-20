@@ -9,6 +9,8 @@ import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
+import { amountFieldProps } from '@shared/ui/form/amountFieldProps'
+import { useFieldArray } from 'react-hook-form'
 import type { BacktestType } from '@domains/strategy/backtest/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { VrRampValues } from '@domains/strategy/model/vrRamp'
@@ -21,19 +23,23 @@ interface Props {
   backtest: UseBacktestFormResult
 }
 
+// 칸 라벨은 등록 폼(StrategyFieldLabel)처럼 굵게 — FormField 칸도 labelClassName으로 같은 굵기를 준다
 const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
+const FORM_FIELD_LABEL_CLASS = 'font-bold'
 
 export function BacktestForm({ backtest }: Props) {
   const { labelOf } = useMeta()
   const { form, values, options, meta } = backtest
   const disabled = form.isPending
   const errors = form.formState.errors
+  // 규칙 목록은 필드 배열 — 추가·수정·삭제 뒤 제출한 폼이면 다시 검증해 "규칙 0개" 오류가 따라간다
+  const dcaRules = useFieldArray({ control: form.control, name: 'dcaRules' })
   const dcaEditing = useDcaRuleEditor({
-    ruleAt: (i) => form.getValues('dcaRules')[i],
-    count: values.dcaRules.length,
-    add: (rule) => form.setValue('dcaRules', [...form.getValues('dcaRules'), rule], { shouldValidate: form.formState.isSubmitted }),
-    update: (index, rule) => form.setValue('dcaRules', form.getValues('dcaRules').map((r, i) => (i === index ? rule : r))),
-    remove: (index) => form.setValue('dcaRules', form.getValues('dcaRules').filter((_, i) => i !== index)),
+    ruleAt: (i) => form.getValues(`dcaRules.${i}`),
+    count: dcaRules.fields.length,
+    add: dcaRules.append,
+    update: dcaRules.update,
+    remove: dcaRules.remove,
     backtest: true,
   })
 
@@ -99,7 +105,7 @@ export function BacktestForm({ backtest }: Props) {
 
         {/* 모바일은 날짜 입력 두 개를 한 줄에 두면 iOS 달력 값이 겹친다(벤치마크 화면과 같은 이유) — sm부터 나란히 */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField control={form.control} name="from" id="backtestFrom" label="시작일" required>
+          <FormField control={form.control} name="from" id="backtestFrom" label="시작일" labelClassName={FORM_FIELD_LABEL_CLASS} required>
             {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력한 이른 날짜는 서버 400이 거부한다 */}
             {(f) => <Input {...f} type="date" min={backtest.dcaMinFrom ?? undefined} max={backtest.maxTo} disabled={disabled} />}
           </FormField>
@@ -108,6 +114,7 @@ export function BacktestForm({ backtest }: Props) {
             name="to"
             id="backtestTo"
             label="종료일"
+            labelClassName={FORM_FIELD_LABEL_CLASS}
             required
             // 미국장 일봉은 뉴욕 16:16(한국 아침 6시대)에 확정된다 — 그 전 날짜까지만 고를 수 있다
             hint={`확정된 일봉은 ${backtest.maxTo}까지입니다.`}
@@ -116,27 +123,23 @@ export function BacktestForm({ backtest }: Props) {
           </FormField>
         </div>
 
-        <FormField control={form.control} name="seed" id="backtestSeed" label="예수금">
+        <FormField control={form.control} name="seed" id="backtestSeed" label="예수금" labelClassName={FORM_FIELD_LABEL_CLASS}>
           {(f) => (
-            <AmountInput id={f.id} ref={f.ref} onBlur={f.onBlur} value={f.value ?? null} onChange={f.onChange}
-              errorId={f['aria-invalid'] ? `${f.id}-error` : undefined}
+            <AmountInput {...amountFieldProps(f)}
               unit="USD" unitClassName="ml-1.5" currency="USD" disabled={disabled} />
           )}
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField control={form.control} name="initialAvgPrice" id="backtestAvgPrice" label="평단가">
+          <FormField control={form.control} name="initialAvgPrice" id="backtestAvgPrice" label="평단가" labelClassName={FORM_FIELD_LABEL_CLASS}>
             {(f) => (
-              <AmountInput id={f.id} ref={f.ref} onBlur={f.onBlur} value={f.value ?? null} onChange={f.onChange}
-                errorId={f['aria-invalid'] ? `${f.id}-error` : undefined}
+              <AmountInput {...amountFieldProps(f)}
                 unit="USD" unitClassName="ml-1.5" currency="USD" disabled={disabled} />
             )}
           </FormField>
-          <FormField control={form.control} name="initialHoldings" id="backtestQuantity" label="수량">
+          <FormField control={form.control} name="initialHoldings" id="backtestQuantity" label="수량" labelClassName={FORM_FIELD_LABEL_CLASS}>
             {(f) => (
-              <AmountInput id={f.id} ref={f.ref} onBlur={f.onBlur} value={f.value ?? null}
-                onChange={(v) => f.onChange(v !== null ? Math.round(v) : null)}
-                errorId={f['aria-invalid'] ? `${f.id}-error` : undefined}
+              <AmountInput {...amountFieldProps(f)} onChange={(v) => f.onChange(v !== null ? Math.round(v) : null)}
                 unit="주" unitClassName="ml-1.5" disabled={disabled} />
             )}
           </FormField>
@@ -180,13 +183,13 @@ export function BacktestForm({ backtest }: Props) {
                 name="cycleReinvestPercent"
                 id="backtestReinvestPercent"
                 label="수익 재투자 비율"
+                labelClassName={FORM_FIELD_LABEL_CLASS}
                 className="mt-3 space-y-2"
                 // 비율 안내는 이어가기를 고른 때만 — 연속 안 함이면 다음 사이클이 없다
                 hint="익절로 사이클이 끝난 뒤 다음 사이클에 넣을 수익 비율(0~100%) — 손실이면 비율과 무관하게 남은 금액으로 이어갑니다"
               >
                 {(f) => (
-                  <AmountInput id={f.id} ref={f.ref} onBlur={f.onBlur} value={f.value ?? null} onChange={f.onChange}
-                    errorId={f['aria-invalid'] ? `${f.id}-error` : undefined}
+                  <AmountInput {...amountFieldProps(f)}
                     unit="%" maxDecimals={0} placeholder="100" disabled={disabled} />
                 )}
               </FormField>
@@ -220,10 +223,10 @@ export function BacktestForm({ backtest }: Props) {
                 고급 설정
               </summary>
               <div className="grid grid-cols-1 gap-y-5 mt-4">
-                <FormField control={form.control} name="vrInitialValue" id="backtestVrInitialValue" label={<span className={VR_FIELD_LABEL_CLASS}>초기 V</span>}>
+                {/* 고급 설정 안 칸들(VrFieldControls)과 같은 라벨 모양 */}
+                <FormField control={form.control} name="vrInitialValue" id="backtestVrInitialValue" label="초기 V" labelClassName={VR_FIELD_LABEL_CLASS} className="">
                   {(f) => (
-                    <AmountInput id={f.id} ref={f.ref} onBlur={f.onBlur} value={f.value ?? null} onChange={f.onChange}
-                      errorId={f['aria-invalid'] ? `${f.id}-error` : undefined}
+                    <AmountInput {...amountFieldProps(f)}
                       unit="USD" currency="USD" disabled={disabled} />
                   )}
                 </FormField>
@@ -246,7 +249,7 @@ export function BacktestForm({ backtest }: Props) {
               </div>
               {options.rampDefaults && (
                 <VrRampFields
-                  fields={values.vrRamp as VrRampValues}
+                  fields={values.vrRamp}
                   setField={(field, value) => form.setValue(`vrRamp.${field}`, value, { shouldValidate: form.formState.isSubmitted })}
                   disabled={disabled}
                   rampDefaults={options.rampDefaults}
