@@ -697,8 +697,6 @@ describe('BenchmarkComparison', () => {
     expect(screen.getByRole('combobox', { name: '전략' })).toHaveTextContent('전체')
   })
 
-
-
   it('빈 사유는 메타 라벨과 다음 행동 안내로 보인다', async () => {
     mockQuery({ ...COMPARISON, summary: null, points: [], emptyReason: 'NO_INVESTMENT_DATA' })
     render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
