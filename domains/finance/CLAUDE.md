@@ -101,7 +101,7 @@
 ### 공유·귀속 전환
 
 - **공유**: 개인 소유(`groupId` 없음) 거래내역·예산을 소유자의 현재 그룹으로 전환하는 `PATCH .../{id}/share`가 있다(성공 시 `/api/finance` 아래 GET은 전역 정책이 자동 무효화)
-- **`hooks/useShareToggle(resource)`**: 목록 5곳(거래·예산·계좌·카테고리·자산 기록)이 share·unshare mutation 두 개와 성공 토스트를 이 hook 하나로 쓴다. `toggle(id, shared)`가 방향을 고르고, 진행 상태는 `isPending(id)`로 행별이다(한 행 요청 중 다른 행 버튼을 막지 않는다). 성공·완료 콜백은 hook 옵션에 둔다(호출별 콜백은 마지막 호출에만 불린다). 행 삭제의 진행 상태도 `isPendingFor(deleteMutation, id)`로 행별이다
+- **`hooks/useShareToggle(resource)`**: 목록 5곳(거래·예산·계좌·카테고리·자산 기록)이 share·unshare mutation 두 개와 성공 토스트를 이 hook 하나로 쓴다. `toggle(id, shared)`가 방향을 고르고, 진행 상태는 `isPending(id)`로 행별이다(한 행 요청 중 다른 행 버튼을 막지 않는다). 성공 콜백은 hook 옵션에 둔다(호출별 콜백은 마지막 호출에만 불린다). 행 삭제의 진행 상태도 같은 파일의 `usePendingIds('delete', 경로)`로 행별이다 — mutation의 `isPending`·`variables`는 마지막 호출만 가리켜 앞 행이 일찍 풀린다
 - **귀속(unshare)**: 역방향 `PATCH .../{id}/unshare`도 있다
   - 소유자 한정이 아니라 같은 그룹 멤버면 누구든 개인 소유로 되돌릴 수 있다. 되돌린 뒤 `userId`는 실행자가 아니라 기존 소유자 그대로이고, 이미 개인 소유면 멱등 200이다
 - **자산 스냅샷**도 동일 패턴이다(`/api/finance/asset-snapshots/{id}/share`·`/unshare`, `AssetSnapshotResponse.groupId`). account는 `domains/finance/manage-accounts/CLAUDE.md` 참고

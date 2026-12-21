@@ -10,7 +10,6 @@ import { $api } from '@shared/api/client'
 import { todayKst } from '@shared/lib/format'
 import { useFinancePeriod } from '@domains/finance/ui/FinancePeriodProvider'
 
-
 // 수입/소비/저축 3개 서브라우트가 공유하는 조회 상태 — 월/모드(Period)는 FinancePeriodProvider가
 // finance/layout.tsx 레벨에서 들고 있어 탭(라우트) 전환·등록 화면 왕복 후에도 유지되고 새로고침엔 초기화된다.
 // React Query 캐시가 전역이라 쿼리 결과는 동일 키로 자동 공유되므로 이어줘야 할 건 이 period뿐이다.

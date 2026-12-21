@@ -1,3 +1,4 @@
+import { cn } from '@shared/lib/utils'
 import { Badge } from '@shared/ui/Badge'
 import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
@@ -20,14 +21,10 @@ interface Props {
 
 const NOT_PENDING = () => false
 
-// 그룹 스코프에서는 system 카테고리를 kista-api가 PUT/DELETE 시 403을 낸다 — 수정·삭제 버튼을
-// 여기서 비활성화한다. 트리 depth 제한은 없다(생성 다이얼로그도 임의 depth) — 들여쓰기를 depth에 비례시켜
-// 3단 아래도 계층이 보이게 한다.
+// 행 왼쪽 여백 — depth 0은 px-4와 같고 한 단마다 1.5rem. 트리 depth 제한은 없지만 6단부터는 여백을 더 늘리지 않는다
+const INDENT_BY_DEPTH = ['pl-4', 'pl-10', 'pl-16', 'pl-22', 'pl-28', 'pl-34'] as const
 
-// 행 왼쪽 여백(rem) — depth 0은 px-4와 같은 1rem, 한 단 내려갈 때마다 1.5rem
-function rowIndent(depth: number): string {
-  return `${1 + depth * 1.5}rem`
-}
+// 그룹 스코프에서는 system 카테고리를 kista-api가 PUT/DELETE 시 403을 낸다 — 수정·삭제 버튼을 여기서 비활성화한다.
 export function CategoryRow({
   category,
   depth,
@@ -45,7 +42,7 @@ export function CategoryRow({
   const showShare = canShare && !category.system
   return (
     <>
-      <li className="flex items-center justify-between gap-3 border-t border-border px-4 py-3 first:border-t-0" style={{ paddingLeft: rowIndent(depth) }}>
+      <li className={cn('flex items-center justify-between gap-3 border-t border-border py-3 pr-4 first:border-t-0', INDENT_BY_DEPTH[Math.min(depth, INDENT_BY_DEPTH.length - 1)])}>
         <div className="flex min-w-0 items-center gap-2">
           <span className="truncate text-sm font-medium">{category.name}</span>
           {category.system && <Badge tone="neutral" size="sm">시스템</Badge>}
