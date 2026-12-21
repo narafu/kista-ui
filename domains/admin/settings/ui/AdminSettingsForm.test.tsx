@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 import { mockApi, type ApiRequest } from '@testing/mockApi'
@@ -10,14 +10,14 @@ import type { MetaBundle } from '@domains/meta/model/types'
 import { AdminSettingsForm } from './AdminSettingsForm'
 
 // 메타(전략별 availableTickers·ETF 벤치마크)를 테스트마다 바꾼다 — renderForm이 renderApp meta로 넘긴다
-const tickerState = { INFINITE: [] as string[], DCA: [] as string[], ETF: [] as string[] }
+const tickerState = { INFINITE: [] as string[], DCA: [] as string[], ETF: [] as string[], infiniteFixed: false }
 // testMeta.strategyTypes는 비어 있어 이름이 필요한 전략 유형만 라벨을 준다
 const metaOverride = (): Partial<MetaBundle> => ({
   strategyTypes: [
-    strategyTypeMeta({ code: 'PRIVACY', label: 'Fanding P전략' }),
-    strategyTypeMeta({ code: 'INFINITE', label: '무한매수법', availableTickers: tickerState.INFINITE }),
+    strategyTypeMeta({ code: 'PRIVACY', label: 'Fanding P전략', availableTickers: ['SOXL'], tickerFixed: true }),
+    strategyTypeMeta({ code: 'INFINITE', label: '무한매수법', availableTickers: tickerState.INFINITE, tickerFixed: tickerState.infiniteFixed }),
     strategyTypeMeta({ code: 'DCA', label: '적립식 분할매매', availableTickers: tickerState.DCA }),
-    strategyTypeMeta({ code: 'VR', label: '밸류리밸런싱' }),
+    strategyTypeMeta({ code: 'VR', label: '밸류리밸런싱', availableTickers: ['TQQQ'], tickerFixed: true }),
   ],
   etfBenchmarkSymbols: tickerState.ETF.map((code) => ({ code, label: code })),
 })
@@ -67,17 +67,13 @@ function renderForm(data: RuntimeConfig = settings) {
 
 const puts = () => lastRender.requests.filter((r) => r.method === 'PUT')
 const lastPut = () => puts().at(-1)?.body
-// 다른 관리자가 저장해 서버값이 바뀐 상황
-const pushServer = (data: RuntimeConfig) => {
-  server.current = data
-  act(() => lastRender.queryClient.setQueryData(SETTINGS_KEY, data))
-}
 
 describe('AdminSettingsForm', () => {
   beforeEach(() => {
     tickerState.INFINITE = ['SOXL', 'TQQQ', 'USD']
     tickerState.DCA = ['UPRO', 'QLD', 'BITO', 'EETH']
     tickerState.ETF = ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA']
+    tickerState.infiniteFixed = false
   })
 
   // 체크 목록의 행 = 그 칸이 고를 수 있는 종목
@@ -185,22 +181,6 @@ describe('AdminSettingsForm', () => {
     expect(puts()).toHaveLength(0)
   })
 
-  it('저장 시도 뒤 서버값이 바뀌어도 오류 문구와 펼친 전략을 유지한다', async () => {
-    const user = userEvent.setup()
-    const invalid = { ...settings, strategies: { ...settings.strategies, DCA: { enabled: false, fields: { ticker: { customizable: true, allowedValues: ['UPRO'], defaultValue: 'BITO' } } } } }
-    renderForm(invalid)
-    await user.click(screen.getByRole('switch', { name: '토스증권' }))
-    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-    expect(screen.getByText('기본값은 허용값에 포함되어야 합니다.')).toBeInTheDocument()
-
-    const latest = structuredClone(invalid)
-    latest.brokers.MERITZ.enabled = false
-    pushServer(latest)
-    await waitFor(() => expect(screen.getByRole('switch', { name: '메리츠증권' })).not.toBeChecked())
-    expect(screen.getByText('기본값은 허용값에 포함되어야 합니다.')).toBeInTheDocument()
-    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).not.toBeNull()
-  })
-
   it('저장 시 첫 오류 필드의 입력으로 포커스를 옮긴다', async () => {
     const user = userEvent.setup()
     const invalid = structuredClone(settings)
@@ -212,18 +192,6 @@ describe('AdminSettingsForm', () => {
     expect(puts()).toHaveLength(0)
   })
 
-  it('런타임 설정에 DCA 키가 없으면 새로고침 안내를 띄우고 저장을 막는다', async () => {
-    const user = userEvent.setup()
-    const { DCA: _omit, ...legacy } = settings.strategies
-    renderForm({ ...settings, strategies: legacy as typeof settings.strategies })
-    expect(screen.queryByRole('checkbox', { name: 'BITO 허용' })).toBeNull()
-    expect(screen.getByText('설정 정보가 오래되어 저장할 수 없습니다. 페이지를 새로고침해야 합니다.')).toBeInTheDocument()
-
-    await user.click(screen.getByRole('switch', { name: '밸류리밸런싱' }))
-    expect(screen.getByRole('button', { name: /변경 저장/ })).toBeDisabled()
-    expect(puts()).toHaveLength(0)
-  })
-
   it('전략 생성 토글은 P전략 → 무한매수법 → VR → DCA 순이다', () => {
     renderForm()
     // 켜진 전략은 필드 토글이 사이에 끼므로 전략 토글끼리의 문서 순서만 본다
@@ -232,6 +200,14 @@ describe('AdminSettingsForm', () => {
     strategySwitches.slice(1).forEach((next, i) => {
       expect(strategySwitches[i].compareDocumentPosition(next) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
     })
+  })
+
+  it('종목 고정 여부는 메타 tickerFixed를 따른다', () => {
+    tickerState.infiniteFixed = true
+    renderForm()
+    // 고정이면 허용값 편집 없이 기본값만 보인다
+    expect(screen.queryByRole('switch', { name: '종목 사용자 변경 허용' })).toBeNull()
+    expect(screen.queryByRole('radiogroup', { name: '종목 기본값' })).toBeNull()
   })
 
   it('renders a toggle for the MOCK broker last', () => {
@@ -350,73 +326,6 @@ describe('AdminSettingsForm', () => {
         }),
       }) }),
     })))
-  })
-
-  // 서버값이 바뀌면 편집한 필드만 남고 편집하지 않은 필드는 새 서버값을 따른다(2026-11-13 승인 — 예전엔 편집 중이면 초안 전체를 보존했다)
-  it('keeps only edited fields across incoming server data and resets to the latest snapshot', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    const meritz = screen.getByRole('switch', { name: '메리츠증권' })
-    await user.click(meritz)
-    const latest = structuredClone(settings)
-    latest.brokers.TOSS.enabled = false
-    pushServer(latest)
-    expect(meritz).not.toBeChecked()
-    await waitFor(() => expect(screen.getByRole('switch', { name: '토스증권' })).not.toBeChecked())
-    await user.click(screen.getByRole('button', { name: /변경 취소/ }))
-    expect(screen.getByRole('switch', { name: '메리츠증권' })).toBeChecked()
-    expect(screen.getByRole('switch', { name: '토스증권' })).not.toBeChecked()
-  })
-
-  it('stops treating an edit as dirty once the server reaches the same value', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    await user.click(screen.getByRole('switch', { name: '토스증권' }))
-
-    const same = structuredClone(settings)
-    same.brokers.TOSS.enabled = false
-    pushServer(same)
-    await waitFor(() => expect(screen.getByText('변경 사항이 없습니다.')).toBeInTheDocument())
-
-    pushServer(structuredClone(settings))
-    await waitFor(() => expect(screen.getByRole('switch', { name: '토스증권' })).toBeChecked())
-    expect(screen.getByText('변경 사항이 없습니다.')).toBeInTheDocument()
-  })
-
-  it('keeps an edited allowed-values list whole while other fields follow incoming server data', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    await user.click(screen.getByRole('checkbox', { name: 'USD 허용' }))
-
-    const latest = structuredClone(settings)
-    latest.strategies.INFINITE.fields.ticker.allowedValues = ['SOXL', 'TQQQ']
-    latest.strategies.INFINITE.fields.divisionCount!.allowedValues = [20, 30, 50]
-    pushServer(latest)
-    await waitFor(() => expect(screen.getByRole('radio', { name: '50 기본값' })).toBeInTheDocument())
-    expect(screen.getByRole('checkbox', { name: 'USD 허용' })).toBeChecked()
-
-    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-    const body = puts()[0].body as RuntimeConfig
-    expect(body.strategies.INFINITE.fields.ticker.allowedValues).toEqual(['SOXL', 'TQQQ', 'USD'])
-    expect(body.strategies.INFINITE.fields.divisionCount!.allowedValues).toEqual([20, 30, 50])
-  })
-
-  it('lets collapsed fields follow incoming server data while another strategy is edited', async () => {
-    const user = userEvent.setup()
-    renderForm()
-    await user.type(screen.getByRole('textbox', { name: '분할 수 추가' }), '40')
-    await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
-
-    // DCA는 꺼져 있어 접힌 채라 편집기가 마운트된 적이 없다
-    const latest = structuredClone(settings)
-    latest.strategies.DCA.fields.ticker.defaultValue = 'QLD'
-    pushServer(latest)
-    await waitFor(() => expect(screen.getByText('종목 QLD')).toBeInTheDocument())
-
-    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-    const body = puts()[0].body as RuntimeConfig
-    expect(body.strategies.DCA.fields.ticker).toEqual({ customizable: true, allowedValues: ['UPRO', 'QLD'], defaultValue: 'QLD' })
-    expect(body.strategies.INFINITE.fields.divisionCount!.allowedValues).toEqual([20, 30, 40])
   })
 
   it('keeps editing and saving working after changes are discarded', async () => {

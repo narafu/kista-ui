@@ -1,7 +1,7 @@
 'use client'
 
-import { type FormEvent, useEffect, useMemo, useRef } from 'react'
-import { Controller, type Path } from 'react-hook-form'
+import { type FormEvent, useRef } from 'react'
+import { Controller } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
@@ -34,25 +34,20 @@ export function AdminSettingsForm() {
   return <AdminSettingsFormContent settings={data as RuntimeConfig} />
 }
 
-// 서버값이 바뀌면 편집한 필드만 남기고 나머지는 새 서버값을 따른다. 저장 시도 상태와 오류는 저장이 끝날 때까지 유지한다
-// (저장 응답이 캐시에 먼저 들어가 서버값 반영이 저장 중에 일어난다)
 // 분할 수·주기는 서버 타입이 정수라 소수를 받지 않는다
 const INTEGER_MESSAGE = '1 이상의 정수를 입력하세요.'
-const RESET_OPTIONS = { keepDirtyValues: true, keepIsSubmitted: true, keepErrors: true }
-const END_ATTEMPT = { keepIsSubmitted: false, keepErrors: false }
 
+// 서버값은 처음 한 번 기본값으로 받고, 저장에 성공하면 저장 응답을 새 기본값으로 삼는다.
+// 이 화면을 쓰는 관리자는 한 명이라 편집 중에 서버값이 바뀌는 일은 같은 사람이 다른 탭에서 저장할 때뿐이다
 function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   const { meta, labelOf } = useMeta()
   const queryClient = useQueryClient()
   const router = useRouter()
-  // 서버값이 바뀔 때만 복제한다 — RHF는 values를 매 렌더 깊은 비교하므로 새 객체여도 다시 반영하진 않지만, 복제·비교를 렌더마다 하지 않게 메모한다
-  const serverSnapshot = useMemo(() => structuredClone(settings), [settings])
   const activatesPendingUsersRef = useRef(false)
   // 저장 응답으로 캐시를 직접 쓴다 — 전역 무효화(같은 GET 재조회)는 중복이라 끈다
   const mutation = $api.useMutation('put', '/api/admin/settings', {
     meta: { invalidate: false },
     onSuccess: async (saved) => {
-      // 저장 응답을 캐시에 먼저 넣는다 — 서버값 반영이 저장 중에 일어난다
       queryClient.setQueryData($api.queryOptions('get', '/api/admin/settings').queryKey, saved)
       // 운영 설정은 서버 컴포넌트가 받는 meta(getMetaBundle, no-store)로 소비된다 — 레이아웃을 다시 받아 즉시 반영한다
       router.refresh()
@@ -63,39 +58,51 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
       }
 
       toast.success('운영 설정을 저장했습니다')
-      form.reset(undefined, { keepValues: true, keepDefaultValues: true, ...END_ATTEMPT })
+      form.reset(saved as RuntimeConfig)
     },
   })
   const etfSymbols = meta.etfBenchmarkSymbols.map((symbol) => symbol.code)
   // 후보는 서버가 지원하는 종목(availableTickers)이다 — 관리자 허용값은 fields.ticker.allowedValues
-  const tickersOf = (strategy: StrategyType) => meta.strategyTypes.find((type) => type.code === strategy)?.availableTickers
-  const form = useAppForm({ schema: createAdminSettingsSchema(labelOf('recurringModes', 'HOLD')), values: serverSnapshot, resetOptions: RESET_OPTIONS, mutation, toPayload: (config) => ({ body: config as Schema<'AdminSettingsRequest'> }) })
-  const { control, register, reset } = form
+  const strategyMeta = (strategy: StrategyType) => meta.strategyTypes.find((type) => type.code === strategy)
+  const tickersOf = (strategy: StrategyType) => strategyMeta(strategy)?.availableTickers
+  // 지원 종목이 하나뿐인 전략은 종목을 고정으로 그린다 — 서버 capability(meta tickerFixed)가 정한다
+  const tickerFixed = (strategy: StrategyType) => strategyMeta(strategy)?.tickerFixed ?? false
+  const form = useAppForm({
+    schema: createAdminSettingsSchema(labelOf('recurringModes', 'HOLD')),
+    defaultValues: structuredClone(settings),
+    mutation,
+    toPayload: (config) => ({ body: config as Schema<'AdminSettingsRequest'> }),
+  })
+  const { control, reset } = form
   const { errors, isDirty, isSubmitted } = form.formState
   const draft = form.watch()
 
-  // 접힌 전략의 필드는 마운트되지 않는다. keepDirtyValues는 마운트된 필드만 서버값으로 바꾸고, strategies 아래 편집이 하나라도 있으면
-  // 나머지는 현재 값으로 둔다 — 모든 필드를 등록해 편집하지 않은 필드가 서버값을 따라가게 한다(되돌리기가 등록을 비우므로 렌더마다)
-  for (const [strategy, config] of Object.entries(serverSnapshot.strategies)) {
-    for (const name of Object.keys(config.fields)) register(`strategies.${strategy}.fields.${name}` as Path<RuntimeConfig>)
-  }
-  // keepDirtyValues는 서버값을 반영할 때 dirtyFields를 다시 재지 않는다 — 저장해서 서버값과 같아진 필드가 "편집함"으로 남아 다음 서버값을 막지 않게 다시 잰다
-  useEffect(() => {
-    reset(undefined, { keepValues: true, keepDefaultValues: true, keepErrors: true, keepIsSubmitted: true })
-  }, [settings, reset])
-
-  // 배포 직후 낡은 응답엔 DCA 키가 없다 — 그대로 저장하면 kista-api가 400을 낸다
-  const dca = draft.strategies.DCA
   const hasError = (strategy: StrategyType) => isSubmitted && !!errors.strategies?.[strategy]
   const submit = (event: FormEvent) => {
-    if (!dca || form.isPending) {
+    if (form.isPending) {
       event.preventDefault()
       return
     }
-    activatesPendingUsersRef.current = serverSnapshot.auth.approvalRequired && !form.getValues('auth.approvalRequired')
+    activatesPendingUsersRef.current = settings.auth.approvalRequired && !form.getValues('auth.approvalRequired')
     void form.submit(event)
   }
-  const discard = () => reset(serverSnapshot, { keepDirtyValues: false, keepFieldsRef: true, ...END_ATTEMPT })
+  const discard = () => reset()
+
+  const tickerField = (strategy: StrategyType) => (
+    // 경로가 전략 코드에 따라 달라지지만 모양은 같다(RuntimeFieldSettings<string>)
+    <Controller control={control} name={`strategies.${strategy}.fields.ticker` as 'strategies.INFINITE.fields.ticker'} render={({ field, fieldState }) => (
+      <FieldEditor
+        id={`${strategy.toLowerCase()}-ticker`}
+        label="종목"
+        fixed={tickerFixed(strategy)}
+        field={field.value}
+        error={fieldState.error?.message} inputRef={field.ref}
+        suggestions={tickersOf(strategy)}
+        normalize={normalizeSymbol}
+        onChange={field.onChange}
+      />
+    )} />
+  )
 
   return (
     <form onSubmit={submit} className="space-y-5">
@@ -111,7 +118,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
               onChange={field.onChange}
             />
           )} />
-          {serverSnapshot.auth.approvalRequired && !draft.auth.approvalRequired && (
+          {settings.auth.approvalRequired && !draft.auth.approvalRequired && (
             <div className="flex gap-2 rounded-md border border-warn bg-warn-bg px-3 py-2 text-xs text-warn">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" /> 저장 즉시 가입 승인 대기 상태가 해제됩니다.
             </div>
@@ -139,9 +146,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
               summary={`종목 ${draft.strategies.PRIVACY.fields.ticker.defaultValue}`}
               hasError={hasError('PRIVACY')}
             >
-              <Controller control={control} name="strategies.PRIVACY.fields.ticker" render={({ field }) => (
-                <FieldEditor id="privacy-ticker" label="종목" fixed field={field.value} onChange={field.onChange} />
-              )} />
+              {tickerField('PRIVACY')}
             </StrategyBlock>
 
             <StrategyBlock
@@ -151,17 +156,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
               summary={`종목 ${draft.strategies.INFINITE.fields.ticker.defaultValue} · 분할 ${draft.strategies.INFINITE.fields.divisionCount?.defaultValue ?? '-'}`}
               hasError={hasError('INFINITE')}
             >
-              <Controller control={control} name="strategies.INFINITE.fields.ticker" render={({ field, fieldState }) => (
-                <FieldEditor
-                  id="infinite-ticker"
-                  label="종목"
-                  field={field.value}
-                  error={fieldState.error?.message} inputRef={field.ref}
-                  suggestions={tickersOf('INFINITE')}
-                  normalize={normalizeSymbol}
-                  onChange={field.onChange}
-                />
-              )} />
+              {tickerField('INFINITE')}
               <Controller control={control} name="strategies.INFINITE.fields.divisionCount" render={({ field, fieldState }) => (
                 <FieldEditor
                   id="infinite-division"
@@ -183,9 +178,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
               summary={`종목 ${draft.strategies.VR.fields.ticker.defaultValue} · 밴드 ${draft.strategies.VR.fields.bandWidth?.defaultValue ?? '-'}% · ${draft.strategies.VR.fields.intervalWeeks?.defaultValue ?? '-'}주`}
               hasError={hasError('VR')}
             >
-              <Controller control={control} name="strategies.VR.fields.ticker" render={({ field }) => (
-                <FieldEditor id="vr-ticker" label="종목" fixed field={field.value} onChange={field.onChange} />
-              )} />
+              {tickerField('VR')}
               <Controller control={control} name="strategies.VR.fields.recurringMode" render={({ field, fieldState }) => (
                 <RecurringModeEditor label="정기 입출금 방식" field={field.value!} error={fieldState.error?.message} inputRef={field.ref} onChange={field.onChange} />
               )} />
@@ -201,32 +194,15 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
               )} />
             </StrategyBlock>
 
-            {dca ? (
-              <StrategyBlock
-                control={control}
-                strategy="DCA"
-                label={labelOf('strategyTypes', 'DCA')}
-                summary={`종목 ${dca.fields.ticker.defaultValue}`}
-                hasError={hasError('DCA')}
-              >
-                <Controller control={control} name="strategies.DCA.fields.ticker" render={({ field, fieldState }) => (
-                  <FieldEditor
-                    id="dca-ticker"
-                    label="종목"
-                    field={field.value}
-                    error={fieldState.error?.message} inputRef={field.ref}
-                    suggestions={tickersOf('DCA')}
-                    normalize={normalizeSymbol}
-                    onChange={field.onChange}
-                  />
-                )} />
-              </StrategyBlock>
-            ) : (
-              <div className="py-3">
-                <span className="text-sm font-medium">{labelOf('strategyTypes', 'DCA')}</span>
-                <p className="mt-1 text-sm text-status-error">설정 정보가 오래되어 저장할 수 없습니다. 페이지를 새로고침해야 합니다.</p>
-              </div>
-            )}
+            <StrategyBlock
+              control={control}
+              strategy="DCA"
+              label={labelOf('strategyTypes', 'DCA')}
+              summary={`종목 ${draft.strategies.DCA.fields.ticker.defaultValue}`}
+              hasError={hasError('DCA')}
+            >
+              {tickerField('DCA')}
+            </StrategyBlock>
           </div>
         </section>
 
@@ -253,15 +229,11 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
 
       <FormServerError form={form} />
       <div className="sticky bottom-3 flex justify-end gap-2 rounded-lg border border-border bg-background/95 p-3 shadow-sm backdrop-blur">
-        {(!dca || !isDirty) && (
-          <p className="mr-auto self-center text-xs text-muted-foreground">
-            {!dca ? 'DCA 설정이 없어 저장할 수 없습니다.' : '변경 사항이 없습니다.'}
-          </p>
-        )}
+        {!isDirty && <p className="mr-auto self-center text-xs text-muted-foreground">변경 사항이 없습니다.</p>}
         <Button type="button" variant="outline" onClick={discard} disabled={!isDirty || form.isPending}>
           <RotateCcw /> 변경 취소
         </Button>
-        <Button type="submit" disabled={!isDirty || form.isPending || !dca}>
+        <Button type="submit" disabled={!isDirty || form.isPending}>
           <Save /> {form.isPending ? '저장 중…' : '변경 저장'}
         </Button>
       </div>
