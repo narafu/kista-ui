@@ -74,4 +74,18 @@ describe('AdminUsersContent', () => {
     await waitFor(() => expect(requests.some((r) => r.method === 'PATCH')).toBe(true))
     expect(requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/admin/users/user-1/status', body: { status: 'ACTIVE' } })
   })
+
+  it('승인 전 사용자와 본인 행은 역할 변경을 막는다', async () => {
+    const activeSelf = { ...pendingUser, id: 'me', nickname: '나', status: 'ACTIVE', role: 'ADMIN' }
+    const activeOther = { ...pendingUser, id: 'user-2', nickname: '김철수', status: 'ACTIVE' }
+    mockApi({ 'GET /api/admin/users': { items: [pendingUser, activeSelf, activeOther], hasMore: false } as never, 'GET /api/admin/dashboard/stats': STATS })
+    renderApp(<AdminUsersContent currentUserId="me" range="all" queryParams={{}} />)
+    await screen.findByText('김철수')
+
+    const toAdmin = screen.getAllByRole('button', { name: '→ 관리자' })
+    expect(toAdmin[0]).toHaveAccessibleDescription('승인된 사용자만 역할을 바꿀 수 있습니다')
+    expect(toAdmin[0]).toBeDisabled()
+    expect(toAdmin[1]).toBeEnabled()
+    expect(screen.getByRole('button', { name: '→ 일반 사용자' })).toHaveAccessibleDescription('자신의 역할은 변경할 수 없습니다')
+  })
 })

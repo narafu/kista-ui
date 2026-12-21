@@ -1,6 +1,7 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { getAuthToken } from '@shared/lib/auth/token'
+import { tokenUserId } from '@shared/lib/auth/jwt'
 import { createServerApi } from '@shared/api/client'
 import { parseUserStatus } from '@domains/user/model/status'
 import { AdminUsersContent } from '@screens/admin-users/admin-user-list/AdminUsersContent'
@@ -23,13 +24,12 @@ export default async function AdminUsersPage({
   const token = await getAuthToken()
   const queryClient = createQueryClient()
   const serverApi = token ? createServerApi(token) : null
-  const me = serverApi ? await queryClient.fetchQuery(serverApi.queryOptions('get', '/api/auth/me')).catch(() => null) : null
   if (serverApi) await queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/admin/dashboard/stats')).catch(() => null)
 
   return (
     <div className="reveal-stagger">
       <HydrationBoundary state={dehydrate(queryClient)}>
-        <AdminUsersContent currentUserId={me?.id ?? null} range={range} from={from} to={to} queryParams={queryParams} />
+        <AdminUsersContent currentUserId={tokenUserId(token)} range={range} from={from} to={to} queryParams={queryParams} />
       </HydrationBoundary>
     </div>
   )
