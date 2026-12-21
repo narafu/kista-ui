@@ -2,7 +2,7 @@
 
 import { useMemo, useState } from 'react'
 import dynamic from 'next/dynamic'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Label } from '@/components/ui/label'
@@ -33,9 +33,7 @@ interface Props {
 const LAST_DAYS = { '7d': 7, '30d': 30, '90d': 90, '180d': 180 } as const
 
 export function PrivacyBaseChart({ range, from, to }: Props) {
-  const pathname = usePathname()
   const narrow = useIsNarrow()
-  const searchParams = useSearchParams()
   // 기본 종목은 PRIVACY 전략의 첫 지원 종목(메타) — 화면에 종목을 하드코딩하지 않는다
   const { meta } = useMeta()
   const defaultTicker = meta.strategyTypes.find((type) => type.code === 'PRIVACY')?.availableTickers[0]
@@ -43,18 +41,14 @@ export function PrivacyBaseChart({ range, from, to }: Props) {
   const allBases = useMemo(() => basesData?.items ?? [], [basesData])
   const tickers = useMemo(() => [...new Set(allBases.map((b) => b.ticker))].sort(), [allBases])
   // 선택 종목은 URL(?ticker=)이 SSOT — 공유·새로고침해도 유지된다. 목록에 없는 값은 기본 종목으로 돌린다
-  const pickedTicker = searchParams.get('ticker')
+  // 종목은 클라이언트 차트만 쓰는 값이라 서버 페이지(매매표 prefetch)를 다시 그리지 않는 useUrlState로 둔다
+  const [pickedTicker, setPickedTicker] = useUrlState('ticker')
   const ticker = pickedTicker && tickers.includes(pickedTicker)
     ? pickedTicker
     : defaultTicker && tickers.includes(defaultTicker) ? defaultTicker : tickers[0] ?? defaultTicker ?? ''
 
   function pickTicker(value: string | null) {
-    if (!value) return
-    const params = new URLSearchParams(searchParams.toString())
-    params.set('ticker', value)
-    // 종목은 클라이언트 차트만 쓰는 값이라 router.replace로 서버 페이지(매매표 prefetch)를 다시 그리지 않고
-    // history만 바꾼다 — Next가 useSearchParams와 동기화한다
-    window.history.replaceState(null, '', `${pathname}?${params.toString()}`)
+    if (value) setPickedTicker(value)
   }
 
   // 누적 손익의 연초 재설정 판정·추정에 전체 이력이 필요해 종목 전체로 계산한 뒤 조회 기간으로 자른다.
