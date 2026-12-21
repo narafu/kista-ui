@@ -9,12 +9,11 @@ import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
-import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
-import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
-import { digitsOnly, formatAmountDisplay, todayKst } from '@shared/lib/format'
+import { KrwAmountField } from '@domains/finance/ui/KrwAmountField'
+import { todayKst } from '@shared/lib/format'
 import { registerWindowUpperBound } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
@@ -130,19 +129,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
       {/* 가장 자주 바뀌는 금액을 맨 위에 둔다(다이얼로그가 첫 입력칸에 포커스한다) — 날짜는 오늘로 채워 두므로 뒤로 보낸다 */}
       <FormField control={form.control} name="amount" label="금액" required>
         {(f) => (
-          <InputWithUnit unit="원" unitId="amountUnit">
-            <Input
-              {...f}
-              aria-describedby={[f['aria-describedby'], 'amountUnit'].filter(Boolean).join(' ')}
-              inputMode="numeric"
-              placeholder="0"
-              value={formatAmountDisplay(f.value)}
-              onChange={(e) => f.onChange(digitsOnly(e.target.value))}
-              onFocus={selectAllOnFocus}
-              disabled={form.isPending}
-              className="h-11 pr-8 text-right tabular-nums"
-            />
-          </InputWithUnit>
+          <KrwAmountField {...f} onValueChange={f.onChange} unitId="amountUnit" disabled={form.isPending} placeholder="0" />
         )}
       </FormField>
 

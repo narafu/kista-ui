@@ -2,19 +2,17 @@
 
 import { useEffect } from 'react'
 import { z } from 'zod'
-import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
 import { $api } from '@shared/api/client'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
-import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
-import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
+import { KrwAmountField } from '@domains/finance/ui/KrwAmountField'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
-import { digitsOnly, fmtYearMonthKo, formatAmountDisplay, todayKst } from '@shared/lib/format'
+import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { monthEndDate, monthStartDate } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
@@ -176,19 +174,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
 
       <FormField control={form.control} name="amount" id="budgetAmount" label="월 예산" required>
         {(f) => (
-          <InputWithUnit unit="원" unitId="budgetAmountUnit">
-            <Input
-              {...f}
-              aria-describedby={[f['aria-describedby'], 'budgetAmountUnit'].filter(Boolean).join(' ')}
-              inputMode="numeric"
-              placeholder="0"
-              value={formatAmountDisplay(f.value)}
-              onChange={(e) => f.onChange(digitsOnly(e.target.value))}
-              onFocus={selectAllOnFocus}
-              disabled={form.isPending}
-              className="h-11 pr-8 text-right tabular-nums"
-            />
-          </InputWithUnit>
+          <KrwAmountField {...f} onValueChange={f.onChange} unitId="budgetAmountUnit" disabled={form.isPending} placeholder="0" />
         )}
       </FormField>
 

@@ -1,11 +1,9 @@
 'use client'
 
 import { Switch } from '@/components/ui/switch'
-import { Input } from '@/components/ui/input'
-import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
-import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
-import { digitsOnly, formatAmountDisplay, fmtKrw } from '@shared/lib/format'
+import { fmtKrw } from '@shared/lib/format'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { KrwAmountField } from '@domains/finance/ui/KrwAmountField'
 import type { BulkRegisterItem } from '@domains/finance/model/types'
 import { isAmountMissing, type RowState } from './bulkRegisterPayload'
 
@@ -45,25 +43,19 @@ export function BulkRegisterRow({ item, state, showAssetColumns, onChange }: {
           </div>
         )
       )}
-      <InputWithUnit unit="원" unitId={`${item.id}-unit`} className="ml-auto shrink-0">
-        <Input
-          inputMode="numeric"
-          value={state.amount === null ? '' : formatAmountDisplay(String(state.amount))}
-          // 칸을 비우면 null — 0원으로 보내지 않는다(확정은 폼이 막는다)
-          onChange={(e) => {
-            const digits = digitsOnly(e.target.value)
-            onChange({ amount: digits === '' ? null : Number(digits) })
-          }}
-          onFocus={selectAllOnFocus}
-          disabled={!state.included}
-          // 원본과 다른 금액은 테두리로 표시한다(바꾼 줄을 한눈에 찾게)
-          data-changed={state.amount !== item.amount || undefined}
-          aria-invalid={isAmountMissing(state) || undefined}
-          className="h-9 w-32 pr-8 text-right tabular-nums data-[changed]:border-brand-fg-soft"
-          aria-label={`${rowLabel} 금액`}
-          aria-describedby={`${item.id}-unit`}
-        />
-      </InputWithUnit>
+      <KrwAmountField
+        value={state.amount === null ? '' : String(state.amount)}
+        // 칸을 비우면 null — 0원으로 보내지 않는다(확정은 폼이 막는다)
+        onValueChange={(digits) => onChange({ amount: digits === '' ? null : Number(digits) })}
+        unitId={`${item.id}-unit`}
+        wrapperClassName="ml-auto shrink-0"
+        disabled={!state.included}
+        // 원본과 다른 금액은 테두리로 표시한다(바꾼 줄을 한눈에 찾게)
+        data-changed={state.amount !== item.amount || undefined}
+        aria-invalid={isAmountMissing(state) || undefined}
+        className="h-9 w-32 data-[changed]:border-brand-fg-soft"
+        aria-label={`${rowLabel} 금액`}
+      />
       <Switch
         checked={state.included}
         onCheckedChange={(next) => onChange({ included: next })}
