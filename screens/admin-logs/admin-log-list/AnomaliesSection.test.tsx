@@ -17,7 +17,6 @@ const pausedAccount: AdminAnomalyAccount = {
   ownerNickname: '홍길동',
   nickname: '키움 메인',
   accountNoMasked: '123-45****',
-  accountNo: '123-4567890',
 }
 
 const inactiveAccount: AdminAnomalyAccount = {
@@ -26,7 +25,6 @@ const inactiveAccount: AdminAnomalyAccount = {
   ownerNickname: '김영희',
   nickname: '김영희 계좌',
   accountNoMasked: '987-65****',
-  accountNo: '987-6543210',
 }
 
 describe('AnomaliesSection', () => {
@@ -59,7 +57,7 @@ describe('AnomaliesSection', () => {
   })
 
   it('계좌명을 보여 주고 계좌번호가 없는 계좌(메리츠·업비트)는 계좌번호만 -로 둔다', () => {
-    const meritz: AdminAnomalyAccount = { ...inactiveAccount, id: 'account-3', nickname: '메리츠 계좌', accountNo: null, accountNoMasked: null }
+    const meritz: AdminAnomalyAccount = { ...inactiveAccount, id: 'account-3', nickname: '메리츠 계좌', accountNoMasked: null }
     const anomalies: AdminAnomalies = { pausedAccounts: [pausedAccount], inactiveAccounts: [meritz] }
     render(<AnomaliesSection anomalies={anomalies} inactiveDays={7} />)
 
@@ -95,7 +93,6 @@ describe('AnomaliesSection', () => {
     render(<AnomaliesSection anomalies={{ pausedAccounts: [pausedAccount], inactiveAccounts: [] }} inactiveDays={7} />)
 
     expect(screen.getByText('123-45****')).toBeInTheDocument()
-    expect(screen.queryByText('123-4567890')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /보기|표시/ })).not.toBeInTheDocument()
   })
 })

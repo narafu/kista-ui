@@ -14,7 +14,7 @@ export const privacyOrderSchema = z.object({
   if (o.quantity === '') {
     if (orderRequiresQuantity(o.direction)) ctx.addIssue({ code: 'custom', path: ['quantity'], message: '매수 주문은 수량이 필요합니다.' })
   } else if (!isWholeAtLeast(o.quantity, 1)) {
-    // 서버 수량은 정수다 — 소수는 오류 없이 잘려 저장된다(1.5 → 1)
+    // 서버 수량은 정수다 — 소수는 400으로 거절된다
     ctx.addIssue({ code: 'custom', path: ['quantity'], message: '수량은 1 이상의 정수여야 합니다.' })
   }
 })

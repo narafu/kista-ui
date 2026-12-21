@@ -19,7 +19,7 @@ export function normalizePositiveNumber(value: string) {
   return parsed !== null && parsed > 0 ? parsed : null
 }
 
-// 분할 수·주기는 서버 타입이 Integer다 — 소수를 보내면 서버 JSON 변환이 오류 없이 잘라 저장한다(2.5 → 2)
+// 분할 수·주기는 서버 타입이 Integer다 — 소수는 서버가 400으로 거절한다
 export function normalizePositiveInteger(value: string) {
   const parsed = normalizePositiveNumber(value)
   return parsed !== null && Number.isInteger(parsed) ? parsed : null

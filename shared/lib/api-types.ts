@@ -2414,7 +2414,7 @@ export interface paths {
         };
         /**
          * 이상 징후 조회
-         * @description 일시중지·비활성 계좌 목록을 반환합니다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400.
+         * @description 일시중지 전략이 있는 계좌와, 활성 전략이 있지만 최근 inactiveDays일(오늘 포함, 1 이상·기본 7) 동안 거래가 없는 계좌를 반환합니다. 계좌번호는 마스킹 값만 싣습니다.
          */
         get: operations["getAnomalies"];
         put?: never;
@@ -3551,11 +3551,11 @@ export interface components {
         AdminSettingsRequest: {
             /** @description 가입 승인 정책 설정 */
             auth: components["schemas"]["AuthRequest"];
-            /** @description 증권사별 신규 등록/연결 테스트 활성화 설정 (key=Broker, 생략한 증권사는 현재 값 유지) */
+            /** @description 증권사별 신규 등록/연결 테스트 활성화 설정 (key=Broker, 모든 증권사 필수) */
             brokers: {
                 [key: string]: components["schemas"]["BrokerRequest"];
             };
-            /** @description 전략별 신규 생성 정책 설정 (key=StrategyType) */
+            /** @description 전략별 신규 생성 정책 설정 (key=StrategyType, 모든 전략 필수) */
             strategies: {
                 [key: string]: components["schemas"]["StrategyRequest"];
             };
@@ -4302,8 +4302,9 @@ export interface components {
             /**
              * @description 매매 방향
              * @example BUY
+             * @enum {string}
              */
-            direction: string;
+            direction: "BUY" | "SELL";
             /** @description 체결 수량 (정수) */
             quantity: number;
             /** @description 체결 가격 */
@@ -4525,16 +4526,16 @@ export interface components {
             /**
              * @description 변경할 계정 상태
              * @example ACTIVE
-             * @enum {string|null}
+             * @enum {string}
              */
-            status?: "PENDING" | "ACTIVE" | "REJECTED" | null;
+            status: "PENDING" | "ACTIVE" | "REJECTED";
         };
         AdminRoleRequest: {
             /**
              * @description 부여할 역할
-             * @enum {string|null}
+             * @enum {string}
              */
-            role?: "USER" | "ADMIN" | null;
+            role: "USER" | "ADMIN";
         };
         PrivacyBaseUpdateRequest: {
             currentCycleStart: number;
@@ -4552,9 +4553,9 @@ export interface components {
             /**
              * @description 변경할 전략 상태 — ACTIVE(재개) / PAUSED(일시중지)
              * @example PAUSED
-             * @enum {string|null}
+             * @enum {string}
              */
-            status?: "ACTIVE" | "PAUSED" | "ARCHIVED" | null;
+            status: "ACTIVE" | "PAUSED" | "ARCHIVED";
         };
         ItemsTradingCycleResponse: {
             items: components["schemas"]["TradingCycleResponse"][];
@@ -5919,11 +5920,6 @@ export interface components {
              * @example ****1234
              */
             accountNoMasked?: string | null;
-            /**
-             * @description 원본 계좌번호 (ADMIN 전용)
-             * @example 12345678-01
-             */
-            accountNo?: string | null;
             /**
              * @description 브로커 코드
              * @example TOSS
@@ -10460,12 +10456,6 @@ export interface operations {
         parameters: {
             query?: {
                 inactiveDays?: number;
-                /** @description 기간 프리셋 코드(메타 dateRangePresets). from·to와 함께 쓰면 400 */
-                range?: "LAST_7_DAYS" | "LAST_30_DAYS" | "LAST_90_DAYS" | "LAST_180_DAYS" | "LAST_3_MONTHS" | "LAST_6_MONTHS" | "LAST_1_YEAR" | "LAST_5_YEARS" | "YEAR_TO_DATE" | "ALL" | null;
-                /** @description 시작일(KST, 포함). range와 함께 쓰면 400 */
-                from?: string | null;
-                /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
-                to?: string | null;
             };
             header?: never;
             path?: never;

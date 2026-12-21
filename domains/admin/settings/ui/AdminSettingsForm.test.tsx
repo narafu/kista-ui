@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { mockApi, type ApiRequest } from '@testing/mockApi'
+import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { renderApp } from '@testing/renderApp'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
@@ -50,7 +50,7 @@ const SETTINGS_KEY = ['get', '/api/admin/settings']
 let server: { current: RuntimeConfig }
 let lastRender: ReturnType<typeof renderApp> & { requests: ApiRequest[] }
 
-function renderForm(data: RuntimeConfig = settings) {
+function renderForm(data: RuntimeConfig = settings, handlers: Parameters<typeof mockApi>[0] = {}) {
   server = { current: data }
   const api = mockApi({
     'GET /api/admin/settings': () => server.current as never,
@@ -58,6 +58,7 @@ function renderForm(data: RuntimeConfig = settings) {
       server.current = req.body as RuntimeConfig
       return server.current as never
     },
+    ...handlers,
   })
   const queryClient = createQueryClient()
   queryClient.setQueryData(SETTINGS_KEY, data)
@@ -210,6 +211,22 @@ describe('AdminSettingsForm', () => {
     expect(screen.queryByRole('radiogroup', { name: '종목 기본값' })).toBeNull()
   })
 
+  it('서버가 칸별로 거절하면(fieldErrors의 맵 키 경로) 그 칸 아래에 문구를 붙인다', async () => {
+    const user = userEvent.setup()
+    renderForm(settings, {
+      'PUT /api/admin/settings': apiError(400, {
+        detail: '운영 설정 값이 올바르지 않습니다.',
+        fieldErrors: [{ field: 'strategies[INFINITE].fields.divisionCount', detail: '무한매수 분할 수(divisionCount)는 양수여야 합니다.' }],
+      }),
+    })
+    await user.click(screen.getByRole('switch', { name: '토스증권' }))
+    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
+
+    expect(await screen.findByText('무한매수 분할 수(divisionCount)는 양수여야 합니다.')).toBeInTheDocument()
+    // 폼 아래 한 줄(root)이 아니라 분할 수 칸에 붙는다
+    await waitFor(() => expect(screen.getByRole('textbox', { name: '분할 수 추가' })).toHaveAttribute('aria-invalid', 'true'))
+  })
+
   it('renders a toggle for the MOCK broker last', () => {
     renderForm()
     const brokerSwitches = within(screen.getByRole('heading', { name: '증권사 등록' }).closest('section')!).getAllByRole('switch')
@@ -260,7 +277,7 @@ describe('AdminSettingsForm', () => {
     await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
     expect(screen.getAllByRole('alert').at(-1)).toHaveTextContent('1 이상의 정수를 입력하세요.')
 
-    // 서버가 정수 필드의 소수를 잘라 저장하므로(2.5 → 2) 화면에서 막는다
+    // 서버가 정수 필드의 소수를 거절하므로 추가할 때 화면에서 먼저 막는다
     for (const value of ['2.5', '0', '-1']) {
       await user.clear(screen.getByRole('textbox', { name: '분할 수 추가' }))
       await user.type(screen.getByRole('textbox', { name: '분할 수 추가' }), value)

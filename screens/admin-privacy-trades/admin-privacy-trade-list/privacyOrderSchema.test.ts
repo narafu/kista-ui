@@ -8,7 +8,7 @@ describe('privacyOrderSchema', () => {
     ['10', '1', 'BUY', true],
     ['10', '', 'SELL', true], // 매도 잔량 전부
     ['10', '', 'BUY', false],
-    ['10', '1.5', 'BUY', false], // 서버 수량은 정수 — 소수는 잘려 저장된다
+    ['10', '1.5', 'BUY', false], // 서버 수량은 정수 — 소수는 거절된다
     ['10', '0', 'SELL', false],
     ['10', '-3', 'BUY', false],
     ['0', '1', 'BUY', false],
