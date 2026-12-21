@@ -12,7 +12,8 @@ type ShareableResource = 'transactions' | 'budgets' | 'accounts' | 'categories' 
 // 두 행을 잇달아 누르면 앞 행이 끝나기 전에 풀린다. 그래서 MutationCache에서 같은 method·경로의 진행 중 호출을 모두 모은다.
 export function usePendingIds(method: 'patch' | 'delete', path: keyof paths): ReadonlySet<string> {
   return new Set(useMutationState({
-    filters: { mutationKey: [method, path], status: 'pending' },
+    // exact — 기본은 접두 일치라 variables 모양이 다른 다건 삭제([method, path, 'many'])까지 걸린다
+    filters: { mutationKey: [method, path], exact: true, status: 'pending' },
     select: (mutation) => (mutation.state.variables as { params: { path: { id: string } } }).params.path.id,
   }))
 }
