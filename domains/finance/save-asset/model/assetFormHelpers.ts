@@ -49,9 +49,11 @@ export function accountOptionLabel(account: FinanceAccount): string {
   return [account.name, account.institution, account.owner].filter(Boolean).join(' · ')
 }
 
-export function initialFormValues(initial: AssetSnapshot | undefined, today: string): AssetFormValues {
+// 복제의 기준일은 오늘 — 보통 지난달 기록을 이번 달로 옮기는데, 원본 날짜를 두면 지난달이 마감된 경우 열자마자 잠긴다.
+// 수정만 원본 기준일을 유지한다.
+export function initialFormValues(initial: AssetSnapshot | undefined, today: string, mode: AssetFormMode): AssetFormValues {
   return {
-    entryDate: initial?.entryDate ?? today,
+    entryDate: mode === 'edit' && initial ? initial.entryDate : today,
     categoryId: initial?.categoryId ?? '',
     accountId: initial?.accountId ?? NO_ACCOUNT_VALUE,
     assetClass: initial?.assetClass ?? 'CASH',

@@ -70,7 +70,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
   )
   const form = useAppForm({
     schema: assetFormSchema,
-    defaultValues: initialFormValues(initial, todayKst()),
+    defaultValues: initialFormValues(initial, todayKst(), mode),
     mutation,
     toPayload: ({ shareToGroup, ...values }) => ({ body: buildAssetPayload(values), shareToGroup: canShareToGroup && shareToGroup }),
     successMessage: mode === 'edit' ? '자산 기록을 수정했습니다' : mode === 'duplicate' ? '자산 기록을 복제했습니다' : '자산 기록을 등록했습니다',

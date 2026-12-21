@@ -250,12 +250,13 @@ describe('AssetForm', () => {
     expect(requests.filter((r) => r.method === 'PUT')).toHaveLength(0)
   })
 
-  it('duplicate 모드는 금액을 포함한 초기값을 채우고, POST로 새로 등록한다', async () => {
+  it('duplicate 모드는 금액을 포함한 초기값을 채우고 기준일은 오늘로 두며, POST로 새로 등록한다', async () => {
     const { requests } = setup({ groups: [{ id: 'g1' }], handlers: { 'POST /api/finance/asset-snapshots': existing as never } })
     const user = userEvent.setup()
     renderForm('duplicate', existing)
 
     expect(screen.getByLabelText('금액')).toHaveValue('1,000,000')
+    expect(screen.getByLabelText('기준일')).toHaveValue(todayKst())
     await user.click(await submitButton('복제 등록'))
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
@@ -263,7 +264,7 @@ describe('AssetForm', () => {
     const post = requests.find((r) => r.method === 'POST')
     expect(post?.query.get('shareToGroup')).toBe('true')
     expect(post?.body).toEqual({
-      categoryId: 'cat-l2-general', accountId: 'acc-1', entryDate: '2026-08-01', assetClass: 'EQUITY', market: 'GLOBAL',
+      categoryId: 'cat-l2-general', accountId: 'acc-1', entryDate: todayKst(), assetClass: 'EQUITY', market: 'GLOBAL',
       strategy: 'VR', memo: '해외ETF 적립', amount: 1_000_000,
     })
     expect(toast.success).toHaveBeenCalledWith('자산 기록을 복제했습니다')
