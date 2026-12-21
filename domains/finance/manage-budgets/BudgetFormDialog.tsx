@@ -4,14 +4,15 @@ import { FormDialog } from '@shared/ui/FormDialog'
 import type { FinanceBudget, FlowType } from '@domains/finance/model/types'
 import { BudgetForm } from './BudgetForm'
 
-// 겹침 규칙은 서버 소유다(kista-api FinanceBudgetService). 등록(추가·복제)은 같은 카테고리의 겹치는 예산 중 앞쪽은 새 시작 전달까지
-// 줄이고, 새 기간 안에 드는 것은 지우고, 기존이 새 기간을 감싸거나 새 종료 월 뒤로 이어지면 409다. 수정은 자동 조정 없이 겹치면 409다
+// 겹침 규칙은 서버 소유다(kista-api FinanceBudgetService). 등록(추가·복제)은 같은 카테고리의 겹치는 내 개인 예산 중 앞쪽(무기한 포함)은
+// 새 시작 전달까지 줄이고, 새 기간 안에 드는 것은 지우고, 끝이 새 종료 월 뒤인 것은 409다. 그룹 예산은 조정하지 않아
+// 그룹 예산끼리 겹치면 409다. 수정은 자동 조정 없이 겹치면 409다
 const CREATE_OVERLAP_NOTE = '같은 카테고리에 기간이 겹치는 기존 예산은 줄어들거나 지워질 수 있습니다.'
 const EDIT_OVERLAP_NOTE = '같은 카테고리에 기간이 겹치는 다른 예산이 있으면 저장되지 않습니다.'
 
 const FORM_COPY = {
   create: { title: '예산 추가', description: `카테고리·적용 기간·월 예산을 입력합니다. ${CREATE_OVERLAP_NOTE}` },
-  duplicate: { title: '예산 복제', description: `원본과 같은 기간으로 저장하면 원본은 지워집니다. ${CREATE_OVERLAP_NOTE}` },
+  duplicate: { title: '예산 복제', description: `원본과 같은 기간으로 저장하면 원본이 지워지거나 저장이 거부될 수 있습니다. ${CREATE_OVERLAP_NOTE}` },
   edit: { title: '예산 수정', description: `카테고리·적용 기간·월 예산을 입력합니다. ${EDIT_OVERLAP_NOTE}` },
 } as const
 

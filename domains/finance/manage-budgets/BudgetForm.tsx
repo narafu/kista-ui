@@ -40,7 +40,7 @@ interface Props {
   // 예산 복제 전용 — initial과 달리 id를 갖지 않아 항상 create 모드로 제출된다. 카테고리·금액·
   // 적용기간까지 전부 그대로 프리필한다("복사"는 말 그대로 복사, 필요한 값은 사용자가 직접 수정).
   // 같은 카테고리에 기간이 겹치는 예산이 있으면 서버가 줄이거나 지우거나 409로 거부한다
-  // (BudgetFormDialog 안내 문구) — 원본 기간 그대로면 원본이 새 기간 안에 들어 지워진다.
+  // (BudgetFormDialog 안내 문구) — 원본 기간 그대로면 개인 원본은 지워지고, 그룹 예산을 다시 그룹으로 저장하면 거부된다.
   duplicateFrom?: Pick<FinanceBudget, 'categoryId' | 'amount' | 'applyStartDate' | 'applyEndDate'>
   // 예산 미설정 카테고리 빠른 등록 — 카테고리만 프리필하는 일반 추가(복제 아님).
   defaultCategoryId?: string
