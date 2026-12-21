@@ -237,10 +237,11 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   return (
     <div className="space-y-[18px]">
       <div className="flex flex-wrap items-center justify-between gap-3">
+        {/* 등록 중에는 월을 잠근다 — 바꾸면 도착한 결과가 화면의 월 조합과 어긋난다 */}
         <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
-          <YearMonthSelect value={sourceMonth} onValueChange={setSourceMonth} today={today} label="소스" />
+          <YearMonthSelect value={sourceMonth} onValueChange={setSourceMonth} today={today} label="소스" disabled={mutation.isPending} />
           <span>기록으로</span>
-          <YearMonthSelect value={targetMonth} onValueChange={setTargetMonth} today={today} label="대상" maxYear={currentYear + 1} />
+          <YearMonthSelect value={targetMonth} onValueChange={setTargetMonth} today={today} label="대상" maxYear={currentYear + 1} disabled={mutation.isPending} />
           <span>모두 등록</span>
         </div>
       </div>

@@ -208,6 +208,18 @@ describe('BulkRegisterForm', () => {
     expect(submitButtons()[0]).toBeDisabled()
   })
 
+  it('등록 중에는 소스월·대상월을 바꾸지 못하게 잠근다', async () => {
+    const user = userEvent.setup()
+    setup({ handlers: { 'POST /api/finance/bulk-register': () => new Promise<never>(() => {}) } })
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '대상 2026년 8월' })).toBeDisabled())
+    expect(screen.getByRole('button', { name: '소스 2026년 7월' })).toBeDisabled()
+  })
+
   it('자산이나 거래가 한 번 등록 상한(500건)을 넘으면 확정을 막고 이유를 보인다', async () => {
     const items = Array.from({ length: BULK_REGISTER_MAX_ITEMS + 1 }, (_, i) => incomeItem(`t${i}`, `메모${i}`, 1000))
     setup({
