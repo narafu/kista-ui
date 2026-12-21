@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FinanceCategory } from '../model/types'
-import { collectSubtreeIds, getCascadeLevels, getCategoryPath, sortCategoryTree } from './categoryTree'
+import { collectSubtreeIds, getCascadeLevels, getCategoryPath, orderedFlowRootIds, sortCategoryTree } from './categoryTree'
 
 function category(overrides: Partial<FinanceCategory> & { id: string; name: string }): FinanceCategory {
   return { type: 'ASSET', sortOrder: 0, system: false, children: [], ...overrides }
@@ -121,3 +121,18 @@ describe('sortCategoryTree', () => {
     expect(tree.map((c) => c.id)).toEqual(['a', 'b'])
   })
 })
+
+describe('orderedFlowRootIds', () => {
+  it('트리 루트(정렬순) 뒤에 트리에 없는 루트(삭제된 카테고리)를 응답 순서대로 붙인다', () => {
+    const points = [
+      { byCategory: [{ categoryId: 'l1-b' }, { categoryId: 'gone-1' }] },
+      { byCategory: [{ categoryId: 'gone-2' }, { categoryId: 'gone-1' }, { categoryId: 'l1-a' }] },
+    ]
+    expect(orderedFlowRootIds(TREE, points)).toEqual(['l1-a', 'l1-b', 'gone-1', 'gone-2'])
+  })
+
+  it('응답이 없으면 트리 루트만', () => {
+    expect(orderedFlowRootIds(TREE, [])).toEqual(['l1-a', 'l1-b'])
+  })
+})
+

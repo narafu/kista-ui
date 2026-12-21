@@ -55,3 +55,14 @@ export function sortCategoryTree(categories: FinanceCategory[]): FinanceCategory
     .sort((a, b) => a.sortOrder - b.sortOrder || a.name.localeCompare(b.name, 'ko'))
     .map((c) => ({ ...c, children: sortCategoryTree(c.children) }))
 }
+
+// 수입·소비·저축 추이의 카테고리 계열 순서 — 트리 루트(sortOrder·가나다) 뒤에 트리에 없는 루트(삭제된 카테고리 —
+// 서버가 합계에 넣어 byCategory에 싣는다)를 응답 순서대로 붙인다. 트리 루트만 그리면 카테고리별 선의 합이 합계 선과 어긋난다
+export function orderedFlowRootIds(categoryTree: FinanceCategory[], points: readonly { byCategory: readonly { categoryId: string }[] }[]): string[] {
+  const ids = new Set(sortCategoryTree(categoryTree).map((c) => c.id))
+  for (const point of points) {
+    for (const entry of point.byCategory) ids.add(entry.categoryId)
+  }
+  return [...ids]
+}
+

@@ -11,9 +11,9 @@ import { fmtKrwAxisTick, fmtShortYearMonth, todayKst } from '@shared/lib/format'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { Amount } from '@shared/ui/Amount'
 import { flowCategoryColor } from '@domains/finance/lib/colors'
-import { sortCategoryTree } from '@domains/finance/lib/categoryTree'
+import { orderedFlowRootIds } from '@domains/finance/lib/categoryTree'
 import { useFlowTrendQuery } from '@domains/finance/hooks/useFinanceQueries'
-import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
+import { DELETED_CATEGORY_LABEL, type CategoryIndex } from '@domains/finance/lib/categoryIndex'
 import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
 import type { Period, TrendRange } from '@domains/finance/lib/period'
 
@@ -45,7 +45,8 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
     })),
     [trendQuery.data],
   )
-  const orderedRootIds = useMemo(() => sortCategoryTree(categoryTree).map((c) => c.id), [categoryTree])
+  // 트리 루트 뒤에 트리에 없는 루트(삭제된 카테고리)까지 — 이름은 DELETED_CATEGORY_LABEL
+  const orderedRootIds = useMemo(() => orderedFlowRootIds(categoryTree, trendQuery.data?.points ?? []), [categoryTree, trendQuery.data])
 
   if (isLoading || trendQuery.isLoading) {
     return <Skeleton className="min-h-[240px] sm:min-h-[280px]" />
@@ -132,7 +133,7 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
                   key={rootId}
                   type="monotone"
                   dataKey={(point: (typeof trend)[number]) => point.byCategory[rootId] ?? 0}
-                  name={index.get(rootId)?.name ?? rootId}
+                  name={index.get(rootId)?.name ?? DELETED_CATEGORY_LABEL}
                   stroke={flowCategoryColor(orderedRootIds, rootId)}
                   strokeWidth={1.5}
                   dot={false}

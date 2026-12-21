@@ -116,6 +116,14 @@ describe('FinanceRecordList 표시', () => {
     expect(screen.getAllByText('공유')).toHaveLength(2)
   })
 
+  it('카테고리 목록에 없는(삭제된) 카테고리의 거래는 행에 삭제된 카테고리로 보인다', async () => {
+    setup({ pages: [{ items: [{ ...tx('2026-08-10', 20000), categoryId: 'gone' }] }] })
+    renderList()
+    const table = await screen.findByRole('table', { name: '거래내역' })
+    expect(within(table).getByText('삭제된 카테고리')).toBeInTheDocument()
+    expect(within(table).getByRole('button', { name: /^삭제된 카테고리 삭제/ })).toBeInTheDocument()
+  })
+
   it('필터가 없고 결과가 비면 기간 빈 상태를 보인다', async () => {
     setup()
     renderList()

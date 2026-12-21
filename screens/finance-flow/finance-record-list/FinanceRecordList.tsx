@@ -29,7 +29,7 @@ import { periodRange } from '@domains/finance/lib/period'
 import { useFinanceTransactionsInfiniteQuery } from '@domains/finance/hooks/useFinanceTransactionsInfiniteQuery'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { isPendingFor, useShareToggle } from '@domains/finance/hooks/useShareToggle'
-import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
+import { DELETED_CATEGORY_LABEL, type CategoryIndex } from '@domains/finance/lib/categoryIndex'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
 import { TransactionFormDialog } from '@domains/finance/save-transaction/TransactionFormDialog'
@@ -60,7 +60,7 @@ interface Props {
 
 // 행 작업 버튼의 접근 이름에 붙는 행 이름 — 카테고리에 메모를 더한다("식비 점심 식대")
 function transactionLabel(t: FinanceTransaction, categoryName: string | undefined): string {
-  return [categoryName ?? '(알 수 없음)', t.memo].filter(Boolean).join(' ')
+  return [categoryName ?? DELETED_CATEGORY_LABEL, t.memo].filter(Boolean).join(' ')
 }
 
 export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange }: Props) {
@@ -170,7 +170,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                                 className="inline-block size-2 rounded-full"
                                 style={{ backgroundColor: flowCategoryColor(orderedRootIds, entry?.rootId ?? '') }}
                               />
-                              {entry?.name ?? '(알 수 없음)'}
+                              {entry?.name ?? DELETED_CATEGORY_LABEL}
                               <GroupSharedBadge groupId={t.groupId} />
                             </span>
                           </TableDataCell>
@@ -214,7 +214,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                               className="inline-block size-2 rounded-full"
                               style={{ backgroundColor: flowCategoryColor(orderedRootIds, entry?.rootId ?? '') }}
                             />
-                            <span className="truncate text-sm font-medium">{entry?.name ?? '(알 수 없음)'}</span>
+                            <span className="truncate text-sm font-medium">{entry?.name ?? DELETED_CATEGORY_LABEL}</span>
                             <GroupSharedBadge groupId={t.groupId} />
                             <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(t.transactionDate)}</span>
                           </div>

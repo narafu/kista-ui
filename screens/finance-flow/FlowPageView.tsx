@@ -48,6 +48,7 @@ export function FlowPageView({ type }: { type: FlowType }) {
         isLoading={isPeriodPending || isCategoriesLoading}
         isError={isCategoriesError}
         onCategorySelect={handleCategorySelect}
+        isKnownCategory={(categoryId) => categoryIndex.has(categoryId)}
       />
       <FinanceTrend
         type={type}

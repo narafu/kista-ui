@@ -48,7 +48,8 @@
 수입/소비/저축 탭(`app/(main)/finance/(dashboard)/(flow)/{income,expense,saving}/page.tsx` → `screens/finance-flow/FlowPageView` + 공유 client 훅 `useFinanceFlowData.ts`)이 소비한다.
 
 - **행 렌더**: `FinanceTransactionResponse`엔 `type`/`categoryName`/`rootCategoryId`가 없다 — 이름·색은 `lib/categoryIndex.ts`의 `buildCategoryIndex({INCOME,EXPENSE,SAVING})`로 만든 `categoryId -> {type, rootId, name}` 인덱스를 쓴다
-  - 탭 분리(`type`)는 서버가 한다. 삭제된(목록 밖) 카테고리의 거래는 서버가 `type` 필터에서 제외해 어느 탭에도 안 보이고, "분류할 수 없는 내역" 안내는 없다
+  - 탭 분리(`type`)는 서버가 한다. 삭제된(목록 밖) 카테고리의 거래도 서버가 거래 카테고리의 유형으로 `type` 필터에 넣고 집계(요약·추이·예산 대비)에도 포함한다(카테고리를 지워도 마감된 달 합계가 바뀌지 않게). 인덱스에 없는 id는 "삭제된 카테고리"(`DELETED_CATEGORY_LABEL`)로 그린다 — 거래 행, 추이의 카테고리별 선(`orderedFlowRootIds`가 트리 루트 뒤에 응답의 목록 밖 루트를 붙인다). 예산 대비 `nodes`·`unbudgeted`는 서버가 원래 이름을 주므로 이름 뒤에 "(삭제됨)"을 붙이고, 그 행은 내역 필터·"예산 추가"를 두지 않는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404)
+  - 예산 관리 목록은 예산 응답에 유형이 없어 목록 밖 카테고리 예산을 어느 유형 화면에도 보이지 못한다(예산 대비에는 나온다)
 - **집계는 서버**: 요약(합계·전월·전년 동기간·월평균·남은 금액·수입 대비 비율)·추이·예산 대비는 서버 집계 엔드포인트(`/transactions/{summary,trend,budget-progress}`, `type`·`mode=MONTHLY|YEARLY`·`month`, 기준일은 서버 Clock KST)를 각 카드가 직접 조회한다
   - YTD 범위·전년 동기간 대칭·예산 유효 개월 배수 같은 기간 규칙은 서버(kista-api FlowPeriod) 소유다
 - **거래 목록은 커서 페이지형**: `useFinanceTransactionsInfiniteQuery`가 서버 `type`·`categoryId`(하위 트리 포함)·`memo`(디바운스)·`sort`(`key,dir`)·`from/to`로 조회하고 "더 보기"(`LoadMoreButton`)로 이어 받는다
