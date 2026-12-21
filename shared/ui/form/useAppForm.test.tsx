@@ -179,14 +179,16 @@ describe('useAppForm onInvalid', () => {
 })
 
 describe('serverFieldErrors', () => {
-  it('fieldErrors의 배열 경로를 RHF 이름으로 바꾸고 field null은 남긴다', () => {
+  it('fieldErrors의 배열·맵 키 경로를 RHF 이름으로 바꾸고 field null은 남긴다', () => {
     const err = new ApiError(400, { fieldErrors: [
       { field: 'dca.rules[0].amount', detail: '금액은 0보다 커야 합니다.' },
+      { field: 'strategies[VR].fields.bandWidth', detail: '밴드 폭은 양수여야 합니다.' },
       { field: null, detail: '조합이 맞지 않습니다.' },
       { field: 'x', detail: 1 },
     ] })
     expect(serverFieldErrors(err)).toEqual([
       { field: 'dca.rules.0.amount', message: '금액은 0보다 커야 합니다.' },
+      { field: 'strategies.VR.fields.bandWidth', message: '밴드 폭은 양수여야 합니다.' },
       { field: null, message: '조합이 맞지 않습니다.' },
     ])
   })

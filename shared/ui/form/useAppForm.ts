@@ -7,9 +7,10 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 import { apiFieldErrors } from '@shared/api/errors'
 
-/** 서버 ProblemDetail의 `fieldErrors[{field, detail}]`(api T7)를 RHF 이름으로 바꾼다 — 배열 경로 `rules[0].amount` → `rules.0.amount`. field null은 그대로 */
+/** 서버 ProblemDetail의 `fieldErrors[{field, detail}]`(api T7)를 RHF 이름으로 바꾼다 — 배열 경로 `rules[0].amount` → `rules.0.amount`,
+ * 맵 키 경로 `strategies[VR].fields.bandWidth` → `strategies.VR.fields.bandWidth`(운영 설정). field null은 그대로 */
 export function serverFieldErrors(err: unknown): { field: string | null; message: string }[] {
-  return apiFieldErrors(err).map((e) => ({ field: e.field?.replace(/\[(\d+)\]/g, '.$1') ?? null, message: e.detail }))
+  return apiFieldErrors(err).map((e) => ({ field: e.field?.replace(/\[([^\]]+)\]/g, '.$1') ?? null, message: e.detail }))
 }
 
 // 도메인 mutation hook·$api.useMutation의 결과(useMutation 결과)를 그대로 받는다
