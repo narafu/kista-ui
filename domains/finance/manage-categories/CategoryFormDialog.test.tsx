@@ -82,7 +82,7 @@ describe('CategoryFormDialog(그룹 스코프) 제출 요청', () => {
     expect(post.body).toEqual({ parentId: 'personal-1', type: 'EXPENSE', name: '식비', sortOrder: 1 })
   })
 
-  it('개인 부모에서 그룹 부모로 바꾸면 스위치가 다시 나타난다', async () => {
+  it('개인 부모에서 그룹 부모로 바꾸면 스위치가 켜진 채 잠겨 다시 나타난다', async () => {
     const user = userEvent.setup()
     setup()
     renderGroup(null)
@@ -93,7 +93,47 @@ describe('CategoryFormDialog(그룹 스코프) 제출 요청', () => {
     expect(screen.queryByRole('switch', { name: '그룹으로 저장' })).not.toBeInTheDocument()
     await user.click(screen.getByLabelText('상위 카테고리'))
     await user.click(await screen.findByRole('option', { name: '그룹부모' }))
-    expect(screen.getByRole('switch', { name: '그룹으로 저장' })).toBeInTheDocument()
+    const toggle = screen.getByRole('switch', { name: '그룹으로 저장' })
+    expect(toggle).toBeChecked()
+    expect(toggle).toHaveAttribute('aria-disabled', 'true')
+  })
+
+  it('스위치를 끈 뒤 그룹 부모를 고르면 켜짐으로 고정돼 shareToGroup=true로 보낸다(그룹 부모 아래 개인 하위는 서버 400)', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({ 'POST /api/finance/categories': existing })
+    renderGroup(null)
+    await user.click(await screen.findByRole('switch', { name: '그룹으로 저장' }))
+
+    await user.click(screen.getByLabelText('상위 카테고리'))
+    await user.click(await screen.findByRole('option', { name: '그룹부모' }))
+    expect(screen.getByText('그룹 카테고리 하위에는 그룹 공유 카테고리만 만들 수 있습니다.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('이름'), '외식')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+
+    await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
+    const post = requests.find((r) => r.method === 'POST')!
+    expect(post.query.get('shareToGroup')).toBe('true')
+    expect(post.body).toMatchObject({ parentId: 'group-1', name: '외식' })
+  })
+
+  it('시스템 부모 아래는 고를 수 있다 — 스위치를 끄면 개인 하위로 보낸다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({ 'POST /api/finance/categories': existing })
+    renderGroup(null)
+    await screen.findByRole('switch', { name: '그룹으로 저장' })
+
+    await user.click(screen.getByLabelText('상위 카테고리'))
+    await user.click(await screen.findByRole('option', { name: '시스템부모' }))
+    const toggle = screen.getByRole('switch', { name: '그룹으로 저장' })
+    expect(toggle).not.toHaveAttribute('aria-disabled', 'true')
+    await user.click(toggle)
+    await user.type(screen.getByLabelText('이름'), '외식')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+
+    await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
+    const post = requests.find((r) => r.method === 'POST')!
+    expect(post.query.has('shareToGroup')).toBe(false)
+    expect(post.body).toMatchObject({ parentId: 'sys-1' })
   })
 
   it('수정은 PUT — 기존 parentId를 그대로 싣고 부모·스위치는 보이지 않는다', async () => {

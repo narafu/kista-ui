@@ -7,10 +7,16 @@ export const NO_PARENT_VALUE = 'NONE'
 export const initialCategoryName = (category: FinanceCategory | null) => category?.name ?? ''
 export const initialSortOrder = (category: FinanceCategory | null) => String(category?.sortOrder ?? 1)
 
-export function isPersonalParent(l1Categories: FinanceCategory[], parentId: string): boolean {
-  if (parentId === NO_PARENT_VALUE) return false
+// 하위 카테고리는 부모와 같은 장부에만 만든다(kista-api FinanceCategory.canParent, 어기면 400):
+// 그룹 부모 → 그 그룹 하위(공유 켜짐 고정), 개인 부모 → 본인 개인 하위(공유 불가), 시스템 부모·최상위 → 어느 쪽이든.
+export type ParentLedger = 'none' | 'system' | 'group' | 'personal'
+
+export function parentLedgerOf(l1Categories: FinanceCategory[], parentId: string): ParentLedger {
+  if (parentId === NO_PARENT_VALUE) return 'none'
   const parent = getCategoryPath(l1Categories, parentId).at(-1)
-  return parent != null && !parent.groupId
+  if (!parent) return 'none'
+  if (parent.system) return 'system'
+  return parent.groupId ? 'group' : 'personal'
 }
 
 export function buildCategoryPayload(

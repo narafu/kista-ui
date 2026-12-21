@@ -38,9 +38,10 @@
 
 - **생성**: POST는 `type` 필수다(누락 시 400이 아니라 오분류된 409)
 - **수정**: **PUT은 `parentId`/`type`을 서버가 무시**한다 — 이름·정렬순서만 실제 반영(카테고리 이동 불가)
-- **삭제**: 하위 트리 전체 cascade 소프트 삭제이며 참조 중인 과거 스냅샷은 그대로 유지된다(서버가 참조 검사 안 함)
+- **삭제**: 같은 장부의 하위 트리를 cascade 소프트 삭제하며 참조 중인 기록은 그대로 유지되고 집계에도 남는다(서버가 참조 검사 안 함). 하위에 다른 장부 카테고리가 섞여 있으면 409(`SubtreeConflictException`) — detail은 전역 토스트가 그대로 띄운다
 - **시스템 카테고리**(`system:true`): 그룹 스코프 엔드포인트(`/api/finance/categories`)에서 수정·삭제 시 서버가 403
 - **생성 다이얼로그**: `CategoryFormDialog`(시스템 카테고리는 `system` prop)는 `getCascadeLevels`로 임의 depth 계단식 부모 Select를 구성한다(depth 제한 없음)
+- **하위는 부모와 같은 장부에만**(kista-api `FinanceCategory.canParent`, 어기면 400): 그룹 부모 → 그룹 하위만(공유 스위치 켜짐 고정, 늘 `shareToGroup=true`), 개인 부모 → 개인 하위만(스위치 숨김), 시스템 부모·최상위 → 고른다. `parentLedgerOf`가 부모의 장부를 판정한다. 자산 타입도 최상위(사용자 루트)를 만들 수 있고 집계에 고정 L1 뒤로 붙는다
 - **캐시**: 카테고리 뮤테이션은 응답으로 캐시를 직접 쓰지 않고 전역 무효화로 재조회한다. 이유: POST/PUT 응답의 `children`이 항상 `[]`로 고정돼 있어 직접 캐시 쓰기가 트리를 깨뜨린다
 
 ## 거래내역(`transactions`)·예산(`budgets`)
@@ -112,7 +113,8 @@
 
 ### 카테고리 전환
 
-- 카테고리는 트리 구조라 `PATCH .../{id}/share`·`.../unshare`가 대상 노드 하위 전체(임의 depth)를 cascade로 함께 전환한다(kista-api recursive CTE 벌크 UPDATE)
+- 카테고리는 트리 구조라 `PATCH .../{id}/share`·`.../unshare`가 대상 노드와 같은 장부의 활성 하위(임의 depth, 해제는 같은 입력자 것만)를 cascade로 함께 전환한다(kista-api recursive CTE 벌크 UPDATE)
+- 옮길 트리가 대상 장부의 같은 부모·같은 이름과 겹치면 409(겹친 이름이 detail에 담긴다), 다른 사람이 만든 하위가 있으면 해제 409 — UI는 분기하지 않고 전역 토스트가 detail을 그대로 띄운다
 - `CategoryManager`가 `useShareToggle('categories')`를 쓰고, 성공 뒤 카테고리 재조회는 전역 무효화가 한다(다른 category 뮤테이션과 동일)
 - `manage-categories/CategoryRow`가 `canShare`/`onToggleShare`/`isSharePending` prop을 재귀로 하위까지 전달해 각 행이 자신의(서버가 이미 cascade 반영한) `groupId`를 그대로 렌더한다
 - system 카테고리(`category.system`)는 그룹 개념이 없어 버튼 자체가 렌더되지 않는다. `SystemCategoryManager`는 이 prop들을 넘기지 않아 관리자 화면엔 노출되지 않는다
@@ -123,7 +125,7 @@
 - **스위치**: `BudgetForm`/`TransactionFormDialog`/`CategoryFormDialog`의 생성 모드와 `AssetForm`의 생성/복제 모드(`mode!=='edit'`), `AccountFormDialog` 생성 모드에 "그룹으로 저장" 스위치가 있다
   - `useCanShareToGroup()`으로 게이팅하고 기본값은 켜짐이다. 체크 시 `$api.useMutation('post', …)` 변수의 `params.query`에 `{ shareToGroup: true }`를 얹으면 단일 호출로 끝난다(부분 실패 상태 없음)
 - **예산 겹침**: 같은 카테고리에 기간이 겹치는 예산이 있으면 서버가 앞쪽 예산을 새 예산 시작 전까지 줄이거나, 기존 예산이 새 기간을 감싸면 409로 거부한다(전역 `MutationCache` 실패 토스트가 서버 `detail`을 띄운다). 규칙은 서버 소유이고 UI는 `BudgetFormDialog` 안내 문구로 그 사실만 알린다 — "겹치면 저장되지 않는다"처럼 한쪽으로 단정하지 않는다
-- **카테고리는 계층이라 부모가 개인 소유면 서버가 400**: `CategoryFormDialog`가 선택된 부모의 `groupId` 유무(`getCategoryPath(l1Categories, parentId).at(-1)`)로 토글을 게이팅해, 개인 부모 아래에서는 토글을 숨기고 "개인 카테고리 하위에는 그룹 공유 카테고리를 만들 수 없습니다" 안내를 띄운다
+- **카테고리는 계층이라 하위는 부모와 같은 장부만**(어기면 서버 400): `CategoryFormDialog`가 선택된 부모의 장부(`parentLedgerOf` — 시스템·그룹·개인)로 토글을 정한다. 개인 부모 아래에서는 토글을 숨기고 "개인 카테고리 하위에는 그룹 공유 카테고리를 만들 수 없습니다", 그룹 부모 아래에서는 토글을 켠 채 잠그고 "그룹 카테고리 하위에는 그룹 공유 카테고리만 만들 수 있습니다" 안내를 띄운다
 - **일괄 등록**: `screens/finance-bulk-register`도 같은 `?shareToGroup=true`로 서버가 각 항목을 그룹 소유로 생성하며(항목별 실패는 응답 `failures[]`), 기본값도 단건 폼과 동일하게 그룹 소속이면 켜짐(`useState(true)`)이다
   - 실패가 있으면 화면에 남아 `failures[]` 문자열을 목록으로 보여준다(전부 성공일 때만 `/finance`로 이동). 일부라도 저장된 소스→대상 월 조합은 그 화면에서 다시 확정하지 못하게 잠근다 — 서버에 멱등 키가 없어 다시 보내면 성공분이 중복된다
   - 소스월 = 대상월은 확정을 막는다. 금액 칸을 비운 줄은 0원으로 보내지 않고(`RowState.amount` null) 포함돼 있으면 확정을 막는다

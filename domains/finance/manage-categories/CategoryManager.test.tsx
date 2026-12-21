@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
-import { mockApi } from '@testing/mockApi'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { CategoryManager } from './CategoryManager'
 import type { FinanceCategory } from '@domains/finance/model/types'
@@ -139,4 +139,24 @@ describe('CategoryManager', () => {
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리를 삭제했습니다', expect.anything()))
   })
+
+  it('공유 전환·해제·삭제의 409(이름 충돌·하위 트리 충돌)는 서버 detail을 그대로 토스트한다', async () => {
+    const user = userEvent.setup()
+    await renderManager(true, {
+      'PATCH /api/finance/categories/{id}/share': apiError(409, { detail: '그룹에 같은 이름의 카테고리가 있습니다: 기타자산' }),
+      'PATCH /api/finance/categories/{id}/unshare': apiError(409, { detail: '다른 사람이 만든 하위 카테고리가 있어 공유를 해제할 수 없습니다' }),
+      'DELETE /api/finance/categories/{id}': apiError(409, { detail: '다른 장부의 하위 카테고리가 있어 삭제할 수 없습니다' }),
+    })
+
+    await user.click(await within(screen.getByText('기타자산').closest('li') as HTMLElement).findByRole('button', { name: '기타자산 공유' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('그룹에 같은 이름의 카테고리가 있습니다: 기타자산'))
+
+    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 귀속' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 사람이 만든 하위 카테고리가 있어 공유를 해제할 수 없습니다'))
+
+    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 삭제' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 장부의 하위 카테고리가 있어 삭제할 수 없습니다'))
+    expect(toast.success).not.toHaveBeenCalled()
+  })
 })
+
