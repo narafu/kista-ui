@@ -103,4 +103,3 @@ function graftPath(nodes: FinanceCategory[], path: FinanceCategory[]): FinanceCa
 function chainOf([head, ...rest]: FinanceCategory[]): FinanceCategory {
   return { ...head, children: rest.length > 0 ? [chainOf(rest)] : [] }
 }
-

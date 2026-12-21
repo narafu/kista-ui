@@ -105,7 +105,7 @@
 ### 공유·귀속 전환
 
 - **공유**: 개인 소유(`groupId` 없음) 거래내역·예산을 소유자의 현재 그룹으로 전환하는 `PATCH .../{id}/share`가 있다(성공 시 `/api/finance` 아래 GET은 전역 정책이 자동 무효화)
-- **`hooks/useShareToggle(resource)`**: 목록 5곳(거래·예산·계좌·카테고리·자산 기록)이 share·unshare mutation 두 개와 성공 토스트를 이 hook 하나로 쓴다. `toggle(id, shared)`가 방향을 고르고, 진행 상태는 `isPending(id)`로 행별이다(한 행 요청 중 다른 행 버튼을 막지 않는다). 성공·완료 콜백은 hook 옵션에 둔다(호출별 콜백은 마지막 호출에만 불린다). 행 삭제의 진행 상태도 `isPendingFor(deleteMutation, id)`로 행별이다
+- **`hooks/useShareToggle(resource)`**: 목록 5곳(거래·예산·계좌·카테고리·자산 기록)이 share·unshare mutation 두 개와 성공 토스트를 이 hook 하나로 쓴다. `toggle(id, shared)`가 방향을 고르고, 진행 상태는 `isPending(id)`로 행별이다(한 행 요청 중 다른 행 버튼을 막지 않는다). 성공 콜백은 hook 옵션에 둔다(호출별 콜백은 마지막 호출에만 불린다). 행 삭제의 진행 상태도 같은 파일의 `usePendingIds('delete', 경로)`로 행별이다 — mutation의 `isPending`·`variables`는 마지막 호출만 가리켜 앞 행이 일찍 풀린다
 - **귀속(unshare)**: 역방향 `PATCH .../{id}/unshare`도 있다
   - 소유자 한정이 아니라 같은 그룹 멤버면 누구든 개인 소유로 되돌릴 수 있다. 되돌린 뒤 `userId`는 실행자가 아니라 기존 소유자 그대로이고, 이미 개인 소유면 멱등 200이다
 - **자산 스냅샷**도 동일 패턴이다(`/api/finance/asset-snapshots/{id}/share`·`/unshare`, `AssetSnapshotResponse.groupId`). account는 `domains/finance/manage-accounts/CLAUDE.md` 참고
@@ -115,7 +115,7 @@
 
 ### 기록 폼의 카테고리·계좌 선택지
 
-- **그룹 기록의 카테고리는 시스템·그룹 것만**(kista-api `FinanceScope.verifyReferable`, 개인 카테고리면 400 — 그룹원마다 합계가 달라진다): 거래(`TransactionFormDialog`)·자산(`AssetForm`)·예산(`BudgetForm`) 폼은 그룹 소유가 될 기록(생성·복제에서 "그룹으로 저장"이 켜짐, 수정은 기록의 `groupId`가 있음)이면 선택지를 `groupLedgerCategories`(시스템·그룹 카테고리, 개인 부모는 하위째 빠짐)로 좁힌다. 개인 기록은 목록 전체(시스템·내 개인·현재 그룹)를 쓴다
+- **그룹 기록의 카테고리는 시스템·그룹 것만**(kista-api `FinanceScope.verifyReferable`, 개인 카테고리면 400 — 그룹원마다 합계가 달라진다): 거래(`TransactionFormDialog`)·자산(`AssetForm`)·예산(`BudgetForm`) 폼은 그룹 소유가 될 기록(생성·복제에서 "그룹으로 저장"이 켜짐, 수정은 기록의 `groupId`가 있음)이면 선택지를 `groupLedgerCategories`(시스템·그룹 카테고리, 개인 부모는 하위째 빠짐)로 좁힌다. 개인 기록은 목록 전체(시스템·내 개인·현재 그룹)를 쓴다. 목록 조회·선택지 계산·고른 경로는 세 폼이 `useCategoryPathState` 하나로 쓴다 — 폼은 `groupLedger`와 원본 id만 넘긴다
   - 고른 카테고리가 좁힌 선택지에 없으면(스위치를 켰거나 복제 원본이 개인 카테고리) `useCategoryPathState`가 `categoryId`를 비우고 `excluded`로 알린다 — 폼은 `GroupLedgerCategoryNotice`를 띄우고(제출은 zod 필수 오류, 자산은 잠금), 스위치를 끄면 고른 값이 돌아온다. 조상으로 조용히 바꾸지 않는다
 - **수정은 기록이 이미 가리키는 값을 남긴다**: 서버는 그대로 둔 카테고리·계좌를 다시 검사하지 않는다. `withKeptCategory`가 좁힌 선택지에 없는 카테고리를 붙인다 — 전체 목록에 있으면(예전 그룹 기록의 개인 카테고리) 그 경로를, 목록에도 없으면(삭제됨) 최상위 끝 노드로(거래·예산은 "삭제된 카테고리", 자산은 응답의 `categoryName`). 목록을 받은 뒤에만 판정한다. 복제는 새 참조라 남기지 않는다(삭제된 카테고리는 서버 404)
 - **자산 기록의 계좌**: 내 계좌 목록(내 개인 ∪ 현재 그룹)은 개인·그룹 기록 어디에 연결해도 된다(그룹 기록 = 그 그룹 계좌·본인 개인 계좌, 개인 기록 = 내 장부 계좌 — 목록이 곧 그 범위라 거르지 않는다). 수정은 목록 밖 연결 계좌(다른 그룹원의 개인 계좌·삭제된 계좌)를 응답의 계좌 이름·기관·소유자로 "지금 연결된 계좌" 선택지에 남기고(`keptAccountOption`), 복제는 그 계좌를 쓸 수 없어(서버 403·404) 목록을 받은 뒤 "계좌 미지정"으로 비우고 알린다

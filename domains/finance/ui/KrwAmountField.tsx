@@ -4,7 +4,7 @@ import type { ComponentProps } from 'react'
 import { Input } from '@/components/ui/input'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
-import { formatAmountDisplay } from '@shared/lib/format'
+import { digitsOnly, formatAmountDisplay } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { FINANCE_AMOUNT_MAX } from '@domains/finance/model/inputLimits'
 
@@ -13,7 +13,7 @@ const KRW_AMOUNT_MAX_DIGITS = String(FINANCE_AMOUNT_MAX).length
 
 // 붙여넣기·입력에서 숫자만 남기고 앞자리 0을 하나로 줄이며 자릿수를 자른다. '' = 빈 값, '0' = 0원(서로 다르다)
 export function normalizeAmountDigits(raw: string): string {
-  return raw.replace(/\D/g, '').replace(/^0+(?=\d)/, '').slice(0, KRW_AMOUNT_MAX_DIGITS)
+  return digitsOnly(raw).replace(/^0+(?=\d)/, '').slice(0, KRW_AMOUNT_MAX_DIGITS)
 }
 
 type Props = Omit<ComponentProps<typeof Input>, 'value' | 'onChange' | 'type' | 'inputMode'> & {

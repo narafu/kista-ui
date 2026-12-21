@@ -119,6 +119,27 @@ describe('AccountManager', () => {
     await waitFor(() => expect(share).toBeEnabled())
   })
 
+  it('두 행을 잇달아 지우면 앞 행도 끝날 때까지 잠겨 있고, 실행 취소 토스트가 행마다 뜬다', async () => {
+    const user = userEvent.setup()
+    vi.mocked(toast.success).mockClear()
+    let finish = () => {}
+    const gate = new Promise<void>((resolve) => { finish = resolve })
+    const api = setup(false, { 'DELETE /api/finance/accounts/{id}': () => gate as never })
+    await renderManager()
+    const deleteButton = (name: string) => within(rowOf(name)).getByRole('button', { name: `${name} 삭제` })
+
+    await user.click(deleteButton('미래에셋증권'))
+    await waitFor(() => expect(deleteButton('미래에셋증권')).toBeDisabled())
+    expect(deleteButton('국민은행')).toBeEnabled()
+    await user.click(deleteButton('국민은행'))
+    await waitFor(() => expect(deleteButton('국민은행')).toBeDisabled())
+    expect(deleteButton('미래에셋증권')).toBeDisabled()
+
+    finish()
+    await waitFor(() => expect(vi.mocked(toast.success).mock.calls.filter(([message]) => message === '계좌를 삭제했습니다')).toHaveLength(2))
+    expect(api.requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1', '/api/finance/accounts/acc-2'])
+  })
+
   it('그룹 소속이면 개인 소유 계좌엔 공유→수정→삭제, 그룹 소유 계좌엔 귀속→수정→삭제 순서로 버튼을 배치한다', async () => {
     setup()
     await renderManager()

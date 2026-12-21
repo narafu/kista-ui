@@ -19,18 +19,16 @@ export function toastUndoableDelete(message: string, restore: () => Promise<unkn
   })
 }
 
-interface DeleteMutation<V> {
-  mutate: (variables: V, options: { onSuccess: () => void }) => void
-}
-
-interface RestoreMutation<V> {
+interface AsyncMutation<V> {
   mutateAsync: (variables: V) => Promise<unknown>
 }
 
 /**
  * 확인 없이 바로 지우고 성공 토스트에서 되돌린다(서버 soft delete + `…/{id}/restore`, 같은 variables).
  * 두 mutation은 행보다 오래 사는 곳(목록·매니저)에서 만든다 — 지운 행이 사라진 뒤에도 토스트가 남는다.
+ * mutate의 호출별 onSuccess는 마지막 호출에만 불려, 두 행을 잇달아 지우면 앞 행의 실행 취소가 사라진다 — 호출마다 끝나는 mutateAsync를 쓴다.
  */
-export function deleteWithUndo<V>(remove: DeleteMutation<V>, restore: RestoreMutation<V>, variables: V, message: string): void {
-  remove.mutate(variables, { onSuccess: () => toastUndoableDelete(message, () => restore.mutateAsync(variables)) })
+export function deleteWithUndo<V>(remove: AsyncMutation<V>, restore: AsyncMutation<V>, variables: V, message: string): void {
+  // 삭제 실패 토스트도 전역 MutationCache가 띄운다
+  remove.mutateAsync(variables).then(() => toastUndoableDelete(message, () => restore.mutateAsync(variables)), () => {})
 }
