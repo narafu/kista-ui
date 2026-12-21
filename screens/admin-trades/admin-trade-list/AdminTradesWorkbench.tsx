@@ -9,7 +9,8 @@ import { PAGE_SIZE, type PeriodQuery } from '@shared/lib/date-range'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { AdminTradeFilterPanel } from './AdminTradeFilterPanel'
+import { AdminTradeFilterPanel, adminAccountLabel, type AdminTradeFilters } from './AdminTradeFilterPanel'
+import { StrategyStatusControl } from './StrategyStatusControl'
 import { AdminTradesTable } from './AdminTradesTable'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import type { OrderDirection, OrderStatus } from '@shared/lib/api-schema'
@@ -22,7 +23,7 @@ interface Props {
 }
 
 export function AdminTradesWorkbench({ period }: Props) {
-  const { meta } = useMeta()
+  const { meta, labelOf } = useMeta()
   // 필터는 URL에 둔다(계좌 현황의 전략 링크가 세 값을 채워 들어온다). 형식이 틀린 값은 서버가 400을 내므로 빈 값으로 본다
   // — id는 UUID 형식, 방향·상태는 메타 목록에 있는 값만 받는다
   const [selectedUserId, setUserParam] = useUrlState('user', (raw) => (isUuid(raw) ? raw : ''))
@@ -41,12 +42,6 @@ export function AdminTradesWorkbench({ period }: Props) {
     { params: { path: { userId: selectedUserId } } },
     { enabled: !!selectedUserId },
   )
-  // 전역 규칙이 계좌 현황(/api/admin/accounts)을 다시 받고, 고른 사용자의 계좌·전략 목록(/api/admin/users 아래)도 더한다.
-  // 일시중지는 오늘 미체결 주문을 취소하고 이상 징후의 일시중지 계좌도 바꾸므로 거래 목록·운영 로그도 다시 받는다
-  // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
-  const statusMutation = $api.useMutation('patch', '/api/admin/accounts/{accountId}/strategies/{strategyId}/status', {
-    meta: { invalidates: ['/api/admin/users', '/api/admin/trades', '/api/admin/logs'] },
-  })
   const {
     items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
   } = useAdminTradesQuery({
@@ -67,41 +62,40 @@ export function AdminTradesWorkbench({ period }: Props) {
   const selectedStrategy = strategies.find((strategy) => strategy.id === selectedStrategyId) ?? null
   const filtered = !!selectedUserId || !!selectedDirection || !!selectedStatus
 
-  // 상위 필터를 바꾸면 하위 필터를 비운다(사용자 → 계좌 → 전략). 증권사는 거래 조회 조건이 아니라 계좌 이름에 붙여 구분한다
-  function handleUserChange(userId: string) {
-    setUserParam(userId)
-    setAccountParam(null)
-    setStrategyParam(null)
+  const filters: AdminTradeFilters = {
+    userId: selectedUserId, accountId: selectedAccountId, strategyId: selectedStrategyId, direction: selectedDirection, status: selectedStatus,
   }
+  const selectedAccount = accounts.find((account) => account.id === selectedAccountId)
 
-  function handleAccountChange(accountId: string) {
-    setAccountParam(accountId)
-    setStrategyParam(null)
-  }
-
-  function handleStrategyChange(strategyId: string) {
-    setStrategyParam(strategyId)
+  // 상위 필터를 바꾸면 하위 필터를 비운다(사용자 → 계좌 → 전략). 증권사는 거래 조회 조건이 아니라 계좌 이름에 붙여 구분한다.
+  // 방향·상태는 사용자 체인과 독립이라 남긴다
+  function handleFilterChange(patch: Partial<AdminTradeFilters>) {
+    if ('userId' in patch) {
+      setUserParam(patch.userId || null)
+      setAccountParam(null)
+      setStrategyParam(null)
+    }
+    if ('accountId' in patch) {
+      setAccountParam(patch.accountId || null)
+      setStrategyParam(null)
+    }
+    if ('strategyId' in patch) setStrategyParam(patch.strategyId || null)
+    if ('direction' in patch) setDirectionParam(patch.direction ?? null)
+    if ('status' in patch) setStatusParam(patch.status ?? null)
   }
 
   return (
     <div className="space-y-4">
-      <AdminTradeFilterPanel
-        users={userOptions}
-        accounts={accounts}
-        strategies={strategies}
-        selectedStrategy={selectedStrategy}
-        selectedUserId={selectedUserId}
-        selectedAccountId={selectedAccountId}
-        selectedStrategyId={selectedStrategyId}
-        selectedDirection={selectedDirection}
-        selectedStatus={selectedStatus}
-        strategyStatusMutation={statusMutation}
-        onUserChange={handleUserChange}
-        onAccountChange={handleAccountChange}
-        onStrategyChange={handleStrategyChange}
-        onDirectionChange={(direction) => setDirectionParam(direction ?? null)}
-        onStatusChange={(status) => setStatusParam(status ?? null)}
-      />
+      <AdminTradeFilterPanel users={userOptions} accounts={accounts} strategies={strategies} filters={filters} onChange={handleFilterChange}>
+        {selectedStrategy && selectedAccount && (
+          <StrategyStatusControl
+            accountId={selectedAccount.id}
+            strategy={selectedStrategy}
+            userLabel={userOptions.find((user) => user.id === selectedUserId)?.label ?? selectedUserId}
+            accountLabel={adminAccountLabel(selectedAccount, (code) => labelOf('brokers', code))}
+          />
+        )}
+      </AdminTradeFilterPanel>
 
       <AdminTradesFeedback actionError={actionError} />
 
