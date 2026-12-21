@@ -7,7 +7,7 @@ import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { digitsOnly, formatAmountDisplay, fmtKrw } from '@shared/lib/format'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { BulkRegisterItem } from '@domains/finance/model/types'
-import type { RowState } from './bulkRegisterPayload'
+import { isAmountMissing, type RowState } from './bulkRegisterPayload'
 
 // 일괄 등록의 항목 한 줄 — 원본 정보, 금액 입력, 포함 스위치
 
@@ -48,12 +48,17 @@ export function BulkRegisterRow({ item, state, showAssetColumns, onChange }: {
       <InputWithUnit unit="원" unitId={`${item.id}-unit`} className="ml-auto shrink-0">
         <Input
           inputMode="numeric"
-          value={formatAmountDisplay(String(state.amount))}
-          onChange={(e) => onChange({ amount: Number(digitsOnly(e.target.value)) })}
+          value={state.amount === null ? '' : formatAmountDisplay(String(state.amount))}
+          // 칸을 비우면 null — 0원으로 보내지 않는다(확정은 폼이 막는다)
+          onChange={(e) => {
+            const digits = digitsOnly(e.target.value)
+            onChange({ amount: digits === '' ? null : Number(digits) })
+          }}
           onFocus={selectAllOnFocus}
           disabled={!state.included}
           // 원본과 다른 금액은 테두리로 표시한다(바꾼 줄을 한눈에 찾게)
           data-changed={state.amount !== item.amount || undefined}
+          aria-invalid={isAmountMissing(state) || undefined}
           className="h-9 w-32 pr-8 text-right tabular-nums data-[changed]:border-brand-fg-soft"
           aria-label={`${rowLabel} 금액`}
           aria-describedby={`${item.id}-unit`}

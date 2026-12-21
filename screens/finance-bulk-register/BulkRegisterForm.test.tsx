@@ -155,7 +155,7 @@ describe('BulkRegisterForm', () => {
     expect(screen.queryByRole('switch', { name: '기본급 전체 포함' })).not.toBeInTheDocument()
   })
 
-  it('일부 항목이 서버에서 실패하면 성공 대신 경고 토스트로 실패 건수를 알린다', async () => {
+  it('일부 항목이 실패하면 이동하지 않고 실패 사유 목록을 보여주며, 같은 월 조합은 다시 확정하지 못하게 잠근다', async () => {
     const user = userEvent.setup()
     setup({
       handlers: {
@@ -167,8 +167,58 @@ describe('BulkRegisterForm', () => {
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
     await user.click(submitButtons()[0])
 
-    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('1건 실패'), expect.objectContaining({ description: expect.any(String) })))
+    expect(await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })).toHaveFocus()
+    expect(screen.getByRole('list', { name: '실패한 항목' })).toHaveTextContent('거래(용돈): 카테고리 없음')
+    expect(toast.warning).toHaveBeenCalledWith('1건 등록, 1건 실패')
     expect(toast.success).not.toHaveBeenCalled()
+    expect(useRouter().push).not.toHaveBeenCalled()
+    expect(submitButtons()[0]).toBeDisabled()
+  })
+
+  it('전부 실패하면(저장된 것 없음) 실패 사유를 보여주고 다시 확정할 수 있다', async () => {
+    const user = userEvent.setup()
+    setup({
+      handlers: {
+        'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 0, failures: ['거래(8월급): 카테고리 없음', '거래(용돈): 카테고리 없음'] } as never,
+      },
+    })
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+
+    expect(await screen.findByRole('heading', { name: '0건 등록, 2건 실패' })).toBeInTheDocument()
+    expect(screen.getByText('저장된 항목은 없습니다. 원인을 고친 뒤 다시 등록할 수 있습니다.')).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeEnabled()
+  })
+
+  it('소스월과 대상월이 같으면 확정을 막고 안내한다', async () => {
+    setup()
+    renderApp(<BulkRegisterForm defaultSourceMonth="2026-08" defaultTargetMonth="2026-08" />)
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    expect(screen.getByText(/소스월과 대상월이 같습니다/)).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeDisabled()
+  })
+
+  it('포함한 줄의 금액 칸을 비우면 0원으로 보내지 않고 확정을 막는다', async () => {
+    const user = userEvent.setup()
+    const api = setup()
+    renderForm()
+
+    const amount = await screen.findByRole('textbox', { name: '기본급 8월급 3,650,000원 금액' })
+    await user.clear(amount)
+
+    expect(amount).toHaveValue('')
+    expect(amount).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText(/금액이 빈 줄 1건/)).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeDisabled()
+
+    // 그 줄을 빼면 확정할 수 있고, 빈 줄은 요청에 없다
+    await user.click(screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' }))
+    await user.click(submitButtons()[0])
+    await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    expect((submitRequest(api)!.body as { transactions: { amount: number }[] }).transactions).toEqual([expect.objectContaining({ amount: 100000 })])
   })
 
   it('전부 성공하면 성공 토스트를 띄우고 /finance로 이동한다', async () => {

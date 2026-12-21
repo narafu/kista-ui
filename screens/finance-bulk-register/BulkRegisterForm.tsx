@@ -1,10 +1,12 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useEffect, useMemo, useRef, useState } from 'react'
+import Link from 'next/link'
 import { toast } from 'sonner'
 import { useRouter } from 'next/navigation'
 import { Switch } from '@/components/ui/switch'
 import { Button } from '@/components/ui/button'
+import { buttonVariants } from '@/components/ui/button-variants'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
@@ -19,7 +21,7 @@ import { monthEndDate, shiftMonth } from '@domains/finance/lib/period'
 import { useBulkRegisterPreviewQuery, useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance/model/types'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
-import { flattenNode, flattenNodes, toBulkRegisterBody, type RowState } from './bulkRegisterPayload'
+import { flattenNode, flattenNodes, isAmountMissing, toBulkRegisterBody, type RowState } from './bulkRegisterPayload'
 import { BulkRegisterRow } from './BulkRegisterRow'
 
 // todayKst() 사용 — new Date()의 getFullYear/getMonth는 브라우저 로컬 타임존이라
@@ -30,6 +32,13 @@ function thisMonth(): string {
 
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다
 const EMPTY_PREVIEW: BulkRegisterPreview = { asset: [], income: [], expense: [], saving: [] }
+
+// 실패가 있는 확정 결과 — 화면에 남아 실패 사유를 보여준다. 어느 소스→대상 월의 결과인지 함께 둔다
+interface BulkRegisterOutcome {
+  pair: string
+  succeeded: number
+  failures: string[]
+}
 
 interface Props {
   defaultSourceMonth?: string
@@ -42,6 +51,16 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   const currentYear = Number(today.slice(0, 4))
   const [sourceMonth, setSourceMonth] = useState(defaultSourceMonth ?? shiftMonth(thisMonth(), -1))
   const [targetMonth, setTargetMonth] = useState(defaultTargetMonth ?? thisMonth())
+  // 같은 달을 소스·대상으로 고르면 그 달 기록이 그대로 한 벌 더 생긴다 — 확정을 막는다
+  const sameMonth = sourceMonth === targetMonth
+  const pair = `${sourceMonth}>${targetMonth}`
+  // 일부라도 저장된 소스→대상 조합은 이 화면에서 다시 확정하지 못하게 잠근다 — 서버에 멱등 키가 없어 다시 보내면 성공분이 중복된다
+  const [lockedPairs, setLockedPairs] = useState<string[]>([])
+  const [outcome, setOutcome] = useState<BulkRegisterOutcome | null>(null)
+  const outcomeTitleRef = useRef<HTMLHeadingElement>(null)
+  useEffect(() => {
+    if (outcome) outcomeTitleRef.current?.focus()
+  }, [outcome])
 
   // 그룹 소속일 때만 노출(useCanShareToGroup). 단건 폼과 동일하게 그룹이 있으면 기본 ON.
   const canShareToGroup = useCanShareToGroup()
@@ -91,6 +110,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
     [items],
   )
   const includedCount = allItems.filter((item) => rowState(item).included).length
+  const missingAmountCount = allItems.filter((item) => isAmountMissing(rowState(item))).length
   // 원본(소스월) 금액에서 바꾼 줄 수 — 하단 요약 바에서 무엇을 손댔는지 확인하게 한다
   const changedCount = allItems.filter((item) => {
     const state = rowState(item)
@@ -112,15 +132,14 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
         onSuccess: (result) => {
           const succeeded = result.assetSuccessCount + result.transactionSuccessCount
           if (result.failures.length > 0) {
-            // 성공분은 이미 저장돼 이 화면에서 다시 확정하면 중복 등록된다 — 머무르지 않고, 실패 사유를
-            // 전부 보여줘 어떤 항목을 직접 등록해야 하는지 알 수 있게 한다.
-            toast.warning(`${succeeded}건 등록, ${result.failures.length}건 실패`, {
-              description: result.failures.join(' / '),
-              duration: 15000,
-            })
-          } else {
-            toast.success(`${succeeded}건 일괄 등록했습니다`)
+            // 실패가 있으면 화면에 남아 실패 사유 목록을 보여준다(어떤 항목을 직접 등록할지 알 수 있게).
+            // 성공분은 이미 저장돼 같은 조합으로 다시 확정하면 중복 등록되므로 그 조합은 잠근다.
+            toast.warning(`${succeeded}건 등록, ${result.failures.length}건 실패`)
+            setOutcome({ pair, succeeded, failures: result.failures })
+            if (succeeded > 0) setLockedPairs((prev) => [...prev, pair])
+            return
           }
+          toast.success(`${succeeded}건 일괄 등록했습니다`)
           router.push('/finance')
         },
       },
@@ -187,7 +206,9 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   }
 
   // 소스월을 바꾼 직후엔 이전 소스월 미리보기가 placeholder로 남아 있다 — 그 상태로 확정하면 다른 달 기록이 등록되므로 막는다.
-  const submitDisabled = mutation.isPending || includedCount === 0 || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
+  const pairLocked = lockedPairs.includes(pair)
+  const submitDisabled = mutation.isPending || includedCount === 0 || missingAmountCount > 0 || sameMonth || pairLocked || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
+  const visibleOutcome = outcome?.pair === pair ? outcome : null
 
   return (
     <div className="space-y-[18px]">
@@ -199,6 +220,29 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           <span>모두 등록</span>
         </div>
       </div>
+
+      {sameMonth && (
+        <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+          소스월과 대상월이 같습니다. 같은 달로 등록하면 기록이 한 벌 더 생기니 다른 대상월을 고르세요.
+        </p>
+      )}
+
+      {visibleOutcome && (
+        <Surface as="section" aria-labelledby="bulkRegisterOutcomeTitle" className="space-y-3 border-destructive/40">
+          <h2 id="bulkRegisterOutcomeTitle" ref={outcomeTitleRef} tabIndex={-1} className="text-base font-semibold outline-none">
+            {visibleOutcome.succeeded}건 등록, {visibleOutcome.failures.length}건 실패
+          </h2>
+          <p className="text-sm text-muted-foreground">
+            {visibleOutcome.succeeded > 0
+              ? '등록된 항목은 이미 저장됐습니다. 같은 월로 다시 등록하면 중복되니 아래 실패한 항목만 직접 등록하세요.'
+              : '저장된 항목은 없습니다. 원인을 고친 뒤 다시 등록할 수 있습니다.'}
+          </p>
+          <ul aria-label="실패한 항목" className="list-disc space-y-1 pl-5 text-sm">
+            {visibleOutcome.failures.map((failure, index) => <li key={index}>{failure}</li>)}
+          </ul>
+          <Link href="/finance" className={buttonVariants({ variant: 'outline', size: 'sm' })}>가계부로 이동</Link>
+        </Surface>
+      )}
 
       {targetMonthClosed && (
         <MonthClosedNotice
@@ -240,6 +284,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           {/* 낭독은 건수만 — 금액을 고칠 때마다 문장 전체가 읽히지 않게 한다 */}
           <span aria-live="polite" className="font-semibold tabular-nums">{includedCount}건</span> 등록
           {changedCount > 0 && <span className="text-muted-foreground"> · 금액 바꾼 줄 {changedCount}건</span>}
+          {missingAmountCount > 0 && <span className="text-destructive"> · 금액이 빈 줄 {missingAmountCount}건</span>}
         </p>
         <Button onClick={handleSubmit} disabled={submitDisabled}>
           일괄 등록하기
