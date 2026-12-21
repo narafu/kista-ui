@@ -16,7 +16,7 @@ import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/mode
 import { CategoryRow } from './CategoryRow'
 import { CategoryFormDialog } from './CategoryFormDialog'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
 
 // 관리자 전용 시스템(공통) 카테고리 CRUD — CategoryManager와 거의 동일한 구조이되
 // /api/admin/finance/categories를 소비하고,
@@ -32,16 +32,6 @@ export function SystemCategoryManager() {
   const deleteDialog = useConfirmDialog<FinanceCategory>()
 
   const deleteMutation = $api.useMutation('delete', '/api/admin/finance/categories/{id}')
-
-  function handleDelete() {
-    if (!deleteDialog.target) return
-    deleteMutation.mutate({ params: { path: { id: deleteDialog.target.id } } }, {
-      onSuccess: () => {
-        toast.success('카테고리를 삭제했습니다')
-        deleteDialog.close()
-      },
-    })
-  }
 
   return (
     <div className="space-y-4">
@@ -95,12 +85,10 @@ export function SystemCategoryManager() {
 
       {deleteDialog.target && (
         <DeleteCategoryDialog
-          open
           onOpenChange={deleteDialog.onOpenChange}
-          categoryName={deleteDialog.target.name}
+          category={deleteDialog.target}
           subtreeCount={collectSubtreeIds(l1Categories, deleteDialog.target.id).length}
-          onConfirm={handleDelete}
-          isPending={deleteMutation.isPending}
+          mutation={deleteMutation}
         />
       )}
     </div>
@@ -108,26 +96,26 @@ export function SystemCategoryManager() {
 }
 
 interface DeleteCategoryDialogProps {
-  open: boolean
   onOpenChange: (open: boolean) => void
-  categoryName: string
+  category: FinanceCategory
   /** collectSubtreeIds 결과 길이(자기 자신 포함) — 하위 카테고리 개수 안내에 사용 */
   subtreeCount: number
-  onConfirm: () => void
-  isPending: boolean
+  mutation: ConfirmMutation<{ params: { path: { id: string } } }>
 }
 
-function DeleteCategoryDialog({ open, onOpenChange, categoryName, subtreeCount, onConfirm, isPending }: DeleteCategoryDialogProps) {
+// 진행 표시와 성공 후 닫기는 ConfirmDialog mutation 모드가 맡는다
+function DeleteCategoryDialog({ onOpenChange, category, subtreeCount, mutation }: DeleteCategoryDialogProps) {
   const childCount = Math.max(subtreeCount - 1, 0)
 
   return (
     <ConfirmDialog
-      open={open}
+      open
       onOpenChange={onOpenChange}
-      title={`${categoryName} 카테고리를 삭제하시겠습니까?`}
+      title={`${category.name} 카테고리를 삭제하시겠습니까?`}
       description={`${childCount > 0 ? `하위 ${childCount}개 카테고리가 함께 삭제됩니다. ` : ''}이 카테고리를 사용한 과거 기록은 유지됩니다.`}
-      onConfirm={onConfirm}
-      pending={isPending}
+      mutation={mutation}
+      variables={{ params: { path: { id: category.id } } }}
+      onSuccess={() => toast.success('카테고리를 삭제했습니다')}
     />
   )
 }
