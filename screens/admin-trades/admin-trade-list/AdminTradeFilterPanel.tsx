@@ -25,19 +25,16 @@ interface UserOption {
 
 interface Props {
   users: UserOption[]
-  brokers: string[]
   accounts: AdminAccount[]
   strategies: AdminStrategy[]
   selectedStrategy: AdminStrategy | null
   selectedUserId: string
-  selectedBroker: string
   selectedAccountId: string
   selectedStrategyId: string
   selectedDirection: OrderDirection | undefined
   selectedStatus: OrderStatus | undefined
   strategyStatusMutation: ConfirmMutation<StrategyStatusVars>
   onUserChange: (userId: string) => void
-  onBrokerChange: (broker: string) => void
   onAccountChange: (accountId: string) => void
   onStrategyChange: (strategyId: string) => void
   onDirectionChange: (direction: OrderDirection | undefined) => void
@@ -47,31 +44,27 @@ interface Props {
 // 방향·상태 선택의 "전체" 값 — 서버에는 조건을 보내지 않는다
 const ALL_FILTER_VALUE = 'ALL'
 
-type HelperInput = Pick<Props, 'brokers' | 'accounts' | 'strategies' | 'selectedUserId' | 'selectedBroker' | 'selectedAccountId'>
+type HelperInput = Pick<Props, 'accounts' | 'strategies' | 'selectedUserId' | 'selectedAccountId'>
 
-// 선택한 단계의 하위 목록이 비어 있을 때만 안내한다 — 각 선택은 독립적으로 거래 내역을 거른다
-function getHelperMessage({ brokers, accounts, strategies, selectedUserId, selectedBroker, selectedAccountId }: HelperInput): string | null {
-  if (selectedUserId && brokers.length === 0) return '선택한 사용자에 연결된 증권사 계좌가 없습니다.'
-  if (selectedBroker && accounts.length === 0) return '선택한 증권사에 연결된 계좌가 없습니다.'
+// 선택한 단계의 하위 목록이 비어 있을 때만 안내한다 — 사용자·계좌·전략은 각각 거래 내역을 거른다
+function getHelperMessage({ accounts, strategies, selectedUserId, selectedAccountId }: HelperInput): string | null {
+  if (selectedUserId && accounts.length === 0) return '선택한 사용자에 연결된 계좌가 없습니다.'
   if (selectedAccountId && strategies.length === 0) return '선택한 계좌에 연결된 전략이 없습니다.'
   return null
 }
 
 export function AdminTradeFilterPanel({
   users,
-  brokers,
   accounts,
   strategies,
   selectedStrategy,
   selectedUserId,
-  selectedBroker,
   selectedAccountId,
   selectedStrategyId,
   selectedDirection,
   selectedStatus,
   strategyStatusMutation,
   onUserChange,
-  onBrokerChange,
   onAccountChange,
   onStrategyChange,
   onDirectionChange,
@@ -88,9 +81,11 @@ export function AdminTradeFilterPanel({
     setConfirmOpen(next)
   }
   const userItems = users.map((user) => ({ value: user.id, label: user.label }))
-  const brokerItems = brokers.map((broker) => ({ value: broker, label: labelOf('brokers', broker) }))
-  // 계좌명(별칭) + 마스킹 번호. 계좌번호가 없는 계좌(메리츠)는 계좌명만으로 구분한다
-  const accountItems = accounts.map((account) => ({ value: account.id, label: account.accountNoMasked ? `${account.nickname} · ${account.accountNoMasked}` : account.nickname }))
+  // 증권사 · 계좌명(별칭) · 마스킹 번호. 계좌번호가 없는 계좌(메리츠)는 번호를 뺀다
+  const accountItems = accounts.map((account) => ({
+    value: account.id,
+    label: [account.broker && labelOf('brokers', account.broker), account.nickname, account.accountNoMasked].filter(Boolean).join(' · '),
+  }))
   const strategyItems = strategies.map((strategy) => ({ value: strategy.id, label: `${labelOf('strategyTypes', strategy.type)} · ${strategy.ticker}` }))
   // 방향·상태 목록은 메타 orderDirections·orderStatuses가 SSOT — 맨 앞 "전체"로 조건을 푼다
   const withAll = (category: 'orderDirections' | 'orderStatuses') =>
@@ -101,7 +96,7 @@ export function AdminTradeFilterPanel({
   // 확인 문구에 대상을 밝힌다 — 필터 조작과 섞여 다른 사용자의 전략을 멈추기 쉽다
   const targetUser = users.find((user) => user.id === selectedUserId)?.label ?? selectedUserId
   const targetAccount = accountItems.find((item) => item.value === selectedAccountId)?.label ?? selectedAccountId
-  const helperMessage = getHelperMessage({ brokers, accounts, strategies, selectedUserId, selectedBroker, selectedAccountId })
+  const helperMessage = getHelperMessage({ accounts, strategies, selectedUserId, selectedAccountId })
 
   return (
     <section className="rounded-xl border border-border bg-background p-4" aria-label="거래 내역 필터">
@@ -109,8 +104,7 @@ export function AdminTradeFilterPanel({
 
       <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
         <FilterSelect id="user" label="사용자" items={userItems} value={toSelectValue(userItems, selectedUserId)} onValueChange={onUserChange} />
-        <FilterSelect id="broker" label="증권사" items={brokerItems} value={toSelectValue(brokerItems, selectedBroker)} onValueChange={onBrokerChange} disabled={!selectedUserId} />
-        <FilterSelect id="account" label="계좌" items={accountItems} value={toSelectValue(accountItems, selectedAccountId)} onValueChange={onAccountChange} disabled={!selectedBroker} />
+        <FilterSelect id="account" label="계좌" items={accountItems} value={toSelectValue(accountItems, selectedAccountId)} onValueChange={onAccountChange} disabled={!selectedUserId} />
         <FilterSelect id="strategy" label="전략" items={strategyItems} value={toSelectValue(strategyItems, selectedStrategyId)} onValueChange={onStrategyChange} disabled={!selectedAccountId} />
         <FilterSelect id="direction" label="방향" items={directionItems} value={selectedDirection ?? ALL_FILTER_VALUE}
           onValueChange={(value) => onDirectionChange(value === ALL_FILTER_VALUE ? undefined : value as OrderDirection)} />

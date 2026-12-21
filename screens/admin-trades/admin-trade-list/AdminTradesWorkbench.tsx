@@ -21,22 +21,11 @@ interface Props {
   period: PeriodQuery
 }
 
-function uniqBy<T>(items: T[], getKey: (item: T) => string): T[] {
-  const seen = new Set<string>()
-  return items.filter((item) => {
-    const key = getKey(item)
-    if (seen.has(key)) return false
-    seen.add(key)
-    return true
-  })
-}
-
 export function AdminTradesWorkbench({ period }: Props) {
   const { meta } = useMeta()
-  // 필터는 URL에 둔다(계좌 현황의 전략 링크가 네 값을 채워 들어온다). 형식이 틀린 값은 서버가 400을 내므로 빈 값으로 본다
-  // — id는 UUID 형식, 증권사·방향·상태는 메타 목록에 있는 값만 받는다
+  // 필터는 URL에 둔다(계좌 현황의 전략 링크가 세 값을 채워 들어온다). 형식이 틀린 값은 서버가 400을 내므로 빈 값으로 본다
+  // — id는 UUID 형식, 방향·상태는 메타 목록에 있는 값만 받는다
   const [selectedUserId, setUserParam] = useUrlState('user', (raw) => (isUuid(raw) ? raw : ''))
-  const [selectedBroker, setBrokerParam] = useUrlState('broker', (raw) => (raw && meta.brokers.some((b) => b.code === raw) ? raw : ''))
   const [selectedAccountId, setAccountParam] = useUrlState('account', (raw) => (isUuid(raw) ? raw : ''))
   const [selectedStrategyId, setStrategyParam] = useUrlState('strategy', (raw) => (isUuid(raw) ? raw : ''))
   // 방향·상태는 사용자 체인과 독립된 주문 조건 — undefined면 전체
@@ -59,9 +48,12 @@ export function AdminTradesWorkbench({ period }: Props) {
     { params: { path: { accountId: selectedAccountId } } },
     { enabled: !!selectedAccountId },
   )
-  // 계좌 현황 목록도 계좌별 전략 상태 배지를 싣는다 — 전역 규칙(/api/admin/accounts)이 둘 다 다시 받는다
+  // 계좌 현황 목록도 계좌별 전략 상태 배지를 싣는다 — 전역 규칙(/api/admin/accounts)이 둘 다 다시 받는다.
+  // 일시중지는 오늘 미체결 주문을 취소하고 이상 징후의 일시중지 계좌도 바꾸므로 거래 목록·운영 로그도 다시 받는다
   // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
-  const statusMutation = $api.useMutation('patch', '/api/admin/accounts/{accountId}/strategies/{strategyId}/status')
+  const statusMutation = $api.useMutation('patch', '/api/admin/accounts/{accountId}/strategies/{strategyId}/status', {
+    meta: { invalidates: ['/api/admin/trades', '/api/admin/logs'] },
+  })
   const {
     items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
   } = useAdminTradesQuery({
@@ -85,26 +77,12 @@ export function AdminTradesWorkbench({ period }: Props) {
   const users = (userOptionsQuery.data?.items ?? []).map((user) => ({ id: user.id, label: userLabel(user.nickname, user.id) }))
   // 후보(첫 200명) 밖 사용자의 링크도 select 라벨이 비지 않게 값 자체를 항목으로 둔다
   const userOptions = selectedUserId && !users.some((u) => u.id === selectedUserId) ? [...users, { id: selectedUserId, label: selectedUserId }] : users
-  const brokerOptions = uniqBy(
-    accounts.flatMap((account) => (account.broker ? [account.broker] : [])),
-    (broker) => broker,
-  )
-  const filteredAccounts = selectedBroker
-    ? accounts.filter((account) => account.broker === selectedBroker)
-    : []
   const selectedStrategy = strategies.find((strategy) => strategy.id === selectedStrategyId) ?? null
   const filtered = !!selectedUserId || !!selectedDirection || !!selectedStatus
 
-  // 상위 필터를 바꾸면 하위 필터를 비운다(사용자 → 증권사 → 계좌 → 전략)
+  // 상위 필터를 바꾸면 하위 필터를 비운다(사용자 → 계좌 → 전략). 증권사는 거래 조회 조건이 아니라 계좌 이름에 붙여 구분한다
   function handleUserChange(userId: string) {
     setUserParam(userId)
-    setBrokerParam(null)
-    setAccountParam(null)
-    setStrategyParam(null)
-  }
-
-  function handleBrokerChange(broker: string) {
-    setBrokerParam(broker)
     setAccountParam(null)
     setStrategyParam(null)
   }
@@ -122,19 +100,16 @@ export function AdminTradesWorkbench({ period }: Props) {
     <div className="space-y-4">
       <AdminTradeFilterPanel
         users={userOptions}
-        brokers={brokerOptions}
-        accounts={filteredAccounts}
+        accounts={accounts}
         strategies={strategies}
         selectedStrategy={selectedStrategy}
         selectedUserId={selectedUserId}
-        selectedBroker={selectedBroker}
         selectedAccountId={selectedAccountId}
         selectedStrategyId={selectedStrategyId}
         selectedDirection={selectedDirection}
         selectedStatus={selectedStatus}
         strategyStatusMutation={statusMutation}
         onUserChange={handleUserChange}
-        onBrokerChange={handleBrokerChange}
         onAccountChange={handleAccountChange}
         onStrategyChange={handleStrategyChange}
         onDirectionChange={(direction) => setDirectionParam(direction ?? null)}
