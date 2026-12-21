@@ -54,7 +54,7 @@
 - **거래 목록은 커서 페이지형**: `useFinanceTransactionsInfiniteQuery`가 서버 `type`·`categoryId`(하위 트리 포함)·`memo`(디바운스)·`sort`(`key,dir`)·`from/to`로 조회하고 "더 보기"(`LoadMoreButton`)로 이어 받는다
   - `from/to`는 `periodRange(period, today)`다: 월간은 그 달, 올해는 1월~오늘, 과거 연도는 1~12월. 연간 모드의 `Period.month` mm은 신뢰하지 않는다
   - 커서는 같은 sort에서만 유효해(다르면 400) 조건이 바뀐 새 키 첫 응답 전(`isPlaceholderData`)엔 더 보기를 막는다
-- **자동 월 보정**: 오늘 기준 12개월 범위의 최신 거래 1건(`useLatestTransactionDateQuery`, 세 타입 전체)을 조회해 `autoAdjustedMonth`가 "거래가 있는 최근 달"로 옮긴다
+- **자동 월 보정**: 오늘 기준 12개월 범위의 최신 거래 1건(`useLatestTransactionDateQuery`, 세 타입 전체, 키는 `latestTransactionQuery` — `(flow)/layout.tsx`가 카테고리 3종과 함께 SSR 프리페치)을 조회해 `autoAdjustedMonth`가 "거래가 있는 최근 달"로 옮긴다
   - 보정이 끝나기 전(`isPeriodPending`)엔 집계 카드가 로딩으로 그리고 조회를 미룬다
   - 추이 기간 `TrendRange`의 `'all'`은 `range`를 생략해 서버가 가장 오래된 거래부터 버킷을 만든다
 - **예산**: INCOME/EXPENSE/SAVING 카테고리에 걸 수 있다(ASSET 카테고리 예산 등록만 kista-api가 400)

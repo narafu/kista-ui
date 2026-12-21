@@ -9,7 +9,7 @@
   - `/finance/new`·`/finance/bulk-register`·`/finance/[id]/edit`는 이 그룹 밖 형제 라우트라 탭 UI 영향을 받지 않는다(통계 메뉴와 동일 패턴, `docs/agents/architecture.md` 참고)
   - 기간 상태 `FinancePeriodProvider`는 그룹 밖 `app/(main)/finance/layout.tsx`가 감싼다. 이유: `(dashboard)` 안에 두면 등록·수정·복제·예산·일괄 등록 화면(형제 라우트)을 다녀올 때 다시 마운트돼 고른 월·모드·추이 기간이 초기화된다. 목록 필터(카테고리·자산군·시장·메모)는 각 카드의 로컬 상태라 그대로 초기화된다
   - `(dashboard)/page.tsx`(Server, 기본 월 요약 프리페치)+`screens/finance-assets/AssetTabView.tsx`(client)가 자산 탭(자산 카드 5개, `NewAssetButton`)을 담당하고, `settings/page.tsx`는 `screens/finance-settings/asset-settings/AssetSettingsPanel`만 렌더한다
-- **수입/소비/저축 3탭**(`(dashboard)/(flow)/income|expense|saving/page.tsx`): `screens/finance-flow/finance-summary`·`screens/finance-flow/finance-budget-progress`(INCOME/EXPENSE/SAVING 전부 허용, 셋 다 예산 대비 렌더)·`screens/finance-flow/finance-trend`·`screens/finance-flow/finance-record-list`를 이 순서로, `type: FinanceCategoryType` prop 하나로 재사용한다(탭별 전용 화면을 만들지 않는다)
+- **수입/소비/저축 3탭**(`(dashboard)/(flow)/income|expense|saving/page.tsx`, 공통 `(flow)/layout.tsx`가 카테고리 3종·자동 월 보정용 최신 거래일을 클라이언트와 같은 키로 프리페치 — 없으면 이 넷을 기다린 뒤 집계·목록을 받는 요청 2단이 된다): `screens/finance-flow/finance-summary`·`screens/finance-flow/finance-budget-progress`(INCOME/EXPENSE/SAVING 전부 허용, 셋 다 예산 대비 렌더)·`screens/finance-flow/finance-trend`·`screens/finance-flow/finance-record-list`를 이 순서로, `type: FinanceCategoryType` prop 하나로 재사용한다(탭별 전용 화면을 만들지 않는다)
   - 세부 데이터 흐름(서버 집계 쿼리·커서 거래 목록·카테고리 인덱스)은 `domains/finance/CLAUDE.md` "거래내역(`transactions`)·예산(`budgets`)" 참고
 - **기간 상태**(`Period = {month, mode}`): `screens/finance-flow/useFinanceFlowData.ts` 공유 client 훅이 URL 쿼리(`?month=&mode=`)에 실어 관리한다
   - 이유: 서브라우트 전환으로 세 탭이 한 컴포넌트가 아니라 React state 공유가 불가능하다. React Query 캐시는 전역이라 쿼리 결과는 동일 키로 자동 공유되므로 탭 간 진짜로 이어줘야 하는 값은 이 period뿐이다

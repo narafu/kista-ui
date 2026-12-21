@@ -12,6 +12,7 @@ import {
   bulkRegisterPreviewQuery,
   flowSummaryQuery,
   flowTrendQuery,
+  latestTransactionQuery,
 } from '../model/aggregateQueries'
 import type { AssetCompositionBasis, FinanceCategory, FinanceCategoryType } from '../model/types'
 import type { Period, TrendRange } from '../lib/period'
@@ -19,15 +20,9 @@ import type { Period, TrendRange } from '../lib/period'
 // 한 줄 목록 조회는 hook을 두지 않는다 — 소비처가 $api.useQuery('get', '/api/finance/…')를 직접 쓰고 data?.items를 읽는다.
 // 여기 남는 것은 기간 정규화·placeholder·enabled·select 같은 실제 로직이 있는 것뿐이다.
 
-// 자동 월 보정용 — 범위(from/to) 안 최신 거래일 1건만 조회한다(type 없음 = 세 타입 전체). 없으면 null.
-// 무한 목록(useFinanceTransactionsInfiniteQuery)과 init이 달라(size·sort 고정) 키가 겹치지 않는다
-export function useLatestTransactionDateQuery({ from, to, enabled = true }: { from: string; to: string; enabled?: boolean }) {
-  return $api.useQuery(
-    'get',
-    '/api/finance/transactions',
-    { params: { query: { from, to, sort: 'transactionDate,desc', size: 1 } } },
-    { select: (page) => page.items[0]?.transactionDate ?? null, enabled },
-  )
+// 자동 월 보정용 — 오늘 기준 12개월 안 최신 거래일(없으면 null). 키는 latestTransactionQuery(서버 프리페치와 공유)
+export function useLatestTransactionDateQuery({ todayMonth, enabled = true }: { todayMonth: string; enabled?: boolean }) {
+  return useQuery({ ...latestTransactionQuery($api, todayMonth), select: (page) => page.items[0]?.transactionDate ?? null, enabled })
 }
 
 // 그룹 소속이어야 개인 소유 거래내역/예산을 공유 전환할 수 있다 — 공유 버튼 게이팅을

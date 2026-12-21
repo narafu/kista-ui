@@ -1,7 +1,7 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { autoAdjustedMonth, monthEndDate, monthStartDate, shiftMonth } from '@domains/finance/lib/period'
+import { autoAdjustedMonth } from '@domains/finance/lib/period'
 import { buildCategoryIndex } from '@domains/finance/lib/categoryIndex'
 import { useLatestTransactionDateQuery } from '@domains/finance/hooks/useFinanceQueries'
 import type { Period } from '@domains/finance/lib/period'
@@ -40,11 +40,7 @@ export function useFinanceFlowData(flowType: FlowType) {
   const todayMonth = today.slice(0, 7)
   // autoMonth가 한 번 정해지면 재평가하지 않는다 — 보는 중에 새 거래가 등록돼 latest가 바뀌어도 화면이 다른 달로 튀지 않는다.
   const autoAdjustEnabled = userMonth === null && mode === 'monthly' && autoMonth === null
-  const latestQuery = useLatestTransactionDateQuery({
-    from: monthStartDate(shiftMonth(todayMonth, -11)),
-    to: monthEndDate(todayMonth),
-    enabled: autoAdjustEnabled,
-  })
+  const latestQuery = useLatestTransactionDateQuery({ todayMonth, enabled: autoAdjustEnabled })
   const adjustedMonth =
     autoAdjustEnabled && !latestQuery.isLoading
       ? autoAdjustedMonth(period.month, latestQuery.data ? [latestQuery.data] : [])
