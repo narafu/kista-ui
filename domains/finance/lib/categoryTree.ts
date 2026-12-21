@@ -1,4 +1,4 @@
-import type { FinanceCategory } from '../model/types'
+import type { FinanceCategory, FinanceCategoryType } from '../model/types'
 
 // id까지의 조상 경로(루트부터 자기 자신까지)를 반환한다. 없으면 빈 배열.
 // 계단식 Select의 초기 선택 상태를 기존 categoryId로부터 복원할 때 사용한다.
@@ -64,5 +64,43 @@ export function orderedFlowRootIds(categoryTree: FinanceCategory[], points: read
     for (const entry of point.byCategory) ids.add(entry.categoryId)
   }
   return [...ids]
+}
+
+// 그룹 소유가 될 기록(공유 등록·그룹 기록 수정 — 거래·자산·예산)이 쓸 수 있는 카테고리 — 시스템과 그 그룹 카테고리만.
+// 개인 카테고리를 붙인 그룹 기록은 그룹원마다 합계가 달라져 kista-api가 400으로 거부한다. 목록의 그룹 카테고리는
+// 모두 지금 그룹 것이다(1인 1그룹, 목록은 내 개인 ∪ 현재 그룹 ∪ 시스템). 개인 부모 아래는 통째로 빠진다
+export function groupLedgerCategories(categories: FinanceCategory[]): FinanceCategory[] {
+  return categories
+    .filter((c) => c.system || !!c.groupId)
+    .map((c) => ({ ...c, children: groupLedgerCategories(c.children) }))
+}
+
+// 수정 폼이 기록이 이미 가리키는 카테고리를 선택지에 남긴다 — 서버는 그대로 둔 카테고리를 다시 검사하지 않아 그 값으로 저장된다.
+// 선택지(options)에 없으면, 전체 목록(all)에 있는 것(예전 그룹 기록의 개인 카테고리)은 그 경로를 선택지 트리에 이어 붙이고,
+// 목록에도 없는 것(삭제된 카테고리)은 최상위 끝에 fallbackName 노드로 붙인다
+export function withKeptCategory(
+  options: FinanceCategory[],
+  all: FinanceCategory[],
+  keptId: string | undefined,
+  type: FinanceCategoryType,
+  fallbackName: string,
+): FinanceCategory[] {
+  if (!keptId || getCategoryPath(options, keptId).length > 0) return options
+  const path = getCategoryPath(all, keptId)
+  if (path.length > 0) return graftPath(options, path)
+  return [...options, { id: keptId, type, name: fallbackName, sortOrder: Number.MAX_SAFE_INTEGER, system: false, children: [] }]
+}
+
+// path(루트→대상)를 트리에 잇는다 — 이미 있는 조상은 그대로 따라 내려가고, 없는 곳부터 그 사슬을 붙인다
+function graftPath(nodes: FinanceCategory[], path: FinanceCategory[]): FinanceCategory[] {
+  const [head, ...rest] = path
+  if (!head) return nodes
+  const existing = nodes.find((n) => n.id === head.id)
+  if (existing) return nodes.map((n) => (n === existing ? { ...n, children: graftPath(n.children, rest) } : n))
+  return [...nodes, chainOf(path)]
+}
+
+function chainOf([head, ...rest]: FinanceCategory[]): FinanceCategory {
+  return { ...head, children: rest.length > 0 ? [chainOf(rest)] : [] }
 }
 

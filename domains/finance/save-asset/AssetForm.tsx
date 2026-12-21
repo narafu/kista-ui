@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Input } from '@/components/ui/input'
 import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
@@ -16,10 +16,12 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { isInvestmentCategoryId } from '@domains/finance/lib/aggregate'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import { groupLedgerCategories, withKeptCategory } from '@domains/finance/lib/categoryTree'
+import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
 import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user/model/types'
 import { AccountField, ComboField, MarketAssetClassFields } from './AssetFormFields'
-import { FIXED_ASSET_META, MODE_LABEL, MODE_PENDING_LABEL, assetFormSchema, buildAssetPayload, categoryChangeEffect, initialFormValues, isEntryLocked } from './model/assetFormHelpers'
+import { FIXED_ASSET_META, MODE_LABEL, MODE_PENDING_LABEL, NO_ACCOUNT_VALUE, assetFormSchema, buildAssetPayload, categoryChangeEffect, initialFormValues, isEntryLocked, keptAccountOption } from './model/assetFormHelpers'
 import type { AssetFormMode } from './model/assetFormHelpers'
 
 export type { AssetFormMode }
@@ -75,12 +77,30 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
     successMessage: mode === 'edit' ? '자산 기록을 수정했습니다' : mode === 'duplicate' ? '자산 기록을 복제했습니다' : '자산 기록을 등록했습니다',
     onDone: onSuccess,
   })
-  const [entryDate, categoryId] = form.watch(['entryDate', 'categoryId'])
+  const [entryDate, categoryId, shareToGroup] = form.watch(['entryDate', 'categoryId', 'shareToGroup'])
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
   const monthClosed = isEntryLocked(monthlyClosings, entryDate, mode, initial)
-  // 경로로 풀리지 않는 categoryId(삭제된 카테고리·목록 로드 실패)는 제출을 잠근다 — 전환 전과 같이 경로 기준으로 판정.
+  // 카테고리 선택지 — 그룹 소유가 될 기록(공유 등록·그룹 기록 수정)은 시스템·그룹 카테고리만(개인 카테고리면 서버 400).
+  // 수정은 기록이 이미 가리키는 카테고리(삭제됨 — 응답의 categoryName으로, 예전 그룹 기록의 개인 카테고리)를 남겨 그대로 저장할 수 있게 한다
+  const groupLedger = mode === 'edit' ? !!initial?.groupId : canShareToGroup && shareToGroup
+  const categoryOptions = useMemo(() => {
+    const base = groupLedger ? groupLedgerCategories(categories) : categories
+    // 목록을 받기 전엔 "목록에 없음"을 판정할 수 없다 — 받은 뒤에만 남긴다
+    return mode === 'edit' && initial && categoriesQuery.isSuccess ? withKeptCategory(base, categories, initial.categoryId, 'ASSET', initial.categoryName) : base
+  }, [categories, groupLedger, mode, initial, categoriesQuery.isSuccess])
+  // 경로로 풀리지 않는 categoryId(복제 원본의 삭제된 카테고리·그룹 기록에서 빠진 개인 카테고리·목록 로드 실패)는 제출을 잠근다 — 경로 기준으로 판정.
   // 카테고리를 아직 고르지 않은 경우(categoryId '')는 잠금이 아니라 zod의 필드 오류다
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId: pathCategoryId } = useCategoryPathState(categories, initial?.categoryId)
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId: pathCategoryId, excluded } = useCategoryPathState(categoryOptions, initial?.categoryId, categories)
+
+  // 계좌 — 내 목록(내 개인 ∪ 현재 그룹 계좌)은 개인·그룹 기록 어느 쪽에 연결해도 된다(그룹 기록은 그 그룹 계좌·본인 개인 계좌, 서버 L5).
+  // 수정은 기록이 이미 가리키는 목록 밖 계좌(다른 그룹원의 개인 계좌·삭제된 계좌)를 선택지에 남긴다(그대로 두면 서버가 다시 검사하지 않는다).
+  // 복제는 새 참조라 그런 계좌를 쓸 수 없어(서버 403·404) 목록을 받은 뒤 비우고 알린다
+  const keptAccount = mode === 'edit' && initial && accountsQuery.isSuccess ? keptAccountOption(initial, accounts) : undefined
+  const sourceAccountUnavailable = mode === 'duplicate' && !!initial && accountsQuery.isSuccess && !!keptAccountOption(initial, accounts)
+  const { getValues, setValue } = form
+  useEffect(() => {
+    if (sourceAccountUnavailable && getValues('accountId') === initial?.accountId) setValue('accountId', NO_ACCOUNT_VALUE)
+  }, [sourceAccountUnavailable, initial, getValues, setValue])
   // 운용전략 필드는 L1 카테고리가 '투자'(고정 시스템 카테고리)일 때만 노출한다.
   const showStrategy = isInvestmentCategoryId(selectedPath[0])
   const fixedAssetMeta = FIXED_ASSET_META[selectedPath[0] ?? '']
@@ -124,7 +144,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
               />
             )}
           </FormField>
-          {categoryUnresolved && categoriesQuery.isSuccess && (
+          {excluded ? <GroupLedgerCategoryNotice /> : categoryUnresolved && categoriesQuery.isSuccess && (
             <p className="text-xs text-destructive">선택한 카테고리를 찾을 수 없습니다. 카테고리를 다시 선택하세요.</p>
           )}
           {categoriesFailed && (
@@ -133,7 +153,10 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
 
           {!fixedAssetMeta && <MarketAssetClassFields control={form.control} meta={meta} disabled={isPending} />}
 
-          <AccountField control={form.control} accounts={accounts} accountsByType={accountsByType} disabled={isPending} loadFailed={accountsFailed} />
+          <AccountField control={form.control} accounts={accounts} accountsByType={accountsByType} keptAccount={keptAccount} disabled={isPending} loadFailed={accountsFailed} />
+          {sourceAccountUnavailable && (
+            <p className="text-xs text-muted-foreground">원본 계좌({initial?.accountName ?? '목록에 없는 계좌'})는 새 기록에 연결할 수 없어 비웠습니다.</p>
+          )}
 
           <FormField control={form.control} name="memo" label="메모">
             {(f) => <Input {...f} placeholder="자유롭게 메모를 남겨보세요" disabled={isPending} maxLength={255} className="h-11" />}
@@ -148,7 +171,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
           </FormField>
 
           {mode !== 'edit' && canShareToGroup && (
-            <ShareToGroupSwitch id="assetShareToGroup" checked={form.watch('shareToGroup')} onCheckedChange={(checked) => form.setValue('shareToGroup', checked)} disabled={isPending} />
+            <ShareToGroupSwitch id="assetShareToGroup" checked={shareToGroup} onCheckedChange={(checked) => form.setValue('shareToGroup', checked)} disabled={isPending} />
           )}
 
           {/* 저장이 막힌 이유를 버튼 바로 위에서 알린다 */}

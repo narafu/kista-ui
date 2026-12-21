@@ -9,8 +9,14 @@ import { todayKst } from '@shared/lib/format'
 import { TransactionFormDialog } from './TransactionFormDialog'
 import type { FinanceCategory, FinanceTransaction } from '@domains/finance/model/types'
 
+// 식비는 그룹 카테고리(그룹 기록에도 쓸 수 있다), 용돈은 개인 카테고리(그룹 기록에는 못 쓴다 — 서버 400), 생활은 시스템 부모
 const categoryTree: FinanceCategory[] = [
-  { id: 'cat-food', type: 'EXPENSE', name: '식비', sortOrder: 0, system: false, children: [] },
+  { id: 'cat-food', type: 'EXPENSE', name: '식비', groupId: 'g1', sortOrder: 0, system: false, children: [] },
+  { id: 'cat-pocket', type: 'EXPENSE', name: '용돈', sortOrder: 1, system: false, children: [] },
+  { id: 'cat-life', type: 'EXPENSE', name: '생활', sortOrder: 2, system: true, children: [
+    { id: 'cat-life-mine', parentId: 'cat-life', type: 'EXPENSE', name: '내 생활', sortOrder: 0, system: false, children: [] },
+    { id: 'cat-life-group', parentId: 'cat-life', type: 'EXPENSE', name: '우리 생활', groupId: 'g1', sortOrder: 1, system: false, children: [] },
+  ] },
 ]
 const source: FinanceTransaction = { id: 't1', categoryId: 'cat-food', transactionDate: '2026-03-05', amount: 12_000, memo: '점심' }
 
@@ -75,6 +81,59 @@ describe('TransactionFormDialog 제출 요청', () => {
 
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
     expect(requests.find((r) => r.method === 'POST')!.query.has('shareToGroup')).toBe(false)
+  })
+
+  it('그룹으로 저장을 켜면 시스템·그룹 카테고리만 고를 수 있다(시스템 부모 아래 개인 하위도 빠진다)', async () => {
+    const user = userEvent.setup()
+    setup({}, { groups: true })
+    renderApp(<TransactionFormDialog open onClose={() => {}} type="EXPENSE" />)
+    await screen.findByRole('switch', { name: '그룹으로 저장' })
+
+    await user.click(screen.getByLabelText('카테고리'))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['식비', '생활'])
+    await user.click(screen.getByRole('option', { name: '생활' }))
+    await user.click(await screen.findByRole('combobox', { name: '하위 카테고리 1' }))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['우리 생활'])
+  })
+
+  it('개인 카테고리를 고른 뒤 그룹으로 저장을 켜면 카테고리를 비우고 이유를 알린다(제출 안 됨)', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({ 'POST /api/finance/transactions': source as never }, { groups: true })
+    renderApp(<TransactionFormDialog open onClose={() => {}} type="EXPENSE" duplicateFrom={{ ...source, categoryId: 'cat-pocket' }} />)
+    await screen.findByRole('switch', { name: '그룹으로 저장' })
+
+    expect(await screen.findByText('그룹 기록에는 공통·그룹 카테고리만 쓸 수 있습니다. 카테고리를 다시 선택하세요.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '등록' }))
+    expect(await screen.findByText('카테고리를 선택하세요.')).toBeInTheDocument()
+    expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
+
+    await user.click(screen.getByRole('switch', { name: '그룹으로 저장' }))
+    await categoryLabel('용돈')
+    expect(screen.queryByText('그룹 기록에는 공통·그룹 카테고리만 쓸 수 있습니다. 카테고리를 다시 선택하세요.')).not.toBeInTheDocument()
+  })
+
+  it('삭제된 카테고리를 가리키는 거래의 수정은 그 카테고리를 남겨 그대로 저장한다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({ 'PUT /api/finance/transactions/{id}': source as never })
+    renderApp(<TransactionFormDialog open onClose={() => {}} type="EXPENSE" initial={{ ...source, categoryId: 'cat-gone' }} />)
+
+    await categoryLabel('삭제된 카테고리')
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
+    expect(requests.find((r) => r.method === 'PUT')!.body).toMatchObject({ categoryId: 'cat-gone' })
+  })
+
+  it('그룹 기록 수정은 개인 카테고리를 고를 수 없지만, 이미 가리키는 개인 카테고리는 남겨 둔다', async () => {
+    const user = userEvent.setup()
+    setup({}, { groups: true })
+    renderApp(<TransactionFormDialog open onClose={() => {}} type="EXPENSE" initial={{ ...source, groupId: 'g1', categoryId: 'cat-life-mine' }} />)
+
+    await categoryLabel('생활')
+    await user.click(screen.getByLabelText('카테고리'))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['식비', '생활'])
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('combobox', { name: '하위 카테고리 1' }))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['내 생활', '우리 생활'])
   })
 
   it('수정 제출은 PUT으로 그 내역을 고친다(공유 스위치 없음)', async () => {

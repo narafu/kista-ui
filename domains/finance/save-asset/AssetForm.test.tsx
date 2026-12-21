@@ -343,4 +343,57 @@ describe('AssetForm', () => {
     expect(notice.nextElementSibling).toBe(submit.parentElement)
     expect(submit).toBeDisabled()
   })
+
+  it('수정은 기록이 가리키는 목록 밖 계좌(다른 그룹원의 개인 계좌)를 지금 값으로 보이고 그대로 보낸다', async () => {
+    const { requests } = setup({ groups: [{ id: 'g1' }], handlers: { 'PUT /api/finance/asset-snapshots/{id}': existing as never } })
+    const user = userEvent.setup()
+    const groupRecord: AssetSnapshot = { ...existing, groupId: 'group-1', accountId: 'acc-spouse', accountName: '배우자 통장', accountInstitution: '국민', accountOwner: '배우자' }
+    renderForm('edit', groupRecord)
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: accountLabel })).toHaveTextContent('배우자 통장 · 국민 · 배우자'))
+    await user.click(await submitButton('수정'))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(requests.find((r) => r.method === 'PUT')?.body).toMatchObject({ accountId: 'acc-spouse', categoryId: 'cat-l2-general' })
+  })
+
+  it('복제는 원본의 목록 밖 계좌를 쓸 수 없어(서버 403·404) 계좌를 비우고 알린다', async () => {
+    const { requests } = setup({ handlers: { 'POST /api/finance/asset-snapshots': existing as never } })
+    const user = userEvent.setup()
+    renderForm('duplicate', { ...existing, accountId: 'acc-spouse', accountName: '배우자 통장' })
+
+    expect(await screen.findByText('원본 계좌(배우자 통장)는 새 기록에 연결할 수 없어 비웠습니다.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: accountLabel })).toHaveTextContent('계좌 미지정'))
+    await user.click(await submitButton('복제 등록'))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(requests.find((r) => r.method === 'POST')?.body).not.toHaveProperty('accountId')
+  })
+
+  it('삭제된 카테고리를 가리키는 기록의 수정은 응답의 카테고리 이름으로 남겨 그대로 저장한다', async () => {
+    const { requests } = setup({ handlers: { 'PUT /api/finance/asset-snapshots/{id}': existing as never } })
+    const user = userEvent.setup()
+    renderForm('edit', { ...existing, categoryId: 'cat-gone', categoryName: '해외주식' })
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: '카테고리' })).toHaveTextContent('해외주식'))
+    expect(screen.queryByText('선택한 카테고리를 찾을 수 없습니다. 카테고리를 다시 선택하세요.')).not.toBeInTheDocument()
+    await user.click(await submitButton('수정'))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(requests.find((r) => r.method === 'PUT')?.body).toMatchObject({ categoryId: 'cat-gone' })
+  })
+
+  it('등록: 그룹으로 저장이 켜져 있으면 개인 카테고리는 고를 수 없다', async () => {
+    const personal: FinanceCategory = { id: 'cat-mine', parentId: SYSTEM_INVESTMENT_CATEGORY_ID, type: 'ASSET', name: '내 계좌', sortOrder: 20, system: false, children: [] }
+    setup({
+      groups: [{ id: 'g1' }],
+      handlers: { 'GET /api/finance/categories': { items: [categories[0], { ...categories[1], children: [...categories[1].children, personal] }] } },
+    })
+    const user = userEvent.setup()
+    renderForm('duplicate', { ...existing, categoryId: 'cat-mine', categoryName: '내 계좌' })
+
+    expect(await screen.findByText('그룹 기록에는 공통·그룹 카테고리만 쓸 수 있습니다. 카테고리를 다시 선택하세요.')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: '복제 등록' })[0]).toBeDisabled()
+    await user.click(screen.getByRole('switch', { name: '그룹으로 저장' }))
+    await waitFor(() => expect(screen.queryByText('그룹 기록에는 공통·그룹 카테고리만 쓸 수 있습니다. 카테고리를 다시 선택하세요.')).not.toBeInTheDocument())
+    expect(screen.getByRole('combobox', { name: '하위 카테고리 1' })).toHaveTextContent('내 계좌')
+  })
 })
+

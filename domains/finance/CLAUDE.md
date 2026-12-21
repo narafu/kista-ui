@@ -50,6 +50,7 @@
 
 - **행 렌더**: `FinanceTransactionResponse`엔 `type`/`categoryName`/`rootCategoryId`가 없다 — 이름·색은 `lib/categoryIndex.ts`의 `buildCategoryIndex({INCOME,EXPENSE,SAVING})`로 만든 `categoryId -> {type, rootId, name}` 인덱스를 쓴다
   - 탭 분리(`type`)는 서버가 한다. 삭제된(목록 밖) 카테고리의 거래도 서버가 거래 카테고리의 유형으로 `type` 필터에 넣고 집계(요약·추이·예산 대비)에도 포함한다(카테고리를 지워도 마감된 달 합계가 바뀌지 않게). 인덱스에 없는 id는 "삭제된 카테고리"(`DELETED_CATEGORY_LABEL`)로 그린다 — 거래 행, 추이의 카테고리별 선(`orderedFlowRootIds`가 트리 루트 뒤에 응답의 목록 밖 루트를 붙인다). 예산 대비 `nodes`·`unbudgeted`는 서버가 원래 이름을 주므로 이름 뒤에 "(삭제됨)"을 붙이고, 그 행은 내역 필터·"예산 추가"를 두지 않는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404)
+  - 삭제된 카테고리 거래의 수정 폼은 그 카테고리를 선택지에 남겨 그대로 저장할 수 있다(아래 "기록 폼의 카테고리·계좌 선택지")
   - 예산 관리 목록은 예산 응답에 유형이 없어 목록 밖 카테고리 예산을 어느 유형 화면에도 보이지 못한다(예산 대비에는 나온다)
 - **집계는 서버**: 요약(합계·전월·전년 동기간·월평균·남은 금액·수입 대비 비율)·추이·예산 대비는 서버 집계 엔드포인트(`/transactions/{summary,trend,budget-progress}`, `type`·`mode=MONTHLY|YEARLY`·`month`, 기준일은 서버 Clock KST)를 각 카드가 직접 조회한다
   - YTD 범위·전년 동기간 대칭·예산 유효 개월 배수 같은 기간 규칙은 서버(kista-api FlowPeriod) 소유다
@@ -110,6 +111,13 @@
 - **버튼 노출**: `screens/finance-flow/finance-record-list`·`screens/finance-assets/asset-record-list`의 복제 버튼 옆, `manage-budgets/BudgetManager`의 수정 버튼 옆에 그룹 소속(`useCanShareToGroup()` — 그룹 목록 `items.length > 0`) 상태에서 소유 형태에 따라 "공유"(`!item.groupId`) 또는 "귀속"(`item.groupId` 있음) 버튼 하나만 노출한다. 무그룹 상태에서는 둘 다 없다
 
 - **행 작업 버튼 접근 이름**: `ShareableRowActions`는 `itemLabel`(행 이름)을 받아 "점심 식대 삭제"처럼 모든 버튼 이름에 붙인다(마우스 툴팁은 동작만). 행 이름은 거래 = 카테고리+메모, 자산 기록 = 카테고리+계좌(없으면 메모), 예산 = "카테고리 예산", 계좌·카테고리 = 이름
+
+### 기록 폼의 카테고리·계좌 선택지
+
+- **그룹 기록의 카테고리는 시스템·그룹 것만**(kista-api `FinanceScope.verifyReferable`, 개인 카테고리면 400 — 그룹원마다 합계가 달라진다): 거래(`TransactionFormDialog`)·자산(`AssetForm`)·예산(`BudgetForm`) 폼은 그룹 소유가 될 기록(생성·복제에서 "그룹으로 저장"이 켜짐, 수정은 기록의 `groupId`가 있음)이면 선택지를 `groupLedgerCategories`(시스템·그룹 카테고리, 개인 부모는 하위째 빠짐)로 좁힌다. 개인 기록은 목록 전체(시스템·내 개인·현재 그룹)를 쓴다
+  - 고른 카테고리가 좁힌 선택지에 없으면(스위치를 켰거나 복제 원본이 개인 카테고리) `useCategoryPathState`가 `categoryId`를 비우고 `excluded`로 알린다 — 폼은 `GroupLedgerCategoryNotice`를 띄우고(제출은 zod 필수 오류, 자산은 잠금), 스위치를 끄면 고른 값이 돌아온다. 조상으로 조용히 바꾸지 않는다
+- **수정은 기록이 이미 가리키는 값을 남긴다**: 서버는 그대로 둔 카테고리·계좌를 다시 검사하지 않는다. `withKeptCategory`가 좁힌 선택지에 없는 카테고리를 붙인다 — 전체 목록에 있으면(예전 그룹 기록의 개인 카테고리) 그 경로를, 목록에도 없으면(삭제됨) 최상위 끝 노드로(거래·예산은 "삭제된 카테고리", 자산은 응답의 `categoryName`). 목록을 받은 뒤에만 판정한다. 복제는 새 참조라 남기지 않는다(삭제된 카테고리는 서버 404)
+- **자산 기록의 계좌**: 내 계좌 목록(내 개인 ∪ 현재 그룹)은 개인·그룹 기록 어디에 연결해도 된다(그룹 기록 = 그 그룹 계좌·본인 개인 계좌, 개인 기록 = 내 장부 계좌 — 목록이 곧 그 범위라 거르지 않는다). 수정은 목록 밖 연결 계좌(다른 그룹원의 개인 계좌·삭제된 계좌)를 응답의 계좌 이름·기관·소유자로 "지금 연결된 계좌" 선택지에 남기고(`keptAccountOption`), 복제는 그 계좌를 쓸 수 없어(서버 403·404) 목록을 받은 뒤 "계좌 미지정"으로 비우고 알린다
 
 ### 카테고리 전환
 

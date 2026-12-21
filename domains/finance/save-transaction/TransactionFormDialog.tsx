@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useMemo, useRef } from 'react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -17,6 +17,9 @@ import { todayKst } from '@shared/lib/format'
 import { registerWindowUpperBound } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import { groupLedgerCategories, withKeptCategory } from '@domains/finance/lib/categoryTree'
+import { DELETED_CATEGORY_LABEL } from '@domains/finance/lib/categoryIndex'
+import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
 import { initialTransactionDate, isDateAfterMax, isTransactionLocked } from './transactionFormHelpers'
 
@@ -58,10 +61,9 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
   // 등록·복제는 "오늘 기준" 상한(이번 달 말일, 하한 없음)까지만 — 조회 중인 기간과 무관하다(과거 달을 보는 중에도 오늘 날짜로 등록할 수 있게).
   // 수정은 날짜 제약이 없다 — 등록 시점을 잘못 고른 내역을 어느 날짜로든 옮길 수 있게(자산 기록 수정과 같다)
   const maxDate = initial ? undefined : registerWindowUpperBound(today)
-  const categories = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } }).data?.items ?? EMPTY_CATEGORIES
+  const categoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
+  const categories = categoriesQuery.data?.items ?? EMPTY_CATEGORIES
   const seed = initial ?? duplicateFrom
-  // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId } = useCategoryPathState(categories, seed?.categoryId)
 
   // 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) — 수정 모드는 groupId가 이미 고정돼 있어 대상 아님.
   const canShareToGroup = useCanShareToGroup()
@@ -79,7 +81,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
     schema,
     defaultValues: {
       transactionDate: initialTransactionDate(initial, duplicateFrom, today, maxDate),
-      categoryId,
+      categoryId: '',
       amount: seed ? String(seed.amount) : '',
       memo: seed?.memo ?? '',
       shareToGroup: true,
@@ -102,6 +104,18 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
       form.setFocus('amount')
     },
   })
+
+  // 카테고리 선택지 — 그룹 소유가 될 기록(공유 등록·그룹 기록 수정)은 시스템·그룹 카테고리만(개인 카테고리면 서버 400).
+  // 수정은 기록이 이미 가리키는 카테고리(삭제됨·예전 그룹 기록의 개인 카테고리)를 남겨 그대로 저장할 수 있게 한다
+  const shareToGroup = form.watch('shareToGroup')
+  const groupLedger = initial ? !!initial.groupId : canShareToGroup && shareToGroup
+  const categoryOptions = useMemo(() => {
+    const base = groupLedger ? groupLedgerCategories(categories) : categories
+    // 목록을 받기 전엔 "목록에 없음"을 판정할 수 없다 — 받은 뒤에만 남긴다
+    return initial && categoriesQuery.isSuccess ? withKeptCategory(base, categories, initial.categoryId, type, DELETED_CATEGORY_LABEL) : base
+  }, [categories, groupLedger, initial, type, categoriesQuery.isSuccess])
+  // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다(제출은 렌더가 끝난 뒤라 아래 선언을 읽을 수 있다)
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState(categoryOptions, seed?.categoryId, categories)
 
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
   const transactionDate = form.watch('transactionDate')
@@ -150,6 +164,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
           />
         )}
       </FormField>
+      {excluded && <GroupLedgerCategoryNotice />}
 
       {/* 직접 입력하면 min/max가 걸러주지 못해 저장이 잠긴다 — 이유를 알린다 */}
       <FormField
@@ -171,7 +186,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
       </FormField>
 
       {mode === 'create' && canShareToGroup && (
-        <ShareToGroupSwitch id="transactionShareToGroup" checked={form.watch('shareToGroup')} onCheckedChange={(v) => form.setValue('shareToGroup', v)} disabled={form.isPending} />
+        <ShareToGroupSwitch id="transactionShareToGroup" checked={shareToGroup} onCheckedChange={(v) => form.setValue('shareToGroup', v)} disabled={form.isPending} />
       )}
 
       {monthClosed && <MonthClosedNotice />}

@@ -8,8 +8,9 @@ import { todayKst } from '@shared/lib/format'
 import { BudgetForm } from './BudgetForm'
 import type { FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
 
+// 식비는 그룹 카테고리(그룹 예산에도 쓸 수 있다), 교통은 개인 카테고리(그룹 예산에는 못 쓴다 — 서버 400)
 const categoryTree: FinanceCategory[] = [
-  { id: 'cat-food', type: 'EXPENSE', name: '식비', sortOrder: 0, system: false, children: [] },
+  { id: 'cat-food', type: 'EXPENSE', name: '식비', groupId: 'g1', sortOrder: 0, system: false, children: [] },
   { id: 'cat-transit', type: 'EXPENSE', name: '교통', sortOrder: 1, system: false, children: [] },
 ]
 
@@ -67,6 +68,41 @@ describe('BudgetForm', () => {
     await user.click(screen.getByRole('button', { name: '추가' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
     expect(requests.find((r) => r.method === 'POST')!.query.get('shareToGroup')).toBe('true')
+  })
+
+  it('그룹으로 저장이 켜져 있으면 개인 카테고리는 선택지에서 빠지고, 고른 개인 카테고리는 이유와 함께 비운다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({ 'GET /api/finance/groups': { items: [{ id: 'g1', name: '우리집' }] }, 'POST /api/finance/budgets': source })
+    renderApp(<BudgetForm type="EXPENSE" duplicateFrom={{ ...source, categoryId: 'cat-transit' }} onDone={vi.fn()} />)
+    await screen.findByRole('switch', { name: '그룹으로 저장' })
+
+    expect(await screen.findByText('그룹 기록에는 공통·그룹 카테고리만 쓸 수 있습니다. 카테고리를 다시 선택하세요.')).toBeInTheDocument()
+    await user.click(screen.getByLabelText('카테고리'))
+    expect((await screen.findAllByRole('option')).map((o) => o.textContent)).toEqual(['식비'])
+    await user.keyboard('{Escape}')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+    expect(await screen.findByText('카테고리를 선택하세요.')).toBeInTheDocument()
+    expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
+
+    // 스위치를 끄면(개인 예산) 고른 개인 카테고리가 돌아온다
+    await user.click(screen.getByRole('switch', { name: '그룹으로 저장' }))
+    await categoryLabel('교통')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+    await waitFor(() => expect(requests.some((r) => r.method === 'POST')).toBe(true))
+    const post = requests.find((r) => r.method === 'POST')!
+    expect(post.query.has('shareToGroup')).toBe(false)
+    expect(post.body).toMatchObject({ categoryId: 'cat-transit' })
+  })
+
+  it('그룹 예산 수정은 이미 가리키는 카테고리(목록에 없는 것 포함)를 선택지에 남겨 그대로 저장한다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({ 'GET /api/finance/groups': { items: [{ id: 'g1', name: '우리집' }] }, 'PUT /api/finance/budgets/{id}': source })
+    renderApp(<BudgetForm type="EXPENSE" initial={{ ...source, groupId: 'g1', categoryId: 'cat-gone' }} onDone={vi.fn()} />)
+
+    await categoryLabel('삭제된 카테고리')
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
+    expect(requests.find((r) => r.method === 'PUT')!.body).toMatchObject({ categoryId: 'cat-gone' })
   })
 
   it('적용 종료 월이 있으면 그 달 말일로 보내고, 무기한이면 키를 생략한다', async () => {

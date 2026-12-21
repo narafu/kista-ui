@@ -49,6 +49,15 @@ export function accountOptionLabel(account: FinanceAccount): string {
   return [account.name, account.institution, account.owner].filter(Boolean).join(' · ')
 }
 
+// 기록이 가리키는데 내 계좌 목록에 없는 계좌(다른 그룹원의 개인 계좌·삭제된 계좌)의 선택지 — 응답의 계좌 이름·기관·소유자로 라벨을 만든다.
+// 연결이 없거나 목록에 있으면 undefined
+export function keptAccountOption(snapshot: AssetSnapshot, accounts: FinanceAccount[]): { id: string; label: string } | undefined {
+  const accountId = snapshot.accountId
+  if (!accountId || accounts.some((a) => a.id === accountId)) return undefined
+  const label = [snapshot.accountName ?? '목록에 없는 계좌', snapshot.accountInstitution, snapshot.accountOwner].filter(Boolean).join(' · ')
+  return { id: accountId, label }
+}
+
 // 복제의 기준일은 오늘 — 보통 지난달 기록을 이번 달로 옮기는데, 원본 날짜를 두면 지난달이 마감된 경우 열자마자 잠긴다.
 // 수정만 원본 기준일을 유지한다.
 export function initialFormValues(initial: AssetSnapshot | undefined, today: string, mode: AssetFormMode): AssetFormValues {

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useMemo } from 'react'
 import { z } from 'zod'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -16,6 +16,9 @@ import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { monthEndDate, monthStartDate } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import { groupLedgerCategories, withKeptCategory } from '@domains/finance/lib/categoryTree'
+import { DELETED_CATEGORY_LABEL } from '@domains/finance/lib/categoryIndex'
+import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { FinanceBudget, FinanceBudgetRequest, FinanceCategory, FlowType } from '@domains/finance/model/types'
 
 // 조회 전 categoryTree 참조를 고정한다(useCategoryPathState 의존성)
@@ -53,13 +56,11 @@ const FUTURE_YEARS = 5
 
 // 제목·설명은 렌더하지 않는다 — 호출부 FormDialog가 맡는다.
 export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, onDone }: Props) {
-  const categoryTree = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } }).data?.items ?? EMPTY_CATEGORIES
+  const categoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
+  const categoryTree = categoriesQuery.data?.items ?? EMPTY_CATEGORIES
 
   const mode = initial ? 'edit' : 'create'
   const seed = initial ?? duplicateFrom
-
-  // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId } = useCategoryPathState(categoryTree, seed?.categoryId ?? defaultCategoryId)
 
   // 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) — 수정 모드는 groupId가 이미 고정돼 있어 대상 아님.
   const canShareToGroup = useCanShareToGroup()
@@ -75,7 +76,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
   const form = useAppForm({
     schema,
     defaultValues: {
-      categoryId,
+      categoryId: '',
       // 월 예산이라 신규 등록은 이번 달을 기본 시작 월로 둔다. 예전에 월 중간 날짜로 저장된 예산은 그 달로 맞춰 보인다
       applyStartMonth: seed?.applyStartDate?.slice(0, 7) || today.slice(0, 7),
       applyEndMonth: seed?.applyEndDate?.slice(0, 7) ?? '',
@@ -96,6 +97,18 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
     successMessage: mode === 'edit' ? '예산을 수정했습니다' : '예산을 추가했습니다',
     onDone,
   })
+
+  // 카테고리 선택지 — 그룹 예산(공유 등록·그룹 예산 수정)은 시스템·그룹 카테고리만(개인 카테고리면 서버 400).
+  // 수정은 예산이 이미 가리키는 카테고리를 남겨 그대로 저장할 수 있게 한다
+  const shareToGroup = form.watch('shareToGroup')
+  const groupLedger = initial ? !!initial.groupId : canShareToGroup && shareToGroup
+  const categoryOptions = useMemo(() => {
+    const base = groupLedger ? groupLedgerCategories(categoryTree) : categoryTree
+    // 목록을 받기 전엔 "목록에 없음"을 판정할 수 없다 — 받은 뒤에만 남긴다
+    return initial && categoriesQuery.isSuccess ? withKeptCategory(base, categoryTree, initial.categoryId, type, DELETED_CATEGORY_LABEL) : base
+  }, [categoryTree, groupLedger, initial, type, categoriesQuery.isSuccess])
+  // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다(제출은 렌더가 끝난 뒤라 아래 선언을 읽을 수 있다)
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState(categoryOptions, seed?.categoryId ?? defaultCategoryId, categoryTree)
 
   const applyStartMonth = form.watch('applyStartMonth')
   const applyEndMonth = form.watch('applyEndMonth')
@@ -135,6 +148,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
           />
         )}
       </FormField>
+      {excluded && <GroupLedgerCategoryNotice />}
 
       {/* 예산은 월 단위라 날짜 대신 월을 고른다 — 네이티브 type="month"는 데스크탑 사파리가 지원하지 않아 YearMonthSelect */}
       <div role="group" aria-labelledby="budgetPeriodLabel" className="space-y-2">
@@ -178,7 +192,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
       </FormField>
 
       {mode === 'create' && canShareToGroup && (
-        <ShareToGroupSwitch id="budgetShareToGroup" checked={form.watch('shareToGroup')} onCheckedChange={(v) => form.setValue('shareToGroup', v)} disabled={form.isPending} />
+        <ShareToGroupSwitch id="budgetShareToGroup" checked={shareToGroup} onCheckedChange={(v) => form.setValue('shareToGroup', v)} disabled={form.isPending} />
       )}
 
       <FormActions sticky="dialog" form={form} onCancel={onDone} label={mode === 'edit' ? '저장' : '추가'} className="pt-2" />
