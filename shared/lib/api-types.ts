@@ -302,26 +302,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/telegram/webhook": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * 텔레그램 웹훅 수신
-         * @description 텔레그램 서버에서 전송하는 Update(버튼 클릭, 메시지 등)를 수신하여 처리.
-         */
-        post: operations["handleWebhook"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/api/trading-cycles/{id}/vr-config-validations": {
         parameters: {
             query?: never;
@@ -3803,27 +3783,6 @@ export interface components {
              */
             apiKeyExpiresOn?: string | null;
         };
-        CallbackQuery: {
-            id?: string;
-            data?: string;
-            message?: components["schemas"]["Message"];
-        };
-        Chat: {
-            /** Format: int64 */
-            id?: number;
-        };
-        Message: {
-            /** Format: int64 */
-            message_id?: number;
-            chat?: components["schemas"]["Chat"];
-            text?: string;
-        };
-        TelegramUpdate: {
-            /** Format: int64 */
-            update_id?: number;
-            message?: components["schemas"]["Message"];
-            callback_query?: components["schemas"]["CallbackQuery"];
-        };
         StrategyValidationDerived: {
             /**
              * @description 해석된 종목 (등록)
@@ -7040,28 +6999,6 @@ export interface operations {
                 content: {
                     "*/*": components["schemas"]["AccountResponse"];
                 };
-            };
-        };
-    };
-    handleWebhook: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TelegramUpdate"];
-            };
-        };
-        responses: {
-            /** @description 처리 성공 */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
         };
     };
