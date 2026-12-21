@@ -74,7 +74,7 @@ describe('AccountManager', () => {
     const { requests } = setup(true, { 'DELETE /api/finance/accounts/{id}': undefined, 'POST /api/finance/accounts/{id}/restore': undefined })
     await renderManager()
 
-    await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '삭제' }))
+    await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '미래에셋증권 삭제' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다', expect.objectContaining({ action: expect.objectContaining({ label: '실행 취소' }) })))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -91,15 +91,15 @@ describe('AccountManager', () => {
     setup()
     await renderManager()
 
-    await waitFor(() => expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['공유', '수정', '삭제']))
-    expect(ariaLabelsOf(rowOf('국민은행'))).toEqual(['귀속', '수정', '삭제'])
+    await waitFor(() => expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['미래에셋증권 공유', '미래에셋증권 수정', '미래에셋증권 삭제']))
+    expect(ariaLabelsOf(rowOf('국민은행'))).toEqual(['국민은행 귀속', '국민은행 수정', '국민은행 삭제'])
   })
 
   it('그룹 미소속이면 공유·귀속 버튼이 노출되지 않는다', async () => {
     setup(false)
     await renderManager()
 
-    expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['수정', '삭제'])
+    expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['미래에셋증권 수정', '미래에셋증권 삭제'])
   })
 
   it('공유 버튼을 누르면 해당 계좌 id로 공유 요청을 보낸다', async () => {
@@ -107,7 +107,7 @@ describe('AccountManager', () => {
     const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/share': accounts[1] })
     await renderManager()
 
-    await user.click(await within(rowOf('미래에셋증권')).findByRole('button', { name: '공유' }))
+    await user.click(await within(rowOf('미래에셋증권')).findByRole('button', { name: '미래에셋증권 공유' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('그룹에 공유했습니다'))
     expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/share'])
@@ -118,7 +118,7 @@ describe('AccountManager', () => {
     const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/unshare': accounts[2] })
     await renderManager()
 
-    await user.click(await within(rowOf('국민은행')).findByRole('button', { name: '귀속' }))
+    await user.click(await within(rowOf('국민은행')).findByRole('button', { name: '국민은행 귀속' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('개인 소유로 되돌렸습니다'))
     expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-2/unshare'])
@@ -133,8 +133,8 @@ describe('AccountManager', () => {
     })
     await renderManager()
 
-    const firstShare = await within(rowOf('미래에셋증권')).findByRole('button', { name: '공유' })
-    const secondShare = within(rowOf('삼성증권')).getByRole('button', { name: '공유' })
+    const firstShare = await within(rowOf('미래에셋증권')).findByRole('button', { name: '미래에셋증권 공유' })
+    const secondShare = within(rowOf('삼성증권')).getByRole('button', { name: '삼성증권 공유' })
     await user.click(firstShare)
     await waitFor(() => expect(firstShare).toBeDisabled())
     expect(secondShare).toBeEnabled()

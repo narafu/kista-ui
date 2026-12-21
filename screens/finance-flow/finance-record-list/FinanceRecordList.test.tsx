@@ -154,7 +154,7 @@ describe('FinanceRecordList 행 작업', () => {
       handlers: { 'PATCH /api/finance/transactions/{id}/share': { ...tx('2026-08-10', 20000), groupId: 'g1' } as never },
     })
     renderList()
-    await user.click((await screen.findAllByRole('button', { name: '공유' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '식비 공유' }))[0])
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('그룹에 공유했습니다'))
     expect(api.requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/finance/transactions/2026-08-10/share' })
   })
@@ -166,7 +166,7 @@ describe('FinanceRecordList 행 작업', () => {
       handlers: { 'DELETE /api/finance/transactions/{id}': undefined as never, 'POST /api/finance/transactions/{id}/restore': undefined as never },
     })
     renderList()
-    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '식비 삭제' }))[0])
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('거래내역을 삭제했습니다', expect.anything()))
     expect(api.requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/transactions/2026-08-10'])
@@ -185,7 +185,7 @@ describe('FinanceRecordList 행 작업', () => {
       handlers: { 'DELETE /api/finance/transactions/{id}': apiError(409, { detail: '마감된 달입니다.' }) },
     })
     renderList()
-    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '식비 삭제' }))[0])
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('마감된 달입니다.'))
     expect(api.requests.find((r) => r.method === 'DELETE')).toMatchObject({ path: '/api/finance/transactions/2026-08-10' })
     expect(toast.success).not.toHaveBeenCalled()

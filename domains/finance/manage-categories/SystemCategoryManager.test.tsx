@@ -51,8 +51,8 @@ describe('SystemCategoryManager', () => {
     const systemRow = screen.getByText('투자').closest('li')
     expect(systemRow).not.toBeNull()
 
-    const editBtn = within(systemRow as HTMLElement).getByRole('button', { name: '수정' })
-    const deleteBtn = within(systemRow as HTMLElement).getByRole('button', { name: '삭제' })
+    const editBtn = within(systemRow as HTMLElement).getByRole('button', { name: '투자 수정' })
+    const deleteBtn = within(systemRow as HTMLElement).getByRole('button', { name: '투자 삭제' })
 
     expect(editBtn).not.toBeDisabled()
     expect(deleteBtn).not.toBeDisabled()
@@ -65,7 +65,7 @@ describe('SystemCategoryManager', () => {
     const { requests } = await renderManager({ 'DELETE /api/admin/finance/categories/{id}': undefined })
 
     const systemRow = screen.getByText('투자').closest('li')
-    await user.click(within(systemRow as HTMLElement).getByRole('button', { name: '삭제' }))
+    await user.click(within(systemRow as HTMLElement).getByRole('button', { name: '투자 삭제' }))
 
     const dialog = screen.getByRole('alertdialog')
     await user.click(within(dialog).getByRole('button', { name: '삭제' }))

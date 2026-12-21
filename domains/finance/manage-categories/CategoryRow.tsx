@@ -48,6 +48,7 @@ export function CategoryRow({
           <GroupSharedBadge groupId={category.groupId} />
         </div>
         <ShareableRowActions
+          itemLabel={category.name}
           canShare={showShare}
           hasGroupId={!!category.groupId}
           onToggleShare={() => onToggleShare?.(category)}

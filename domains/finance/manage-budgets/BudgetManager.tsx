@@ -180,6 +180,7 @@ export function BudgetManager({ type }: Props) {
                       <span className="whitespace-nowrap">~ {budget.applyEndDate ?? '무기한'}</span>
                     </p>
                     <ShareableRowActions
+                      itemLabel={`${categoryName} 예산`}
                       onEdit={() => openForm({ mode: 'edit', budget })}
                       onDuplicate={() => openForm({ mode: 'duplicate', budget })}
                       onToggleShare={() => shareToggle.toggle(budget.id, !!budget.groupId)}

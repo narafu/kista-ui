@@ -58,6 +58,11 @@ interface Props {
   onCategoryPathChange: (path: string[]) => void
 }
 
+// 행 작업 버튼의 접근 이름에 붙는 행 이름 — 카테고리에 메모를 더한다("식비 점심 식대")
+function transactionLabel(t: FinanceTransaction, categoryName: string | undefined): string {
+  return [categoryName ?? '(알 수 없음)', t.memo].filter(Boolean).join(' ')
+}
+
 export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/transactions/{id}/restore')
@@ -174,6 +179,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                           <TableDataCell>
                             <div className="flex items-center justify-center">
                               <ShareableRowActions
+                                itemLabel={transactionLabel(t, entry?.name)}
                                 onEdit={() => editDialog.request(t)}
                                 onDuplicate={() => duplicateDialog.request(t)}
                                 onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}
@@ -218,6 +224,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                       <div className="mt-1 flex items-center justify-between gap-2">
                         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t.memo ?? '-'}</p>
                         <ShareableRowActions
+                          itemLabel={transactionLabel(t, entry?.name)}
                           onEdit={() => editDialog.request(t)}
                           onDuplicate={() => duplicateDialog.request(t)}
                           onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}

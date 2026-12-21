@@ -62,13 +62,13 @@ describe('CategoryManager', () => {
 
     const systemRow = screen.getByText('투자').closest('li')
     expect(systemRow).not.toBeNull()
-    expect(within(systemRow as HTMLElement).getByRole('button', { name: '수정' })).toBeDisabled()
-    expect(within(systemRow as HTMLElement).getByRole('button', { name: '삭제' })).toBeDisabled()
+    expect(within(systemRow as HTMLElement).getByRole('button', { name: '투자 수정' })).toBeDisabled()
+    expect(within(systemRow as HTMLElement).getByRole('button', { name: '투자 삭제' })).toBeDisabled()
 
     const normalRow = screen.getByText('기타자산').closest('li')
     expect(normalRow).not.toBeNull()
-    expect(within(normalRow as HTMLElement).getByRole('button', { name: '수정' })).not.toBeDisabled()
-    expect(within(normalRow as HTMLElement).getByRole('button', { name: '삭제' })).not.toBeDisabled()
+    expect(within(normalRow as HTMLElement).getByRole('button', { name: '기타자산 수정' })).not.toBeDisabled()
+    expect(within(normalRow as HTMLElement).getByRole('button', { name: '기타자산 삭제' })).not.toBeDisabled()
   })
 
   it('그룹 소속이면 개인 카테고리엔 공유, 그룹 카테고리엔 귀속 버튼이 뜨고 시스템 카테고리엔 뜨지 않는다', async () => {
@@ -76,11 +76,11 @@ describe('CategoryManager', () => {
     const { requests } = await renderManager(true, { 'PATCH /api/finance/categories/{id}/share': assetCategories[2] })
 
     const personalRow = screen.getByText('기타자산').closest('li') as HTMLElement
-    const shareButton = await within(personalRow).findByRole('button', { name: '공유' })
+    const shareButton = await within(personalRow).findByRole('button', { name: '기타자산 공유' })
 
     const systemRow = screen.getByText('투자').closest('li') as HTMLElement
-    expect(within(systemRow).queryByRole('button', { name: '공유' })).not.toBeInTheDocument()
-    expect(within(systemRow).queryByRole('button', { name: '귀속' })).not.toBeInTheDocument()
+    expect(within(systemRow).queryByRole('button', { name: '투자 공유' })).not.toBeInTheDocument()
+    expect(within(systemRow).queryByRole('button', { name: '투자 귀속' })).not.toBeInTheDocument()
 
     await user.click(shareButton)
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('그룹에 공유했습니다'))
@@ -98,7 +98,7 @@ describe('CategoryManager', () => {
     const user = userEvent.setup()
     const { requests } = await renderManager(false, { 'DELETE /api/finance/categories/{id}': undefined, 'POST /api/finance/categories/{id}/restore': undefined })
 
-    await user.click(within(screen.getByText('기타자산').closest('li') as HTMLElement).getByRole('button', { name: '삭제' }))
+    await user.click(within(screen.getByText('기타자산').closest('li') as HTMLElement).getByRole('button', { name: '기타자산 삭제' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리와 하위 2개를 삭제했습니다', expect.objectContaining({ action: expect.objectContaining({ label: '실행 취소' }) })))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -115,7 +115,7 @@ describe('CategoryManager', () => {
     const user = userEvent.setup()
     await renderManager(false, { 'DELETE /api/finance/categories/{id}': undefined })
 
-    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '삭제' }))
+    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 삭제' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리를 삭제했습니다', expect.anything()))
   })

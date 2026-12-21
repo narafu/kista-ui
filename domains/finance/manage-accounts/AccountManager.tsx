@@ -152,6 +152,7 @@ export function AccountManager() {
                       <AccountDetails account={account} />
                     </div>
                     <ShareableRowActions
+                      itemLabel={account.name}
                       canShare={canShare}
                       hasGroupId={!!account.groupId}
                       onToggleShare={() => shareToggle.toggle(account.id, !!account.groupId)}

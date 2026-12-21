@@ -107,6 +107,8 @@
 - **자산 스냅샷**도 동일 패턴이다(`/api/finance/asset-snapshots/{id}/share`·`/unshare`, `AssetSnapshotResponse.groupId`). account는 `domains/finance/manage-accounts/CLAUDE.md` 참고
 - **버튼 노출**: `screens/finance-flow/finance-record-list`·`screens/finance-assets/asset-record-list`의 복제 버튼 옆, `manage-budgets/BudgetManager`의 수정 버튼 옆에 그룹 소속(`useCanShareToGroup()` — 그룹 목록 `items.length > 0`) 상태에서 소유 형태에 따라 "공유"(`!item.groupId`) 또는 "귀속"(`item.groupId` 있음) 버튼 하나만 노출한다. 무그룹 상태에서는 둘 다 없다
 
+- **행 작업 버튼 접근 이름**: `ShareableRowActions`는 `itemLabel`(행 이름)을 받아 "점심 식대 삭제"처럼 모든 버튼 이름에 붙인다(마우스 툴팁은 동작만). 행 이름은 거래 = 카테고리+메모, 자산 기록 = 카테고리+계좌(없으면 메모), 예산 = "카테고리 예산", 계좌·카테고리 = 이름
+
 ### 카테고리 전환
 
 - 카테고리는 트리 구조라 `PATCH .../{id}/share`·`.../unshare`가 대상 노드 하위 전체(임의 depth)를 cascade로 함께 전환한다(kista-api recursive CTE 벌크 UPDATE)

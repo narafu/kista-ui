@@ -99,8 +99,8 @@ describe('AssetRecordList', () => {
     renderList()
 
     const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
-    await waitFor(() => expect(within(desktopTable).getAllByLabelText('삭제')[0]).toBeDisabled())
-    expect(within(desktopTable).getAllByLabelText('수정')[0]).toHaveAttribute('title', expect.stringContaining('기록 점검이 완료된 달'))
+    await waitFor(() => expect(within(desktopTable).getAllByLabelText('투자 미래에셋증권 삭제')[0]).toBeDisabled())
+    expect(within(desktopTable).getAllByLabelText('투자 미래에셋증권 수정')[0]).toHaveAttribute('title', expect.stringContaining('기록 점검이 완료된 달'))
     expect(within(desktopTable).getAllByRole('checkbox').find((el) => el.getAttribute('aria-label')?.includes('선택'))).toHaveAttribute('aria-disabled', 'true')
   })
 
@@ -128,8 +128,8 @@ describe('AssetRecordList', () => {
 
     expect((await screen.findAllByText('1,000,000원')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('투자').length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: '수정' })[0]).toHaveAttribute('href', '/finance/a1/edit?month=2026-08')
-    expect(screen.getAllByRole('link', { name: '복제' })[0]).toHaveAttribute('href', '/finance/new?duplicateFrom=a1&month=2026-08')
+    expect(screen.getAllByRole('link', { name: /수정$/ })[0]).toHaveAttribute('href', '/finance/a1/edit?month=2026-08')
+    expect(screen.getAllByRole('link', { name: /복제$/ })[0]).toHaveAttribute('href', '/finance/new?duplicateFrom=a1&month=2026-08')
   })
 
   it('그룹 소유 기록에만 데스크톱·모바일 모두 공유 배지를 붙인다', async () => {
@@ -218,7 +218,7 @@ describe('AssetRecordList', () => {
     // 아이콘 전용 버튼이라 textContent가 비어있다 — DOM 순서 그대로 aria-label을 읽는다.
     const labels = Array.from(actionCell.querySelectorAll('[aria-label]')).map((el) => el.getAttribute('aria-label'))
 
-    expect(labels).toEqual(['복제', '수정', '삭제'])
+    expect(labels).toEqual(['투자 미래에셋증권 복제', '투자 미래에셋증권 수정', '투자 미래에셋증권 삭제'])
   })
 
   it('행을 선택하면 선택 삭제 바가 나타나고, 누르면 확인창 없이 선택 id로 DELETE를 보낸다', async () => {
@@ -249,7 +249,7 @@ describe('AssetRecordList', () => {
     const { requests } = setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': undefined as never } })
     renderList()
 
-    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '투자 미래에셋증권 삭제' }))[0])
 
     await waitFor(() => expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1']))
   })
@@ -304,7 +304,7 @@ describe('AssetRecordList', () => {
     setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': undefined as never } })
     renderList()
 
-    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '투자 미래에셋증권 삭제' }))[0])
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('자산 기록을 삭제했습니다', expect.anything()))
     expect(screen.queryByText(/선택됨/)).not.toBeInTheDocument()
@@ -390,7 +390,7 @@ describe('AssetRecordList', () => {
     })
     renderList()
 
-    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '투자 미래에셋증권 삭제' }))[0])
 
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 사용자의 기록은 삭제할 수 없습니다.'))
   })

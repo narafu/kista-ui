@@ -58,13 +58,13 @@ describe('BudgetManager', () => {
   it('공유 불가 상태에서는 복제·수정·삭제 순서로 아이콘 버튼이 나타난다', async () => {
     await renderManager([budget({})])
 
-    expect(labelsIn(screen.getByText('식비').closest('li') as HTMLElement)).toEqual(['복제', '수정', '삭제'])
+    expect(labelsIn(screen.getByText('식비').closest('li') as HTMLElement)).toEqual(['식비 예산 복제', '식비 예산 수정', '식비 예산 삭제'])
   })
 
   it('공유 가능 상태에서는 공유·복제·수정·삭제 순서로 아이콘 버튼이 나타난다', async () => {
     await renderManager([budget({})], { groups: [{ id: 'g1', name: '우리집' }] })
 
-    await waitFor(() => expect(labelsIn(screen.getByText('식비').closest('li') as HTMLElement)).toEqual(['공유', '복제', '수정', '삭제']))
+    await waitFor(() => expect(labelsIn(screen.getByText('식비').closest('li') as HTMLElement)).toEqual(['식비 예산 공유', '식비 예산 복제', '식비 예산 수정', '식비 예산 삭제']))
   })
 
   it('그룹 소유 예산에만 공유 배지를 붙인다', async () => {
@@ -246,7 +246,7 @@ describe('BudgetManager', () => {
       const user = userEvent.setup()
       const { requests } = await renderManager([budget({ id: 'b1', amount: 100_000 })], { handlers: { 'POST /api/finance/budgets': budget({ id: 'b2' }) } })
 
-      await user.click(screen.getByRole('button', { name: '복제' }))
+      await user.click(screen.getByRole('button', { name: '식비 예산 복제' }))
       const dialog = await screen.findByRole('dialog', { name: '예산 복제' })
       // 서버는 겹치는 앞쪽 예산을 줄이거나 거부한다 — "저장되지 않습니다"로 단정하지 않는다
       expect(within(dialog).getByText(/기간이 겹치는 예산이 있으면 앞쪽을 줄이거나 저장이 거부될 수 있습니다/)).toBeInTheDocument()
@@ -271,7 +271,7 @@ describe('BudgetManager', () => {
       )
 
       const row = screen.getByText('교통').closest('li') as HTMLElement
-      await user.click(within(row).getByRole('button', { name: '수정' }))
+      await user.click(within(row).getByRole('button', { name: '교통 예산 수정' }))
       const dialog = await screen.findByRole('dialog', { name: '예산 수정' })
       expect(within(dialog).getByLabelText('월 예산')).toHaveValue('50,000')
 
@@ -291,14 +291,14 @@ describe('BudgetManager', () => {
       const user = userEvent.setup()
       const { requests } = await renderManager([budget({ id: 'b1', amount: 100_000 })])
 
-      await user.click(screen.getByRole('button', { name: '수정' }))
+      await user.click(screen.getByRole('button', { name: '식비 예산 수정' }))
       const dialog = await screen.findByRole('dialog', { name: '예산 수정' })
       await user.clear(within(dialog).getByLabelText('월 예산'))
       await user.type(within(dialog).getByLabelText('월 예산'), '1')
       await user.click(within(dialog).getByRole('button', { name: '취소' }))
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
 
-      await user.click(screen.getByRole('button', { name: '수정' }))
+      await user.click(screen.getByRole('button', { name: '식비 예산 수정' }))
       expect(within(await screen.findByRole('dialog', { name: '예산 수정' })).getByLabelText('월 예산')).toHaveValue('100,000')
       expect(requests.filter((r) => r.method !== 'GET')).toEqual([])
     })
