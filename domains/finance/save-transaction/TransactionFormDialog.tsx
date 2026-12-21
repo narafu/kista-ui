@@ -15,10 +15,11 @@ import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 import { digitsOnly, formatAmountDisplay, todayKst } from '@shared/lib/format'
+import { registerWindowUpperBound } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
-import { initialTransactionDate, isDateInWindow, isTransactionLocked } from './transactionFormHelpers'
+import { initialTransactionDate, isDateAfterMax, isTransactionLocked } from './transactionFormHelpers'
 
 // 조회 전 참조를 고정한다(useCategoryPathState 의존성)
 const EMPTY_CATEGORIES: FinanceCategory[] = []
@@ -40,15 +41,8 @@ interface Props {
   type: FinanceCategoryType
   initial?: FinanceTransaction
   // 내역 복제 전용 — initial과 달리 id를 갖지 않아 항상 create 모드로 제출된다. 카테고리·금액·메모·
-  // 날짜(원본 날짜, windowFrom/windowTo로 clamp)를 프리필한다.
+  // 날짜(원본 날짜, 등록 상한으로 자름)를 프리필한다.
   duplicateFrom?: Pick<FinanceTransaction, 'categoryId' | 'amount' | 'memo' | 'transactionDate'>
-  // 등록(NewTransactionButton)·복제 시 새로 저장될 날짜의 유효 범위('YYYY-MM-DD') — "오늘 기준"
-  // 독립 창(useFinanceFlowData.ts/FinanceHeader.tsx의 registerWindow, 하한 없음·상한은 이번 달 말일).
-  // 수정(FinanceRecordList)은 자산 기록 수정과 동일하게 날짜 제약이 없어 이 prop을 넘기지 않는다
-  // — 과거에는 조회 중인 12개월 창으로 clamp했으나, 등록 시점을 잘못 고른 내역을 그 창 밖 날짜로
-  // 옮기지 못하는 문제가 있어 수정만 무제한으로 풀었다.
-  windowFrom?: string
-  windowTo?: string
 }
 
 export function TransactionFormDialog({ open, onClose, ...formProps }: Props) {
@@ -59,8 +53,12 @@ export function TransactionFormDialog({ open, onClose, ...formProps }: Props) {
   )
 }
 
-function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, onDone }: Omit<Props, 'open' | 'onClose'> & { onDone: () => void }) {
+function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, 'open' | 'onClose'> & { onDone: () => void }) {
   const mode = initial ? 'edit' : 'create'
+  const today = todayKst()
+  // 등록·복제는 "오늘 기준" 상한(이번 달 말일, 하한 없음)까지만 — 조회 중인 기간과 무관하다(과거 달을 보는 중에도 오늘 날짜로 등록할 수 있게).
+  // 수정은 날짜 제약이 없다 — 등록 시점을 잘못 고른 내역을 어느 날짜로든 옮길 수 있게(자산 기록 수정과 같다)
+  const maxDate = initial ? undefined : registerWindowUpperBound(today)
   const categories = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } }).data?.items ?? EMPTY_CATEGORIES
   const seed = initial ?? duplicateFrom
   // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다
@@ -81,7 +79,7 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
   const form = useAppForm({
     schema,
     defaultValues: {
-      transactionDate: initialTransactionDate(initial, duplicateFrom, todayKst(), windowFrom, windowTo),
+      transactionDate: initialTransactionDate(initial, duplicateFrom, today, maxDate),
       categoryId,
       amount: seed ? String(seed.amount) : '',
       memo: seed?.memo ?? '',
@@ -110,7 +108,7 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
   const transactionDate = form.watch('transactionDate')
   const monthClosed = isTransactionLocked(monthlyClosings, transactionDate, initial)
 
-  const dateOutOfWindow = transactionDate !== '' && !isDateInWindow(transactionDate, windowFrom, windowTo)
+  const dateOutOfWindow = transactionDate !== '' && isDateAfterMax(transactionDate, maxDate)
   // 잠금 — 월 마감·기간 밖 날짜는 무엇을 입력해도 제출할 수 없다(이유는 아래 안내·날짜 hint). 빈 값은 zod가 제출 시 알린다
   const locked = monthClosed || dateOutOfWindow
 
@@ -174,11 +172,11 @@ function TransactionForm({ type, initial, duplicateFrom, windowFrom, windowTo, o
         required
         hint={dateOutOfWindow && (
           <span className="text-destructive">
-            {windowFrom && windowTo ? `${windowFrom} ~ ${windowTo} 사이 날짜만` : windowTo ? `${windowTo}까지만` : `${windowFrom}부터만`} 등록할 수 있습니다.
+            {maxDate}까지만 등록할 수 있습니다.
           </span>
         )}
       >
-        {(f) => <Input {...f} type="date" min={windowFrom} max={windowTo} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
+        {(f) => <Input {...f} type="date" max={maxDate} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="memo" label="메모">

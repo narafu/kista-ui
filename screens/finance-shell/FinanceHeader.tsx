@@ -10,9 +10,7 @@ import { SectionTabBar } from '@shared/ui/SectionTabBar'
 import { IconButton } from '@shared/ui/IconButton'
 import { cn, isSectionTabActive } from '@shared/lib/utils'
 import { budgetListHref } from '@domains/finance/lib/budgetRoutes'
-import { registerWindowUpperBound } from '@domains/finance/lib/period'
 import type { FlowType } from '@domains/finance/lib/budgetRoutes'
-import { todayKst } from '@shared/lib/format'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { NewAssetButton } from '@domains/finance/save-asset/NewAssetButton'
 import { NewTransactionButton } from '@domains/finance/save-transaction/NewTransactionButton'
@@ -43,7 +41,6 @@ export function FinanceHeader() {
   const pathname = usePathname()
   const activeHref = TAB_OPTIONS.find(({ href }) => isSectionTabActive(pathname, href, '/finance'))?.href ?? '/finance'
   const flowType = FLOW_TYPE_BY_HREF[activeHref]
-  const registerWindowTo = registerWindowUpperBound(todayKst())
   const { hidden, revealed, setAmountRevealed } = useAmountHiddenPreference()
   // 일시 공개는 가계부를 떠나면 끝낸다 — 모듈 스토어라 언마운트 시 직접 되돌리지 않으면 SPA 세션 내내 유지된다
   useEffect(() => () => setAmountRevealed(false), [setAmountRevealed])
@@ -72,7 +69,7 @@ export function FinanceHeader() {
                 <SlidersHorizontal className="size-3.5" />
                 예산 관리
               </Link>
-              <NewTransactionButton type={flowType} windowFrom={undefined} windowTo={registerWindowTo} />
+              <NewTransactionButton type={flowType} />
             </div>
           ) : undefined
         }

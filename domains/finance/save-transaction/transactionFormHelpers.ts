@@ -1,20 +1,15 @@
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import type { FinanceTransaction } from '@domains/finance/model/types'
 
-function clampDate(date: string, min?: string, max?: string): string {
-  if (min && date < min) return min
-  if (max && date > max) return max
-  return date
-}
-
+// 등록·복제의 날짜 상한(이번 달 말일)을 넘지 않게 자른다. 수정은 상한이 없다(maxDate undefined)
 export function initialTransactionDate(
   initial: FinanceTransaction | undefined,
   duplicateFrom: Pick<FinanceTransaction, 'transactionDate'> | undefined,
   today: string,
-  windowFrom?: string,
-  windowTo?: string,
+  maxDate: string | undefined,
 ): string {
-  return clampDate(initial?.transactionDate ?? duplicateFrom?.transactionDate ?? today, windowFrom, windowTo)
+  const date = initial?.transactionDate ?? duplicateFrom?.transactionDate ?? today
+  return maxDate && date > maxDate ? maxDate : date
 }
 
 // 날짜가 기록 점검 완료(마감)된 달이면 서버가 등록·수정을 409로 거부한다 — 제출 전에 막는다.
@@ -28,6 +23,6 @@ export function isTransactionLocked(
   return initial ? isMonthClosed(closings, initial.transactionDate.slice(0, 7)) : false
 }
 
-export function isDateInWindow(date: string, windowFrom?: string, windowTo?: string): boolean {
-  return (!windowFrom || date >= windowFrom) && (!windowTo || date <= windowTo)
+export function isDateAfterMax(date: string, maxDate: string | undefined): boolean {
+  return !!maxDate && date > maxDate
 }

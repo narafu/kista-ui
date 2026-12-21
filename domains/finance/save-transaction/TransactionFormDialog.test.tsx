@@ -4,6 +4,8 @@ import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { monthEndDate } from '@domains/finance/lib/period'
+import { todayKst } from '@shared/lib/format'
 import { TransactionFormDialog } from './TransactionFormDialog'
 import type { FinanceCategory, FinanceTransaction } from '@domains/finance/model/types'
 
@@ -105,6 +107,28 @@ describe('TransactionFormDialog 제출 요청', () => {
     expect(screen.getByText('금액을 입력하세요.')).toBeInTheDocument()
     expect(screen.getByLabelText('카테고리')).toHaveAttribute('aria-invalid', 'true')
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
+  })
+
+  it('등록·복제는 이번 달 말일까지만 날짜를 받고(그 뒤는 안내·잠금), 수정은 날짜 제약이 없다', async () => {
+    const user = userEvent.setup()
+    const maxDate = monthEndDate(todayKst().slice(0, 7))
+    const future = `${Number(maxDate.slice(0, 4)) + 1}${maxDate.slice(4)}`
+    setup()
+    const { unmount } = renderApp(<TransactionFormDialog open onClose={vi.fn()} type="EXPENSE" duplicateFrom={{ ...source, transactionDate: future }} />)
+    await categoryLabel('식비')
+
+    // 복제 원본 날짜가 상한 뒤면 상한으로 자른다
+    expect(screen.getByLabelText('날짜')).toHaveValue(maxDate)
+    await user.clear(screen.getByLabelText('날짜'))
+    await user.type(screen.getByLabelText('날짜'), future)
+    expect(screen.getByText(`${maxDate}까지만 등록할 수 있습니다.`)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '등록' })).toBeDisabled()
+    unmount()
+
+    renderApp(<TransactionFormDialog open onClose={vi.fn()} type="EXPENSE" initial={{ ...source, transactionDate: future }} />)
+    await categoryLabel('식비')
+    expect(screen.getByLabelText('날짜')).toHaveValue(future)
+    expect(screen.queryByText(/까지만 등록할 수 있습니다/)).not.toBeInTheDocument()
   })
 
   it('마감된 달이면 안내를 보이고 저장 버튼이 잠긴다', async () => {

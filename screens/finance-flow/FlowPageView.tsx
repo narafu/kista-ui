@@ -21,9 +21,6 @@ export function FlowPageView({ type }: { type: FlowCategoryType }) {
     isCategoriesLoading,
     isCategoriesError,
     isPeriodPending,
-    isFlowLoading,
-    isFlowError,
-    registerWindow,
   } = useFinanceFlowData(type)
 
   // 예산 대비 카드 행 클릭 → 거래내역 카테고리 필터. 두 카드가 공유하는 상태라 공통 부모인 여기가 소유한다.
@@ -66,11 +63,9 @@ export function FlowPageView({ type }: { type: FlowCategoryType }) {
           categoryTree={categoryTree}
           index={categoryIndex}
           period={period}
-          isLoading={isPeriodPending || isFlowLoading}
+          isLoading={isPeriodPending || isCategoriesLoading}
           today={today}
-          isError={isFlowError}
-          registerWindowFrom={registerWindow.from}
-          registerWindowTo={registerWindow.to}
+          isError={isCategoriesError}
           categoryPath={categoryPath}
           onCategoryPathChange={setCategoryPath}
         />
