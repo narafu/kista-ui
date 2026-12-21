@@ -169,6 +169,14 @@ export const testMeta = {
     { code: 'NO_INVESTMENT_DATA', label: '기간 안에 투자 기록이 없습니다' },
     { code: 'INSUFFICIENT_OVERLAP', label: '투자와 벤치마크가 겹치는 시점이 부족합니다' },
   ],
+  financeBulkItemKinds: [{ code: 'ASSET', label: '자산' }, { code: 'TRANSACTION', label: '거래' }],
+  financeBulkFailureCodes: [
+    { code: 'MONTH_CLOSED', label: '마감된 달' },
+    { code: 'ACCESS_DENIED', label: '권한 없음' },
+    { code: 'INVALID', label: '입력 오류' },
+    { code: 'NOT_FOUND', label: '대상 없음' },
+    { code: 'FAILED', label: '처리 실패' },
+  ],
   financeGroupRoles: [{ code: 'OWNER', label: '소유자' }, { code: 'MEMBER', label: '멤버' }],
   financeInvitationStatuses: [
     { code: 'PENDING', label: '대기' },
