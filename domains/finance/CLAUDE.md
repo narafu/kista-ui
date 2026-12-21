@@ -89,9 +89,9 @@
 
 ## 삭제 실행 취소·CSV 내보내기
 
-- **실행 취소**: 거래·자산 기록·계좌·카테고리 삭제는 확인 없이 바로 지우고 성공 토스트의 "실행 취소"가 `POST …/{id}/restore`(204, 멱등)를 부른다(`shared/ui/undoableDelete`). 거절(403 남의 기록·409 마감월·계좌번호/이름 충돌·400 상위 카테고리나 연결 계좌 삭제됨·입력자 탈퇴)은 서버 detail이 전역 토스트로 뜬다. 자산 다건 삭제의 실행 취소는 성공한 id들의 restore를 한 mutation(`useRestoreManyAssetSnapshotsMutation`)으로 묶어 무효화를 한 번만 한다. 토스트가 사라진 뒤의 복구 화면(휴지통)은 만들지 않는다. 연타는 `ShareableRowActions`의 `deletePending`으로 막는다
+- **실행 취소**: 거래·자산 기록·계좌·카테고리 삭제는 확인 없이 바로 지우고 성공 토스트의 "실행 취소"가 `POST …/{id}/restore`(204, 멱등)를 부른다(`shared/ui/undoableDelete`). 거절(403 남의 기록·409 `MONTH_CLOSED` 마감월·409 계좌번호/이름 충돌·409 `RESTORE_BLOCKED` 상위 카테고리나 연결 계좌 삭제됨·상위와 공유 상태 다름·입력자 탈퇴)은 서버 detail이 전역 토스트로 뜬다. `RESTORE_BLOCKED`는 다시 받을 캐시가 없어 `ERROR_CODE_INVALIDATES`에 넣지 않는다. 자산 다건 삭제의 실행 취소는 성공한 id들의 restore를 한 mutation(`useRestoreManyAssetSnapshotsMutation`)으로 묶어 무효화를 한 번만 한다. 토스트가 사라진 뒤의 복구 화면(휴지통)은 만들지 않는다. 연타는 `ShareableRowActions`의 `deletePending`으로 막는다
 - **확인을 남기는 삭제**: 예산(서버 하드 삭제, 복구 없음)·그룹 탈퇴·강퇴·관리자 시스템 카테고리(`/api/admin/finance/categories`, 복구 없음)
-- **CSV**: 거래 목록·자산 기록 목록이 `CsvExportLink`로 서버 `…/export`를 받는다. 거래는 목록 조회 객체 그대로(`from`/`to`, 기간이 월·연 `Period`라 서버 `range` 프리셋으로 옮기지 않는다), 자산은 `month`·`categoryId`·`assetClass`·`market`·`memo`(목록 GET에는 `memo`가 없어 화면은 UI가 거르고, export는 같은 규칙 — trim·대소문자 무시 부분 일치 — 으로 서버가 거른다). 열·인코딩(UTF-8 BOM)은 서버 소유
+- **CSV**: 거래 목록·자산 기록 목록이 `CsvExportLink`로 서버 `…/export`를 받고, 파일 이름은 서버 `Content-Disposition`을 그대로 쓴다(거래는 `finance-transactions[-유형][-시작~종료].csv`). 거래는 목록 조회 객체 그대로(`from`/`to`, 기간이 월·연 `Period`라 서버 `range` 프리셋으로 옮기지 않는다), 자산은 `month`·`categoryId`·`assetClass`·`market`·`memo`(목록 GET에는 `memo`가 없어 화면은 UI가 거르고, export는 같은 규칙 — trim·대소문자 무시 부분 일치 — 으로 서버가 거른다). 열·인코딩(UTF-8 BOM)은 서버 소유
 
 ## 월 마감 쓰기 동결
 

@@ -5,7 +5,7 @@ const UNDO_DURATION_MS = 8000
 
 /**
  * 삭제 성공 토스트(다건 부분 실패면 경고 토스트)에 "실행 취소"를 단다. 누르면 restore를 부르고, 끝나면 "삭제를 되돌렸습니다".
- * 복구 거절(403·409·400)의 토스트는 전역 MutationCache($api)가 서버 detail로 띄우므로 여기서는 삼킨다.
+ * 복구 거절(403·409 — 마감월·이름 충돌·RESTORE_BLOCKED)의 토스트는 전역 MutationCache($api)가 서버 detail로 띄우므로 여기서는 삼킨다.
  */
 export function toastUndoableDelete(message: string, restore: () => Promise<unknown>, tone: 'success' | 'warning' = 'success'): void {
   toast[tone](message, {
