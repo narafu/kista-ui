@@ -1,6 +1,7 @@
 'use client'
 
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
+import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Check, Copy, Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
@@ -15,6 +16,7 @@ import {
 import { buttonVariants } from '@/components/ui/button-variants'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { $api } from '@shared/api/client'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { cn } from '@shared/lib/utils'
 import type { FinanceGroupInvitation } from '@domains/finance/model/types'
 
@@ -38,7 +40,16 @@ export function InviteDialog({ groupId }: Props) {
   const [expiresInHours, setExpiresInHours] = useState('24')
   const [invitation, setInvitation] = useState<FinanceGroupInvitation | null>(null)
   const [copied, setCopied] = useState(false)
-  const mutation = $api.useMutation('post', '/api/finance/groups/{id}/invitations')
+  // 무그룹 사용자의 첫 발급은 서버가 그룹을 만든다. 성공 즉시 전역 무효화로 그룹 목록이 바뀌면 GroupManager가
+  // "그룹 있음" 화면으로 바뀌며 이 다이얼로그(무그룹 쪽 인스턴스)가 언마운트돼, 다시 볼 수 없는 코드가 사라진다.
+  // 그래서 자동 무효화를 끄고 다이얼로그를 닫을 때(또는 닫지 않고 화면을 떠날 때) /api/finance를 다시 받는다.
+  const queryClient = useQueryClient()
+  const mutation = $api.useMutation('post', '/api/finance/groups/{id}/invitations', { meta: { invalidate: false } })
+  const issuedRef = useRef(false)
+
+  useEffect(() => () => {
+    if (issuedRef.current) void invalidateApiPaths(queryClient, ['/api/finance'])
+  }, [queryClient])
 
   // 복사 완료 표시를 잠깐 보여준 뒤 원래 라벨/아이콘으로 되돌린다.
   useEffect(() => {
@@ -50,6 +61,10 @@ export function InviteDialog({ groupId }: Props) {
   function handleOpenChange(next: boolean) {
     setOpen(next)
     if (!next) {
+      if (issuedRef.current) {
+        issuedRef.current = false
+        void invalidateApiPaths(queryClient, ['/api/finance'])
+      }
       setInvitation(null)
       setExpiresInHours('24')
       setCopied(false)
@@ -108,7 +123,12 @@ export function InviteDialog({ groupId }: Props) {
               type="button"
               className="w-full"
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate({ params: { path: { id: groupId } }, body: { expiresInHours: Number(expiresInHours) } }, { onSuccess: setInvitation })}
+              onClick={() => mutation.mutate({ params: { path: { id: groupId } }, body: { expiresInHours: Number(expiresInHours) } }, {
+                onSuccess: (issued) => {
+                  issuedRef.current = true
+                  setInvitation(issued)
+                },
+              })}
             >
               {mutation.isPending ? '발급 중…' : '발급하기'}
             </Button>
