@@ -28,7 +28,7 @@ const EMPTY_CATEGORIES: FinanceCategory[] = []
 const schema = z.object({
   // 카테고리는 RHF 밖 계단식 상태(useCategoryPathState)를 미러링한다 — 요청 바디는 path 상태에서 만든다
   categoryId: z.string().min(1, '카테고리를 선택하세요.'),
-  // 예산은 월 단위다 — 시작 월(YYYY-MM)은 그 달 1일, 종료 월은 그 달 말일로 보낸다(서버도 월 1일·말일만 받는다).
+  // 예산은 월 단위다 — 시작 월(YYYY-MM)은 그 달 1일, 종료 월은 그 달 말일로 보낸다.
   // 종료 월 ''은 무기한
   applyStartMonth: z.string().min(1, '적용 시작 월을 선택하세요.'),
   applyEndMonth: z.string(),
@@ -42,8 +42,8 @@ interface Props {
   initial?: FinanceBudget
   // 예산 복제 전용 — initial과 달리 id를 갖지 않아 항상 create 모드로 제출된다. 카테고리·금액·
   // 적용기간까지 전부 그대로 프리필한다("복사"는 말 그대로 복사, 필요한 값은 사용자가 직접 수정).
-  // 같은 카테고리에 기간이 겹치는 예산이 있으면 서버가 앞쪽 예산을 줄이거나(새 예산 시작 전날까지) 409로 거부한다
-  // (BudgetFormDialog 안내 문구) — 원본 기간 그대로면 원본이 감싸는 경우라 거부된다.
+  // 같은 카테고리에 기간이 겹치는 예산이 있으면 서버가 줄이거나 지우거나 409로 거부한다
+  // (BudgetFormDialog 안내 문구) — 원본 기간 그대로면 원본이 새 기간 안에 들어 지워진다.
   duplicateFrom?: Pick<FinanceBudget, 'categoryId' | 'amount' | 'applyStartDate' | 'applyEndDate'>
   // 예산 미설정 카테고리 빠른 등록 — 카테고리만 프리필하는 일반 추가(복제 아님).
   defaultCategoryId?: string
