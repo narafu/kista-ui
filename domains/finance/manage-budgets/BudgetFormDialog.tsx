@@ -1,8 +1,7 @@
 'use client'
 
 import { FormDialog } from '@shared/ui/FormDialog'
-import type { FinanceBudget } from '@domains/finance/model/types'
-import type { FlowType } from '@domains/finance/lib/budgetRoutes'
+import type { FinanceBudget, FlowType } from '@domains/finance/model/types'
 import { BudgetForm } from './BudgetForm'
 
 // 겹침 규칙은 서버 소유다: 같은 카테고리에 기간이 겹치는 예산이 있으면 앞쪽 예산을 새 예산 시작 전달까지 줄이거나,

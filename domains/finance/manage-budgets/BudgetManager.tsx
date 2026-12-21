@@ -13,16 +13,17 @@ import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { ALL_FILTER_VALUE, CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
-import { PAGE_SIZE } from '@shared/lib/date-range'
 import { fmtKrw, todayKst } from '@shared/lib/format'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { collectSubtreeIds, getCascadeLevels, getCategoryPath } from '@domains/finance/lib/categoryTree'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useShareToggle } from '@domains/finance/hooks/useShareToggle'
-import type { FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
-import type { FlowType } from '@domains/finance/lib/budgetRoutes'
+import type { FinanceBudget, FinanceCategory, FlowType } from '@domains/finance/model/types'
 import { BudgetFormDialog, type BudgetFormTarget } from './BudgetFormDialog'
+
+// 예산 목록을 한 번에 보이는 건수 — 더 보기로 늘린다(전량을 이미 받은 목록이라 클라이언트에서 자른다)
+const PAGE_SIZE = 10
 
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다
 const EMPTY_BUDGETS: FinanceBudget[] = []

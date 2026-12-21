@@ -16,8 +16,7 @@ import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { monthEndDate, monthStartDate } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
-import type { FinanceBudget, FinanceBudgetRequest, FinanceCategory } from '@domains/finance/model/types'
-import type { FlowType } from '@domains/finance/lib/budgetRoutes'
+import type { FinanceBudget, FinanceBudgetRequest, FinanceCategory, FlowType } from '@domains/finance/model/types'
 
 // 조회 전 categoryTree 참조를 고정한다(useCategoryPathState 의존성)
 const EMPTY_CATEGORIES: FinanceCategory[] = []

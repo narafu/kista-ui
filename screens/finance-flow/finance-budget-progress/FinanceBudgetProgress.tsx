@@ -13,8 +13,7 @@ import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBudgetProgressQuery } from '@domains/finance/hooks/useFinanceQueries'
-import type { BudgetProgressNode } from '@domains/finance/model/types'
-import type { FlowType } from '@domains/finance/lib/budgetRoutes'
+import type { BudgetProgressNode, FlowType } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
 
 interface Props {

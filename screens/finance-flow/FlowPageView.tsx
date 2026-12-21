@@ -6,10 +6,11 @@ import { FinanceSummary } from '@screens/finance-flow/finance-summary/FinanceSum
 import { FinanceBudgetProgress } from '@screens/finance-flow/finance-budget-progress/FinanceBudgetProgress'
 import { FinanceTrend } from '@screens/finance-flow/finance-trend/FinanceTrend'
 import { FinanceRecordList } from '@screens/finance-flow/finance-record-list/FinanceRecordList'
-import { useFinanceFlowData, type FlowCategoryType } from '@screens/finance-flow/useFinanceFlowData'
+import { useFinanceFlowData } from '@screens/finance-flow/useFinanceFlowData'
+import type { FlowType } from '@domains/finance/model/types'
 
 // income/expense/saving 3개 라우트가 type만 다르고 완전히 동일한 카드 조합을 쓴다 — 이 컴포넌트 하나를 공유한다.
-export function FlowPageView({ type }: { type: FlowCategoryType }) {
+export function FlowPageView({ type }: { type: FlowType }) {
   const {
     period,
     setPeriod,
