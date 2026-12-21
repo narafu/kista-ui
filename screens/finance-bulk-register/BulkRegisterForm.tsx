@@ -19,9 +19,10 @@ import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { monthEndDate, shiftMonth } from '@domains/finance/lib/period'
 import { useBulkRegisterPreviewQuery, useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
-import type { BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance/model/types'
+import type { BulkFailedItem, BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance/model/types'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
-import { flattenNode, flattenNodes, isAmountMissing, toBulkRegisterBody, type RowState } from './bulkRegisterPayload'
+import { bulkRowLabel, flattenNode, flattenNodes, isAmountMissing, matchFailedRows, toBulkRegisterBody, type RowState } from './bulkRegisterPayload'
 import { BulkRegisterRow } from './BulkRegisterRow'
 
 // todayKst() 사용 — new Date()의 getFullYear/getMonth는 브라우저 로컬 타임존이라
@@ -33,11 +34,13 @@ function thisMonth(): string {
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다
 const EMPTY_PREVIEW: BulkRegisterPreview = { asset: [], income: [], expense: [], saving: [] }
 
-// 실패가 있는 확정 결과 — 화면에 남아 실패 사유를 보여준다. 어느 소스→대상 월의 결과인지 함께 둔다
+// 실패가 있는 확정 결과 — 화면에 남아 실패 사유를 보여준다. 어느 소스→대상 월의 결과인지 함께 둔다.
+// byRow는 실패한 화면 행(미리보기 항목 id)별 사유, failureTexts는 확정 시점의 실패 목록 문구(화면 행 순서, 행을 못 찾은 것은 뒤)다
 interface BulkRegisterOutcome {
   pair: string
   succeeded: number
-  failures: string[]
+  byRow: Record<string, BulkFailedItem>
+  failureTexts: string[]
 }
 
 interface Props {
@@ -47,6 +50,7 @@ interface Props {
 
 export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Props) {
   const router = useRouter()
+  const { labelOf } = useMeta()
   const today = todayKst()
   const currentYear = Number(today.slice(0, 4))
   const [sourceMonth, setSourceMonth] = useState(defaultSourceMonth ?? shiftMonth(thisMonth(), -1))
@@ -104,6 +108,8 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   }
 
   const mutation = $api.useMutation('post', '/api/finance/bulk-register')
+  // 실패 사유 — 코드 라벨(메타)과 서버 문구. 실패 줄과 결과 목록이 같은 문구를 쓴다
+  const failureReason = (failed: BulkFailedItem) => `${labelOf('financeBulkFailureCodes', failed.code)} · ${failed.message}`
 
   const allItems = useMemo(
     () => flattenNodes([...items.asset, ...items.income, ...items.expense, ...items.saving]),
@@ -121,7 +127,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
     // 대상월의 마지막 일자로 등록한다 — 월말 마감 시점 기준 자산·거래 기록이라는 성격에 맞춘다.
     const targetDate = monthEndDate(targetMonth)
 
-    const body = toBulkRegisterBody(items, rowState, targetDate)
+    const { body, rowIds } = toBulkRegisterBody(items, rowState, targetDate)
 
     mutation.mutate(
       {
@@ -131,11 +137,23 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
       {
         onSuccess: (result) => {
           const succeeded = result.assetSuccessCount + result.transactionSuccessCount
-          if (result.failures.length > 0) {
-            // 실패가 있으면 화면에 남아 실패 사유 목록을 보여준다(어떤 항목을 직접 등록할지 알 수 있게).
+          // failedItems가 없는 응답(api 3단계 이전 서버로 되돌린 경우)은 문구 목록 failures만 보인다
+          const failedItems = result.failedItems ?? []
+          if (failedItems.length > 0 || result.failures.length > 0) {
+            // 실패가 있으면 화면에 남아 실패한 줄에 사유를 붙이고 목록으로도 보여준다(어떤 항목을 직접 등록할지 알 수 있게).
             // 성공분은 이미 저장돼 같은 조합으로 다시 확정하면 중복 등록되므로 그 조합은 잠근다.
-            toast.warning(`${succeeded}건 등록, ${result.failures.length}건 실패`)
-            setOutcome({ pair, succeeded, failures: result.failures })
+            const { byRow, unmatched } = matchFailedRows(failedItems, rowIds)
+            const failureTexts = failedItems.length > 0
+              ? [
+                  ...allItems.flatMap((item) => {
+                    const failed = byRow[item.id]
+                    return failed ? [`${bulkRowLabel(item)}: ${failureReason(failed)}`] : []
+                  }),
+                  ...unmatched.map((failed) => `${labelOf('financeBulkItemKinds', failed.kind)} ${failed.index + 1}번째: ${failureReason(failed)}`),
+                ]
+              : result.failures
+            toast.warning(`${succeeded}건 등록, ${failureTexts.length}건 실패`)
+            setOutcome({ pair, succeeded, byRow, failureTexts })
             if (succeeded > 0) setLockedPairs((prev) => [...prev, pair])
             return
           }
@@ -174,7 +192,14 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           )}
         </div>
         {node.items.map((item) => (
-          <BulkRegisterRow key={item.id} item={item} state={rowState(item)} showAssetColumns={showAssetColumns} onChange={(patch) => updateRow(item, patch)} />
+          <BulkRegisterRow
+            key={item.id}
+            item={item}
+            state={rowState(item)}
+            showAssetColumns={showAssetColumns}
+            failureReason={visibleOutcome?.byRow[item.id] ? failureReason(visibleOutcome.byRow[item.id]) : undefined}
+            onChange={(patch) => updateRow(item, patch)}
+          />
         ))}
         {node.children.map((child) => renderGroupNode(child, depth + 1, showAssetColumns))}
       </div>
@@ -230,15 +255,15 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
       {visibleOutcome && (
         <Surface as="section" aria-labelledby="bulkRegisterOutcomeTitle" className="space-y-3 border-destructive/40">
           <h2 id="bulkRegisterOutcomeTitle" ref={outcomeTitleRef} tabIndex={-1} className="text-base font-semibold outline-none">
-            {visibleOutcome.succeeded}건 등록, {visibleOutcome.failures.length}건 실패
+            {visibleOutcome.succeeded}건 등록, {visibleOutcome.failureTexts.length}건 실패
           </h2>
           <p className="text-sm text-muted-foreground">
             {visibleOutcome.succeeded > 0
-              ? '등록된 항목은 이미 저장됐습니다. 같은 월로 다시 등록하면 중복되니 아래 실패한 항목만 직접 등록하세요.'
+              ? '등록된 항목은 이미 저장됐습니다. 같은 월로 다시 등록하면 중복되니 실패한 항목만 직접 등록하세요. 실패한 줄에도 사유를 표시했습니다.'
               : '저장된 항목은 없습니다. 원인을 고친 뒤 다시 등록할 수 있습니다.'}
           </p>
           <ul aria-label="실패한 항목" className="list-disc space-y-1 pl-5 text-sm">
-            {visibleOutcome.failures.map((failure, index) => <li key={index}>{failure}</li>)}
+            {visibleOutcome.failureTexts.map((text, index) => <li key={index}>{text}</li>)}
           </ul>
           <Link href="/finance" className={buttonVariants({ variant: 'outline', size: 'sm' })}>가계부로 이동</Link>
         </Surface>

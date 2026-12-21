@@ -1,24 +1,24 @@
 'use client'
 
 import { Switch } from '@/components/ui/switch'
-import { fmtKrw } from '@shared/lib/format'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { KrwAmountField } from '@domains/finance/ui/KrwAmountField'
 import type { BulkRegisterItem } from '@domains/finance/model/types'
-import { isAmountMissing, type RowState } from './bulkRegisterPayload'
+import { bulkRowLabel, isAmountMissing, type RowState } from './bulkRegisterPayload'
 
-// 일괄 등록의 항목 한 줄 — 원본 정보, 금액 입력, 포함 스위치
+// 일괄 등록의 항목 한 줄 — 원본 정보, 금액 입력, 포함 스위치. 확정 결과 이 줄이 실패했으면 사유를 줄 아래에 보인다
 
-export function BulkRegisterRow({ item, state, showAssetColumns, onChange }: {
+export function BulkRegisterRow({ item, state, showAssetColumns, failureReason, onChange }: {
   item: BulkRegisterItem
   state: RowState
   showAssetColumns: boolean
+  // 확정 결과 이 줄이 실패했을 때의 사유 문구
+  failureReason?: string
   onChange: (patch: Partial<RowState>) => void
 }) {
   const { labelOf } = useMeta()
-  // 같은 카테고리+메모 조합이 두 행 이상일 수 있어(예: 같은 가맹점 메모의 카드 결제 2건) 원본
-  // 금액까지 이어 붙여 접근성 이름을 행마다 고유하게 만든다 — categoryName+memo만으로는 충돌한다.
-  const rowLabel = `${item.categoryName}${item.memo ? ' ' + item.memo : ''} ${fmtKrw(item.amount)}`
+  const rowLabel = bulkRowLabel(item)
+  const failureId = `${item.id}-failure`
   return (
     <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3 border-t border-border first:border-t-0">
       {/* 카테고리명은 이미 그룹 헤더(대/중/소분류)가 표시하므로 행에서 반복하지 않는다. 자산은 계좌(계좌명·기관·소유자) /
@@ -53,6 +53,7 @@ export function BulkRegisterRow({ item, state, showAssetColumns, onChange }: {
         // 원본과 다른 금액은 테두리로 표시한다(바꾼 줄을 한눈에 찾게)
         data-changed={state.amount !== item.amount || undefined}
         aria-invalid={isAmountMissing(state) || undefined}
+        aria-describedby={failureReason ? failureId : undefined}
         className="h-9 w-32 data-[changed]:border-brand-fg-soft"
         aria-label={`${rowLabel} 금액`}
       />
@@ -61,6 +62,9 @@ export function BulkRegisterRow({ item, state, showAssetColumns, onChange }: {
         onCheckedChange={(next) => onChange({ included: next })}
         aria-label={`${rowLabel} 포함`}
       />
+      {failureReason && (
+        <p id={failureId} className="basis-full text-xs text-destructive">등록 실패 · {failureReason}</p>
+      )}
     </div>
   )
 }
