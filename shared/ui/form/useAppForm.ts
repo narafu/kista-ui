@@ -35,9 +35,10 @@ export function eitherMutation<TPayload, A, B>(
     : { isPending: first.isPending, mutate: (payload, options) => first.mutate(toFirst(payload), options) }
 }
 
-// 아래 일곱 개 밖의 옵션(values, resetOptions, mode 등)은 useForm에 그대로 넘긴다. 서버값을 따라가는 폼은 defaultValues 대신 values를 준다
+// 아래 일곱 개 밖의 옵션(mode 등)은 useForm에 그대로 넘긴다
 type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<TInput, unknown, TOutput>, 'resolver' | 'defaultValues' | 'values'> & {
   schema: z.ZodType<TOutput, TInput>
+  defaultValues: DefaultValues<TInput>
   // 생성·수정은 호출부가 mode로 hook 하나를 골라 넘긴다
   mutation: MutationLike<TPayload>
   // 폼 값 → 요청 바디. 없으면 폼 값을 그대로 보낸다
@@ -47,7 +48,7 @@ type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<
   onDone?: () => void
   // zod가 거절했을 때(제출 안 함) — 사유 포커스 등 폼별 처리
   onInvalid?: SubmitErrorHandler<TInput>
-} & ({ defaultValues: DefaultValues<TInput>; values?: TInput } | { defaultValues?: DefaultValues<TInput>; values: TInput })
+}
 
 export type AppForm<TInput extends FieldValues = FieldValues, TOutput = TInput> = UseFormReturn<TInput, unknown, TOutput> & {
   /** `<form onSubmit>`에 건다. 검증 → mutate → 성공 토스트·onDone */

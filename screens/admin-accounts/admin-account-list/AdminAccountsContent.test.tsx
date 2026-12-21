@@ -32,6 +32,15 @@ describe('AdminAccountsContent', () => {
     expect(lastAccountsQuery(requests)).not.toHaveProperty('strategyType')
   })
 
+  it('UUID가 아닌 소유자는 조회에 싣지 않는다', async () => {
+    visit('?owner=not-a-uuid')
+    const { requests } = setup()
+    renderApp(<AdminAccountsContent period={{}} />)
+
+    await screen.findByText('메인')
+    expect(lastAccountsQuery(requests)).not.toHaveProperty('userId')
+  })
+
   it('필터를 고르면 URL을 바꿔(서버 페이지를 다시 그리지 않고) 목록을 다시 받고, 전체는 파라미터를 지운다', async () => {
     const user = userEvent.setup()
     const { requests } = setup()

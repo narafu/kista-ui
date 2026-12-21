@@ -207,7 +207,10 @@ describe('AdminTradesWorkbench', () => {
       'GET /api/admin/users/{userId}/accounts': () => accountsWith({ ...strategies[0], status: strategyCalls++ === 0 ? 'ACTIVE' : 'PAUSED' }),
     })
 
-    renderWorkbench()
+    const { queryClient } = renderWorkbench()
+    // 운영 로그는 다른 화면의 캐시다 — 다시 열 때 새로 받게 무효화만 본다
+    const logsKey = ['get', '/api/admin/logs/errors']
+    queryClient.setQueryData(logsKey, {})
 
     await selectAccount(user)
     await pick(user, '전략 선택', 'INFINITE · TSLA')
@@ -230,6 +233,7 @@ describe('AdminTradesWorkbench', () => {
     await waitFor(() => expect(screen.getByText('현재 전략 상태: 일시중지')).toBeInTheDocument())
     // 일시중지는 오늘 미체결 주문을 취소한다 — 아래 거래 목록도 다시 받는다
     await waitFor(() => expect(pathsOf(requests, 'GET', '/api/admin/trades').length).toBeGreaterThan(tradesBefore))
+    expect(queryClient.getQueryState(logsKey)?.isInvalidated).toBe(true)
     expect(screen.getByRole('combobox', { name: '전략 선택' })).toHaveTextContent('INFINITE · TSLA')
     expect(screen.getByRole('button', { name: '전략 재개' })).toBeInTheDocument()
     // 성공하면 다이얼로그가 닫힌다

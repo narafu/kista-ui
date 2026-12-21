@@ -1,6 +1,6 @@
 'use client'
 
-import { type FormEvent, useRef } from 'react'
+import { type FormEvent, useEffect, useRef } from 'react'
 import { Controller } from 'react-hook-form'
 import { useQueryClient } from '@tanstack/react-query'
 import { useRouter } from 'next/navigation'
@@ -36,8 +36,7 @@ export function AdminSettingsForm() {
 // 분할 수·주기는 서버 타입이 정수라 소수를 받지 않는다
 const INTEGER_MESSAGE = '1 이상의 정수를 입력하세요.'
 
-// 서버값은 처음 한 번 기본값으로 받고, 저장에 성공하면 저장 응답을 새 기본값으로 삼는다.
-// 이 화면을 쓰는 관리자는 한 명이라 편집 중에 서버값이 바뀌는 일은 같은 사람이 다른 탭에서 저장할 때뿐이다
+// 편집 전에는 서버값을 따라가고, 편집을 시작하면 저장·취소할 때까지 따라가지 않는다(저장은 설정 전체를 보낸다)
 function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   const { meta, labelOf } = useMeta()
   const queryClient = useQueryClient()
@@ -47,9 +46,14 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   const mutation = $api.useMutation('put', '/api/admin/settings', {
     meta: { invalidate: false },
     onSuccess: async (saved) => {
-      queryClient.setQueryData($api.queryOptions('get', '/api/admin/settings').queryKey, saved)
+      const { queryKey } = $api.queryOptions('get', '/api/admin/settings')
+      // 저장 전에 출발한 조회가 늦게 도착해 저장 응답을 옛 값으로 덮지 않게 취소한다
+      await queryClient.cancelQueries({ queryKey })
+      queryClient.setQueryData(queryKey, saved)
       // 운영 설정은 서버 컴포넌트가 받는 meta(getMetaBundle, no-store)로 소비된다 — 레이아웃을 다시 받아 즉시 반영한다
       router.refresh()
+      // 아래 재조회를 기다리기 전에 되돌린다 — 기다리는 동안 편집한 값을 지우지 않게
+      form.reset(saved as RuntimeConfig)
       // 승인 대기 사용자가 활성화되므로 사용자 목록·통계는 비활성 캐시까지 다시 받는다
       // 저장은 이미 서버에 반영됐다 — 재조회 실패가 저장 실패 토스트로 이어지지 않게 삼키고 성공 토스트는 항상 띄운다
       if (activatesPendingUsersRef.current) {
@@ -57,7 +61,6 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
       }
 
       toast.success('운영 설정을 저장했습니다')
-      form.reset(saved as RuntimeConfig)
     },
   })
   const etfSymbols = meta.etfBenchmarkSymbols.map((symbol) => symbol.code)
@@ -75,6 +78,10 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
   const { control, reset } = form
   const { errors, isDirty, isSubmitted } = form.formState
   const draft = form.watch()
+  // 캐시의 옛 값으로 열린 뒤 새 서버값이 도착하는 경우가 있다 — 옛 값이 남으면 저장할 때 다른 곳의 변경을 되돌린다
+  useEffect(() => {
+    if (!isDirty) reset(settings)
+  }, [settings, isDirty, reset])
 
   const hasError = (strategy: StrategyType) => isSubmitted && !!errors.strategies?.[strategy]
   const submit = (event: FormEvent) => {
