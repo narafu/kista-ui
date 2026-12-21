@@ -6,7 +6,7 @@
 
 - **요청·응답·enum 타입은 `shared/lib/api-schema.ts`의 `Schema<'…'>`에서 파생한다**: 수기 enum 유니언·별도 재선언을 두지 않는다. 예외는 스펙 enum의 부분집합(`DcaOrderType`은 `Extract`).
 - 모든 도메인이 `$api` 경로 키다. query·mutation hook을 두지 않는다 — 소비처가 `$api.useQuery`·`$api.useMutation`을 직접 쓰고, 무효화·실패 토스트는 전역 `MutationCache`(`shared/api/cachePolicy.ts`)가 한다.
-  - 남기는 hook은 실제 로직이 있는 것뿐이다: 커서 무한목록, 낙관적 갱신(`useUpdateNotificationPrefMutation`), 요청 파라미터 정리(`useBenchmarkComparisonQuery`, 가계부 집계), 여러 요청을 묶는 것(벌크 삭제, 오류 로그 일괄 삭제), 소비처가 여럿인 참조 조회(`useMonthlyHolidaysQuery`·`useMarketSessionQuery`), `select`가 있는 조회(`useAccountsQuery` 모의계좌 정렬, `useAccountPricesQuery`, `useDailyTradesRangeQuery`), 캐시를 직접 고치는 계좌·전략 mutation.
+  - 남기는 hook은 실제 로직이 있는 것뿐이다: 커서 무한목록, 낙관적 갱신(`useUpdateNotificationPrefMutation`), 요청 파라미터 정리(`useBenchmarkComparisonQuery`, 가계부 집계), 여러 요청을 묶는 것(벌크 삭제·그 실행 취소, 오류 로그 일괄 삭제), 행별 진행 상태를 두는 것(가계부 공유 전환 `useShareToggle`), 소비처가 여럿인 참조 조회(`useMonthlyHolidaysQuery`·`useMarketSessionQuery`), `select`가 있는 조회(`useAccountsQuery` 모의계좌 정렬, `useAccountPricesQuery`, `useDailyTradesRangeQuery`), 캐시를 직접 고치는 계좌·전략 mutation.
   - 남긴 mutation hook도 `$api.useMutation`이라 실패 토스트는 전역이다(호출부 `onError` 금지는 `ui.md`). 서버 prefetch는 `createServerApi(token).queryOptions(…)`로 같은 키를 만든다.
 - **가변 SSR 데이터**: 요청별 QueryClient에서 prefetch/dehydrate한다. Server Component prop을 query의 canonical `initialData`로 쓰지 않는다.
 - **삭제 후 캐시 정리**: list는 `setQueryData`로 항목을 빼고 삭제 identifier의 detail/live key만 `removeQueries`한다. 도메인 루트 전체 삭제(경로가 `/api/accounts`로 시작하는 predicate 같은 것)는 금지한다.

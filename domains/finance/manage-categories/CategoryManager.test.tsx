@@ -57,6 +57,26 @@ describe('CategoryManager', () => {
     expect(screen.queryByText('투자')).not.toBeInTheDocument()
   })
 
+  it('하위 카테고리는 depth에 비례해 들여쓴다(3단 아래도 계층이 보인다)', async () => {
+    mockApi({
+      'GET /api/finance/categories': {
+        items: [{
+          id: 'd0', type: 'ASSET', name: '깊이0', sortOrder: 0, system: false,
+          children: [{
+            id: 'd1', parentId: 'd0', type: 'ASSET', name: '깊이1', sortOrder: 0, system: false,
+            children: [{ id: 'd2', parentId: 'd1', type: 'ASSET', name: '깊이2', sortOrder: 0, system: false, children: [] }],
+          }],
+        }],
+      },
+      'GET /api/finance/groups': { items: [] },
+    })
+    renderApp(<CategoryManager />)
+
+    const indent = (name: string) => (screen.getByText(name).closest('li') as HTMLElement).style.paddingLeft
+    expect(await screen.findByText('깊이2')).toBeInTheDocument()
+    expect([indent('깊이0'), indent('깊이1'), indent('깊이2')]).toEqual(['1rem', '2.5rem', '4rem'])
+  })
+
   it('시스템 카테고리는 수정·삭제 버튼이 비활성화된다', async () => {
     await renderManager()
 

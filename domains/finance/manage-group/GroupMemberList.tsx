@@ -9,9 +9,7 @@ import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import type { FinanceGroupMember } from '@domains/finance/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 
-// nickname은 kista-api가 아직 내려주지 않는다(domains/finance/model/types.ts 참고) —
-// 항상 userId 앞 8자로 폴백해 렌더한다. 서버가 나중에 채워주기 시작하면 이 폴백은 자동으로
-// 안 쓰이게 되므로 지금 손댈 필요 없다.
+// kista-api가 닉네임을 내려준다. 닉네임이 없는 사용자(미설정)만 userId 앞 8자로 그린다.
 function memberLabel(member: FinanceGroupMember) {
   return member.nickname ?? member.userId.slice(0, 8)
 }

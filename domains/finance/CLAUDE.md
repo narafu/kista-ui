@@ -5,7 +5,7 @@
 ## finance 리소스
 
 - **네임스페이스**: `/api/finance/*` 하나를 소비한다. 리소스는 자산 스냅샷(`asset-snapshots`)·카테고리(`categories`, 4타입 CRUD)·계좌(`accounts`, CRUD)·월 마감(`monthly-closings`)·그룹(`groups`/멤버/초대)·거래내역(`transactions`)·예산(`budgets`)
-- **자산 스냅샷 필드**: `AssetSnapshot.categoryId`는 `finance_categories`(그룹 소유 2계층 트리) FK다
+- **자산 스냅샷 필드**: `AssetSnapshot.categoryId`는 `finance_categories`(개인·그룹 소유 카테고리 트리, depth 제한 없음) FK다
   - 응답의 `rootCategoryId`·`categoryName`·`accountName`을 그대로 렌더링에 쓴다(별도 이름 조회 불필요)
   - `assetClass`(`AssetClass` 6값)와 `market`(`Market` 2값)은 서버가 정의한 닫힌 enum이라 `useMeta()`의 `assetClasses`/`markets`(`labelOf('assetClasses'|'markets', code)`)로 라벨을 얻는다
   - 자산(ASSET) L1 카테고리 4개는 고정 UUID 시스템 시드(`f1000000-...-0401`~`0404`, 예적금/부동산/투자/대출)다. `SYSTEM_INVESTMENT_CATEGORY_ID` 등 4개 상수로 export한다
@@ -17,7 +17,7 @@
   - 사용자가 월을 고르기 전엔 `AssetOverview`도 같은 월 없는 키를 써 첫 진입에 한 번만 받는다
 - **자산 기록 목록**(`GET /asset-snapshots`): `month` 필수의 월 전량형이다 — 서버가 그 달만 주고(월 없으면 400) 카테고리 하위트리·자산군·시장·메모 필터와 정렬은 전량 안의 즉시 반응이라 UI(`AssetRecordList`)가 한다
   - 목록 응답은 `{ items }` 봉투이고 소비처가 `data?.items`를 읽는다
-  - 자산 등록 폼의 카테고리 Select는 기존 카테고리(L1+L2) 선택만 가능하다. 새 세부카테고리 생성은 `/finance` 설정 탭(`domains/finance/manage-categories`)에서 한다
+  - 자산 등록 폼의 카테고리 Select는 기존 카테고리(임의 depth 계단식) 선택만 가능하다. 새 세부카테고리 생성은 `/finance` 설정 탭(`domains/finance/manage-categories`)에서 한다
 - **자산 단건·삭제**: 단건 GET·벌크 삭제 엔드포인트가 없다
   - `loadAssetSnapshotById(id, month, token)`는 그 달 목록에서 find한다(목록의 편집·복제 링크가 `?month=`를 싣는다, month 없으면 null)
   - 자산 수정·삭제는 월별 목록 캐시를 upsert하지 않고 전역 무효화(`/api/finance` 아래 GET 전부)로 재조회한다. 이유: 수정으로 기준일이 다른 달로 옮겨질 수 있다
@@ -80,7 +80,7 @@
 - **계좌**: flat 목록이다. 응답 `accountNo`는 서버가 복호화한 평문(마스킹 없음)이라 목록 UI에서 뒷자리만 노출하는 건 UI 책임이다
 - **그룹**: 생성/삭제/이름수정 API가 없다 — 그룹은 무그룹 유저가 초대 코드를 발급할 때 서버가 만든다(1인 1그룹, 정책은 `manage-group/CLAUDE.md`)
   - 초대 코드는 발급 응답에서 한 번만 내려오고 재조회 불가다
-  - 멤버 응답(`FinanceGroupMember`)엔 `userId`/`role`만 있고 닉네임이 없어 `nickname ?? userId.slice(0,8)` 폴백이 최종 형태다
+  - 멤버 응답(`FinanceGroupMember`)은 `userId`·`role`·`nickname`(없을 수 있음)이다 — `nickname ?? userId.slice(0,8)`로 그린다
   - 멤버 삭제(`DELETE /api/finance/groups/{id}/members/{userId}`)는 탈퇴/추방 겸용이다(variables=대상 userId, 본인 또는 OWNER만 가능)
 
 ## 삭제 실행 취소·CSV 내보내기
