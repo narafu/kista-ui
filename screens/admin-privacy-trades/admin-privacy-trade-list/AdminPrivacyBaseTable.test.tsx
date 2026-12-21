@@ -8,6 +8,7 @@ import { renderApp } from '@testing/renderApp'
 import { privacyRangeParams } from '@domains/admin/privacy/model/range'
 import type { AdminPrivacyBase } from '@domains/admin/privacy/model/types'
 import { AdminPrivacyBaseTable } from './AdminPrivacyBaseTable'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 
 const base: AdminPrivacyBase = {
   id: 'base-1',
@@ -47,7 +48,8 @@ function renderSeededTable(bases: AdminPrivacyBase[], props: Partial<TableProps>
   const queryClient = createQueryClient()
   const merged = { ...DEFAULT_PROPS, ...props }
   queryClient.setQueryData(listQueryKey({ ...privacyRangeParams(merged.range), size: 10 }), { pages: [{ items: bases, hasMore: false }], pageParams: [undefined] })
-  return renderApp(<AdminPrivacyBaseTable {...merged} />, { queryClient })
+  // 등록 폼의 종목 후보는 PRIVACY 전략의 지원 종목(메타)이다
+  return renderApp(<AdminPrivacyBaseTable {...merged} />, { queryClient, meta: { strategyTypes: [strategyTypeMeta({ code: 'PRIVACY', availableTickers: ['SOXL'], tickerFixed: true })] } })
 }
 
 describe('AdminPrivacyBaseTable mobile UX', () => {
@@ -288,6 +290,8 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     await userEvent.click(screen.getByRole('button', { name: /매매표 등록/ }))
 
     const dialog = screen.getByRole('dialog')
+    // 종목은 메타 후보의 첫 종목이 기본으로 골라져 있다
+    expect(within(dialog).getByLabelText('종목')).toHaveTextContent('SOXL')
     fireEvent.change(within(dialog).getByLabelText('날짜'), { target: { value: '2026-08-01' } })
     await userEvent.type(within(dialog).getByLabelText('사이클 시작금액'), '1000')
     await userEvent.type(within(dialog).getByLabelText('평단가 (없으면 비움)'), '12.5')
@@ -347,5 +351,17 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     expect(await within(dialog).findByText('평단가는 0보다 커야 합니다.')).toBeInTheDocument()
     expect(within(dialog).getByText('보유는 0 이상의 정수여야 합니다.')).toBeInTheDocument()
     expect(bodiesOf(requests, 'PATCH')).toHaveLength(0)
+  })
+
+  it('주문 삭제를 확인하면 DELETE를 보내고 다이얼로그를 닫는다', async () => {
+    const second = { id: 'order-2', direction: 'SELL' as const, orderType: 'MOC' as const, price: 120, quantity: null }
+    const { requests } = renderTable([{ ...base, orders: [...base.orders, second] }], {}, { 'DELETE /api/admin/privacy-trade-bases/{baseId}/orders/{orderId}': undefined })
+    const table = await openDesktopDetails()
+    await userEvent.click(within(table).getByRole('button', { name: /\$100\.25.*삭제$/ }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '삭제' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('주문을 삭제했습니다'))
+    expect(bodiesOf(requests, 'DELETE').map((r) => r.path)).toEqual(['/api/admin/privacy-trade-bases/base-1/orders/order-1'])
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })

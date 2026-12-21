@@ -5,6 +5,8 @@ import { Plus, X } from 'lucide-react'
 import { z } from 'zod'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { IconButton } from '@shared/ui/IconButton'
@@ -49,6 +51,9 @@ export function PrivacyBaseFormDialog({ base, open, onClose }: Props) {
 }
 
 function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: () => void }) {
+  // 종목 후보는 PRIVACY 전략이 지원하는 종목(메타 availableTickers) — 서버가 그 밖의 값은 400으로 거부한다
+  const { meta } = useMeta()
+  const tickers = meta.strategyTypes.find((type) => type.code === 'PRIVACY')?.availableTickers ?? []
   // 단건 응답은 cycleBoundary·yearlyReset이 null이고 이웃 행 판정도 바뀔 수 있다 — 캐시에 넣지 않고 전역 무효화로 목록·시계열을 다시 받는다
   const createMutation = $api.useMutation('post', '/api/admin/privacy-trade-bases')
   const updateMutation = $api.useMutation('patch', '/api/admin/privacy-trade-bases/{id}')
@@ -69,7 +74,7 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
           holdings: String(base.holdings),
           orders: [],
         }
-      : { releaseDate: todayKst(), ticker: 'SOXL', currentCycleStart: '', currentCycleRealizedPnl: '0', avgPrice: '', holdings: '0', orders: [newOrderDraft()] },
+      : { releaseDate: todayKst(), ticker: tickers[0] ?? '', currentCycleStart: '', currentCycleRealizedPnl: '0', avgPrice: '', holdings: '0', orders: [newOrderDraft()] },
     mutation,
     toPayload: (v) => {
       const fields = {
@@ -78,7 +83,7 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
         avgPrice: v.avgPrice === '' ? null : Number(v.avgPrice),
         holdings: Number(v.holdings),
       }
-      // 종목은 자유 입력이다 — 스펙 enum 밖의 값은 서버가 400으로 거부한다
+      // 메타 후보에서 고른 값이다(후보가 비는 낡은 메타에서만 직접 입력) — 스펙 enum 밖의 값은 서버가 400으로 거부한다
       const ticker = v.ticker as AdminPrivacyBaseCreateRequest['ticker']
       return { create: { releaseDate: v.releaseDate, ticker, ...fields, orders: v.orders.map(toOrderRequest) }, update: fields }
     },
@@ -97,7 +102,16 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
             {(f) => <Input {...f} type="date" disabled={isPending} className="h-11" />}
           </FormField>
           <FormField control={control} name="ticker" label="종목" required>
-            {(f) => <Input {...f} maxLength={20} disabled={isPending} className="h-11" />}
+            {(f) => tickers.length > 0 ? (
+              <Select items={tickers.map((t) => ({ value: t, label: t }))} value={f.value} onValueChange={(v) => { if (v) f.onChange(v) }}>
+                <SelectTrigger id={f.id} className="h-11 w-full" disabled={isPending}><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  {tickers.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            ) : (
+              <Input {...f} maxLength={20} disabled={isPending} className="h-11" />
+            )}
           </FormField>
         </div>
       )}

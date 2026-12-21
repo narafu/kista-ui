@@ -1,11 +1,12 @@
 import { z } from 'zod'
 import { orderRequiresQuantity } from '@domains/admin/privacy/model/types'
+import { PRIVACY_ORDER_DIRECTIONS, PRIVACY_ORDER_TYPES } from '@domains/admin/privacy/model/options'
 import type { AdminPrivacyOrderRequest } from '@domains/admin/privacy/model/types'
 
 // 주문 한 행의 폼 값(숫자도 입력 문자열 그대로). BUY는 quantity 필수 — 서버가 400으로 거부하므로 선제 차단.
 export const privacyOrderSchema = z.object({
-  direction: z.enum(['BUY', 'SELL']),
-  orderType: z.enum(['LOC', 'MOC', 'LIMIT']),
+  direction: z.enum(PRIVACY_ORDER_DIRECTIONS),
+  orderType: z.enum(PRIVACY_ORDER_TYPES),
   price: z.string(),
   quantity: z.string(),
 }).superRefine((o, ctx) => {

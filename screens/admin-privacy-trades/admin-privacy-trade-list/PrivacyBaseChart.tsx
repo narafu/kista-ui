@@ -15,6 +15,7 @@ import { kstDateMinusDays } from '@shared/lib/date-range'
 import type { RangePreset } from '@shared/lib/date-range'
 import { buildPrivacyChartSeries, candleRangeFor, latestYearlyResetByTicker, sliceSeriesByRange } from './model/privacyChartSeries'
 import { ChartSkeleton, COMMON_LEGEND, LegendItems, useIsNarrow } from './privacyChartParts'
+import { useMeta } from '@domains/meta/providers/MetaProvider'
 
 // recharts는 무거워 Inner로 분리해 지연 로드한다 (asset-trend/AssetTrend + AssetTrendInner 패턴)
 const PrivacyBaseChartInner = dynamic(() => import('./PrivacyBaseChartInner'), {
@@ -31,18 +32,21 @@ interface Props {
 // 표와 같은 서버 의미의 기간 창 — LAST_N_DAYS는 오늘 포함 N일(from = 오늘−(N−1)), custom은 from~to 양끝 포함
 const LAST_DAYS = { '7d': 7, '30d': 30, '90d': 90, '180d': 180 } as const
 
-const DEFAULT_TICKER = 'SOXL'
-
 export function PrivacyBaseChart({ range, from, to }: Props) {
   const pathname = usePathname()
   const narrow = useIsNarrow()
   const searchParams = useSearchParams()
+  // 기본 종목은 PRIVACY 전략의 첫 지원 종목(메타) — 화면에 종목을 하드코딩하지 않는다
+  const { meta } = useMeta()
+  const defaultTicker = meta.strategyTypes.find((type) => type.code === 'PRIVACY')?.availableTickers[0]
   const { data: basesData, isError: basesError, isLoading: basesLoading, refetch: refetchBases } = $api.useQuery('get', '/api/admin/privacy-trade-bases/series')
   const allBases = useMemo(() => basesData?.items ?? [], [basesData])
   const tickers = useMemo(() => [...new Set(allBases.map((b) => b.ticker))].sort(), [allBases])
   // 선택 종목은 URL(?ticker=)이 SSOT — 공유·새로고침해도 유지된다. 목록에 없는 값은 기본 종목으로 돌린다
   const pickedTicker = searchParams.get('ticker')
-  const ticker = pickedTicker && tickers.includes(pickedTicker) ? pickedTicker : tickers.includes(DEFAULT_TICKER) ? DEFAULT_TICKER : tickers[0] ?? DEFAULT_TICKER
+  const ticker = pickedTicker && tickers.includes(pickedTicker)
+    ? pickedTicker
+    : defaultTicker && tickers.includes(defaultTicker) ? defaultTicker : tickers[0] ?? defaultTicker ?? ''
 
   function pickTicker(value: string | null) {
     if (!value) return
