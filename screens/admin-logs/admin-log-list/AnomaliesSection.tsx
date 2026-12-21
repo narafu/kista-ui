@@ -1,22 +1,21 @@
 import { Suspense } from 'react'
-import type { RangePreset } from '@shared/lib/date-range'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
 import { SectionError } from '@shared/ui/SectionError'
 import type { AdminAnomalies } from '@domains/admin/model/types'
-import { UrlRangeFilterBar } from '@domains/meta/ui/UrlRangeFilterBar'
 import { AccountTable } from './AccountTable'
+import { InactiveDaysFilter } from './InactiveDaysFilter'
+import type { InactiveDays } from './inactiveDays'
 
+// 일시중지 계좌는 지금 상태라 기간과 무관하다. 기준 선택은 비활성 계좌 판정(최근 N일 거래 없음)에만 쓴다
 export function AnomaliesSection({
-  anomalies, range, from, to,
+  anomalies, inactiveDays,
 }: {
   /** null이면 조회 실패 */
   anomalies: AdminAnomalies | null
-  range: RangePreset
-  from?: string
-  to?: string
+  inactiveDays: InactiveDays
 }) {
   const total = anomalies ? anomalies.pausedAccounts.length + anomalies.inactiveAccounts.length : 0
   return (
@@ -26,11 +25,6 @@ export function AnomaliesSection({
           이상 징후
           {total > 0 && <Badge tone="warn" size="sm" className="ml-2">{total}</Badge>}
         </SectionTitle>
-        <div className="flex items-center gap-2">
-          <Suspense fallback={null}>
-            <UrlRangeFilterBar current={range} from={from} to={to} paramPrefix="ano" />
-          </Suspense>
-        </div>
       </div>
       {!anomalies ? (
         <SectionError message="이상 징후를 불러오지 못했습니다." serverRetry />
@@ -54,13 +48,18 @@ export function AnomaliesSection({
           <div>
             <h3 className="text-sm font-semibold text-muted-foreground mb-2">
               비활성 계좌{' '}
-              <span className="font-normal">(7일 거래 없음)</span>
+              <span className="font-normal">({inactiveDays}일 거래 없음)</span>
               {anomalies.inactiveAccounts.length > 0 && (
                 <span className="ml-2 font-medium text-foreground">
                   {anomalies.inactiveAccounts.length}
                 </span>
               )}
             </h3>
+            <div className="mb-2">
+              <Suspense fallback={null}>
+                <InactiveDaysFilter current={inactiveDays} />
+              </Suspense>
+            </div>
             {anomalies.inactiveAccounts.length === 0 ? (
               <EmptyState message="비활성 계좌가 없습니다." />
             ) : (
