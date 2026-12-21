@@ -21,7 +21,8 @@
 - **자산 단건·삭제**: 단건 GET·벌크 삭제 엔드포인트가 없다
   - `loadAssetSnapshotById(id, month, token)`는 그 달 목록에서 find한다(목록의 편집·복제 링크가 `?month=`를 싣는다, month 없으면 null)
   - 자산 수정·삭제는 월별 목록 캐시를 upsert하지 않고 전역 무효화(`/api/finance` 아래 GET 전부)로 재조회한다. 이유: 수정으로 기준일이 다른 달로 옮겨질 수 있다
-  - `useDeleteManyAssetSnapshotsMutation`은 개별 DELETE를 `Promise.allSettled`로 병렬 호출한다
+  - 한 건 삭제는 거래·카테고리처럼 `$api.useMutation` + `deleteWithUndo`(서버 사유가 전역 토스트로 뜬다). 선택 삭제만 `useDeleteManyAssetSnapshotsMutation`이 개별 DELETE를 `Promise.allSettled`로 병렬 호출하고, 실패 안내에 첫 실패의 서버 사유(`failureReason`)를 붙인다
+  - 그 달이 마감되면(`isMonthClosed`) 선택을 비운다 — 체크박스는 잠기는데 선택이 남으면 "선택 삭제"가 전부 409가 된다
 - **월 마감**은 `PATCH /monthly-closings/{month}`
 
 ## 그룹 스코프
@@ -82,7 +83,7 @@
 
 ## 삭제 실행 취소·CSV 내보내기
 
-- **실행 취소**: 거래·자산 기록·계좌·카테고리 삭제는 확인 없이 바로 지우고 성공 토스트의 "실행 취소"가 `POST …/{id}/restore`(204, 멱등)를 부른다(`shared/ui/undoableDelete`). 거절(403 남의 기록·409 마감월·계좌번호/이름 충돌·400 상위 카테고리나 연결 계좌 삭제됨·입력자 탈퇴)은 서버 detail이 전역 토스트로 뜬다. 자산 다건 삭제는 성공한 id마다 restore를 부른다. 토스트가 사라진 뒤의 복구 화면(휴지통)은 만들지 않는다. 연타는 `ShareableRowActions`의 `deletePending`으로 막는다
+- **실행 취소**: 거래·자산 기록·계좌·카테고리 삭제는 확인 없이 바로 지우고 성공 토스트의 "실행 취소"가 `POST …/{id}/restore`(204, 멱등)를 부른다(`shared/ui/undoableDelete`). 거절(403 남의 기록·409 마감월·계좌번호/이름 충돌·400 상위 카테고리나 연결 계좌 삭제됨·입력자 탈퇴)은 서버 detail이 전역 토스트로 뜬다. 자산 다건 삭제의 실행 취소는 성공한 id들의 restore를 한 mutation(`useRestoreManyAssetSnapshotsMutation`)으로 묶어 무효화를 한 번만 한다. 토스트가 사라진 뒤의 복구 화면(휴지통)은 만들지 않는다. 연타는 `ShareableRowActions`의 `deletePending`으로 막는다
 - **확인을 남기는 삭제**: 예산(서버 하드 삭제, 복구 없음)·그룹 탈퇴·강퇴·관리자 시스템 카테고리(`/api/admin/finance/categories`, 복구 없음)
 - **CSV**: 거래 목록·자산 기록 목록이 `CsvExportLink`로 서버 `…/export`를 받는다. 거래는 목록 조회 객체 그대로(`from`/`to`, 기간이 월·연 `Period`라 서버 `range` 프리셋으로 옮기지 않는다), 자산은 `month`·`categoryId`·`assetClass`·`market`·`memo`(목록 GET에는 `memo`가 없어 화면은 UI가 거르고, export는 같은 규칙 — trim·대소문자 무시 부분 일치 — 으로 서버가 거른다). 열·인코딩(UTF-8 BOM)은 서버 소유
 
