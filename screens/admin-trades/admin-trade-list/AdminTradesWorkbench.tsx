@@ -2,7 +2,7 @@
 
 import { $api } from '@shared/api/client'
 import { useAdminTradesQuery } from '@domains/admin/hooks/useAdminQueries'
-import { userLabel } from '@domains/admin/model/userLabel'
+import { useAdminUserOptions } from '@domains/admin/hooks/useAdminUserOptions'
 import { SectionError } from '@shared/ui/SectionError'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { PAGE_SIZE, type PeriodQuery } from '@shared/lib/date-range'
@@ -34,25 +34,18 @@ export function AdminTradesWorkbench({ period }: Props) {
   const [selectedStatus, setStatusParam] = useUrlState('status', (raw) =>
     (meta.orderStatuses ?? []).some((i) => i.code === raw) ? (raw as OrderStatus) : undefined)
 
-  // 필터 드롭다운 후보 — 가입일 내림차순 첫 200명(서버 size 상한).
-  // ponytail: 첫 페이지만 — 사용자가 200명을 넘으면 검색형 선택으로 바꾼다
-  const userOptionsQuery = $api.useQuery('get', '/api/admin/users', { params: { query: { size: 200 } } })
-  // 사용자 선택 → 계좌 → 전략 순으로 이어지는 드롭다운 체인. enabled로 선행 선택이 비었을 때 조회 자체를 막는다
+  const userOptions = useAdminUserOptions(selectedUserId || undefined)
+  // 사용자 선택 → 계좌 → 전략 순으로 이어지는 드롭다운 체인. 계좌 응답이 계좌별 전략 목록을 함께 준다
   const accountsQuery = $api.useQuery(
     'get', '/api/admin/users/{userId}/accounts',
     { params: { path: { userId: selectedUserId } } },
     { enabled: !!selectedUserId },
   )
-  const strategiesQuery = $api.useQuery(
-    'get', '/api/admin/accounts/{accountId}/strategies',
-    { params: { path: { accountId: selectedAccountId } } },
-    { enabled: !!selectedAccountId },
-  )
-  // 계좌 현황 목록도 계좌별 전략 상태 배지를 싣는다 — 전역 규칙(/api/admin/accounts)이 둘 다 다시 받는다.
+  // 전역 규칙이 계좌 현황(/api/admin/accounts)을 다시 받고, 고른 사용자의 계좌·전략 목록(/api/admin/users 아래)도 더한다.
   // 일시중지는 오늘 미체결 주문을 취소하고 이상 징후의 일시중지 계좌도 바꾸므로 거래 목록·운영 로그도 다시 받는다
   // 실패 토스트는 전역 MutationCache가 띄운다 — 여기서 배너를 또 띄우면 중복이다
   const statusMutation = $api.useMutation('patch', '/api/admin/accounts/{accountId}/strategies/{strategyId}/status', {
-    meta: { invalidates: ['/api/admin/trades', '/api/admin/logs'] },
+    meta: { invalidates: ['/api/admin/users', '/api/admin/trades', '/api/admin/logs'] },
   })
   const {
     items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
@@ -67,16 +60,10 @@ export function AdminTradesWorkbench({ period }: Props) {
   })
 
   const accounts = accountsQuery.data?.items ?? []
-  const strategies = strategiesQuery.data?.items ?? []
+  const strategies = accounts.find((account) => account.id === selectedAccountId)?.strategies ?? []
 
-  // 계좌/전략 조회 실패는 toast가 아니라 이 인라인 배너(AdminTradesFeedback)로 표시한다 — 운영 개입 화면이라 고정 배너가 낫다
-  const actionError =
-    (selectedUserId && accountsQuery.isError ? '계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
-    ?? (strategiesQuery.isError ? '전략 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null)
-
-  const users = (userOptionsQuery.data?.items ?? []).map((user) => ({ id: user.id, label: userLabel(user.nickname, user.id) }))
-  // 후보(첫 200명) 밖 사용자의 링크도 select 라벨이 비지 않게 값 자체를 항목으로 둔다
-  const userOptions = selectedUserId && !users.some((u) => u.id === selectedUserId) ? [...users, { id: selectedUserId, label: selectedUserId }] : users
+  // 계좌 조회 실패는 toast가 아니라 이 인라인 배너(AdminTradesFeedback)로 표시한다 — 운영 개입 화면이라 고정 배너가 낫다
+  const actionError = selectedUserId && accountsQuery.isError ? '계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.' : null
   const selectedStrategy = strategies.find((strategy) => strategy.id === selectedStrategyId) ?? null
   const filtered = !!selectedUserId || !!selectedDirection || !!selectedStatus
 

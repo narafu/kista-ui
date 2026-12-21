@@ -5,11 +5,12 @@ import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { strategyTypeShort } from '@domains/strategy/model/badges'
+import type { AdminUserOption } from '@domains/admin/hooks/useAdminUserOptions'
 
 const ALL = 'ALL'
 
 interface Props {
-  owners: { userId: string; label: string }[]
+  owners: AdminUserOption[]
   owner?: string
   broker?: string
   strategyType?: string
@@ -37,7 +38,7 @@ function AdminAccountsFilterBarContent({ owners, owner: ownerParam, broker: brok
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <Select
-        items={[{ value: ALL, label: '전체 소유자' }, ...owners.map((o) => ({ value: o.userId, label: o.label }))]}
+        items={[{ value: ALL, label: '전체 소유자' }, ...owners.map((o) => ({ value: o.id, label: o.label }))]}
         value={owner}
         onValueChange={(v) => { if (v) setParam('owner', v) }}
       >
@@ -46,7 +47,7 @@ function AdminAccountsFilterBarContent({ owners, owner: ownerParam, broker: brok
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>전체 소유자</SelectItem>
-          {owners.map((o) => <SelectItem key={o.userId} value={o.userId}>{o.label}</SelectItem>)}
+          {owners.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
         </SelectContent>
       </Select>
 

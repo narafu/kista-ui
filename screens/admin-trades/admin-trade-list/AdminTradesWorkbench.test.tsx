@@ -67,7 +67,7 @@ const accounts: AdminAccount[] = [
     nickname: '홍길동 계좌',
     accountNoMasked: '123-45****',
     broker: 'TOSS',
-    strategies: [],
+    strategies: [], // withStrategy로 채운다
   },
   {
     id: ACCOUNT_2,
@@ -99,6 +99,9 @@ const strategies: AdminStrategy[] = [
   },
 ]
 
+// 계좌 응답이 계좌별 전략 목록을 함께 준다 — 첫 계좌에 전략을 싣는다
+const accountsWith = (strategy: AdminStrategy = strategies[0]) => ({ items: [{ ...accounts[0], strategies: [strategy] }, accounts[1]] })
+
 type Handlers = Parameters<typeof mockApi>[0]
 const page = <T,>(items: T[]) => ({ items, hasMore: false })
 
@@ -106,9 +109,8 @@ const page = <T,>(items: T[]) => ({ items, hasMore: false })
 function setup(overrides: Handlers = {}) {
   return mockApi({
     'GET /api/admin/users': page(users) as never,
-    'GET /api/admin/users/{userId}/accounts': { items: accounts },
+    'GET /api/admin/users/{userId}/accounts': accountsWith(),
     'GET /api/admin/trades': page(trades) as never,
-    'GET /api/admin/accounts/{accountId}/strategies': { items: strategies.slice(0, 1) },
     'PATCH /api/admin/accounts/{accountId}/strategies/{strategyId}/status': undefined,
     ...overrides,
   })
@@ -160,8 +162,9 @@ describe('AdminTradesWorkbench', () => {
 
     await pick(user, '계좌 선택', '토스증권 · 홍길동 계좌 · 123-45****')
 
-    await waitFor(() => expect(pathsOf(requests, 'GET', `/api/admin/accounts/${ACCOUNT_1}/strategies`)).toHaveLength(1))
+    // 전략 후보는 계좌 응답에 실려 와 따로 조회하지 않는다
     await waitFor(() => expect(strategySelect).not.toBeDisabled())
+    expect(pathsOf(requests, 'GET', `/api/admin/accounts/${ACCOUNT_1}/strategies`)).toHaveLength(0)
 
     await pick(user, '전략 선택', 'INFINITE · TSLA')
 
@@ -182,7 +185,7 @@ describe('AdminTradesWorkbench', () => {
     setup({
       'GET /api/admin/users/{userId}/accounts': {
         items: [
-          ...accounts,
+          ...accountsWith().items,
           { id: ACCOUNT_NO_NUMBER, userId: USER_1, ownerNickname: '홍길동', nickname: '메리츠 계좌', accountNoMasked: null, broker: 'TOSS', strategies: [] },
         ],
       },
@@ -201,7 +204,7 @@ describe('AdminTradesWorkbench', () => {
     // 상태 변경 뒤 전역 무효화가 전략 목록을 다시 받는다 — 두 번째 응답부터 일시중지
     let strategyCalls = 0
     const { requests } = setup({
-      'GET /api/admin/accounts/{accountId}/strategies': () => ({ items: [{ ...strategies[0], status: strategyCalls++ === 0 ? 'ACTIVE' : 'PAUSED' }] }),
+      'GET /api/admin/users/{userId}/accounts': () => accountsWith({ ...strategies[0], status: strategyCalls++ === 0 ? 'ACTIVE' : 'PAUSED' }),
     })
 
     renderWorkbench()
@@ -223,7 +226,7 @@ describe('AdminTradesWorkbench', () => {
 
     await waitFor(() => expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)).toHaveLength(1))
     expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)[0].body).toEqual({ status: 'PAUSED' })
-    await waitFor(() => expect(pathsOf(requests, 'GET', `/api/admin/accounts/${ACCOUNT_1}/strategies`)).toHaveLength(2))
+    await waitFor(() => expect(pathsOf(requests, 'GET', `/api/admin/users/${USER_1}/accounts`)).toHaveLength(2))
     await waitFor(() => expect(screen.getByText('현재 전략 상태: 일시중지')).toBeInTheDocument())
     // 일시중지는 오늘 미체결 주문을 취소한다 — 아래 거래 목록도 다시 받는다
     await waitFor(() => expect(pathsOf(requests, 'GET', '/api/admin/trades').length).toBeGreaterThan(tradesBefore))
@@ -331,7 +334,7 @@ describe('AdminTradesWorkbench', () => {
   it('계좌 조회가 실패한 뒤 다른 사용자를 고르면 오류 배너가 사라진다', async () => {
     const user = userEvent.setup()
     let accountCalls = 0
-    setup({ 'GET /api/admin/users/{userId}/accounts': () => (accountCalls++ === 0 ? apiError(500) : { items: accounts }) })
+    setup({ 'GET /api/admin/users/{userId}/accounts': () => (accountCalls++ === 0 ? apiError(500) : accountsWith()) })
 
     renderWorkbench()
 
@@ -398,7 +401,7 @@ describe('AdminTradesWorkbench', () => {
 
   it('종료 전략을 고르면 현재 상태만 보이고 재개 버튼이 없다', async () => {
     visit(`?user=${USER_1}&broker=TOSS&account=${ACCOUNT_1}&strategy=${STRATEGY_1}`)
-    setup({ 'GET /api/admin/accounts/{accountId}/strategies': { items: [{ ...strategies[0], status: 'ARCHIVED' }] } })
+    setup({ 'GET /api/admin/users/{userId}/accounts': accountsWith({ ...strategies[0], status: 'ARCHIVED' }) })
 
     renderWorkbench()
 

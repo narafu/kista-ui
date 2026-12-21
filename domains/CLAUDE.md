@@ -50,7 +50,7 @@
 - **목록**(사용자·거래·계좌·감사 로그·오류 로그)은 커서 페이지형이라 캐시가 전량이 아니다. 커서 훅(`useAdminUsersQuery` 등)만 남기고 키는 `$api` 경로 키 모양이다.
   - 승인·거절·역할 변경·탈퇴는 `$api.useMutation`이고 캐시를 직접 고치지 않는다. 전역 규칙이 `/api/admin/users` 아래 GET을 다시 받고 `meta.invalidates`가 통계를 더한다. 탈퇴는 그 사용자의 계좌·거래도 사라져 통계·거래·계좌·로그까지 더한다.
   - 오류 로그 일괄 삭제(`useDeleteAdminErrorLogsMutation`)는 건별 DELETE라 `invalidateApiPaths`로 목록을 다시 받는다(받은 행을 다 지우면 남은 페이지에 닿지 못한다).
-  - 드롭다운 후보는 `$api.useQuery('get', '/api/admin/users', { params: { query: { size: 200 } } })`, 사용자→계좌→전략 체인은 `/api/admin/users/{userId}/accounts`·`/api/admin/accounts/{accountId}/strategies`를 `enabled`로 직접 쓴다.
+  - 사용자 드롭다운 후보는 `useAdminUserOptions(selectedId)`(첫 200명 + URL로 들어온 후보 밖 id). 사용자→계좌→전략 체인은 `/api/admin/users/{userId}/accounts` 하나를 `enabled`로 쓴다 — 계좌 응답이 계좌별 전략을 함께 줘서 전략 목록을 따로 받지 않는다. 전략 상태 변경은 `/api/admin/users`·거래·로그를 함께 무효화한다.
 - **privacy**: 표는 커서 페이지형 `/api/admin/privacy-trade-bases`(`useAdminPrivacyBasesQuery`, 기간은 `range`·`from`/`to`·`sinceYearlyReset` 중 하나, 화면 프리셋은 `privacyRangeParams`가 바꾼다 — 'ytd'는 종목별 최근 연초 재설정 이후). 차트·종목 드롭다운은 전량형 `/series`(최근 5년). 등록·수정·삭제는 전역 규칙이 목록·시계열을 함께 다시 받는다.
 - **운영 설정**(`domains/admin/settings`): `$api`로 `GET/PUT /api/admin/settings`를 쓴다. 편집 타입(`RuntimeConfig`·`RuntimeFieldSettings`)은 `model/runtimeSettings.ts`다. 자산 등록 폼의 운용전략 추천 목록은 여기가 아니라 유저별 설정이다(`User.strategySuggestions`, `domains/finance/manage-strategy-suggestions`).
   - 저장은 optimistic update 없이 응답을 캐시에 넣고 `router.refresh()`로 레이아웃 meta를 다시 받는다. 승인 필수 해제 시 호출부 `onSuccess`가 `invalidateApiPaths`로 관리자 사용자 목록·통계를 `refetchType: 'all'`로 다시 받는다.
