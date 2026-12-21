@@ -248,12 +248,12 @@ describe('BudgetManager', () => {
 
       await user.click(screen.getByRole('button', { name: '복제' }))
       const dialog = await screen.findByRole('dialog', { name: '예산 복제' })
-      expect(within(dialog).getByText(/원본과 적용 기간이 겹치면 저장되지 않습니다/)).toBeInTheDocument()
+      // 서버는 겹치는 앞쪽 예산을 줄이거나 거부한다 — "저장되지 않습니다"로 단정하지 않는다
+      expect(within(dialog).getByText(/기간이 겹치는 예산이 있으면 앞쪽을 줄이거나 저장이 거부될 수 있습니다/)).toBeInTheDocument()
       expect(within(dialog).getByLabelText('월 예산')).toHaveValue('100,000')
-      expect(within(dialog).getByLabelText('적용 시작일')).toHaveValue('2026-01-01')
 
-      await user.clear(within(dialog).getByLabelText('적용 시작일'))
-      await user.type(within(dialog).getByLabelText('적용 시작일'), '2026-09-01')
+      await user.click(within(dialog).getByRole('button', { name: '적용 시작 월 2026년 1월' }))
+      await user.click(await screen.findByRole('button', { name: '2026년 9월' }))
       await user.click(within(dialog).getByRole('button', { name: '추가' }))
 
       await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
