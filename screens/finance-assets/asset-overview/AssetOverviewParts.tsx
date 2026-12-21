@@ -4,9 +4,9 @@ import { MeterBar } from '@shared/ui/MeterBar'
 import { pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'
-import { SYSTEM_LOAN_CATEGORY_ID } from '@domains/finance/lib/aggregate'
+import { SYSTEM_LOAN_CATEGORY_ID, orderedAssetCategoryIds } from '@domains/finance/lib/aggregate'
 import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
-import { useAssetCategoryLabel } from '@domains/finance/hooks/useFinanceQueries'
+import { useAssetCategoryLookup } from '@domains/finance/hooks/useFinanceQueries'
 import type { AssetMonthlySummary } from '@domains/finance/model/types'
 import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 
@@ -98,32 +98,43 @@ export function CategorySection({ breakdown, delta, selectedCategoryId, onCatego
   // 카테고리 행 클릭 — 아래 자산 기록 목록을 그 카테고리로 필터한다. 상태는 페이지(app)가 소유.
   onCategorySelect: (categoryId: string) => void
 }) {
-  const labelOf = useAssetCategoryLabel()
+  const { labelOf, isDeleted } = useAssetCategoryLookup()
   const total = breakdown.reduce((sum, entry) => sum + entry.amount, 0)
+  // 서버가 고정 L1 4개 뒤에 사용자 루트·삭제된 루트를 붙여 준다 — 응답 순서 그대로 그리고 색도 그 순서로 매긴다(구성비 카드와 같은 색)
+  const orderedIds = orderedAssetCategoryIds([breakdown])
   return (
     <div className="space-y-3">
       <h3 className="text-sm font-semibold text-foreground">카테고리별 현황</h3>
       <div className="space-y-2">
-        {breakdown.map((entry) => (
-          <button
-            key={entry.categoryId}
-            type="button"
-            onClick={() => onCategorySelect(entry.categoryId)}
-            aria-pressed={entry.categoryId === selectedCategoryId}
-            className={cn(ROW_BUTTON_CLASS, entry.categoryId === selectedCategoryId && 'bg-muted')}
-          >
+        {breakdown.map((entry) => {
+          const bar = (
             <BreakdownBar
               label={labelOf(entry.categoryId)}
               amount={entry.amount}
               percent={percentOf(entry.amount, total)}
               delta={delta(entry.categoryId, entry.amount)}
-              color={assetCategoryColor(entry.categoryId)}
+              color={assetCategoryColor(orderedIds, entry.categoryId)}
               isLiability={entry.categoryId === SYSTEM_LOAN_CATEGORY_ID}
               revealable={false}
             />
-            <span className="sr-only">내역 보기</span>
-          </button>
-        ))}
+          )
+          // 삭제된 루트는 카테고리 필터로 고를 수 없어 행을 누르지 않게 둔다(합계에는 들어 있다)
+          if (isDeleted(entry.categoryId)) {
+            return <div key={entry.categoryId} className="px-1 py-0.5">{bar}</div>
+          }
+          return (
+            <button
+              key={entry.categoryId}
+              type="button"
+              onClick={() => onCategorySelect(entry.categoryId)}
+              aria-pressed={entry.categoryId === selectedCategoryId}
+              className={cn(ROW_BUTTON_CLASS, entry.categoryId === selectedCategoryId && 'bg-muted')}
+            >
+              {bar}
+              <span className="sr-only">내역 보기</span>
+            </button>
+          )
+        })}
       </div>
     </div>
   )

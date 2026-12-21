@@ -12,7 +12,7 @@ import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { fmtKrwAxisTick, fmtShortYearMonth } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { ASSET_CLASS_ORDER, ASSET_L1_CATEGORY_IDS } from '@domains/finance/lib/aggregate'
+import { ASSET_CLASS_ORDER, orderedAssetCategoryIds } from '@domains/finance/lib/aggregate'
 import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
 import { useAssetCategoryLabel, useAssetTrendQuery } from '@domains/finance/hooks/useFinanceQueries'
 import type { AssetClass } from '@domains/finance/model/types'
@@ -56,14 +56,16 @@ interface Props {
 }
 
 export default function AssetTrendInner({ month, range = 12 }: Props) {
-  // 서버가 점마다 순자산·총자산·L1 카테고리별·자산군별(0 포함) 금액을 모두 준다 — 모드 전환은 재조회 없이 고른다.
+  // 서버가 점마다 순자산·총자산·루트 카테고리별·자산군별(0 포함) 금액을 모두 준다 — 모드 전환은 재조회 없이 고른다.
   const { data, isLoading, isError, isPlaceholderData } = useAssetTrendQuery(range, month)
   const { labelOf } = useMeta()
   const categoryLabel = useAssetCategoryLabel()
   const [mode, setMode] = useState<TrendMode>('netWorth')
   const [pickedSelector, setPickedSelector] = useState<string | null>(null)
 
-  const itemOptions: string[] = mode === 'category' ? ASSET_L1_CATEGORY_IDS : mode === 'assetClass' ? ASSET_CLASS_ORDER : []
+  // 카테고리 항목은 응답의 루트 순서 — 고정 L1 4개 뒤에 사용자 루트·삭제된 루트가 붙는다(고정 목록으로 그리면 빠진다)
+  const categoryIds = useMemo(() => orderedAssetCategoryIds((data?.points ?? []).map((point) => point.byCategory)), [data])
+  const itemOptions: string[] = mode === 'category' ? categoryIds : mode === 'assetClass' ? ASSET_CLASS_ORDER : []
   const selectorOptions = itemOptions.length > 0 ? [ALL_SELECTOR, ...itemOptions] : []
 
   // 명시적으로 고른 값이 현재 모드의 선택지에 없으면(모드 전환 등) 첫 번째 선택지로 폴백한다.
@@ -74,7 +76,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
   const itemLabel = (option: string) =>
     mode === 'category' ? categoryLabel(option) : labelOf('assetClasses', option)
   const itemColor = (option: string) =>
-    mode === 'category' ? assetCategoryColor(option) : assetClassColor(option as AssetClass)
+    mode === 'category' ? assetCategoryColor(categoryIds, option) : assetClassColor(option as AssetClass)
 
   const selectorItems = selectorOptions.map((option) => ({
     value: option,
@@ -103,7 +105,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
       ...Object.fromEntries(keys.map((option) => [option, amountOf(point, option)])),
     }))
     return { trend: rows, seriesKeys: keys }
-    // itemOptions는 mode로 결정되는 모듈 상수라 mode만 의존성에 둔다
+    // itemOptions는 mode·data(categoryIds)로 결정돼 그 둘을 의존성에 둔다
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [data, mode, effectiveSelector, isAll])
 

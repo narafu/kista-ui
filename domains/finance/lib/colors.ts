@@ -1,6 +1,5 @@
 import {
   ASSET_CLASS_ORDER,
-  ASSET_L1_CATEGORY_IDS,
   SYSTEM_INVESTMENT_CATEGORY_ID,
   SYSTEM_LOAN_CATEGORY_ID,
 } from './aggregate'
@@ -27,9 +26,11 @@ function colorAt(index: number): string {
   return ASSET_CHART_COLORS[index % ASSET_CHART_COLORS.length]
 }
 
-// 카테고리는 L1 4종 고정이라 양쪽 카드가 항상 같은 ASSET_L1_CATEGORY_IDS 순서를 그대로 쓴다.
-export function assetCategoryColor(categoryId: string): string {
-  return colorAt(ASSET_L1_CATEGORY_IDS.indexOf(categoryId))
+// 자산 카테고리는 고정 L1 4개 뒤에 사용자 루트 등이 붙는다 — 호출부가 응답의 루트 순서(orderedAssetCategoryIds)를
+// 넘기면 그 안의 위치로 색을 매긴다. 서버가 모든 집계에 같은 루트 순서를 실어 카드끼리 항목별 색이 일치하고,
+// 고정 L1은 항상 앞 4자리라 예전 색 그대로다.
+export function assetCategoryColor(orderedIds: readonly string[], categoryId: string): string {
+  return colorAt(orderedIds.indexOf(categoryId))
 }
 
 // 자산 기록 목록의 L1 카테고리 배지 톤(shared/ui/Badge tone) — 투자는 브랜드, 대출은 부채라 error, 나머지는 중립.

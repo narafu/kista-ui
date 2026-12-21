@@ -9,13 +9,14 @@ import type { AssetCompositionColumn } from '@domains/finance/model/types'
 const SYSTEM_INVESTMENT_CATEGORY_ID = 'f1000000-0000-4000-8000-000000000403'
 
 // basis별 응답을 따로 준다 — 서버가 카테고리(대출 포함)·자산군(대출 제외) 구성비를 나눠 계산한다.
-function setup({ category = [], assetClass = [], composition }: {
+function setup({ category = [], assetClass = [], composition, categories = assetCategoriesReply() }: {
   category?: AssetCompositionColumn[]
   assetClass?: AssetCompositionColumn[]
   composition?: Parameters<typeof mockApi>[0]['GET /api/finance/asset-snapshots/composition']
+  categories?: ReturnType<typeof assetCategoriesReply>
 } = {}) {
   return mockApi({
-    'GET /api/finance/categories': assetCategoriesReply(),
+    'GET /api/finance/categories': categories,
     'GET /api/finance/asset-snapshots/composition':
       composition ?? ((req) => ({ columns: req.query.get('basis') === 'CATEGORY' ? category : assetClass })),
   })
@@ -73,6 +74,26 @@ describe('AssetCompositionInner', () => {
     expect(screen.getByText('예적금')).toBeInTheDocument()
     expect(screen.getByText('대출')).toBeInTheDocument()
     expect(screen.getByText('부동산')).toBeInTheDocument()
+  })
+
+  it('고정 L1 뒤에 붙은 사용자 루트·삭제된 루트도 범례에 그리고, 금액 없는 사용자 루트는 뺀다', async () => {
+    const userRoot = { id: 'user-root', type: 'ASSET' as const, name: '가상자산', sortOrder: 10, system: false, children: [] }
+    const idleRoot = { id: 'idle-root', type: 'ASSET' as const, name: '빈 루트', sortOrder: 11, system: false, children: [] }
+    setup({
+      categories: assetCategoriesReply([userRoot, idleRoot]),
+      category: [column([
+        { item: SYSTEM_INVESTMENT_CATEGORY_ID, amount: 1_000_000 },
+        { item: 'user-root', amount: 500_000 },
+        { item: 'idle-root', amount: 0 },
+        { item: 'deleted-root', amount: 250_000 },
+      ])],
+    })
+    renderApp(<AssetCompositionInner />)
+
+    expect(await screen.findByText('가상자산')).toBeInTheDocument()
+    expect(screen.getByText('삭제된 카테고리')).toBeInTheDocument()
+    expect(screen.queryByText('빈 루트')).not.toBeInTheDocument()
+    expect(screen.getByText('투자')).toBeInTheDocument()
   })
 
   it('자산군 구성비는 실제로 금액이 있는 자산군만 범례에 표시한다', async () => {

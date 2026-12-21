@@ -8,7 +8,10 @@ const ASSET_CATEGORY_NAMES: [string, string][] = [
   ['f1000000-0000-4000-8000-000000000404', '대출'],
 ]
 
-/** `GET /api/finance/categories`(type=ASSET) 응답 — L1 4개 */
-export const assetCategoriesReply = (): { items: FinanceCategory[] } => ({
-  items: ASSET_CATEGORY_NAMES.map(([id, name], sortOrder) => ({ id, type: 'ASSET', name, sortOrder, system: true, children: [] })),
+/** `GET /api/finance/categories`(type=ASSET) 응답 — L1 4개 뒤에 extraRoots(사용자가 만든 루트 등)를 붙인다 */
+export const assetCategoriesReply = (extraRoots: FinanceCategory[] = []): { items: FinanceCategory[] } => ({
+  items: [
+    ...ASSET_CATEGORY_NAMES.map(([id, name], sortOrder): FinanceCategory => ({ id, type: 'ASSET', name, sortOrder, system: true, children: [] })),
+    ...extraRoots,
+  ],
 })

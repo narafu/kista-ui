@@ -26,7 +26,9 @@
   - 수입/소비/저축 추이는 서버 `transactions/trend` 쿼리를 카드가 직접 쓴다(`'all'`은 `range` 생략). 로딩이 분리돼 기간 변경 시 추이 카드만 스켈레톤이 된다
 - **구조·순서**: `asset-trend`(recharts LineChart)·`asset-composition`(recharts 스택 BarChart ×2)은 각각 Shell + `next/dynamic({ ssr: false })` Inner 분리 구조다. 모바일/PC 모두 추이-구성비 순서다
 - **서버 집계 응답을 그대로 그린다**: 순자산·카테고리별/자산군별 현황·구성비·기록 점검은 화면에서 원본 목록으로 다시 계산하지 않는다
-  - `assetClass`/`market` 라벨은 `useMeta()`의 `labelOf('assetClasses'|'markets', code)`, L1 카테고리 라벨은 `useAssetCategoryLabel()`로 얻는다(화면에 라벨 맵을 따로 두지 않는다)
+  - `assetClass`/`market` 라벨은 `useMeta()`의 `labelOf('assetClasses'|'markets', code)`, 루트 카테고리 라벨은 `useAssetCategoryLabel()`로 얻는다(화면에 라벨 맵을 따로 두지 않는다)
+  - 카테고리 항목은 응답 기준으로 그린다: 서버가 요약 `categoryBreakdown`·추이 `byCategory`·구성비 CATEGORY에 고정 L1 4개 뒤로 사용자가 만든 자산 루트·관리자가 더한 시스템 루트·기록이 가리키는 삭제된 루트를 sortOrder·이름 순으로 붙인다. `orderedAssetCategoryIds`(고정 L1 + 응답 순서)로 항목·색 순서를 정하고 `assetCategoryColor(orderedIds, id)`로 색을 매겨 세 카드가 같은 색이다. 고정 목록으로 그리면 그 밖의 루트가 빠져 합계·구성비가 100%에 못 미친다
+  - 목록에 없는 id(삭제된 루트)는 "삭제된 카테고리"(`DELETED_CATEGORY_LABEL`)로 보이고, 카테고리별 현황에서 그 행은 누를 수 없다(기록 목록 필터로 고를 수 없다). 구성비 범례는 고정 L1과 금액이 잡힌 루트만 올린다. 기록 점검 `missingCategoryIds`에는 사용자 루트도 오며 목록에서 이름을 찾는다
 
 ## 가계부 금액 감추기
 

@@ -10,6 +10,10 @@ export interface CategoryIndexEntry {
 
 export type CategoryIndex = Map<string, CategoryIndexEntry>
 
+// 카테고리 목록(GET /categories, 활성만)에 없는 id의 표시 이름 — 집계는 삭제된 카테고리(그리고 남의 개인 카테고리를 쓴
+// 예전 그룹 기록)도 합계에 넣어 그 id를 싣는다. UUID는 사용자에게 의미가 없다.
+export const DELETED_CATEGORY_LABEL = '삭제된 카테고리'
+
 // INCOME/EXPENSE/SAVING 세 트리를 한 번에 순회해 categoryId -> {type, rootId, name} 인덱스를 만든다.
 // 거래(FinanceTransactionResponse)엔 type/categoryName/rootCategoryId가 없어(kista-api 응답 스키마)
 // 탭 소속·라벨·L1 그룹핑을 전부 이 인덱스로 클라이언트에서 판정해야 한다.
