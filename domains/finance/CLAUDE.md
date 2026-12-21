@@ -91,6 +91,7 @@
 
 - 마감(`MonthlyClosing.completed`)된 달은 kista-api가 재무 기록(자산 스냅샷·수입/소비/저축 거래)의 등록·수정·삭제·그룹 공유 전환을 409로 막는다
   - UI는 `isMonthClosed(closings, month)`(`domains/finance`)로 제출·행 작업을 선제 잠근다
+  - 다른 그룹원이 마감해 409(`MONTH_CLOSED`)를 받으면 전역 `MutationCache`가 마감 목록(`/api/finance/monthly-closings`)을 다시 받아 그 뒤로 선제 잠금이 걸린다(성공 때만 도는 일반 무효화의 예외, `shared/api/cachePolicy.ts`)
 - 서버가 쓰기 가드와 같은 범위만 주므로 월로만 찾는다. 클라이언트에서 그룹 범위를 다시 판정하지 않고, 쿠키 `activeGroupId`도 쓰지 않는다
 
 ## 그룹 공유 전환 — save-transaction·manage-budgets·manage-accounts·manage-categories·save-asset 공통

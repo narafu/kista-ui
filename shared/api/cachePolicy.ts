@@ -38,6 +38,16 @@ export function invalidationPrefixes(path: string, meta: { invalidates?: readonl
   return [resourcePath(path), ...(meta?.invalidates ?? [])]
 }
 
+// 실패 응답의 오류 코드가 캐시가 낡았다는 뜻일 때 다시 받을 GET 경로 접두. 실패 mutation은 무효화하지 않으므로 여기서만 돈다.
+// MONTH_CLOSED(409): 다른 그룹원이 그 달을 마감했다 — 마감 목록을 다시 받아야 폼·행 작업이 선제 잠긴다(30초 캐시라 그대로면 같은 409를 되풀이한다)
+const ERROR_CODE_INVALIDATES: Readonly<Partial<Record<string, readonly string[]>>> = {
+  MONTH_CLOSED: ['/api/finance/monthly-closings'],
+}
+
+export function errorInvalidationPrefixes(code: string | undefined): readonly string[] {
+  return (code && ERROR_CODE_INVALIDATES[code]) || []
+}
+
 // DELETE가 지운 그 항목의 GET(같은 템플릿 경로·같은 경로 변수) — 무효화하면 지운 것을 다시 받아 404가 난다. 캐시에서 뺀다
 export function isDeletedItemQuery(query: Query, path: string, variables: unknown): boolean {
   const [method, queryPath, init] = query.queryKey as [unknown, unknown, { params?: { path?: unknown } } | undefined]
