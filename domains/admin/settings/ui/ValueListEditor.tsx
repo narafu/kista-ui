@@ -23,6 +23,8 @@ type EditorProps<T extends string | number> = {
   suggestions?: string[]
   unit?: string
   normalize: (value: string) => T | null
+  // normalize가 null을 돌려줄 때 보일 문구 — 없으면 입력 형식에 맞는 기본 문구
+  invalidMessage?: string
   onChange: (field: ValueSet<T>) => void
   inputRef?: (element: HTMLElement | null) => void
 }
@@ -98,7 +100,7 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
   )
 }
 
-function ValueInputList<T extends string | number>({ id, label, field, error, inputType = 'text', unit, normalize, onChange, inputRef }: EditorProps<T>) {
+function ValueInputList<T extends string | number>({ id, label, field, error, inputType = 'text', unit, normalize, invalidMessage, onChange, inputRef }: EditorProps<T>) {
   const unitId = useId()
   const [raw, setRaw] = useState('')
   const [inputError, setInputError] = useState<string>()
@@ -116,7 +118,7 @@ function ValueInputList<T extends string | number>({ id, label, field, error, in
     }
     const parsed = normalize(raw)
     if (parsed === null) {
-      setInputError(inputType === 'number' ? '올바른 숫자를 입력하세요.' : '값을 입력하세요.')
+      setInputError(invalidMessage ?? (inputType === 'number' ? '올바른 숫자를 입력하세요.' : '값을 입력하세요.'))
       return
     }
     if (field.allowedValues.includes(parsed)) {

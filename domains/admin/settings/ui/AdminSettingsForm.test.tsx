@@ -282,7 +282,16 @@ describe('AdminSettingsForm', () => {
     await user.clear(screen.getByRole('textbox', { name: '분할 수 추가' }))
     await user.type(screen.getByRole('textbox', { name: '분할 수 추가' }), 'abc')
     await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
-    expect(screen.getAllByRole('alert').at(-1)).toHaveTextContent('올바른 숫자를 입력하세요.')
+    expect(screen.getAllByRole('alert').at(-1)).toHaveTextContent('1 이상의 정수를 입력하세요.')
+
+    // 서버가 정수 필드의 소수를 잘라 저장하므로(2.5 → 2) 화면에서 막는다
+    for (const value of ['2.5', '0', '-1']) {
+      await user.clear(screen.getByRole('textbox', { name: '분할 수 추가' }))
+      await user.type(screen.getByRole('textbox', { name: '분할 수 추가' }), value)
+      await user.click(screen.getByRole('button', { name: '분할 수 추가 확정' }))
+      expect(screen.getAllByRole('alert').at(-1)).toHaveTextContent('1 이상의 정수를 입력하세요.')
+    }
+    expect(screen.queryByRole('radio', { name: '2.5 기본값' })).not.toBeInTheDocument()
 
     await user.click(screen.getByRole('button', { name: /변경 저장/ }))
     expect(puts()).toHaveLength(0)

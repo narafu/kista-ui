@@ -21,7 +21,7 @@ import { ToggleRow } from './ToggleRow'
 import { ValueListEditor } from './ValueListEditor'
 import { RecurringModeEditor } from './RecurringModeEditor'
 import { FieldEditor } from './FieldEditor'
-import { normalizeNumber, normalizeSymbol } from '../model/normalizers'
+import { normalizePositiveInteger, normalizePositiveNumber, normalizeSymbol } from '../model/normalizers'
 import { StrategyBlock } from './StrategyBlock'
 import { createAdminSettingsSchema } from '../model/adminSettingsSchema'
 
@@ -36,6 +36,8 @@ export function AdminSettingsForm() {
 
 // 서버값이 바뀌면 편집한 필드만 남기고 나머지는 새 서버값을 따른다. 저장 시도 상태와 오류는 저장이 끝날 때까지 유지한다
 // (저장 응답이 캐시에 먼저 들어가 서버값 반영이 저장 중에 일어난다)
+// 분할 수·주기는 서버 타입이 정수라 소수를 받지 않는다
+const INTEGER_MESSAGE = '1 이상의 정수를 입력하세요.'
 const RESET_OPTIONS = { keepDirtyValues: true, keepIsSubmitted: true, keepErrors: true }
 const END_ATTEMPT = { keepIsSubmitted: false, keepErrors: false }
 
@@ -167,7 +169,8 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
                   field={field.value!}
                   error={fieldState.error?.message} inputRef={field.ref}
                   inputType="number"
-                  normalize={normalizeNumber}
+                  normalize={normalizePositiveInteger}
+                  invalidMessage={INTEGER_MESSAGE}
                   onChange={field.onChange}
                 />
               )} />
@@ -188,11 +191,13 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
               )} />
               <Controller control={control} name="strategies.VR.fields.bandWidth" render={({ field, fieldState }) => (
                 <FieldEditor id="vr-band" label="밴드 폭" unit="%" field={field.value!}
-                  error={fieldState.error?.message} inputRef={field.ref} inputType="number" normalize={normalizeNumber} onChange={field.onChange} />
+                  error={fieldState.error?.message} inputRef={field.ref} inputType="number" normalize={normalizePositiveNumber}
+                  invalidMessage="0보다 큰 숫자를 입력하세요." onChange={field.onChange} />
               )} />
               <Controller control={control} name="strategies.VR.fields.intervalWeeks" render={({ field, fieldState }) => (
                 <FieldEditor id="vr-interval" label="주기" unit="주" field={field.value!}
-                  error={fieldState.error?.message} inputRef={field.ref} inputType="number" normalize={normalizeNumber} onChange={field.onChange} />
+                  error={fieldState.error?.message} inputRef={field.ref} inputType="number" normalize={normalizePositiveInteger}
+                  invalidMessage={INTEGER_MESSAGE} onChange={field.onChange} />
               )} />
             </StrategyBlock>
 

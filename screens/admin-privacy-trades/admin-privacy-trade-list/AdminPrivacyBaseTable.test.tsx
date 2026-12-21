@@ -208,11 +208,21 @@ describe('AdminPrivacyBaseTable empty states', () => {
   })
 
   it('includes price and quantity in the delete confirmation', () => {
+    const second = { id: 'order-2', direction: 'SELL' as const, orderType: 'MOC' as const, price: 120, quantity: null }
+    renderTable([{ ...base, orders: [...base.orders, second] }])
+    const table = screen.getByTestId('admin-privacy-desktop-table')
+    fireEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 주문 명세' }))
+    fireEvent.click(within(table).getByRole('button', { name: /\$100\.25.*삭제$/ }))
+    expect(screen.getByText('매수 LOC $100.25 × 1주 주문을 삭제합니다.')).toBeInTheDocument()
+  })
+
+  it('주문이 하나뿐이면 서버가 거절하므로 삭제 버튼을 끄고 이유를 알린다', () => {
     renderTable()
     const table = screen.getByTestId('admin-privacy-desktop-table')
     fireEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 주문 명세' }))
-    fireEvent.click(within(table).getByRole('button', { name: /삭제$/ }))
-    expect(screen.getByText('매수 LOC $100.25 × 1주 주문을 삭제합니다.')).toBeInTheDocument()
+    const del = within(table).getByRole('button', { name: /삭제$/ })
+    expect(del).toBeDisabled()
+    expect(del).toHaveAccessibleDescription('주문이 하나뿐이면 삭제할 수 없습니다. 다른 주문을 먼저 추가하세요.')
   })
 })
 
@@ -320,5 +330,22 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     expect(patches).toHaveLength(1)
     expect(patches[0].path).toBe('/api/admin/privacy-trade-bases/base-1')
     expect(patches[0].body).toEqual({ currentCycleStart: 1234.56, currentCycleRealizedPnl: 12.34, avgPrice: null, holdings: 9 })
+  })
+
+  it('평단가 0과 소수 보유는 서버로 보내지 않고 칸 아래에 알린다', async () => {
+    const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
+    const table = await openDesktopDetails()
+    await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
+
+    const dialog = screen.getByRole('dialog')
+    await userEvent.clear(within(dialog).getByLabelText('평단가 (없으면 비움)'))
+    await userEvent.type(within(dialog).getByLabelText('평단가 (없으면 비움)'), '0')
+    await userEvent.clear(within(dialog).getByLabelText('보유'))
+    await userEvent.type(within(dialog).getByLabelText('보유'), '2.5')
+    fireEvent.submit(within(dialog).getByRole('button', { name: '저장' }).closest('form')!)
+
+    expect(await within(dialog).findByText('평단가는 0보다 커야 합니다.')).toBeInTheDocument()
+    expect(within(dialog).getByText('보유는 0 이상의 정수여야 합니다.')).toBeInTheDocument()
+    expect(bodiesOf(requests, 'PATCH')).toHaveLength(0)
   })
 })

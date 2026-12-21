@@ -129,6 +129,8 @@ function OrderDetailsSection({
   )
 }
 
+const LAST_ORDER_HINT = '주문이 하나뿐이면 삭제할 수 없습니다. 다른 주문을 먼저 추가하세요.'
+
 function OrderDetailsTable({
   orders, onEditOrder, onDeleteOrder,
 }: {
@@ -137,6 +139,8 @@ function OrderDetailsTable({
   onDeleteOrder: (order: AdminPrivacyOrder) => void
 }) {
   const { labelOf } = useMeta()
+  // 서버는 매매표의 마지막 주문 삭제를 400으로 거절한다 — 누르기 전에 막고 이유를 붙인다
+  const lastOrder = orders.length <= 1
   return (
     <table className={cn('w-full text-xs', evenColumnsClass(4))}>
       <thead>
@@ -168,7 +172,10 @@ function OrderDetailsTable({
                 <IconButton
                   onClick={(e) => { e.stopPropagation(); onDeleteOrder(o) }}
                   aria-label={`${describeOrder(o, labelOf)} 삭제`}
-                  className="text-destructive hover:text-destructive"
+                  disabled={lastOrder}
+                  aria-description={lastOrder ? LAST_ORDER_HINT : undefined}
+                  title={lastOrder ? LAST_ORDER_HINT : undefined}
+                  className="text-destructive hover:text-destructive disabled:opacity-40"
                 >
                   <Trash2 className="size-4" />
                 </IconButton>

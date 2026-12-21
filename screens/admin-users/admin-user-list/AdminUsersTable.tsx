@@ -7,6 +7,7 @@ import { ApproveRejectButtons } from '@domains/admin/approve-reject/ApproveRejec
 import { ChangeRoleButton } from '@domains/admin/change-role/ChangeRoleButton'
 import { WithdrawUserButton } from '@domains/admin/withdraw-user/WithdrawUserButton'
 import { fmtDate } from '@shared/lib/format'
+import { PAGE_SIZE } from '@shared/lib/date-range'
 import { cn } from '@shared/lib/utils'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -34,7 +35,7 @@ function roleChangeBlockedReason(user: { id: string; status: string }, currentUs
 
 export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props) {
   const { items: users, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminUsersQuery({ range: queryParams?.range, from: queryParams?.from, to: queryParams?.to, status: queryParams?.status })
+    useAdminUsersQuery({ range: queryParams?.range, from: queryParams?.from, to: queryParams?.to, status: queryParams?.status, size: PAGE_SIZE })
   const { labelOf } = useMeta()
 
   if (isError) return <SectionError message="사용자 목록을 불러오지 못했습니다." />

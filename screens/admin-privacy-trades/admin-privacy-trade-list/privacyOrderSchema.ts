@@ -10,8 +10,19 @@ export const privacyOrderSchema = z.object({
   quantity: z.string(),
 }).superRefine((o, ctx) => {
   if (o.price === '' || Number(o.price) <= 0) ctx.addIssue({ code: 'custom', path: ['price'], message: '가격은 0보다 커야 합니다.' })
-  if (orderRequiresQuantity(o.direction) && o.quantity === '') ctx.addIssue({ code: 'custom', path: ['quantity'], message: '매수 주문은 수량이 필요합니다.' })
+  if (o.quantity === '') {
+    if (orderRequiresQuantity(o.direction)) ctx.addIssue({ code: 'custom', path: ['quantity'], message: '매수 주문은 수량이 필요합니다.' })
+  } else if (!isWholeAtLeast(o.quantity, 1)) {
+    // 서버 수량은 정수다 — 소수는 오류 없이 잘려 저장된다(1.5 → 1)
+    ctx.addIssue({ code: 'custom', path: ['quantity'], message: '수량은 1 이상의 정수여야 합니다.' })
+  }
 })
+
+/** 입력 문자열이 min 이상의 정수인지 — 보유·수량처럼 서버 타입이 정수인 칸에 쓴다 */
+export const isWholeAtLeast = (value: string, min: number) => {
+  const n = Number(value)
+  return value.trim() !== '' && Number.isInteger(n) && n >= min
+}
 
 export type PrivacyOrderDraft = z.input<typeof privacyOrderSchema>
 

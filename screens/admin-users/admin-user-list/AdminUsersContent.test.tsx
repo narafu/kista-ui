@@ -25,6 +25,8 @@ describe('AdminUsersContent', () => {
 
     expect(await screen.findByText('홍길동')).toBeInTheDocument()
     expect(requests.find((r) => r.path === '/api/admin/users')?.query.get('status')).toBe('PENDING')
+    // 다른 관리자 목록과 같은 한 번에 받는 건수(서버 기본값 50이 아니라)
+    expect(requests.find((r) => r.path === '/api/admin/users')?.query.get('size')).toBe('10')
     expect(screen.getByRole('button', { name: '승인 대기', pressed: true })).toBeInTheDocument()
   })
 

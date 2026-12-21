@@ -14,7 +14,7 @@ import { FormField } from '@shared/ui/form/FormField'
 import { todayKst } from '@shared/lib/format'
 import type { AdminPrivacyBase, AdminPrivacyBaseCreateRequest, AdminPrivacyBaseUpdateRequest } from '@domains/admin/privacy/model/types'
 import { PrivacyOrderFields } from './PrivacyOrderFields'
-import { newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
+import { isWholeAtLeast, newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
 
 const REQUIRED = '값을 입력하세요.'
 const schema = z.object({
@@ -22,8 +22,9 @@ const schema = z.object({
   ticker: z.string().trim().min(1, REQUIRED),
   currentCycleStart: z.string().min(1, REQUIRED),
   currentCycleRealizedPnl: z.string().min(1, REQUIRED),
-  avgPrice: z.string().refine((v) => v === '' || Number(v) >= 0, '평단가는 0 이상이어야 합니다.'),
-  holdings: z.string().min(1, REQUIRED),
+  // 서버 수정 요청이 평단가를 0보다 크게만 받는다(PrivacyBaseUpdateRequest) — 등록도 같은 기준으로 막는다
+  avgPrice: z.string().refine((v) => v === '' || Number(v) > 0, '평단가는 0보다 커야 합니다.'),
+  holdings: z.string().min(1, REQUIRED).refine((v) => isWholeAtLeast(v, 0), '보유는 0 이상의 정수여야 합니다.'),
   orders: z.array(privacyOrderSchema),
 })
 
@@ -106,7 +107,7 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
           {(f) => <Input {...f} type="number" step="0.01" disabled={isPending} className="h-11" />}
         </FormField>
         <FormField control={control} name="avgPrice" label="평단가 (없으면 비움)">
-          {(f) => <Input {...f} type="number" step="0.01" min="0" disabled={isPending} className="h-11" />}
+          {(f) => <Input {...f} type="number" step="0.01" min="0.01" disabled={isPending} className="h-11" />}
         </FormField>
         <FormField control={control} name="holdings" label="보유" required>
           {(f) => <Input {...f} type="number" step="1" min="0" disabled={isPending} className="h-11" />}

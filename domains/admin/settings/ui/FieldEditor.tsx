@@ -5,7 +5,7 @@ import type { RuntimeFieldSettings } from '../model/runtimeSettings'
 import { normalizeText } from '../model/normalizers'
 import { ValueListEditor } from './ValueListEditor'
 
-export function FieldEditor<T extends string | number>({ id, label, field, error, fixed, suggestions, unit, inputType = 'text', normalize, onChange, inputRef }: {
+export function FieldEditor<T extends string | number>({ id, label, field, error, fixed, suggestions, unit, inputType = 'text', normalize, invalidMessage, onChange, inputRef }: {
   id: string
   label: string
   field: RuntimeFieldSettings<T>
@@ -15,6 +15,7 @@ export function FieldEditor<T extends string | number>({ id, label, field, error
   unit?: string
   inputType?: 'text' | 'number'
   normalize?: (value: string) => T | null
+  invalidMessage?: string
   onChange: (field: RuntimeFieldSettings<T>) => void
   // 제출 시 오류 포커스용 — 사용자 변경을 허용하면 추가 입력칸, 고정이면 허용 스위치
   inputRef?: (element: HTMLElement | null) => void
@@ -60,6 +61,7 @@ export function FieldEditor<T extends string | number>({ id, label, field, error
             suggestions={suggestions}
             unit={unit}
             normalize={normalizeValue}
+            invalidMessage={invalidMessage}
             inputRef={inputRef}
             onChange={(value) => onChange({ ...field, ...value })}
           />
