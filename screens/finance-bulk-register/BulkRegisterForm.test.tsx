@@ -6,6 +6,7 @@ import { useRouter } from 'next/navigation'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
+import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
 import { BulkRegisterForm } from './BulkRegisterForm'
 
 // 서버 미리보기 트리 — 대분류(월급, 하위 카테고리 있음) > 소분류(기본급, 리프) 2단. 대분류는 전체 토글을
@@ -178,6 +179,46 @@ describe('BulkRegisterForm', () => {
     expect(toast.success).not.toHaveBeenCalled()
     expect(useRouter().push).not.toHaveBeenCalled()
     expect(submitButtons()[0]).toBeDisabled()
+  })
+
+  it('일부 실패한 월 조합은 다른 조합에서 또 실패한 뒤 돌아와도 사유가 다시 보이고 잠겨 있다', async () => {
+    const user = userEvent.setup()
+    setup({
+      handlers: {
+        'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [notFound('TRANSACTION', 1)] },
+      },
+    })
+    renderForm()
+    const pickTarget = async (from: string, to: string) => {
+      await user.click(screen.getByRole('button', { name: `대상 ${from}` }))
+      await user.click(await screen.findByRole('button', { name: to }))
+    }
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+    await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })
+
+    await pickTarget('2026년 8월', '2026년 9월')
+    expect(screen.queryByRole('heading', { name: '1건 등록, 1건 실패' })).not.toBeInTheDocument()
+    await user.click(submitButtons()[0])
+    await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })
+
+    await pickTarget('2026년 9월', '2026년 8월')
+    expect(screen.getByRole('heading', { name: '1건 등록, 1건 실패' })).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeDisabled()
+  })
+
+  it('자산이나 거래가 한 번 등록 상한(500건)을 넘으면 확정을 막고 이유를 보인다', async () => {
+    const items = Array.from({ length: BULK_REGISTER_MAX_ITEMS + 1 }, (_, i) => incomeItem(`t${i}`, `메모${i}`, 1000))
+    setup({
+      handlers: {
+        'GET /api/finance/bulk-register/preview': { asset: [], income: [{ ...incomeNodes[0].children[0], items }], expense: [], saving: [] } as never,
+      },
+    })
+    renderForm()
+
+    expect(await screen.findByText(/자산과 거래는 각각 500건까지/)).toBeInTheDocument()
+    expect(screen.getByText('일괄 등록하기').closest('button')).toBeDisabled()
   })
 
   it('전부 실패하면(저장된 것 없음) 실패 사유를 보여주고 다시 확정할 수 있다', async () => {

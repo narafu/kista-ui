@@ -2,7 +2,7 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
 import {
-  FINANCE_AMOUNT_MAX, FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH, FINANCE_NAME_MAX_LENGTH,
+  BULK_REGISTER_MAX_ITEMS, FINANCE_AMOUNT_MAX, FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH, FINANCE_NAME_MAX_LENGTH,
   STRATEGY_SUGGESTION_MAX_COUNT, STRATEGY_SUGGESTION_MAX_LENGTH,
 } from './inputLimits'
 
@@ -48,6 +48,10 @@ describe('가계부 입력 상한', () => {
     ['FinanceBudgetRequest', 'applyStartDate'],
   ])('%s.%s 설명의 날짜 범위가 FINANCE_DATE_MIN~MAX', (schema, name) => {
     expect(prop(schema, name).description).toContain(`${FINANCE_DATE_MIN} ~ ${FINANCE_DATE_MAX}`)
+  })
+
+  it.each(['assets', 'transactions'])('일괄 등록 %s 항목 수는 BULK_REGISTER_MAX_ITEMS', (name) => {
+    expect(prop('BulkFinanceRegisterRequest', name).maxItems).toBe(BULK_REGISTER_MAX_ITEMS)
   })
 
   it('운용전략 추천 목록의 항목 글자 수·항목 수', () => {

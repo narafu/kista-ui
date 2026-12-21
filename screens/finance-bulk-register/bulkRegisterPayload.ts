@@ -1,4 +1,5 @@
 import { fmtKrw } from '@shared/lib/format'
+import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
 import type { BulkFailedItem, BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance/model/types'
 
 // 일괄 등록 요청 바디 — 소스월 미리보기 트리에서 포함한 줄만 대상월 말일 기록으로 바꾼다
@@ -20,6 +21,12 @@ export function flattenNode(node: CategoryGroupNode): BulkRegisterItem[] {
 }
 export function flattenNodes(nodes: CategoryGroupNode[]): BulkRegisterItem[] {
   return nodes.flatMap(flattenNode)
+}
+
+// 자산·거래 어느 한쪽이라도 서버의 한 번 등록 상한을 넘는가 — 넘으면 서버가 전체를 400으로 거절한다
+export function isOverBulkLimit(items: BulkRegisterPreview, rowState: (item: BulkRegisterItem) => RowState): boolean {
+  return [items.asset, [...items.income, ...items.expense, ...items.saving]]
+    .some((nodes) => flattenNodes(nodes).filter((item) => rowState(item).included).length > BULK_REGISTER_MAX_ITEMS)
 }
 
 // 요청 배열 순번 → 화면 행 id. 포함을 끈 줄·금액이 빈 줄은 요청에서 빠지므로 서버 failedItems[].index는 화면 순서가 아니다
