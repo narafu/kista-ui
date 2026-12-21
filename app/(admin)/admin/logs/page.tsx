@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { Suspense } from 'react'
-import { getAuthToken } from '@shared/lib/auth/token'
+import { requireAdminToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { LogsFilterChips } from '@domains/admin/logs/LogsFilterChips'
 import { AnomaliesSection } from '@screens/admin-logs/admin-log-list/AnomaliesSection'
@@ -38,13 +38,14 @@ export default async function AdminLogsPage({
   const inactiveDays = parseInactiveDays(params.anoDays)
   const errRange = parseRangePreset(params.errRange, '7d')
   const audRange = parseRangePreset(params.audRange, '7d')
-  const token = await getAuthToken()
+  const token = await requireAdminToken()
 
   const showAudit   = logType === 'all' || logType === 'audit'
   const showError   = logType === 'all' || logType === 'error'
   const showAnomaly = logType === 'all' || logType === 'anomaly'
 
-  const anomalies = showAnomaly && token
+  // fetchQuery는 실패하면 던진다 — 조회 실패는 null로 받아 구역 안에서 안내한다
+  const anomalies = showAnomaly
     ? await createQueryClient()
         .fetchQuery(createServerApi(token).queryOptions('get', '/api/admin/logs/anomalies', { params: { query: { inactiveDays } } }))
         .catch(() => null)

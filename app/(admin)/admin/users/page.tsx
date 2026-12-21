@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
-import { getAuthToken } from '@shared/lib/auth/token'
+import { requireAdminToken } from '@shared/lib/auth/token'
 import { tokenUserId } from '@shared/lib/auth/jwt'
 import { createServerApi } from '@shared/api/client'
 import { parseUserStatus } from '@domains/user/model/status'
@@ -21,10 +21,9 @@ export default async function AdminUsersPage({
   const { range: rawRange, from, to, status } = await searchParams
   const range = parseRangePreset(rawRange, 'all')
   const queryParams = { ...resolveRange(range, from, to), status: parseUserStatus(status) }
-  const token = await getAuthToken()
+  const token = await requireAdminToken()
   const queryClient = createQueryClient()
-  const serverApi = token ? createServerApi(token) : null
-  if (serverApi) await queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/admin/dashboard/stats')).catch(() => null)
+  await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/admin/dashboard/stats'))
 
   return (
     <div className="reveal-stagger">
