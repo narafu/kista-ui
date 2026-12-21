@@ -25,11 +25,13 @@ type EditorProps<T extends string | number> = {
   normalize: (value: string) => T | null
   // normalize가 null을 돌려줄 때 보일 문구 — 없으면 입력 형식에 맞는 기본 문구
   invalidMessage?: string
+  // 코드값 옆에 보일 이름(정기 입출금 방식처럼 코드가 낯선 선택지) — 없으면 코드만 보인다
+  optionName?: (value: string) => string
   onChange: (field: ValueSet<T>) => void
   inputRef?: (element: HTMLElement | null) => void
 }
 
-// suggestions: 서버가 받는 종목 전체 — 있으면 그 목록에서 고르고, 비어 있으면(낡은 meta) 직접 입력한다
+// suggestions: 고를 수 있는 값 전체(서버가 받는 종목·메타 선택지) — 있으면 그 목록에서 고르고, 비어 있으면(낡은 meta) 직접 입력한다
 // inputRef: 폼이 제출 시 첫 오류 필드로 포커스를 옮길 때 쓰는 주 입력
 export function ValueListEditor<T extends string | number>(props: EditorProps<T>) {
   return props.suggestions?.length
@@ -37,8 +39,9 @@ export function ValueListEditor<T extends string | number>(props: EditorProps<T>
     : <ValueInputList {...props} />
 }
 
-// 지원 종목을 전부 나열하고 허용·기본값을 고른다. 지원 중단 종목은 kista-api가 설정을 읽을 때 걸러내 허용값에 오지 않는다
-function ValueChecklist<T extends string | number>({ label, field, error, suggestions, onChange, inputRef }: EditorProps<T> & { suggestions: string[] }) {
+// 고를 수 있는 값을 전부 나열하고 허용·기본값을 고른다. 지원 중단 종목은 kista-api가 설정을 읽을 때 걸러내 허용값에 오지 않는다
+function ValueChecklist<T extends string | number>({ label, field, error, suggestions, optionName, onChange, inputRef }: EditorProps<T> & { suggestions: string[] }) {
+  const nameOf = (value: string) => optionName?.(value) ?? value
   const [inputError, setInputError] = useState<string>()
   const isAllowed = (value: string) => field.allowedValues.some((item) => String(item) === value)
   const toggleAllowed = (value: string, checked: boolean) => {
@@ -64,7 +67,7 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
         <span>허용</span>
         <span className="ml-auto">기본값</span>
       </div>
-      {/* RadioGroup(composite) 안의 Base UI Checkbox는 tabindex를 잃는다 — 허용 열과 기본값 열을 나눠 한 행처럼 이어 붙인다(RecurringModeEditor와 같은 구조) */}
+      {/* RadioGroup(composite) 안의 Base UI Checkbox는 tabindex를 잃는다 — 허용 열과 기본값 열을 나눠 한 행처럼 이어 붙인다 */}
       <div className="grid grid-cols-[1fr_auto]">
         <div className="space-y-1.5">
           {suggestions.map((value, index) => (
@@ -73,9 +76,15 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
                 ref={index === 0 ? inputRef : undefined}
                 checked={isAllowed(value)}
                 onCheckedChange={(next) => toggleAllowed(value, next)}
-                aria-label={`${value} 허용`}
+                aria-label={`${nameOf(value)} 허용`}
               />
-              <span className="min-w-0 truncate font-mono text-sm">{value}</span>
+              {optionName ? (
+                <span className="min-w-0 flex-1 truncate text-sm">
+                  {nameOf(value)} <span className="font-mono text-xs text-muted-foreground">· {value}</span>
+                </span>
+              ) : (
+                <span className="min-w-0 truncate font-mono text-sm">{value}</span>
+              )}
             </div>
           ))}
         </div>
@@ -90,7 +99,7 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
         >
           {suggestions.map((value) => (
             <div key={value} className="flex min-h-11 items-center rounded-r-md border border-l-0 border-border bg-background px-3">
-              <RadioGroupItem value={value} disabled={!isAllowed(value)} aria-label={`${value} 기본값`} />
+              <RadioGroupItem value={value} disabled={!isAllowed(value)} aria-label={`${nameOf(value)} 기본값`} />
             </div>
           ))}
         </RadioGroup>

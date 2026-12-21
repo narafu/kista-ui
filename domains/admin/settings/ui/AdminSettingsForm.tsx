@@ -19,7 +19,6 @@ import { isMockBroker, type BrokerCode, type Schema, type StrategyType } from '@
 import type { RuntimeBenchmarkFieldSettings, RuntimeConfig } from '../model/runtimeSettings'
 import { ToggleRow } from './ToggleRow'
 import { ValueListEditor } from './ValueListEditor'
-import { RecurringModeEditor } from './RecurringModeEditor'
 import { FieldEditor } from './FieldEditor'
 import { normalizePositiveInteger, normalizePositiveNumber, normalizeSymbol } from '../model/normalizers'
 import { StrategyBlock } from './StrategyBlock'
@@ -180,7 +179,16 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
             >
               {tickerField('VR')}
               <Controller control={control} name="strategies.VR.fields.recurringMode" render={({ field, fieldState }) => (
-                <RecurringModeEditor label="정기 입출금 방식" field={field.value!} error={fieldState.error?.message} inputRef={field.ref} onChange={field.onChange} />
+                <FieldEditor
+                  id="vr-recurring"
+                  label="정기 입출금 방식"
+                  field={field.value!}
+                  error={fieldState.error?.message} inputRef={field.ref}
+                  suggestions={meta.recurringModes.map((mode) => mode.code)}
+                  optionName={(mode) => labelOf('recurringModes', mode)}
+                  lockedValue="HOLD"
+                  onChange={field.onChange}
+                />
               )} />
               <Controller control={control} name="strategies.VR.fields.bandWidth" render={({ field, fieldState }) => (
                 <FieldEditor id="vr-band" label="밴드 폭" unit="%" field={field.value!}
