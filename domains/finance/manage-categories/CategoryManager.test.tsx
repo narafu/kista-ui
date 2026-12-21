@@ -72,9 +72,11 @@ describe('CategoryManager', () => {
     })
     renderApp(<CategoryManager />)
 
-    const indent = (name: string) => (screen.getByText(name).closest('li') as HTMLElement).style.paddingLeft
+    const row = (name: string) => screen.getByText(name).closest('li')
     expect(await screen.findByText('깊이2')).toBeInTheDocument()
-    expect([indent('깊이0'), indent('깊이1'), indent('깊이2')]).toEqual(['1rem', '2.5rem', '4rem'])
+    expect(row('깊이0')).toHaveClass('pl-4')
+    expect(row('깊이1')).toHaveClass('pl-10')
+    expect(row('깊이2')).toHaveClass('pl-16')
   })
 
   it('시스템 카테고리는 수정·삭제 버튼이 비활성화된다', async () => {

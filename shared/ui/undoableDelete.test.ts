@@ -14,12 +14,13 @@ describe('deleteWithUndo', () => {
 
   it('삭제 성공 토스트의 실행 취소가 같은 variables로 복구를 한 번 부르고 되돌림을 알린다', async () => {
     vi.mocked(toast.success).mockClear()
-    const remove = { mutate: vi.fn((_v: typeof variables, o: { onSuccess: () => void }) => o.onSuccess()) }
+    const remove = { mutateAsync: vi.fn(async () => undefined) }
     const restore = { mutateAsync: vi.fn(async () => undefined) }
 
     deleteWithUndo(remove, restore, variables, '거래내역을 삭제했습니다')
 
-    expect(remove.mutate).toHaveBeenCalledWith(variables, expect.anything())
+    expect(remove.mutateAsync).toHaveBeenCalledWith(variables)
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled())
     expect(toast.success).toHaveBeenCalledWith('거래내역을 삭제했습니다', expect.objectContaining({ action: expect.objectContaining({ label: '실행 취소' }) }))
     expect(restore.mutateAsync).not.toHaveBeenCalled()
 
@@ -31,10 +32,11 @@ describe('deleteWithUndo', () => {
 
   it('복구가 거절되면 되돌림을 알리지 않는다(거절 토스트는 전역 MutationCache)', async () => {
     vi.mocked(toast.success).mockClear()
-    const remove = { mutate: vi.fn((_v: typeof variables, o: { onSuccess: () => void }) => o.onSuccess()) }
+    const remove = { mutateAsync: vi.fn(async () => undefined) }
     const restore = { mutateAsync: vi.fn(async () => { throw new Error('409') }) }
 
     deleteWithUndo(remove, restore, variables, '거래내역을 삭제했습니다')
+    await vi.waitFor(() => expect(toast.success).toHaveBeenCalled())
     lastActionOf().onClick()
 
     await vi.waitFor(() => expect(restore.mutateAsync).toHaveBeenCalled())
@@ -42,9 +44,11 @@ describe('deleteWithUndo', () => {
     expect(toast.success).toHaveBeenCalledTimes(1)
   })
 
-  it('삭제가 실패하면 토스트를 띄우지 않는다', () => {
+  it('삭제가 실패하면 토스트를 띄우지 않는다', async () => {
     vi.mocked(toast.success).mockClear()
-    deleteWithUndo({ mutate: vi.fn() }, { mutateAsync: vi.fn() }, variables, 'x')
+    const remove = { mutateAsync: vi.fn(async () => { throw new Error('403') }) }
+    deleteWithUndo(remove, { mutateAsync: vi.fn() }, variables, 'x')
+    await new Promise((r) => setTimeout(r, 0))
     expect(toast.success).not.toHaveBeenCalled()
   })
 })

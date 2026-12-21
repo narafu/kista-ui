@@ -28,7 +28,7 @@ import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { periodRange } from '@domains/finance/lib/period'
 import { useFinanceTransactionsInfiniteQuery } from '@domains/finance/hooks/useFinanceTransactionsInfiniteQuery'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
-import { isPendingFor, useShareToggle } from '@domains/finance/hooks/useShareToggle'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import { DELETED_CATEGORY_LABEL, type CategoryIndex } from '@domains/finance/lib/categoryIndex'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
@@ -65,6 +65,7 @@ function transactionLabel(t: FinanceTransaction, categoryName: string | undefine
 
 export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/transactions/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/transactions/{id}/restore')
   const shareToggle = useShareToggle('transactions')
   const canShare = useCanShareToGroup()
@@ -184,7 +185,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                                 onDuplicate={() => duplicateDialog.request(t)}
                                 onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}
                                 onDelete={() => handleDelete(t.id)}
-                                deletePending={isPendingFor(deleteMutation, t.id)}
+                                deletePending={deletingIds.has(t.id)}
                                 canShare={canShare}
                                 hasGroupId={!!t.groupId}
                                 sharePending={shareToggle.isPending(t.id)}
@@ -229,7 +230,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                           onDuplicate={() => duplicateDialog.request(t)}
                           onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}
                           onDelete={() => handleDelete(t.id)}
-                          deletePending={isPendingFor(deleteMutation, t.id)}
+                          deletePending={deletingIds.has(t.id)}
                           canShare={canShare}
                           hasGroupId={!!t.groupId}
                           sharePending={shareToggle.isPending(t.id)}

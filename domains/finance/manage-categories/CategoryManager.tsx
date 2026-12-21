@@ -12,7 +12,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { categoryTypeOptions } from '@domains/finance/lib/categoryTypeOptions'
 import { collectSubtreeIds, sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
-import { isPendingFor, useShareToggle } from '@domains/finance/hooks/useShareToggle'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
 import { CategoryFormDialog } from './CategoryFormDialog'
 import { CategoryRow } from './CategoryRow'
@@ -33,6 +33,7 @@ export function CategoryManager() {
   const [formTarget, setFormTarget] = useState<FinanceCategory | 'new' | null>(null)
 
   const deleteMutation = $api.useMutation('delete', '/api/finance/categories/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/categories/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/categories/{id}/restore')
   const canShare = useCanShareToGroup()
   const shareToggle = useShareToggle('categories')
@@ -76,7 +77,7 @@ export function CategoryManager() {
               depth={0}
               onEdit={setFormTarget}
               onDelete={handleDelete}
-              isDeletePending={(id) => isPendingFor(deleteMutation, id)}
+              isDeletePending={(id) => deletingIds.has(id)}
               canShare={canShare}
               onToggleShare={(c) => shareToggle.toggle(c.id, !!c.groupId)}
               isSharePending={shareToggle.isPending}

@@ -28,7 +28,7 @@ const EMPTY_CATEGORIES: FinanceCategory[] = []
 const schema = z.object({
   // 카테고리는 RHF 밖 계단식 상태(useCategoryPathState)를 미러링한다 — 요청 바디는 path 상태에서 만든다
   categoryId: z.string().min(1, '카테고리를 선택하세요.'),
-  // 예산은 월 단위다 — 시작 월(YYYY-MM)은 그 달 1일, 종료 월은 그 달 말일로 보낸다(서버도 월 1일·말일만 받는다).
+  // 예산은 월 단위다 — 시작 월(YYYY-MM)은 그 달 1일, 종료 월은 그 달 말일로 보낸다.
   // 종료 월 ''은 무기한
   applyStartMonth: z.string().min(1, '적용 시작 월을 선택하세요.'),
   applyEndMonth: z.string(),

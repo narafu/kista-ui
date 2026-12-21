@@ -16,7 +16,7 @@ import { collectSubtreeIds } from '@domains/finance/lib/categoryTree'
 import { compareAssetDetail, compareCategoryPath } from '@domains/finance/lib/assetSort'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
-import { isPendingFor, useShareToggle } from '@domains/finance/hooks/useShareToggle'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import { useDeleteManyAssetSnapshotsMutation, useRestoreManyAssetSnapshotsMutation, withFailureReason } from '@domains/finance/hooks/useFinanceMutations'
 import type { FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
 import { AssetRecordFilters, ALL_FILTER_VALUE } from './AssetRecordFilters'
@@ -45,6 +45,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   const { meta, labelOf } = useMeta()
   // 한 건 삭제는 거래·카테고리처럼 $api + deleteWithUndo(서버 사유가 전역 토스트로 뜬다), 선택 삭제만 다건 hook
   const deleteMutation = $api.useMutation('delete', '/api/finance/asset-snapshots/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/asset-snapshots/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/asset-snapshots/{id}/restore')
   const deleteManyMutation = useDeleteManyAssetSnapshotsMutation()
   const restoreManyMutation = useRestoreManyAssetSnapshotsMutation()
@@ -180,7 +181,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
     canShare,
     isSharePending: shareToggle.isPending,
     // 선택 삭제 중엔 모든 행의 삭제를 막는다(선택에 든 행일 수 있다)
-    isDeletePending: (id) => deleteManyMutation.isPending || isPendingFor(deleteMutation, id),
+    isDeletePending: (id) => deleteManyMutation.isPending || deletingIds.has(id),
     labelOf,
     onToggleRow: toggleRow,
     onToggleShare: (snapshot) => shareToggle.toggle(snapshot.id, !!snapshot.groupId),

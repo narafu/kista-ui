@@ -15,7 +15,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
-import { isPendingFor, useShareToggle } from '@domains/finance/hooks/useShareToggle'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import type { FinanceAccount, FinanceAccountType } from '@domains/finance/model/types'
 import { AccountFormDialog } from './AccountFormDialog'
 
@@ -68,6 +68,7 @@ export function AccountManager() {
   const canShare = useCanShareToGroup()
   const shareToggle = useShareToggle('accounts')
   const deleteMutation = $api.useMutation('delete', '/api/finance/accounts/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/accounts/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/accounts/{id}/restore')
 
   // 필터 후 유형별로 묶는다 — 자산 등록 폼(AssetForm)의 계좌 Select와 동일하게 accountType별로
@@ -159,7 +160,7 @@ export function AccountManager() {
                       sharePending={shareToggle.isPending(account.id)}
                       onEdit={() => setFormTarget(account)}
                       onDelete={() => deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id: account.id } } }, '계좌를 삭제했습니다')}
-                      deletePending={isPendingFor(deleteMutation, account.id)}
+                      deletePending={deletingIds.has(account.id)}
                     />
                   </li>
                 ))}
