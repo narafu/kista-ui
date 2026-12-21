@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useRef } from 'react'
+import { useEffect, useRef } from 'react'
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
 import { Button } from '@/components/ui/button'
@@ -17,20 +17,16 @@ import { todayKst } from '@shared/lib/format'
 import { registerWindowUpperBound } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
-import { groupLedgerCategories, withKeptCategory } from '@domains/finance/lib/categoryTree'
-import { DELETED_CATEGORY_LABEL } from '@domains/finance/lib/categoryIndex'
 import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
-import type { FinanceCategory, FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
+import type { FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
 import { initialTransactionDate, isDateAfterMax, isTransactionLocked } from './transactionFormHelpers'
 
-// 조회 전 참조를 고정한다(useCategoryPathState 의존성)
-const EMPTY_CATEGORIES: FinanceCategory[] = []
 const EMPTY_CLOSINGS: MonthlyClosing[] = []
 
 // 금액은 입력 중 콤마 표시를 위해 숫자 문자열로 들고 있다가 제출 때 Number로 바꾼다
 const schema = z.object({
   transactionDate: z.string().min(1, '날짜를 선택하세요.'),
-  // 카테고리는 RHF 밖 계단식 상태(useCategoryPathState)를 미러링한다 — 빈 값을 제출 시 필드 오류로 보이려는 용도이며 요청 바디는 path 상태에서 만든다
+  // 카테고리는 RHF 밖 계단식 상태(useCategoryPathState)를 미러링한다
   categoryId: z.string().min(1, '카테고리를 선택하세요.'),
   amount: z.string().min(1, '금액을 입력하세요.'),
   memo: z.string(),
@@ -61,8 +57,6 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
   // 등록·복제는 "오늘 기준" 상한(이번 달 말일, 하한 없음)까지만 — 조회 중인 기간과 무관하다(과거 달을 보는 중에도 오늘 날짜로 등록할 수 있게).
   // 수정은 날짜 제약이 없다 — 등록 시점을 잘못 고른 내역을 어느 날짜로든 옮길 수 있게(자산 기록 수정과 같다)
   const maxDate = initial ? undefined : registerWindowUpperBound(today)
-  const categoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
-  const categories = categoriesQuery.data?.items ?? EMPTY_CATEGORIES
   const seed = initial ?? duplicateFrom
 
   // 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) — 수정 모드는 groupId가 이미 고정돼 있어 대상 아님.
@@ -89,7 +83,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
     mutation,
     toPayload: (v) => {
       const payload: FinanceTransactionRequest = {
-        categoryId,
+        categoryId: v.categoryId,
         transactionDate: v.transactionDate,
         amount: Number(v.amount),
         memo: v.memo.trim() || undefined,
@@ -105,17 +99,13 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
     },
   })
 
-  // 카테고리 선택지 — 그룹 소유가 될 기록(공유 등록·그룹 기록 수정)은 시스템·그룹 카테고리만(개인 카테고리면 서버 400).
-  // 수정은 기록이 이미 가리키는 카테고리(삭제됨·예전 그룹 기록의 개인 카테고리)를 남겨 그대로 저장할 수 있게 한다
   const shareToGroup = form.watch('shareToGroup')
-  const groupLedger = initial ? !!initial.groupId : canShareToGroup && shareToGroup
-  const categoryOptions = useMemo(() => {
-    const base = groupLedger ? groupLedgerCategories(categories) : categories
-    // 목록을 받기 전엔 "목록에 없음"을 판정할 수 없다 — 받은 뒤에만 남긴다
-    return initial && categoriesQuery.isSuccess ? withKeptCategory(base, categories, initial.categoryId, type, DELETED_CATEGORY_LABEL) : base
-  }, [categories, groupLedger, initial, type, categoriesQuery.isSuccess])
-  // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다(제출은 렌더가 끝난 뒤라 아래 선언을 읽을 수 있다)
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState(categoryOptions, seed?.categoryId, categories)
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState({
+    type,
+    groupLedger: initial ? !!initial.groupId : canShareToGroup && shareToGroup,
+    seedCategoryId: seed?.categoryId,
+    keptCategoryId: initial?.categoryId,
+  })
 
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
   const transactionDate = form.watch('transactionDate')

@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo } from 'react'
+import { useEffect } from 'react'
 import { z } from 'zod'
 import { Label } from '@/components/ui/label'
 import { Switch } from '@/components/ui/switch'
@@ -16,17 +16,12 @@ import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { monthEndDate, monthStartDate } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
-import { groupLedgerCategories, withKeptCategory } from '@domains/finance/lib/categoryTree'
-import { DELETED_CATEGORY_LABEL } from '@domains/finance/lib/categoryIndex'
 import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
-import type { FinanceBudget, FinanceBudgetRequest, FinanceCategory, FlowType } from '@domains/finance/model/types'
-
-// 조회 전 categoryTree 참조를 고정한다(useCategoryPathState 의존성)
-const EMPTY_CATEGORIES: FinanceCategory[] = []
+import type { FinanceBudget, FinanceBudgetRequest, FlowType } from '@domains/finance/model/types'
 
 // 금액은 입력 중 콤마 표시를 위해 숫자 문자열로 들고 있다가 제출 때 Number로 바꾼다
 const schema = z.object({
-  // 카테고리는 RHF 밖 계단식 상태(useCategoryPathState)를 미러링한다 — 요청 바디는 path 상태에서 만든다
+  // 카테고리는 RHF 밖 계단식 상태(useCategoryPathState)를 미러링한다
   categoryId: z.string().min(1, '카테고리를 선택하세요.'),
   // 예산은 월 단위다 — 시작 월(YYYY-MM)은 그 달 1일, 종료 월은 그 달 말일로 보낸다.
   // 종료 월 ''은 무기한
@@ -56,9 +51,6 @@ const FUTURE_YEARS = 5
 
 // 제목·설명은 렌더하지 않는다 — 호출부 FormDialog가 맡는다.
 export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, onDone }: Props) {
-  const categoriesQuery = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
-  const categoryTree = categoriesQuery.data?.items ?? EMPTY_CATEGORIES
-
   const mode = initial ? 'edit' : 'create'
   const seed = initial ?? duplicateFrom
 
@@ -87,7 +79,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
     mutation,
     toPayload: (v) => {
       const payload: FinanceBudgetRequest = {
-        categoryId,
+        categoryId: v.categoryId,
         applyStartDate: monthStartDate(v.applyStartMonth),
         applyEndDate: v.applyEndMonth ? monthEndDate(v.applyEndMonth) : undefined,
         amount: Number(v.amount),
@@ -98,17 +90,13 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
     onDone,
   })
 
-  // 카테고리 선택지 — 그룹 예산(공유 등록·그룹 예산 수정)은 시스템·그룹 카테고리만(개인 카테고리면 서버 400).
-  // 수정은 예산이 이미 가리키는 카테고리를 남겨 그대로 저장할 수 있게 한다
   const shareToGroup = form.watch('shareToGroup')
-  const groupLedger = initial ? !!initial.groupId : canShareToGroup && shareToGroup
-  const categoryOptions = useMemo(() => {
-    const base = groupLedger ? groupLedgerCategories(categoryTree) : categoryTree
-    // 목록을 받기 전엔 "목록에 없음"을 판정할 수 없다 — 받은 뒤에만 남긴다
-    return initial && categoriesQuery.isSuccess ? withKeptCategory(base, categoryTree, initial.categoryId, type, DELETED_CATEGORY_LABEL) : base
-  }, [categoryTree, groupLedger, initial, type, categoriesQuery.isSuccess])
-  // 카테고리 계단식 선택은 RHF 밖 상태다 — 제출 때 toPayload가 현재 categoryId를 읽는다(제출은 렌더가 끝난 뒤라 아래 선언을 읽을 수 있다)
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState(categoryOptions, seed?.categoryId ?? defaultCategoryId, categoryTree)
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState({
+    type,
+    groupLedger: initial ? !!initial.groupId : canShareToGroup && shareToGroup,
+    seedCategoryId: seed?.categoryId ?? defaultCategoryId,
+    keptCategoryId: initial?.categoryId,
+  })
 
   const applyStartMonth = form.watch('applyStartMonth')
   const applyEndMonth = form.watch('applyEndMonth')
