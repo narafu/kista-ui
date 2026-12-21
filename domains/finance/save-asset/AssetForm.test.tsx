@@ -8,6 +8,7 @@ import { renderApp } from '@testing/renderApp'
 import { AssetForm } from './AssetForm'
 import { SYSTEM_INVESTMENT_CATEGORY_ID, SYSTEM_SAVINGS_CATEGORY_ID } from '@domains/finance/lib/aggregate'
 import type { AssetSnapshot, FinanceAccount, FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
+import { FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 const categories: FinanceCategory[] = [
   {
@@ -211,6 +212,14 @@ describe('AssetForm', () => {
     setup()
     renderForm('create')
     expect(screen.getByLabelText(memoLabel)).toBeInTheDocument()
+  })
+
+  it('기준일은 서버 날짜 범위, 메모는 서버 글자 수 상한을 입력 칸에 둔다(넘으면 서버 400)', () => {
+    setup()
+    renderForm('create')
+    expect(screen.getByLabelText('기준일', { exact: false })).toHaveAttribute('min', FINANCE_DATE_MIN)
+    expect(screen.getByLabelText('기준일', { exact: false })).toHaveAttribute('max', FINANCE_DATE_MAX)
+    expect(screen.getByLabelText(memoLabel)).toHaveAttribute('maxlength', String(FINANCE_MEMO_MAX_LENGTH))
   })
 
   it('edit 모드에서는 메모 초기값을 채우고, 값을 바꾸면 PUT 바디에 반영한다', async () => {

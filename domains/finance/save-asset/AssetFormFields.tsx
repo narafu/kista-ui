@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import type { FinanceAccount } from '@domains/finance/model/types'
 import type { MetaBundle } from '@domains/meta/model/types'
 import { NO_ACCOUNT_VALUE, accountOptionLabel, type AssetFormValues } from './model/assetFormHelpers'
+import { FINANCE_NAME_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 type Control = UseFormReturn<AssetFormValues>['control']
 
@@ -35,7 +36,7 @@ export function ComboField({ control, placeholder, suggestions, disabled }: Comb
               {suggestions.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input {...f} placeholder={placeholder} disabled={disabled} maxLength={50} className="h-11 flex-1" />
+          <Input {...f} placeholder={placeholder} disabled={disabled} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11 flex-1" />
         </div>
       )}
     </FormField>

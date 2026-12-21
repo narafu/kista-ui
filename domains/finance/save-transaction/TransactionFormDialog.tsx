@@ -22,6 +22,7 @@ import { DELETED_CATEGORY_LABEL } from '@domains/finance/lib/categoryIndex'
 import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
 import { initialTransactionDate, isDateAfterMax, isTransactionLocked } from './transactionFormHelpers'
+import { FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 // 조회 전 참조를 고정한다(useCategoryPathState 의존성)
 const EMPTY_CATEGORIES: FinanceCategory[] = []
@@ -178,11 +179,11 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
           </span>
         )}
       >
-        {(f) => <Input {...f} type="date" max={maxDate} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
+        {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={maxDate ?? FINANCE_DATE_MAX} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="memo" label="메모">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={255} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} className="h-11" />}
       </FormField>
 
       {mode === 'create' && canShareToGroup && (

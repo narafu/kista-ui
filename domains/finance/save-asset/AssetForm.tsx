@@ -23,6 +23,7 @@ import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user/model/types'
 import { AccountField, ComboField, MarketAssetClassFields } from './AssetFormFields'
 import { FIXED_ASSET_META, MODE_LABEL, MODE_PENDING_LABEL, NO_ACCOUNT_VALUE, assetFormSchema, buildAssetPayload, categoryChangeEffect, initialFormValues, isEntryLocked, keptAccountOption } from './model/assetFormHelpers'
 import type { AssetFormMode } from './model/assetFormHelpers'
+import { FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 export type { AssetFormMode }
 
@@ -115,7 +116,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
       <div className="max-w-xl">
         <Surface className="space-y-4">
           <FormField control={form.control} name="entryDate" label="기준일" required>
-            {(f) => <Input {...f} type="date" disabled={isPending} className="h-11" />}
+            {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={FINANCE_DATE_MAX} disabled={isPending} className="h-11" />}
           </FormField>
 
           <FormField control={form.control} name="categoryId" label="카테고리" required id="category">
@@ -159,7 +160,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
           )}
 
           <FormField control={form.control} name="memo" label="메모">
-            {(f) => <Input {...f} placeholder="자유롭게 메모를 남겨보세요" disabled={isPending} maxLength={255} className="h-11" />}
+            {(f) => <Input {...f} placeholder="자유롭게 메모를 남겨보세요" disabled={isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} className="h-11" />}
           </FormField>
 
           {showStrategy && <ComboField control={form.control} placeholder="예: VR, 자유 메모" suggestions={strategySuggestions} disabled={isPending} />}

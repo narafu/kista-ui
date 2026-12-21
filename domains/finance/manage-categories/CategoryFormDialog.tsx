@@ -15,6 +15,7 @@ import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@domains/finance/model/types'
 import { ParentCategoryField } from './CategoryParentField'
 import { NO_PARENT_VALUE, buildCategoryPayload, initialCategoryName, initialSortOrder, parentLedgerOf } from './categoryFormHelpers'
+import { FINANCE_NAME_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 const schema = z.object({
   name: z.string().trim().min(1, '이름을 입력하세요.'),
@@ -107,7 +108,7 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
       )}
 
       <FormField control={form.control} name="name" label="이름" required>
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={50} />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} />}
       </FormField>
 
       <FormField control={form.control} name="sortOrder" label="정렬순서">

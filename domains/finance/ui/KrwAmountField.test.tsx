@@ -11,8 +11,9 @@ describe('normalizeAmountDigits', () => {
     ['000', '0'],
     ['007', '7'],
     ['1,234원', '1234'],
-    // 2^53(16자리) 근처는 Number가 틀어진다 — 15자리에서 자른다
-    ['9007199254740993', '900719925474099'],
+    // 서버 상한 999,999,999,999원(12자리)에서 자른다 — 상한 자체는 받는다
+    ['999999999999', '999999999999'],
+    ['1000000000000', '100000000000'],
   ])('%s → %s', (raw, expected) => {
     expect(normalizeAmountDigits(raw)).toBe(expected)
   })
@@ -55,13 +56,13 @@ describe('KrwAmountField', () => {
     expect(screen.getByText('값 0')).toBeInTheDocument()
   })
 
-  it('15자리를 넘게 입력해도 15자리까지만 받는다', async () => {
+  it('12자리(서버 상한 999,999,999,999원)를 넘게 입력해도 12자리까지만 받는다', async () => {
     const user = userEvent.setup()
     render(<Harness />)
     const input = screen.getByRole('textbox', { name: '금액' })
 
     await user.type(input, '12345678901234567')
 
-    expect(screen.getByText('값 123456789012345')).toBeInTheDocument()
+    expect(screen.getByText('값 123456789012')).toBeInTheDocument()
   })
 })
