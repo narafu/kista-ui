@@ -124,6 +124,31 @@ describe('AccountManager', () => {
     expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-2/unshare'])
   })
 
+  it('한 계좌를 공유하는 동안 그 행 버튼만 잠기고, 다른 행은 이어서 공유할 수 있다(두 행 모두 끝나면 풀린다)', async () => {
+    const user = userEvent.setup()
+    // 응답을 붙잡아 두었다가 차례로 풀어 준다
+    const release: Array<() => void> = []
+    const { requests } = setup(true, {
+      'PATCH /api/finance/accounts/{id}/share': () => new Promise((resolve) => release.push(() => resolve(accounts[1]))),
+    })
+    await renderManager()
+
+    const firstShare = await within(rowOf('미래에셋증권')).findByRole('button', { name: '공유' })
+    const secondShare = within(rowOf('삼성증권')).getByRole('button', { name: '공유' })
+    await user.click(firstShare)
+    await waitFor(() => expect(firstShare).toBeDisabled())
+    expect(secondShare).toBeEnabled()
+
+    await user.click(secondShare)
+    await waitFor(() => expect(secondShare).toBeDisabled())
+    expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/share', '/api/finance/accounts/acc-3/share'])
+
+    release.forEach((resolve) => resolve())
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(firstShare).toBeEnabled())
+    expect(secondShare).toBeEnabled()
+  })
+
   it('계좌 유형 필터를 적용하면 목록이 좁혀진다', async () => {
     const user = userEvent.setup()
     setup()

@@ -19,6 +19,7 @@ import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { collectSubtreeIds, getCascadeLevels, getCategoryPath } from '@domains/finance/lib/categoryTree'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import type { FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
 import type { FlowType } from '@domains/finance/lib/budgetRoutes'
 import { BudgetFormDialog, type BudgetFormTarget } from './BudgetFormDialog'
@@ -99,17 +100,8 @@ export function BudgetManager({ type }: Props) {
   const openForm = (target: FormTarget) => { setFormTarget(target); setFormOpen(true) }
   const deleteDialog = useConfirmDialog<FinanceBudget>()
   const deleteMutation = $api.useMutation('delete', '/api/finance/budgets/{id}')
-  const shareMutation = $api.useMutation('patch', '/api/finance/budgets/{id}/share')
-  const unshareMutation = $api.useMutation('patch', '/api/finance/budgets/{id}/unshare')
+  const shareToggle = useShareToggle('budgets')
   const canShare = useCanShareToGroup()
-
-  function handleShare(id: string) {
-    shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
-  }
-
-  function handleUnshare(id: string) {
-    unshareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
-  }
 
   function handleDelete() {
     if (!deleteDialog.target) return
@@ -190,13 +182,11 @@ export function BudgetManager({ type }: Props) {
                     <ShareableRowActions
                       onEdit={() => openForm({ mode: 'edit', budget })}
                       onDuplicate={() => openForm({ mode: 'duplicate', budget })}
-                      onShare={() => handleShare(budget.id)}
-                      onUnshare={() => handleUnshare(budget.id)}
+                      onToggleShare={() => shareToggle.toggle(budget.id, !!budget.groupId)}
                       onDelete={() => deleteDialog.request(budget)}
                       canShare={canShare}
                       hasGroupId={!!budget.groupId}
-                      sharePending={shareMutation.isPending}
-                      unsharePending={unshareMutation.isPending}
+                      sharePending={shareToggle.isPending(budget.id)}
                     />
                   </div>
                 </li>

@@ -1,7 +1,6 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -17,6 +16,7 @@ import { collectSubtreeIds } from '@domains/finance/lib/categoryTree'
 import { compareAssetDetail, compareCategoryPath } from '@domains/finance/lib/assetSort'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { isPendingFor, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import { useDeleteManyAssetSnapshotsMutation, useRestoreManyAssetSnapshotsMutation, withFailureReason } from '@domains/finance/hooks/useFinanceMutations'
 import type { FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
 import { AssetRecordFilters, ALL_FILTER_VALUE } from './AssetRecordFilters'
@@ -48,17 +48,8 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   const restoreMutation = $api.useMutation('post', '/api/finance/asset-snapshots/{id}/restore')
   const deleteManyMutation = useDeleteManyAssetSnapshotsMutation()
   const restoreManyMutation = useRestoreManyAssetSnapshotsMutation()
-  const shareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/share')
-  const unshareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/unshare')
+  const shareToggle = useShareToggle('asset-snapshots')
   const canShare = useCanShareToGroup()
-
-  function handleShare(id: string) {
-    shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
-  }
-
-  function handleUnshare(id: string) {
-    unshareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
-  }
 
   const [assetClass, setAssetClass] = useState<AssetFilterValue>(ALL_FILTER_VALUE)
   const [market, setMarket] = useState<AssetFilterValue>(ALL_FILTER_VALUE)
@@ -187,13 +178,12 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
     monthClosed,
     closedMonthTitle,
     canShare,
-    sharePending: shareMutation.isPending,
-    unsharePending: unshareMutation.isPending,
-    deletePending: deleteMutation.isPending || deleteManyMutation.isPending,
+    isSharePending: shareToggle.isPending,
+    // 선택 삭제 중엔 모든 행의 삭제를 막는다(선택에 든 행일 수 있다)
+    isDeletePending: (id) => deleteManyMutation.isPending || isPendingFor(deleteMutation, id),
     labelOf,
     onToggleRow: toggleRow,
-    onShare: handleShare,
-    onUnshare: handleUnshare,
+    onToggleShare: (snapshot) => shareToggle.toggle(snapshot.id, !!snapshot.groupId),
     onDelete: deleteSnapshot,
   }
 

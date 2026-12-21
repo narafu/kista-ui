@@ -42,13 +42,12 @@ export interface AssetRowContext {
   monthClosed: boolean
   closedMonthTitle: string
   canShare: boolean
-  sharePending: boolean
-  unsharePending: boolean
-  deletePending: boolean
+  // 행별 진행 상태 — 한 행의 요청이 다른 행 버튼을 막지 않는다
+  isSharePending: (id: string) => boolean
+  isDeletePending: (id: string) => boolean
   labelOf: ReturnType<typeof useMeta>['labelOf']
   onToggleRow: (id: string) => void
-  onShare: (id: string) => void
-  onUnshare: (id: string) => void
+  onToggleShare: (snapshot: AssetSnapshot) => void
   onDelete: (id: string) => void
 }
 
@@ -59,14 +58,12 @@ function RowActions({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
       // 단건 GET이 없어 수정·복제 페이지가 그 달 목록에서 기록을 찾는다 — 기준일의 월을 함께 싣는다.
       duplicateHref={`/finance/new?duplicateFrom=${snapshot.id}&month=${month}`}
       editHref={`/finance/${snapshot.id}/edit?month=${month}`}
-      onShare={() => row.onShare(snapshot.id)}
-      onUnshare={() => row.onUnshare(snapshot.id)}
+      onToggleShare={() => row.onToggleShare(snapshot)}
       onDelete={() => row.onDelete(snapshot.id)}
       canShare={row.canShare}
       hasGroupId={!!snapshot.groupId}
-      sharePending={row.sharePending}
-      unsharePending={row.unsharePending}
-      deletePending={row.deletePending}
+      sharePending={row.isSharePending(snapshot.id)}
+      deletePending={row.isDeletePending(snapshot.id)}
       locked={row.monthClosed}
       lockShare={row.monthClosed}
       lockTitle={row.closedMonthTitle}

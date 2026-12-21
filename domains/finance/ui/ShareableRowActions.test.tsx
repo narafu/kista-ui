@@ -9,10 +9,7 @@ vi.mock('next/link', () => ({
 const baseProps = {
   canShare: false,
   hasGroupId: false,
-  onShare: vi.fn(),
-  onUnshare: vi.fn(),
-  sharePending: false,
-  unsharePending: false,
+  onToggleShare: vi.fn(),
   onDelete: vi.fn(),
 }
 

@@ -9,16 +9,17 @@ interface Props {
   depth: number
   onEdit: (category: FinanceCategory) => void
   onDelete: (category: FinanceCategory) => void
-  deletePending?: boolean
+  // 행별 진행 상태(id로 묻는다) — 한 행의 요청이 다른 행 버튼을 막지 않는다
+  isDeletePending?: (id: string) => boolean
   /** true면 system 카테고리의 수정·삭제를 잠근다(그룹 스코프 기본값). 관리자 화면은 false로 넘겨 시스템 카테고리를 편집한다. */
   lockSystemCategories?: boolean
   /** 공유/귀속 버튼 게이팅(그룹 소속 여부) — 미전달 시 버튼 자체를 렌더하지 않는다(관리자 시스템 카테고리 화면). */
   canShare?: boolean
-  onShare?: (category: FinanceCategory) => void
-  onUnshare?: (category: FinanceCategory) => void
-  shareMutationPending?: boolean
-  unshareMutationPending?: boolean
+  onToggleShare?: (category: FinanceCategory) => void
+  isSharePending?: (id: string) => boolean
 }
+
+const NOT_PENDING = () => false
 
 // 그룹 스코프에서는 system 카테고리를 kista-api가 PUT/DELETE 시 403을 낸다 — 수정·삭제 버튼을
 // 여기서 비활성화한다. 서버는 depth 제한이 없지만 이 UI는 L1/L2 2단만 지원해 재귀 depth는
@@ -28,13 +29,11 @@ export function CategoryRow({
   depth,
   onEdit,
   onDelete,
-  deletePending = false,
+  isDeletePending = NOT_PENDING,
   lockSystemCategories = true,
   canShare = false,
-  onShare,
-  onUnshare,
-  shareMutationPending = false,
-  unshareMutationPending = false,
+  onToggleShare,
+  isSharePending = NOT_PENDING,
 }: Props) {
   const locked = lockSystemCategories && category.system
   // 공유/귀속은 예산/거래내역과 동일하게 하위(관리자 화면 진입 등)엔 노출하지 않는다 — system 카테고리는
@@ -51,13 +50,11 @@ export function CategoryRow({
         <ShareableRowActions
           canShare={showShare}
           hasGroupId={!!category.groupId}
-          onShare={() => onShare?.(category)}
-          onUnshare={() => onUnshare?.(category)}
-          sharePending={shareMutationPending}
-          unsharePending={unshareMutationPending}
+          onToggleShare={() => onToggleShare?.(category)}
+          sharePending={isSharePending(category.id)}
           onEdit={() => onEdit(category)}
           onDelete={() => onDelete(category)}
-          deletePending={deletePending}
+          deletePending={isDeletePending(category.id)}
           locked={locked}
         />
       </li>
@@ -68,13 +65,11 @@ export function CategoryRow({
           depth={depth + 1}
           onEdit={onEdit}
           onDelete={onDelete}
-          deletePending={deletePending}
+          isDeletePending={isDeletePending}
           lockSystemCategories={lockSystemCategories}
           canShare={canShare}
-          onShare={onShare}
-          onUnshare={onUnshare}
-          shareMutationPending={shareMutationPending}
-          unshareMutationPending={unshareMutationPending}
+          onToggleShare={onToggleShare}
+          isSharePending={isSharePending}
         />
       ))}
     </>
