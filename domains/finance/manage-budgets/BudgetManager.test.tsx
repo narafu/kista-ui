@@ -248,8 +248,8 @@ describe('BudgetManager', () => {
 
       await user.click(screen.getByRole('button', { name: '식비 예산 복제' }))
       const dialog = await screen.findByRole('dialog', { name: '예산 복제' })
-      // 서버는 겹치는 앞쪽 예산을 줄이거나 거부한다 — "저장되지 않습니다"로 단정하지 않는다
-      expect(within(dialog).getByText(/기간이 겹치는 예산이 있으면 앞쪽을 줄이거나 저장이 거부될 수 있습니다/)).toBeInTheDocument()
+      // 서버는 새 기간 안에 든 예산을 지운다 — 기간을 안 바꾸면 원본이 없어진다는 것을 알린다
+      expect(within(dialog).getByText(/원본과 같은 기간으로 저장하면 원본은 지워집니다/)).toBeInTheDocument()
       expect(within(dialog).getByLabelText('월 예산')).toHaveValue('100,000')
 
       await user.click(within(dialog).getByRole('button', { name: '적용 시작 월 2026년 1월' }))
