@@ -244,6 +244,22 @@ describe('AssetRecordList', () => {
     await waitFor(() => expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1']))
   })
 
+  it('선택 삭제가 진행되는 동안에도 목록이 그대로 보이고 행 삭제가 잠긴다', async () => {
+    const user = userEvent.setup()
+    let finish = () => {}
+    const gate = new Promise<void>((resolve) => { finish = resolve })
+    setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': () => gate as never } })
+    renderList()
+
+    const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
+    await user.click(within(desktopTable).getAllByRole('checkbox')[1])
+    await user.click(screen.getByRole('button', { name: '선택 삭제' }))
+
+    await waitFor(() => expect(within(screen.getByRole('table', { name: '자산 기록' })).getByRole('button', { name: '투자 미래에셋증권 삭제' })).toBeDisabled())
+    finish()
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('자산 기록을 삭제했습니다', expect.anything()))
+  })
+
   it('행 단위 삭제 버튼은 확인창 없이 해당 id 하나만 DELETE한다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': undefined as never } })
