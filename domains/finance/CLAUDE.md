@@ -32,7 +32,7 @@
 - **서버 판정**: kista-api는 1인 1그룹 정책이고, 모든 finance 리소스의 그룹 스코프를 호출자의 실제 소속(`findCurrentGroupId(userId)`)으로 판정한다 — 클라이언트는 그룹을 지정할 수 없다(목록 API가 `groupId` 파라미터를 받지 않음)
   - 그래서 목록 조회 init에는 그룹 인자가 없고, SSR 프리페치도 토큰만으로 클라이언트 캐시 키와 일치한다
 - **소속 변경 mutation**: 초대 수락·초대 발급(무그룹이면 그룹 생성)·탈퇴·추방도 `$api.useMutation`이라 전역 무효화가 전 목록을 새 스코프로 재조회한다
-- **클라이언트는 그룹 id를 쓰지 않는다**: 공유 게이팅(`useCanShareToGroup`)은 그룹 유무만 본다. 월 마감 목록(`GET /monthly-closings`)은 서버가 쓰기 가드와 같은 범위(그룹 소속이면 현재 그룹, 무그룹이면 개인)만 주고 `groupId`는 출처 표시일 뿐이다
+- **클라이언트는 그룹 id를 쓰지 않는다**: 공유 게이팅(`useCanShareToGroup`)은 그룹 유무만 본다. 월 마감 목록(`GET /monthly-closings`)은 서버가 내 개인 마감 행 ∪ 현재 그룹 마감 행을 월마다 한 행으로 합쳐 준다(하나라도 완료면 완료) — `groupId`는 출처 표시일 뿐이다
 
 ## 카테고리 CRUD
 
@@ -97,7 +97,7 @@
 - 마감(`MonthlyClosing.completed`)된 달은 kista-api가 재무 기록(자산 스냅샷·수입/소비/저축 거래)의 등록·수정·삭제·그룹 공유 전환을 409로 막는다
   - UI는 `isMonthClosed(closings, month)`(`domains/finance`)로 제출·행 작업을 선제 잠근다
   - 다른 그룹원이 마감해 409(`MONTH_CLOSED`)를 받으면 전역 `MutationCache`가 마감 목록(`/api/finance/monthly-closings`)을 다시 받아 그 뒤로 선제 잠금이 걸린다(성공 때만 도는 일반 무효화의 예외, `shared/api/cachePolicy.ts`)
-- 서버가 쓰기 가드와 같은 범위만 주므로 월로만 찾는다. 클라이언트에서 그룹 범위를 다시 판정하지 않고, 쿠키 `activeGroupId`도 쓰지 않는다
+- 서버 가드는 **기록의 장부** 기준이다: 그룹 기록은 그 그룹 마감, 개인 기록은 소유자 개인 마감 또는 소유자가 지금 속한 그룹 마감으로 막힌다. 목록은 내 개인 행 ∪ 현재 그룹 행을 월마다 합친 것이라 UI는 월로만 찾는다 — 그룹 소속 사용자가 그룹에 들어오기 전 해 둔 개인 마감만 있는 달은 그룹 기록까지 미리 잠가 서버보다 조금 넓게 잠근다(그룹 소속 사용자가 마감을 해제하면 그 개인 마감도 함께 풀린다). 클라이언트에서 그룹 범위를 다시 판정하지 않고, 쿠키 `activeGroupId`도 쓰지 않는다
 
 ## 그룹 공유 전환 — save-transaction·manage-budgets·manage-accounts·manage-categories·save-asset 공통
 

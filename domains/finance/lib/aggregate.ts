@@ -36,7 +36,7 @@ export function isInvestmentCategoryId(categoryId: string | undefined): boolean 
 }
 
 // 해당 월(YYYY-MM)이 마감(기록 점검 완료)됐는지. 마감된 달은 재무 기록 등록·수정·삭제·공유가 잠긴다.
-// 마감 목록은 서버가 쓰기 가드와 같은 범위(그룹 소속이면 현재 그룹, 무그룹이면 개인)만 주므로 월로만 찾는다.
+// 마감 목록은 서버가 내 개인 마감 ∪ 현재 그룹 마감을 월마다 한 행으로 합쳐 주므로(하나라도 완료면 완료) 월로만 찾는다.
 export function isMonthClosed(closings: MonthlyClosing[], month: string): boolean {
   return closings.find((closing) => closing.month === month)?.completed ?? false
 }
