@@ -7,7 +7,6 @@ import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { TITLE_TEMPLATE } from '@shared/lib/metadata'
 import { FinanceHeader } from '@screens/finance-shell/FinanceHeader'
-import { FinancePeriodProvider } from '@domains/finance/ui/FinancePeriodProvider'
 
 // 탭(자산/수입/소비/저축/설정) 페이지 본문이 client component라 각자 metadata를 export하지
 // 않는다(Next.js 제약) — 그룹 전체에 하나의 정적 title만 부여한다. 기존에도 client 탭 전환이라
@@ -32,10 +31,9 @@ export default async function FinanceDashboardLayout({ children }: { children: R
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <FinancePeriodProvider>
-        <FinanceHeader />
-        {children}
-      </FinancePeriodProvider>
+      {/* 기간 상태(FinancePeriodProvider)는 한 단계 위 finance/layout.tsx에 있다 — 등록·수정 화면을 다녀와도 유지 */}
+      <FinanceHeader />
+      {children}
     </HydrationBoundary>
   )
 }

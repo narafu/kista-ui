@@ -7,6 +7,7 @@
 - **5탭이 각각 실제 라우트**: `/finance`(자산, 첫 탭)·`/finance/income`·`/finance/expense`·`/finance/saving`·`/finance/settings`, 전부 `app/(main)/finance/(dashboard)/` 라우트 그룹(URL엔 드러나지 않음) 아래에 있다
   - `(dashboard)/layout.tsx`(Server)가 `monthlyClosing`/`financeGroupList` 공통 prefetch + `HydrationBoundary`와 `screens/finance-shell/FinanceHeader`(client, 탭바+`PageHeader`, 활성 탭에 따라 actions 분기)를 소유한다. 자산 기록 목록은 월 필수라 자산 탭 `page.tsx`가 summary의 month로 따로 prefetch한다
   - `/finance/new`·`/finance/bulk-register`·`/finance/[id]/edit`는 이 그룹 밖 형제 라우트라 탭 UI 영향을 받지 않는다(통계 메뉴와 동일 패턴, `docs/agents/architecture.md` 참고)
+  - 기간 상태 `FinancePeriodProvider`는 그룹 밖 `app/(main)/finance/layout.tsx`가 감싼다. 이유: `(dashboard)` 안에 두면 등록·수정·복제·예산·일괄 등록 화면(형제 라우트)을 다녀올 때 다시 마운트돼 고른 월·모드·추이 기간이 초기화된다. 목록 필터(카테고리·자산군·시장·메모)는 각 카드의 로컬 상태라 그대로 초기화된다
   - `(dashboard)/page.tsx`(Server, 기본 월 요약 프리페치)+`screens/finance-assets/AssetTabView.tsx`(client)가 자산 탭(자산 카드 5개, `NewAssetButton`)을 담당하고, `settings/page.tsx`는 `screens/finance-settings/asset-settings/AssetSettingsPanel`만 렌더한다
 - **수입/소비/저축 3탭**(`(dashboard)/(flow)/income|expense|saving/page.tsx`): `screens/finance-flow/finance-summary`·`screens/finance-flow/finance-budget-progress`(INCOME/EXPENSE/SAVING 전부 허용, 셋 다 예산 대비 렌더)·`screens/finance-flow/finance-trend`·`screens/finance-flow/finance-record-list`를 이 순서로, `type: FinanceCategoryType` prop 하나로 재사용한다(탭별 전용 화면을 만들지 않는다)
   - 세부 데이터 흐름(서버 집계 쿼리·커서 거래 목록·카테고리 인덱스)은 `domains/finance/CLAUDE.md` "거래내역(`transactions`)·예산(`budgets`)" 참고
