@@ -8,13 +8,13 @@ interface StepperProps {
 
 export function Stepper({ steps, current }: StepperProps) {
   return (
-    <div className="flex items-start gap-0">
+    <ol aria-label="진행 단계" className="flex items-start gap-0">
       {steps.map((label, i) => {
         const idx = i + 1
         const done = idx < current
         const active = idx === current
         return (
-          <div key={label} className="flex items-center flex-1 last:flex-none">
+          <li key={label} aria-current={active ? 'step' : undefined} className="flex items-center flex-1 last:flex-none">
             <div className="flex flex-col items-center gap-1.5 shrink-0">
               <div
                 className={cn(
@@ -24,7 +24,7 @@ export function Stepper({ steps, current }: StepperProps) {
                   !done && !active && 'bg-muted border-border text-muted-foreground',
                 )}
               >
-                {done ? <Check className="size-4" /> : idx}
+                {done ? <><Check className="size-4" /><span className="sr-only">완료</span></> : idx}
               </div>
               <span
                 className={cn(
@@ -38,9 +38,9 @@ export function Stepper({ steps, current }: StepperProps) {
             {i < steps.length - 1 && (
               <div className={cn('h-px flex-1 mx-2 -mt-4', done ? 'bg-rose-600' : 'bg-border')} />
             )}
-          </div>
+          </li>
         )
       })}
-    </div>
+    </ol>
   )
 }

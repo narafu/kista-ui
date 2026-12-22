@@ -6,13 +6,18 @@ import { Input } from '@/components/ui/input'
 import { isEstimatedExpiry, kstTomorrow } from '@domains/account/model/apiKeyExpiry'
 import { BROKER_CREDENTIAL, type CredentialBroker } from '@domains/account/model/brokerCredentials'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { $api } from '@shared/api/client'
 import { FormField } from '@shared/ui/form/FormField'
 import type { StepField, StepForm } from '../createAccountForm'
-import { ConnectionTest, SecretInput } from './ApiStepParts'
+import { SecretInput } from '@domains/account/ui/SecretInput'
+import type { ConnectionTestMutation } from '@domains/account/hooks/useAccountMutations'
+import { ConnectionTest } from './ConnectionTest'
+import { StepHeading, type StepHeadingRef } from './StepHeading'
 
 interface Props {
+  headingRef?: StepHeadingRef
   form: StepForm
+  // 결과를 스테퍼가 들고 있어 단계를 오가도 키가 그대로면 다시 테스트하지 않는다
+  connectionTest: ConnectionTestMutation
   onNext: (fields: StepField[]) => void
   onBack: () => void
 }
@@ -38,8 +43,7 @@ const KEY_GUIDE = {
 const KEY_FIELDS: StepField[] = ['apiKey', 'apiSecret']
 const CONNECTION_REQUIRED = '연결 테스트를 먼저 통과하세요.'
 
-export function ApiStep({ form, onNext, onBack }: Props) {
-  const testMutation = $api.useMutation('post', '/api/accounts/connection-tests', { meta: { invalidate: false, silent: true } })
+export function ApiStep({ headingRef, form, connectionTest, onNext, onBack }: Props) {
   const { findBroker } = useMeta()
 
   // MOCK은 이 스텝을 렌더하지 않는다(CreateAccountStepper가 건너뜀)
@@ -52,14 +56,14 @@ export function ApiStep({ form, onNext, onBack }: Props) {
   async function handleTest() {
     if (!(await form.trigger(KEY_FIELDS, { shouldFocus: true }))) return
     const { apiKey, apiSecret } = form.getValues()
-    testMutation.mutate({ body: { appKey: apiKey, appSecret: apiSecret, broker } }, { onSuccess: () => form.clearErrors('root.connection') })
+    connectionTest.mutate({ body: { appKey: apiKey, appSecret: apiSecret, broker } }, { onSuccess: () => form.clearErrors('root.connection') })
   }
 
   // 모든 broker가 연결 테스트를 통과해야 다음으로 간다 — 버튼은 막지 않고 누르면 이유를 보인다
   async function handleNext() {
     const fields: StepField[] = showExpiry ? [...KEY_FIELDS, 'apiKeyExpiresOn'] : KEY_FIELDS
     if (!(await form.trigger(fields, { shouldFocus: true }))) return
-    if (!testMutation.isSuccess) {
+    if (!connectionTest.isSuccess) {
       form.setError('root.connection', { type: 'manual', message: CONNECTION_REQUIRED })
       return
     }
@@ -67,13 +71,12 @@ export function ApiStep({ form, onNext, onBack }: Props) {
   }
 
   // 키를 고치면 앞선 연결 테스트 결과는 무효다
-  const resetTest = () => testMutation.reset()
+  const resetTest = () => connectionTest.reset()
 
   return (
     <div className="flex flex-col gap-6">
       <div>
-        <h2 className="text-lg font-bold mb-1">{config.title}</h2>
-        <p className="text-sm text-muted-foreground">{config.desc}</p>
+        <StepHeading headingRef={headingRef} title={config.title}>{config.desc}</StepHeading>
         <a href={config.linkHref} target="_blank" rel="noopener noreferrer" className="mt-2 inline-flex items-center gap-1 text-sm font-medium text-brand-fg-soft underline-offset-4 hover:underline">
           {config.linkLabel} <ExternalLink className="size-3" />
         </a>
@@ -85,7 +88,7 @@ export function ApiStep({ form, onNext, onBack }: Props) {
           {(f) => <Input {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${keyLabel}`} maxLength={256} autoComplete="off" className="h-11" />}
         </FormField>
         <FormField control={form.control} name="apiSecret" id="api-secret" label={secretLabel} required>
-          {(f) => <SecretInput {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${secretLabel}`} />}
+          {(f) => <SecretInput {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${secretLabel}`} className="h-11" />}
         </FormField>
       </div>
 
@@ -104,11 +107,10 @@ export function ApiStep({ form, onNext, onBack }: Props) {
       <ConnectionTest
         keyLabel={keyLabel}
         secretLabel={secretLabel}
-        isPending={testMutation.isPending}
-        isSuccess={testMutation.isSuccess}
-        isError={testMutation.isError}
-        error={testMutation.error}
-        requiredMessage={testMutation.isSuccess ? undefined : connectionError}
+        isPending={connectionTest.isPending}
+        isSuccess={connectionTest.isSuccess}
+        error={connectionTest.error}
+        requiredMessage={connectionTest.isSuccess ? undefined : connectionError}
         onTest={handleTest}
       />
 

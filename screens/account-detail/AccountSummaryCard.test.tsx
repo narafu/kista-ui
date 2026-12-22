@@ -39,14 +39,14 @@ describe('AccountSummaryCard', () => {
     expect(screen.getByText('123-45****')).toBeInTheDocument()
     expect(screen.queryByText('123-45678901')).not.toBeInTheDocument()
 
-    await userEvent.click(screen.getByRole('button', { name: '보기' }))
+    await userEvent.click(screen.getByRole('button', { name: '계좌번호 보기' }))
     expect(screen.getByText('123-45678901')).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: '숨기기' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '계좌번호 숨기기' })).toBeInTheDocument()
   })
 
   it('전체 번호가 없으면 보기를 눌러도 가린 값을 보인다', async () => {
     renderCard({ accountNo: undefined })
-    await userEvent.click(screen.getByRole('button', { name: '보기' }))
+    await userEvent.click(screen.getByRole('button', { name: '계좌번호 보기' }))
     expect(screen.getByText('123-45****')).toBeInTheDocument()
   })
 
@@ -82,14 +82,18 @@ describe('AccountSummaryCard', () => {
     expect(screen.queryByText('$0.00')).not.toBeInTheDocument()
   })
 
-  it('증권사 잔고 조회가 실패하면 안내를 보이고, 다시 시도하면 다시 조회한다', async () => {
-    const { requests } = renderCard({}, { [PORTFOLIO]: apiError(500) })
-    expect(await screen.findByText('증권사 잔고를 불러오지 못했습니다.')).toBeInTheDocument()
+  it.each([
+    ['전략 기준 금액을 불러오지 못했습니다.', LEDGER, '/ledger-totals'],
+    ['증권사 잔고를 불러오지 못했습니다.', PORTFOLIO, '/portfolio'],
+  ] as const)('"%s"에서 다시 시도하면 그 금액만 다시 조회한다', async (message, handler, path) => {
+    const { requests } = renderCard({}, { [handler]: apiError(500) })
+    expect(await screen.findByText(message)).toBeInTheDocument()
     expect(screen.queryByText('$0.00')).not.toBeInTheDocument()
-    const calls = () => requests.filter((r) => r.path.endsWith('/portfolio')).length
-    const before = calls()
+    const calls = () => requests.filter((r) => r.path.endsWith(path)).length
+    const [before, total] = [calls(), requests.length]
     await userEvent.click(screen.getByRole('button', { name: '다시 시도' }))
     await waitFor(() => expect(calls()).toBeGreaterThan(before))
+    expect(requests.length - total).toBe(calls() - before)
   })
 
   it.each([

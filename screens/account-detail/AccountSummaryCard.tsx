@@ -49,6 +49,7 @@ export function AccountSummaryCard({ account }: Props) {
               <RevealableValue
                 value={account.accountNo ?? account.accountNoMasked}
                 hiddenDisplay={account.accountNoMasked}
+                label="계좌번호"
                 className="whitespace-nowrap tabular-nums"
               />
             </>
@@ -60,26 +61,28 @@ export function AccountSummaryCard({ account }: Props) {
           <p className="col-span-2 text-xs font-medium text-muted-foreground">전략 기준</p>
           <KpiCard label="예수금" value={<Amount value={ledger?.deposit} currency={ledgerCurrency} />} valueClassName={TILE_VALUE} />
           <KpiCard label="평가금" value={<Amount value={ledger?.evaluation} currency={ledgerCurrency} />} valueClassName={TILE_VALUE} />
-          {ledgerQuery.isError && !ledger && (
-            <p role="status" className="col-span-2 text-xs text-muted-foreground">전략 기준 금액을 불러오지 못했습니다.</p>
-          )}
+          {ledgerQuery.isError && !ledger && <TotalsError message="전략 기준 금액을 불러오지 못했습니다." onRetry={ledgerQuery.refetch} />}
           {!isMock && (
             <>
               <p className="col-span-2 mt-1 text-xs font-medium text-muted-foreground">증권사 기준</p>
               <KpiCard label="예수금" value={<Amount value={broker?.deposit} currency="USD" />} valueClassName={TILE_VALUE} />
               <KpiCard label="평가금" value={<Amount value={broker?.posEvalUsd} currency="USD" />} valueClassName={TILE_VALUE} />
-              {portfolioQuery.isError && !portfolioQuery.data && (
-                <p role="status" className="col-span-2 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
-                  증권사 잔고를 불러오지 못했습니다.
-                  <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => void portfolioQuery.refetch()}>
-                    다시 시도
-                  </Button>
-                </p>
-              )}
+              {portfolioQuery.isError && !portfolioQuery.data && <TotalsError message="증권사 잔고를 불러오지 못했습니다." onRetry={portfolioQuery.refetch} />}
             </>
           )}
         </div>
       </div>
     </Surface>
+  )
+}
+
+function TotalsError({ message, onRetry }: { message: string; onRetry: () => void }) {
+  return (
+    <p role="status" className="col-span-2 flex flex-wrap items-center gap-x-2 text-xs text-muted-foreground">
+      {message}
+      <Button type="button" variant="link" size="xs" className="h-auto px-0" onClick={() => onRetry()}>
+        다시 시도
+      </Button>
+    </p>
   )
 }

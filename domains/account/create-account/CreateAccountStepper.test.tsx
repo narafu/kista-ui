@@ -239,6 +239,47 @@ describe('CreateAccountStepper 단계', () => {
     expect(await screen.findByText('연결 테스트를 먼저 통과하세요.')).toBeInTheDocument()
   })
 
+  it('키를 고치지 않고 돌아오면 연결 테스트를 다시 하지 않아도 되고, 증권사를 바꾸면 다시 해야 한다', async () => {
+    const { requests } = mockApi(created as never)
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    await toAccountStep(user)
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    expect(screen.getByText('연결 성공')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다음' }))
+    expect(await screen.findByLabelText(/계좌번호/)).toBeInTheDocument()
+    expect(posts(requests, '/api/accounts/connection-tests')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    await toApiStep(user, /메리츠증권/)
+    expect(screen.queryByText('연결 성공')).not.toBeInTheDocument()
+  })
+
+  it('연결 테스트 실패는 단계를 떠나면 지운다', async () => {
+    mockApi({ 'POST /api/accounts/connection-tests': apiError(422, { code: 'BROKER_CREDENTIAL_INVALID', detail: 'x' }) })
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    await toApiStep(user)
+    await fillKeys(user)
+    await user.click(screen.getByRole('button', { name: '연결 테스트' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/인증에 실패했습니다/)
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    await toApiStep(user)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('단계가 바뀌면 새 단계 제목으로 포커스를 옮기고 현재 단계를 알린다', async () => {
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    expect(document.body).toHaveFocus()
+    await toApiStep(user)
+    expect(screen.getByRole('heading', { name: '토스증권 API 키 입력' })).toHaveFocus()
+    expect(screen.getAllByRole('listitem').find((li) => li.getAttribute('aria-current') === 'step')).toHaveTextContent('API 키')
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    expect(screen.getByRole('heading', { name: '증권사 선택' })).toHaveFocus()
+  })
+
   it('지난 만료일은 오류를 보이고 머문다', async () => {
     mockApi(created as never)
     const user = userEvent.setup()

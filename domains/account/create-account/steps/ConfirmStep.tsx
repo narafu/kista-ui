@@ -11,9 +11,11 @@ import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'
 import type { BrokerCode } from '@domains/account/model/types'
 import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
 import type { EditTarget, StepForm } from '../createAccountForm'
+import { StepHeading, type StepHeadingRef } from './StepHeading'
 import { Surface } from '@shared/ui/Surface'
 
 interface Props {
+  headingRef?: StepHeadingRef
   form: StepForm
   // 등록 요청의 실패(없으면 null)
   error: unknown
@@ -22,7 +24,7 @@ interface Props {
 }
 
 // 요청 바디는 createAccountForm의 toAccountRequest가 만든다. 여기는 요약과 제출 버튼, 실패 문구만 그린다
-export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
+export function ConfirmStep({ headingRef, form, error, onBack, onEdit }: Props) {
   const { labelOf, findBroker } = useMeta()
   const data = form.getValues()
   const isPending = form.isPending
@@ -39,12 +41,9 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-lg font-bold mb-1">입력 확인</h2>
-        <p className="text-sm text-muted-foreground">
-          아래 정보로 계좌를 등록합니다. 고칠 항목은 오른쪽 수정을 누르세요. 등록 후 전략을 추가할 수 있습니다.
-        </p>
-      </div>
+      <StepHeading headingRef={headingRef} title="입력 확인">
+        아래 정보로 계좌를 등록합니다. 고칠 항목은 오른쪽 수정을 누르세요. 등록 후 전략을 추가할 수 있습니다.
+      </StepHeading>
 
       <Surface size="flush" className="divide-y divide-border">
         <SummaryRow label="증권사">{labelOf('brokers', broker)}</SummaryRow>
@@ -65,7 +64,7 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
       </Surface>
 
       {!!error && (
-        <p className="text-sm text-status-error">{errorMessage}</p>
+        <p role="alert" className="text-sm text-status-error">{errorMessage}</p>
       )}
 
       <div className="flex gap-3">
