@@ -30,13 +30,12 @@ export default async function AccountEditPage({ params }: Props) {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-lg mx-auto">
       <PageHeader
         eyebrow={account.nickname}
         eyebrowHref={`/accounts/${id}`}
         title="계좌 수정"
       />
-
       <EditAccountForm account={account} />
     </div>
   )

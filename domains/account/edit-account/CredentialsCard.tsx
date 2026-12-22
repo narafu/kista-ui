@@ -1,5 +1,6 @@
 'use client'
 
+import { useState } from 'react'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { z } from 'zod'
 import { FormActions } from '@shared/ui/FormActions'
@@ -29,6 +30,8 @@ const schema = z.object({
 export function CredentialsCard({ account }: Props) {
   const showExpiry = isEstimatedExpiry(useMeta().findBroker(account.broker)?.apiKeyExpirySource)
   const mutation = useUpdateCredentialsMutation()
+  // 재등록을 마치면 비밀 키 칸을 새로 만든다 — "보기"를 켜 둔 상태가 남으면 다음에 넣는 키가 그대로 보인다
+  const [secretInputKey, setSecretInputKey] = useState(0)
   const { keyLabel, secretLabel, invalidMessage } = BROKER_CREDENTIAL[account.broker as CredentialBroker]
   const form: AppForm<z.infer<typeof schema>> = useAppForm({
     schema,
@@ -39,7 +42,10 @@ export function CredentialsCard({ account }: Props) {
       body: { appKey, secretKey, ...(showExpiry && apiKeyExpiresOn ? { apiKeyExpiresOn } : {}) },
     }),
     successMessage: 'API 키를 재등록했습니다',
-    onDone: () => form.reset(),
+    onDone: () => {
+      form.reset()
+      setSecretInputKey((k) => k + 1)
+    },
   })
 
   return (
@@ -53,10 +59,10 @@ export function CredentialsCard({ account }: Props) {
           {(f) => <Input {...f} className="h-12" onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} maxLength={256} autoComplete="off" />}
         </FormField>
         <FormField control={form.control} name="secretKey" id="credential-secret" label={secretLabel} required>
-          {(f) => <SecretInput {...f} className="h-12" onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} />}
+          {(f) => <SecretInput key={secretInputKey} {...f} className="h-12" onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} />}
         </FormField>
         {showExpiry && (
-          <FormField control={form.control} name="apiKeyExpiresOn" id="credential-expires-on" label="새 키 만료일" hint="새로 받은 키의 실제 만료일을 아는 경우에만 입력하세요. 비우면 키를 바꾼 경우 오늘부터 1년으로 계산하고, 같은 키면 기존 만료일을 유지합니다">
+          <FormField control={form.control} name="apiKeyExpiresOn" id="credential-expires-on" label="새 키 만료일" hint="새로 받은 키의 실제 만료일을 아는 경우에만 입력하세요. 비우면 키를 바꾼 경우 오늘부터 1년으로 계산하고, 같은 키면 기존 만료일을 유지합니다.">
             {(f) => <Input {...f} type="date" min={kstTomorrow()} className="h-12" disabled={form.isPending} />}
           </FormField>
         )}

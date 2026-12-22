@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type RefObject } from 'react'
 import { useRouter } from 'next/navigation'
+import { apiErrorCode } from '@shared/api/errors'
 import { Stepper } from '@shared/ui/stepper/Stepper'
 import { useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
 import { isEstimatedExpiry } from '@domains/account/model/apiKeyExpiry'
@@ -109,10 +110,11 @@ export function CreateAccountStepper() {
     if (await form.trigger(fields, { shouldFocus: true })) setStep((s) => s + 1)
   }
   // 단계를 떠나면 그 단계에서만 뜻이 있던 등록 실패·연결 테스트 안내를 지운다(돌아왔을 때 보내지 않은 값에 옛 오류가 붙지 않게).
-  // 연결 테스트는 성공만 남긴다 — 키를 고치면 ApiStep이 지운다
+  // 연결 테스트는 성공만 남긴다(키를 고치면 ApiStep이 지운다). 등록에서 그 키가 거절됐으면 앞선 성공도 더는 맞지 않는다
   function leave() {
+    const keyRejected = apiErrorCode(create.error) === 'BROKER_CREDENTIAL_INVALID'
+    if (!connectionTest.isSuccess || keyRejected) resetConnectionTest()
     create.reset()
-    if (!connectionTest.isSuccess) resetConnectionTest()
     form.clearErrors('root.connection')
   }
   const back = () => {

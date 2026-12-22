@@ -19,7 +19,7 @@ export const createAccountSchema = z.object({
   apiKeyExpiresOn: z.string(), // 만료일이 추정값인 broker에서만 입력받는다('' = 미입력)
 }).superRefine((v, ctx) => {
   const issue = (path: string, message: string) => ctx.addIssue({ code: 'custom', path: [path], message })
-  if (!v.nickname.trim()) issue('nickname', '별칭을 입력하세요.')
+  if (!v.nickname.trim()) issue('nickname', '계좌 별칭을 입력하세요.')
   if (v.broker in BROKER_CREDENTIAL) {
     const { keyLabel, secretLabel } = BROKER_CREDENTIAL[v.broker as CredentialBroker]
     if (v.apiKey.length < MIN_KEY_LENGTH) issue('apiKey', `유효한 ${keyLabel}를 입력하세요.`)

@@ -15,7 +15,7 @@ interface Props {
 const BROKER_UI: Record<string, { description: string; Icon: React.ComponentType<{ className?: string }> }> = {
   TOSS: { description: 'Client ID / Client Secret 방식', Icon: TrendingUp },
   MERITZ: { description: 'App Key / App Secret 방식', Icon: Landmark },
-  MOCK: { description: '실제 자금 없이 매매를 체험합니다', Icon: FlaskConical },
+  MOCK: { description: '실제 자금 없는 매매 체험', Icon: FlaskConical },
 }
 
 export function BrokerStep({ headingRef, onSelect }: Props) {

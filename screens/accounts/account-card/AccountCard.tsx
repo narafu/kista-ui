@@ -32,7 +32,7 @@ function StrategyRow({ accountId, strategy }: { accountId: string; strategy: Str
       <Link
         href={`/accounts/${accountId}/strategies/${strategy.id}`}
         data-testid={`account-strategy-row-${strategy.id}`}
-        className="group relative flex items-center gap-2 pl-5 pr-4 py-2.5 lg:pl-6 lg:pr-5 hover:bg-muted/40 active:bg-muted transition-colors"
+        className="group relative flex items-center gap-2 px-4 py-2.5 hover:bg-muted/40 active:bg-muted transition-colors"
       >
         {/* 상태 띠 — StrategyCard와 같은 색(strategyStatusAccent: 운영중 외는 muted-foreground) */}
         {statusLabel && <span data-testid="strategy-status-strip" className="absolute left-0 top-0 bottom-0 w-[3px] bg-muted-foreground" />}
@@ -70,11 +70,9 @@ export function AccountCard({ account }: Props) {
   // 계좌 상세(머리 링크) hover만 카드 전체를 StrategyCard와 같은 장미색 테두리·그림자로 — 전략 줄 hover는 그 줄 배경만 바꿔 어느 쪽으로 가는지 구분한다. hover: 변형처럼 (hover:hover) 기기에만 걸어 터치 후 테두리가 남지 않게 한다
   return (
     <div className="flex flex-col rounded-xl border border-border bg-card shadow-card overflow-hidden [@media(hover:hover)]:has-[>a:hover]:border-rose-300 [@media(hover:hover)]:has-[>a:hover]:shadow-rose transition-[border-color,box-shadow]">
-      <Link href={`/accounts/${account.id}`} className="group block pl-5 pr-4 py-3 lg:pl-6 lg:pr-5 lg:pt-4 active:bg-muted transition-colors">
+      <Link href={`/accounts/${account.id}`} className="group block px-4 py-3 lg:pt-4 active:bg-muted transition-colors">
         <div className="flex items-center gap-2 mb-1.5 lg:mb-2.5">
-          <span className="-ml-2 inline-flex items-center px-2 h-[19px] rounded-sm text-xs font-semibold shrink-0 bg-accent text-accent-foreground">
-            {brokerLabel}
-          </span>
+          <Badge tone="none" size="sm" className="bg-accent text-accent-foreground">{brokerLabel}</Badge>
           <ApiKeyExpiryBadge expiry={account.apiKeyExpiry} />
           <span className="ml-auto">{CHEVRON}</span>
         </div>
@@ -86,7 +84,7 @@ export function AccountCard({ account }: Props) {
           {strategies.map((s) => <StrategyRow key={s.id} accountId={account.id} strategy={s} />)}
         </ul>
       ) : (
-        <p className={cn('border-t border-border pl-5 pr-4 py-2.5 lg:pl-6 text-sm', strategiesFailed ? 'text-status-error' : 'text-muted-foreground')}>{emptyLabel}</p>
+        <p className={cn('border-t border-border px-4 py-2.5 text-sm', strategiesFailed ? 'text-status-error' : 'text-muted-foreground')}>{emptyLabel}</p>
       )}
     </div>
   )

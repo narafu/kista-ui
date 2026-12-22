@@ -28,8 +28,8 @@ export function AccountInfoStep({ headingRef, control, onNext, onBack }: Props) 
         {config ? '계좌 별칭과 계좌번호를 입력하세요.' : isMock ? '모의계좌의 별칭을 입력하세요.' : '계좌 별칭을 입력하세요.'}
       </StepHeading>
       {isMock && (
-        <p className="whitespace-pre-line rounded-sm border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
-          {'모의계좌\n실제 자금 없이 매매를 체험합니다.'}
+        <p className="rounded-sm border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
+          모의계좌는 실제 자금 없이 매매를 체험합니다.
         </p>
       )}
       <div className="flex flex-col gap-4">

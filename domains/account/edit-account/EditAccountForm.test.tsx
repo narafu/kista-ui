@@ -37,6 +37,18 @@ describe('EditAccountForm', () => {
     expect(screen.getByLabelText('App Secret')).toHaveValue('')
   })
 
+  it('비밀 키를 보이게 해 둔 채 재등록해도 다음 입력은 다시 가려진다', async () => {
+    mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': { id: 'm1' } as never })
+    renderApp(<EditAccountForm account={meritzAccount} />)
+    await userEvent.type(screen.getByLabelText('App Key'), 'new-key-1234')
+    await userEvent.type(screen.getByLabelText('App Secret'), 'new-secret-1234')
+    await userEvent.click(screen.getByRole('button', { name: '비밀 키 보기' }))
+    expect(screen.getByLabelText('App Secret')).toHaveAttribute('type', 'text')
+    await userEvent.click(screen.getByRole('button', { name: 'API 키 재등록' }))
+    await waitFor(() => expect(screen.getByLabelText('App Secret')).toHaveValue(''))
+    expect(screen.getByLabelText('App Secret')).toHaveAttribute('type', 'password')
+  })
+
   it('키·시크릿이 비어 있으면 제출 시 필드 오류가 보이고 요청이 나가지 않는다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': { id: 'm1' } as never })
     renderApp(<EditAccountForm account={meritzAccount} />)

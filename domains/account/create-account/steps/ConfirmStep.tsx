@@ -36,8 +36,8 @@ export function ConfirmStep({ headingRef, form, error, onBack, onEdit }: Props) 
 
   // 자격증명 오류만 증권사별 입력 항목을 짚어주고, 나머지(중복 계좌·호출 한도 등)는 서버 detail을 그대로 노출한다
   const errorMessage = isMock
-    ? apiInlineMsg(error, '계좌 연결에 실패했습니다')
-    : brokerErrorMessage(error, BROKER_CREDENTIAL[broker as CredentialBroker].invalidMessage, '계좌 연결에 실패했습니다')
+    ? apiInlineMsg(error, '계좌 등록에 실패했습니다.')
+    : brokerErrorMessage(error, BROKER_CREDENTIAL[broker as CredentialBroker].invalidMessage, '계좌 등록에 실패했습니다.')
 
   return (
     <div className="flex flex-col gap-6">
@@ -47,13 +47,13 @@ export function ConfirmStep({ headingRef, form, error, onBack, onEdit }: Props) 
 
       <Surface size="flush" className="divide-y divide-border">
         <SummaryRow label="증권사">{labelOf('brokers', broker)}</SummaryRow>
-        <SummaryRow label="별칭" onEdit={isPending ? undefined : () => onEdit('account')}>{data.nickname.trim()}</SummaryRow>
+        <SummaryRow label="계좌 별칭" onEdit={isPending ? undefined : () => onEdit('account')}>{data.nickname.trim()}</SummaryRow>
         {!isMock && (
           <>
             {hasAccountNo && (
               <SummaryRow label="계좌번호" mono onEdit={isPending ? undefined : () => onEdit('account')}>{data.accountNo}</SummaryRow>
             )}
-            <SummaryRow label="API Key" onEdit={isPending ? undefined : () => onEdit('api')}>
+            <SummaryRow label={BROKER_CREDENTIAL[broker as CredentialBroker].keyLabel} onEdit={isPending ? undefined : () => onEdit('api')}>
               {data.apiKey ? `${data.apiKey.slice(0, 6)}…` : '-'}
             </SummaryRow>
             {expiresOn && (
