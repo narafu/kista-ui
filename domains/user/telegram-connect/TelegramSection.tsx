@@ -37,7 +37,7 @@ export function TelegramSection({ hasTelegram, telegramBotUsername, currentChann
 
       {hasTelegram ? (
         <div className="bg-muted rounded-[10px] px-3 py-3">
-          <div className="text-sm text-muted-foreground mb-1">연결된 채팅</div>
+          <div className="text-sm text-muted-foreground mb-1">연결된 봇</div>
           <div className="flex items-center justify-between gap-3 min-w-0">
             {/* telegramBotUsername은 nullable 컬럼이라 레거시 연결은 값이 없을 수 있다 — 로딩 상태가 아니다 */}
             <div className="text-sm font-bold font-mono truncate min-w-0">

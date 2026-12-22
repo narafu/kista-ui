@@ -21,7 +21,7 @@ export function NotificationSection({ user }: { user: User }) {
       <div className="text-sm text-muted-foreground mb-4">알림 수단과 텔레그램 연결을 설정합니다.</div>
       <TelegramSection hasTelegram={hasTelegram} telegramBotUsername={user.telegramBotUsername} currentChannel={channel} />
       <NotificationSettings currentChannel={channel} hasTelegram={hasTelegram} />
-      <div className="divide-y divide-border">
+      <div className="mt-4 divide-y divide-border border-t border-border">
         {ALERTS.map(({ type, title, description }) => (
           <SettingRow key={type} title={title} description={description}>
             <TradingAlertToggle type={type} label={title} channel={channel} />

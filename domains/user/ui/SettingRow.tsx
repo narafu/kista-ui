@@ -13,7 +13,7 @@ export function SettingRow({ title, description, children }: Props) {
     <div className="flex items-center gap-3 py-3">
       <div className="flex-1">
         <div className="text-sm font-bold">{title}</div>
-        <div className="mt-0.5 text-xs text-muted-foreground">{description}</div>
+        <div className="mt-0.5 text-sm text-muted-foreground">{description}</div>
       </div>
       {children}
     </div>
