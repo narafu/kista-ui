@@ -8,7 +8,7 @@ import { BROKER_CREDENTIAL, type CredentialBroker } from '@domains/account/model
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { FormField } from '@shared/ui/form/FormField'
 import type { StepField, StepForm } from '../createAccountForm'
-import { SecretInput } from '@domains/account/ui/SecretInput'
+import { SecretInput } from '@shared/ui/SecretInput'
 import type { ConnectionTestMutation } from '@domains/account/hooks/useAccountMutations'
 import { ConnectionTest } from './ConnectionTest'
 import { StepHeading, type StepHeadingRef } from './StepHeading'

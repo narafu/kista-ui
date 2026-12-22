@@ -13,7 +13,7 @@ import { apiFieldErrors } from '@shared/api/errors'
 import { isEstimatedExpiry, kstTomorrow } from '@domains/account/model/apiKeyExpiry'
 import { useUpdateCredentialsMutation } from '@domains/account/hooks/useAccountMutations'
 import { BROKER_CREDENTIAL, brokerErrorMessage } from '@domains/account/model/brokerCredentials'
-import { SecretInput } from '@domains/account/ui/SecretInput'
+import { SecretInput } from '@shared/ui/SecretInput'
 import type { Account } from '@domains/account/model/types'
 import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
 

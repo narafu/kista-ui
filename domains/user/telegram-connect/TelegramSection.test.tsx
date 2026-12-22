@@ -75,7 +75,7 @@ describe('PendingTelegramConnect', () => {
     renderApp(<PendingTelegramConnect hasTelegram={false} currentChannel="NONE" />)
 
     await userEvent.click(screen.getByRole('button', { name: '텔레그램 봇 연결하기' }))
-    await fillAndSubmit('저장')
+    await fillAndSubmit('연결하기')
 
     await waitFor(() => expect(screen.getByRole('button', { name: '텔레그램 봇 연결하기' })).toBeInTheDocument())
     expect(requests.find((r) => r.method === 'PUT')).toMatchObject({ path: '/api/settings/telegram', body: { botToken: '123456:ABC', chatId: '-100123456789' } })
@@ -87,7 +87,7 @@ describe('PendingTelegramConnect', () => {
     renderApp(<PendingTelegramConnect hasTelegram={false} currentChannel="NONE" />)
 
     await userEvent.click(screen.getByRole('button', { name: '텔레그램 봇 연결하기' }))
-    await userEvent.click(screen.getByRole('button', { name: '저장' }))
+    await userEvent.click(screen.getByRole('button', { name: '연결하기' }))
     expect(await screen.findByText('Bot Token을 입력하세요')).toBeInTheDocument()
     expect(requests).toHaveLength(0)
 
