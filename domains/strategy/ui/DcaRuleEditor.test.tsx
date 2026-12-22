@@ -30,7 +30,7 @@ function renderEditor({ direction = 'BUY', isNew = true, initial }: {
   return { onDone, onDelete, onCancel }
 }
 
-const STOCK_BUY_NOTE = '증권사 주문가능 달러에서 같은 계좌 다른 전략의 원장 예수금을 뺀 남은 달러 기준입니다.'
+const STOCK_BUY_NOTE = '이 전략의 남은 예수금 기준입니다. 가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.'
 
 describe('DcaRuleEditor', () => {
   it('마운트 시 방향 제목(h2)에 포커스', () => {
@@ -54,7 +54,7 @@ describe('DcaRuleEditor', () => {
   it('매도: 금액/보유 비율 토글, 비율 선택 시 비율 입력과 캡션', () => {
     renderEditor({ direction: 'SELL' })
     expect(screen.getByText('보유가 부족할 때')).toBeInTheDocument()
-    expect(screen.getByText('전략 보유 수량과 증권사 판매가능 수량 중 적은 쪽 기준입니다.')).toBeInTheDocument()
+    expect(screen.getByText('이 전략의 보유 수량에서 이미 낸 매도 주문을 뺀 수량 기준입니다.')).toBeInTheDocument()
     expect(screen.queryByText(STOCK_BUY_NOTE)).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '잔량 전부 매도' })).toHaveAttribute('aria-pressed', 'true')
     expect(screen.getByRole('button', { name: '금액' })).toHaveAttribute('aria-pressed', 'true')
