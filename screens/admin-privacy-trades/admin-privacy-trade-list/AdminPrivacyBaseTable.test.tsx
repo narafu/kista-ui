@@ -294,7 +294,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     expect(within(dialog).getByLabelText('종목')).toHaveTextContent('SOXL')
     fireEvent.change(within(dialog).getByLabelText('날짜'), { target: { value: '2026-08-01' } })
     await userEvent.type(within(dialog).getByLabelText('사이클 시작금액'), '1000')
-    await userEvent.type(within(dialog).getByLabelText('평단가 (없으면 비움)'), '12.5')
+    await userEvent.type(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'), '12.5')
     await userEvent.clear(within(dialog).getByLabelText('보유'))
     await userEvent.type(within(dialog).getByLabelText('보유'), '7')
     await userEvent.type(within(dialog).getAllByLabelText('가격')[0], '10')
@@ -311,29 +311,29 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     expect(posts[0].body).toEqual({
         releaseDate: '2026-08-01', ticker: 'SOXL', currentCycleStart: 1000, currentCycleRealizedPnl: 0, avgPrice: 12.5, holdings: 7,
         orders: [
-          { direction: 'BUY', orderType: 'LOC', price: 10, quantity: 1 },
-          { direction: 'SELL', orderType: 'LOC', price: 20.5, quantity: null },
+          { direction: 'BUY', orderType: 'LIMIT', price: 10, quantity: 1 },
+          { direction: 'SELL', orderType: 'LIMIT', price: 20.5, quantity: null },
         ],
     })
   })
 
-  it('기준 수정은 PATCH로 네 필드만 보낸다(평단가를 비우면 null)', async () => {
+  it('기준 수정은 PATCH로 네 필드만 보낸다(보유 0이면 평단가를 비워 null)', async () => {
     const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
 
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByLabelText('사이클 시작금액')).toHaveValue(1234.56)
-    await userEvent.clear(within(dialog).getByLabelText('평단가 (없으면 비움)'))
+    await userEvent.clear(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'))
     await userEvent.clear(within(dialog).getByLabelText('보유'))
-    await userEvent.type(within(dialog).getByLabelText('보유'), '9')
+    await userEvent.type(within(dialog).getByLabelText('보유'), '0')
     await userEvent.click(within(dialog).getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('P 매매표를 수정했습니다'))
     const patches = bodiesOf(requests, 'PATCH')
     expect(patches).toHaveLength(1)
     expect(patches[0].path).toBe('/api/admin/privacy-trade-bases/base-1')
-    expect(patches[0].body).toEqual({ currentCycleStart: 1234.56, currentCycleRealizedPnl: 12.34, avgPrice: null, holdings: 9 })
+    expect(patches[0].body).toEqual({ currentCycleStart: 1234.56, currentCycleRealizedPnl: 12.34, avgPrice: null, holdings: 0 })
   })
 
   it('평단가 0과 소수 보유는 서버로 보내지 않고 칸 아래에 알린다', async () => {
@@ -342,14 +342,30 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
 
     const dialog = screen.getByRole('dialog')
-    await userEvent.clear(within(dialog).getByLabelText('평단가 (없으면 비움)'))
-    await userEvent.type(within(dialog).getByLabelText('평단가 (없으면 비움)'), '0')
+    await userEvent.clear(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'))
+    await userEvent.type(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'), '0')
     await userEvent.clear(within(dialog).getByLabelText('보유'))
     await userEvent.type(within(dialog).getByLabelText('보유'), '2.5')
     fireEvent.submit(within(dialog).getByRole('button', { name: '저장' }).closest('form')!)
 
     expect(await within(dialog).findByText('평단가는 0보다 커야 합니다.')).toBeInTheDocument()
     expect(within(dialog).getByText('보유는 0 이상의 정수여야 합니다.')).toBeInTheDocument()
+    expect(bodiesOf(requests, 'PATCH')).toHaveLength(0)
+  })
+
+  it('보유가 있는데 평단가를 비우면 서버로 보내지 않고 평단가 칸에 알린다', async () => {
+    const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
+    const table = await openDesktopDetails()
+    await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
+
+    const dialog = screen.getByRole('dialog')
+    await userEvent.clear(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'))
+    await userEvent.clear(within(dialog).getByLabelText('보유'))
+    await userEvent.type(within(dialog).getByLabelText('보유'), '1')
+    await userEvent.click(within(dialog).getByRole('button', { name: '저장' }))
+
+    expect(await within(dialog).findByText('보유가 있으면 평단가가 필요합니다.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('평단가 (보유 0이면 비움)')).toBeInvalid()
     expect(bodiesOf(requests, 'PATCH')).toHaveLength(0)
   })
 

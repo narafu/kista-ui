@@ -28,6 +28,9 @@ const schema = z.object({
   avgPrice: z.string().refine((v) => v === '' || Number(v) > 0, '평단가는 0보다 커야 합니다.'),
   holdings: z.string().min(1, REQUIRED).refine((v) => isWholeAtLeast(v, 0), '보유는 0 이상의 정수여야 합니다.'),
   orders: z.array(privacyOrderSchema),
+}).superRefine((v, ctx) => {
+  // 평단가가 없으면 배수를 계산하지 못해 그날 P 주문이 모두 실패한다 — 서버는 막지 않는다
+  if (Number(v.holdings) > 0 && v.avgPrice === '') ctx.addIssue({ code: 'custom', path: ['avgPrice'], message: '보유가 있으면 평단가가 필요합니다.' })
 })
 
 interface Props {
@@ -120,7 +123,7 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
         <FormField control={control} name="currentCycleStart" label="사이클 시작금액" required>
           {(f) => <Input {...f} type="number" step="0.01" disabled={isPending} className="h-11" />}
         </FormField>
-        <FormField control={control} name="avgPrice" label="평단가 (없으면 비움)">
+        <FormField control={control} name="avgPrice" label="평단가 (보유 0이면 비움)">
           {(f) => <Input {...f} type="number" step="0.01" min="0.01" disabled={isPending} className="h-11" />}
         </FormField>
         <FormField control={control} name="holdings" label="보유" required>

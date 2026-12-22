@@ -27,7 +27,8 @@ export const isWholeAtLeast = (value: string, min: number) => {
 
 export type PrivacyOrderDraft = z.input<typeof privacyOrderSchema>
 
-export const newOrderDraft = (): PrivacyOrderDraft => ({ direction: 'BUY', orderType: 'LOC', price: '', quantity: '' })
+// FIDA는 항상 LIMIT을 보내고 서버는 LIMIT만 마감 30분 전 주문(LIMIT_VWAP)으로 바꾼다 — 다른 유형으로 등록하면 뒤이은 FIDA 전송이 409가 된다
+export const newOrderDraft = (): PrivacyOrderDraft => ({ direction: 'BUY', orderType: 'LIMIT', price: '', quantity: '' })
 
 export const toOrderRequest = (o: PrivacyOrderDraft): AdminPrivacyOrderRequest => ({
   direction: o.direction,
