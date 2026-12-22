@@ -289,4 +289,18 @@ describe('CapitalForm(VR)', () => {
     fireEvent.click(screen.getByRole('button', { name: action }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('매수 한도는 다음 롤오버부터 바뀝니다(전략의 첫 미국장이 열리기 전이면 첫 사이클부터)')
   })
+
+  it('인출은 남은 예수금이 한도보다 적으면 이번 사이클 매수도 준다고 안내하고, 확인창은 예수금을 인출할 때만 보인다', async () => {
+    const budget = '남은 예수금이 매수 한도보다 적으면 이번 사이클 매수도 줄어듭니다.'
+    renderForm('withdraw', {}, vr)
+    expect(screen.getByText(new RegExp(budget))).toBeInTheDocument()
+    set('인출 주식 수', '3')
+    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    expect(await screen.findByRole('alertdialog')).not.toHaveTextContent(budget)
+    fireEvent.click(screen.getByRole('button', { name: '취소' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    set('인출 예수금', '200')
+    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent(budget)
+  })
 })
