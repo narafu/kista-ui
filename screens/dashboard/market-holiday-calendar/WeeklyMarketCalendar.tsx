@@ -90,15 +90,17 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
         </IconButton>
       </div>
 
-      <div className="grid grid-cols-7 text-center gap-0.5" aria-busy={anyFetching}>
-        {WEEKDAYS.map((d) => (
-          <div key={d} className="text-xs font-medium py-0.5 text-muted-foreground">
-            {d}
-          </div>
-        ))}
-        <CompactRow rowStart={prevWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
-        <CurrentRow weekStart={displayWeekStart} tradeSummary={tradeSummary} holidaySet={holidaySet} todayStr={todayStr} hasAccount={hasAccount} />
-        <CompactRow rowStart={nextWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
+      <div className="@container">
+        <div className="grid grid-cols-7 text-center gap-0.5" aria-busy={anyFetching}>
+          {WEEKDAYS.map((d) => (
+            <div key={d} className="text-xs font-medium py-0.5 text-muted-foreground">
+              {d}
+            </div>
+          ))}
+          <CompactRow rowStart={prevWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
+          <CurrentRow weekStart={displayWeekStart} tradeSummary={tradeSummary} holidaySet={holidaySet} todayStr={todayStr} hasAccount={hasAccount} />
+          <CompactRow rowStart={nextWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
+        </div>
       </div>
 
       <div className="mt-2 flex items-center gap-3 text-sm text-muted-foreground flex-wrap">

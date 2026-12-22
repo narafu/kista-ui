@@ -41,7 +41,8 @@ interface CompactRowProps {
   holidaySet: Set<string>
 }
 
-// 통화·방향별 배지(라벨 + 금액) — 좁은 칸(모바일 약 33px)은 2줄로 쌓고 sm 이상에서만 한 줄로 쓴다. 금액은
+// 통화·방향별 배지(라벨 + 금액) — 격자 폭이 넉넉할 때(@lg, 칸 약 70px)만 한 줄로 쓰고 그보다 좁으면
+// 2줄로 쌓는다. 화면 폭으로 가르면 PC에서 카드가 좁을 때 옆 칸을 덮는다. 금액은
 // 유효숫자 2자리로 축약하고, 정확한 금액은 title로 노출한다. 통화가 다른 금액은 합치지 않고 배지를 따로 둔다
 function TradeBadges({ summary, badgeClassName }: { summary: DayTradeSummary; badgeClassName: string }) {
   const { masked } = useAmountHiddenPreference()
@@ -54,8 +55,8 @@ function TradeBadges({ summary, badgeClassName }: { summary: DayTradeSummary; ba
           .map((dir) => {
             const amount = dir === 'BUY' ? c.buyAmount : c.sellAmount
             return (
-              <span key={`${c.currency}-${dir}`} className={cn(badgeClassName, directionBadgeClass(dir), 'sm:whitespace-nowrap')} title={`${labelOf('orderDirections', dir)} ${masked ? maskAmount(fmtMoney(amount, c.currency)) : fmtMoney(amount, c.currency)}`}>
-                {labelOf('orderDirections', dir)} <br className="sm:hidden" /><span className="whitespace-nowrap">{masked ? maskAmount(fmtCompactMoneyNarrow(amount, c.currency)) : fmtCompactMoneyNarrow(amount, c.currency)}</span>
+              <span key={`${c.currency}-${dir}`} className={cn(badgeClassName, directionBadgeClass(dir), '@lg:whitespace-nowrap')} title={`${labelOf('orderDirections', dir)} ${masked ? maskAmount(fmtMoney(amount, c.currency)) : fmtMoney(amount, c.currency)}`}>
+                {labelOf('orderDirections', dir)} <br className="@lg:hidden" /><span className="whitespace-nowrap">{masked ? maskAmount(fmtCompactMoneyNarrow(amount, c.currency)) : fmtCompactMoneyNarrow(amount, c.currency)}</span>
               </span>
             )
           }),
