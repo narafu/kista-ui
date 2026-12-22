@@ -3,11 +3,12 @@
 import { useMemo, useState } from 'react'
 // 아래 FinanceTrend.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
 import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import { krwYAxis } from '@shared/ui/chart/krwYAxis'
 import { Line, ReferenceArea } from 'recharts'
 import { TOOLTIP_CONTENT_STYLE } from '@shared/ui/chart/styles'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
-import { fmtKrwAxisTick, fmtShortYearMonth, todayKst } from '@shared/lib/format'
+import { fmtShortYearMonth, todayKst } from '@shared/lib/format'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { Amount } from '@shared/ui/Amount'
 import { flowCategoryColor } from '@domains/finance/lib/colors'
@@ -63,6 +64,11 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
   const lastPoint = trend.at(-1)
   const prevPoint = trend.at(-2)
   const inProgress = prevPoint != null && lastPoint?.period === currentPeriod
+  // 화면에 그리는 선의 값만 — 합계 선은 늘 그린다
+  const plottedValues = trend.flatMap((point) => [
+    point.amount,
+    ...(byCategory ? orderedRootIds.map((rootId) => point.byCategory[rootId] ?? 0) : []),
+  ])
   const periodLabel = (value: string) => (value === currentPeriod ? `${fmtShortYearMonth(value)} (진행 중)` : fmtShortYearMonth(value))
 
   return (
@@ -90,7 +96,7 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
               title={period.mode === 'yearly' ? '연도별 추이' : '월별 추이'}
               height="fill"
               xFormat={fmtShortYearMonth}
-              yFormat={fmtKrwAxisTick}
+              yAxis={krwYAxis(plottedValues)}
               legend={byCategory}
               tooltip={{
                 formatter: (value, name) => [<Amount key="amount" value={Number(value)} currency="KRW" revealable={false} />, name],

@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, dateAxisTickFormatter, monthStartTicks } from './index'
+import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, krwAxisScale, dateAxisTickFormatter, monthStartTicks } from './index'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -252,6 +252,43 @@ describe('fmtKrwAxisTick', () => {
   it('10만 이상은 만, 1억 이상은 억 단위', () => {
     expect(fmtKrwAxisTick(1_230_000)).toBe('123만')
     expect(fmtKrwAxisTick(250_000_000)).toBe('2.5억')
+  })
+})
+
+describe('krwAxisScale', () => {
+  const parseAxisLabel = (label: string) => {
+    const unit = label.endsWith('억') ? 100_000_000 : label.endsWith('만') ? 10_000 : 1
+    return Math.round(Number(label.replace(/[억만원,]/g, '')) * unit)
+  }
+
+  it.each([
+    ['모든 값이 같다', [2_070_000, 2_070_000]],
+    ['만원보다 좁게 움직인다', [2_070_000, 2_071_000]],
+    ['값이 하나뿐이다', [2_074_321]],
+    ['억 단위에서 조금 움직인다', [420_000_000, 421_000_000]],
+    ['1억을 걸친다', [99_900_000, 100_100_000]],
+    ['1억 바로 아래에서 멈춰 있다', [99_999_500, 99_999_500]],
+    ['1만 바로 아래에서 멈춰 있다', [9_999, 9_999]],
+    ['만원 단위에서 2천5백원 간격이 될 폭이다', [2_070_000, 2_079_000]],
+    ['억 단위에서 250만원 간격이 될 폭이다', [420_000_000, 429_000_000]],
+    ['음수다', [-2_070_000, -2_070_000]],
+  ])('%s — 눈금 표기가 겹치지 않고 값 범위를 덮는다', (_, values) => {
+    const { domain, ticks } = krwAxisScale(values)
+    const labels = ticks!.map(fmtKrwAxisTick)
+    expect(new Set(labels).size).toBe(labels.length)
+    expect(labels.length).toBeGreaterThanOrEqual(3)
+    // 표기를 되돌린 값이 눈금과 같다(반올림으로 어긋나지 않는다)
+    expect(labels.map(parseAxisLabel)).toEqual(ticks)
+    expect(domain![0]).toBeLessThanOrEqual(Math.min(...values))
+    expect(domain![1]).toBeGreaterThanOrEqual(Math.max(...values))
+  })
+
+  it.each([
+    ['범위가 넓다', [1_000_000, 3_000_000]],
+    ['원 단위로 보이는 값이 넓게 움직인다', [1_000, 4_000]],
+    ['값이 없다', []],
+  ])('%s — recharts가 고른 눈금을 쓴다', (_, values) => {
+    expect(krwAxisScale(values)).toEqual({})
   })
 })
 
