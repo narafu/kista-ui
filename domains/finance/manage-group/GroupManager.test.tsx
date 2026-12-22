@@ -106,6 +106,23 @@ describe('GroupManager', () => {
     expect(screen.queryByText('다른 그룹 초대 코드로 참여')).not.toBeInTheDocument()
   })
 
+  it('추방 버튼은 누구를 추방하는지 이름으로 구분되고, 확인하면 그 사람의 userId로 DELETE를 보낸다', async () => {
+    const user = userEvent.setup()
+    const { requests } = setup({
+      members: [{ userId: me.id, role: 'OWNER' }, { userId: 'user-a', role: 'MEMBER', nickname: '가람' }, { userId: 'user-b', role: 'MEMBER', nickname: '나래' }],
+      handlers: { 'DELETE /api/finance/groups/{id}/members/{userId}': undefined as never },
+    })
+    renderApp(<GroupManager />)
+
+    expect(await screen.findByRole('button', { name: '가람 추방' })).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '나래 추방' }))
+    expect(await screen.findByText('나래님을 추방하시겠습니까?')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '추방' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('나래님을 추방했습니다'))
+    expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/finance/groups/group-shared/members/user-b')
+  })
+
   it('그룹 탈퇴를 확인하면 내 userId로 멤버 DELETE 요청을 보낸다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({

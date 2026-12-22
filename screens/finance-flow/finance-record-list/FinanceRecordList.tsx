@@ -1,6 +1,6 @@
 'use client'
 
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
@@ -40,9 +40,12 @@ interface Props {
   // 카테고리 필터 경로 — 예산 대비 카드의 행 클릭으로도 바뀌어 FlowPageView(app)가 소유한다.
   categoryPath: string[]
   onCategoryPathChange: (path: string[]) => void
+  // 메모 검색어 — 예산 행을 누르면 비워야 해서 같은 부모가 소유한다.
+  memoQuery: string
+  onMemoQueryChange: (query: string) => void
 }
 
-export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange }: Props) {
+export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange, memoQuery, onMemoQueryChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
   const deletingIds = usePendingIds('delete', '/api/finance/transactions/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/transactions/{id}/restore')
@@ -53,7 +56,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
   // 기록 점검이 완료된 달의 거래는 서버가 등록·수정·삭제·공유를 전면 차단한다 — 행 작업 버튼을 미리 잠근다.
   const isClosed = (date: string) => isMonthClosed(monthlyClosings, date.slice(0, 7))
 
-  const [memoQuery, setMemoQuery] = useState('')
   const { sortKey, sortDirection, handleSort } = useTableSort<SortKey>('transactionDate')
 
   const editDialog = useConfirmDialog<FinanceTransaction>()
@@ -63,8 +65,9 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
 
   const { from, to } = periodRange(period, today)
   const trimmedMemo = memoQuery.trim()
-  // 필터·정렬은 전부 서버 파라미터다(카테고리는 서버가 하위 트리까지 포함). 메모는 타이핑마다 재조회하지 않게 디바운스한다.
-  const memo = useDebouncedValue(trimmedMemo, 300)
+  // 필터·정렬은 전부 서버 파라미터다(카테고리는 서버가 하위 트리까지 포함). 메모는 타이핑마다 재조회하지 않게 디바운스하되,
+  // 비울 때는 바로 반영한다 — 기다리면 새 카테고리에 이전 메모가 걸린 조회가 한 번 더 나가고 빈 결과가 비친다.
+  const memo = useDebouncedValue(trimmedMemo, trimmedMemo === '' ? 0 : 300)
   const categoryId = categoryPath.at(-1)
   // 목록 조회와 CSV 내보내기가 같은 조건을 쓰도록 한 객체로 둔다
   const listQuery = { from, to, type, categoryId, memo: memo || undefined, sort: `${sortKey},${sortDirection}` }
@@ -120,7 +123,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
               <Input
                 type="search"
                 value={memoQuery}
-                onChange={(e) => setMemoQuery(e.target.value)}
+                onChange={(e) => onMemoQueryChange(e.target.value)}
                 placeholder="메모 검색"
                 aria-label="메모 검색"
                 className="w-full lg:w-48"
