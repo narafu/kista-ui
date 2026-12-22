@@ -7,6 +7,7 @@ import { ApproveRejectButtons } from '@domains/admin/approve-reject/ApproveRejec
 import { ChangeRoleButton } from '@domains/admin/change-role/ChangeRoleButton'
 import { WithdrawUserButton } from '@domains/admin/withdraw-user/WithdrawUserButton'
 import { fmtDate } from '@shared/lib/format'
+import { PAGE_SIZE } from '@shared/lib/date-range'
 import { cn } from '@shared/lib/utils'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -25,9 +26,16 @@ interface Props {
   queryParams?: AdminUsersQueryParams
 }
 
+// 승인 전·반려 사용자를 관리자로 올리면 승인되는 순간 바로 관리자가 되므로 승인된 사용자만 역할을 바꾼다
+function roleChangeBlockedReason(user: { id: string; status: string }, currentUserId: string | null): string | undefined {
+  if (user.id === currentUserId) return '자신의 역할은 변경할 수 없습니다'
+  if (user.status !== 'ACTIVE') return '승인된 사용자만 역할을 바꿀 수 있습니다'
+  return undefined
+}
+
 export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props) {
   const { items: users, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
-    useAdminUsersQuery({ range: queryParams?.range, from: queryParams?.from, to: queryParams?.to, status: queryParams?.status })
+    useAdminUsersQuery({ range: queryParams?.range, from: queryParams?.from, to: queryParams?.to, status: queryParams?.status, size: PAGE_SIZE })
   const { labelOf } = useMeta()
 
   if (isError) return <SectionError message="사용자 목록을 불러오지 못했습니다." />
@@ -84,7 +92,7 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
                     userId={user.id}
                     nickname={userLabel(user.nickname, user.id)}
                     currentRole={user.role}
-                    isSelf={currentUserId === user.id}
+                    disabledReason={roleChangeBlockedReason(user, currentUserId)}
                   />
                 </TableDataCell>
                 <TableDataCell className="whitespace-nowrap">

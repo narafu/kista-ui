@@ -94,7 +94,7 @@ describe('AdminSettingsForm mutation lifecycle', () => {
   // 전체 스위트(1000+개 테스트) 동시 실행 시 CPU 경합으로 기본 5000ms를 넘겨 타임아웃되는 사례가
   // 있었다 — 이 테스트는 실제 wall-clock 지연에 취약한 다단 act()/waitFor() 시퀀스라 여유를 둔다.
   it('stays pending and defers success UI until every required approval refetch settles', async () => {
-    const { queryClient, requests, stats, users } = await setup()
+    const { requests, stats, users } = await setup()
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('switch', { name: '관리자 승인 필요' }))
@@ -107,33 +107,23 @@ describe('AdminSettingsForm mutation lifecycle', () => {
     expect(screen.getByRole('button', { name: /저장 중/ })).toBeDisabled()
     expect(toastSuccessMock).not.toHaveBeenCalled()
 
-    // 편집기로는 규칙을 어긴 값을 만들 수 없어 검증 오류는 서버값으로 만든다 — 값을 한 번 바꿔 재검증시킨다
-    const invalid = structuredClone(settings)
-    invalid.auth.approvalRequired = false
-    invalid.benchmarks!.etf.defaultValue = 'IBIT'
-    act(() => { queryClient.setQueryData(SETTINGS_KEY, invalid) })
-    await user.click(await screen.findByRole('checkbox', { name: 'QLD 허용' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('기본값은 허용값에 포함되어야 합니다.')
-
     await act(async () => {
       users.resolve({ items: [], hasMore: false })
       await Promise.resolve()
     })
     expect(screen.getByRole('button', { name: /저장 중/ })).toBeDisabled()
     expect(toastSuccessMock).not.toHaveBeenCalled()
-    expect(screen.getByRole('alert')).toBeInTheDocument()
 
     await act(async () => {
       stats.resolve({ pendingCount: 0 })
     })
     await waitFor(() => expect(screen.queryByRole('button', { name: /저장 중/ })).not.toBeInTheDocument())
     expect(toastSuccessMock).toHaveBeenCalledWith('운영 설정을 저장했습니다')
-    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   }, 15000)
 
-  // 저장 응답이 캐시에 들어가 서버값이 바뀌면 저장한 필드는 더 이상 "편집함"이 아니다 — 다음 서버값도 따라가야 한다
-  it('clears dirty state after a successful save so saved fields follow later server data', async () => {
-    const { queryClient } = await setup()
+  // 저장 응답이 새 기본값이 된다 — 저장한 값이 남고 "편집함"은 풀린다
+  it('clears dirty state after a successful save and keeps the saved values', async () => {
+    await setup()
     const user = userEvent.setup()
 
     await user.click(screen.getByRole('switch', { name: '토스증권' }))
@@ -143,12 +133,11 @@ describe('AdminSettingsForm mutation lifecycle', () => {
     expect(screen.getByRole('button', { name: /변경 저장/ })).toBeDisabled()
     expect(screen.getByRole('switch', { name: '토스증권' })).not.toBeChecked()
 
-    // 다른 관리자가 같은 필드를 다시 켰다
-    await act(async () => {
-      queryClient.setQueryData(SETTINGS_KEY, settings)
-    })
-    await waitFor(() => expect(screen.getByRole('switch', { name: '토스증권' })).toBeChecked())
-    expect(screen.getByText('변경 사항이 없습니다.')).toBeInTheDocument()
+    // 변경 취소는 저장한 값으로 되돌린다(처음 받은 값이 아니라)
+    await user.click(screen.getByRole('switch', { name: '메리츠증권' }))
+    await user.click(screen.getByRole('button', { name: /변경 취소/ }))
+    expect(screen.getByRole('switch', { name: '토스증권' })).not.toBeChecked()
+    expect(screen.getByRole('switch', { name: '메리츠증권' })).toBeChecked()
   }, 15000)
 
   it('still reports success when a required refetch rejects after the save was applied', async () => {
@@ -183,5 +172,84 @@ describe('AdminSettingsForm mutation lifecycle', () => {
     } finally {
       process.off('unhandledRejection', unhandledRejection)
     }
+  }, 15000)
+
+  // 저장은 설정 전체를 보낸다 — 옛 값이 남으면 건드리지 않은 항목까지 되돌린다
+  it('캐시의 옛 값으로 열려도 편집 전이면 새 서버값을 따라가 저장에 싣는다', async () => {
+    const latest = structuredClone(settings)
+    latest.brokers.TOSS.enabled = false
+    const { requests } = mockApi({
+      'GET /api/admin/settings': latest as never,
+      'PUT /api/admin/settings': (req) => req.body as never,
+    })
+    const queryClient = createQueryClient()
+    queryClient.setQueryData(SETTINGS_KEY, settings, { updatedAt: Date.now() - 60_000 })
+    renderApp(<AdminSettingsForm />, { queryClient })
+    const user = userEvent.setup()
+
+    await waitFor(() => expect(screen.getByRole('switch', { name: '토스증권' })).not.toBeChecked())
+    await user.click(screen.getByRole('switch', { name: '메리츠증권' }))
+    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
+    await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
+    expect((requests.find((r) => r.method === 'PUT')!.body as RuntimeConfig).brokers).toEqual({
+      TOSS: { enabled: false }, MOCK: { enabled: true }, MERITZ: { enabled: false },
+    })
+  }, 15000)
+
+  it('편집을 시작한 뒤 도착한 서버값은 편집한 값을 지우지 않는다', async () => {
+    const { queryClient } = await setup()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('switch', { name: '메리츠증권' }))
+
+    const latest = structuredClone(settings)
+    latest.brokers.TOSS.enabled = false
+    // React Query는 구독자에게 다음 매크로태스크에 알린다 — 새 값이 폼에 닿은 뒤에 단언한다
+    await act(async () => {
+      queryClient.setQueryData(SETTINGS_KEY, latest)
+      await new Promise((resolve) => setTimeout(resolve, 0))
+    })
+    expect(screen.getByRole('switch', { name: '메리츠증권' })).not.toBeChecked()
+
+    // 변경 취소는 그사이 도착한 마지막 서버값으로 되돌린다
+    await user.click(screen.getByRole('button', { name: /변경 취소/ }))
+    await waitFor(() => expect(screen.getByRole('switch', { name: '토스증권' })).not.toBeChecked())
+    expect(screen.getByRole('switch', { name: '메리츠증권' })).toBeChecked()
+  }, 15000)
+
+  it('저장 뒤 재조회를 기다리는 동안 편집한 값을 남긴다', async () => {
+    const { requests, stats, users } = await setup()
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('switch', { name: '관리자 승인 필요' }))
+    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
+    await waitFor(() => expect(getsOf(requests, '/api/admin/users')).toHaveLength(1))
+
+    await user.click(screen.getByRole('switch', { name: '메리츠증권' }))
+    await act(async () => {
+      users.resolve({ items: [], hasMore: false })
+      stats.resolve({ pendingCount: 0 })
+    })
+    await waitFor(() => expect(screen.getByRole('button', { name: /변경 저장/ })).toBeEnabled())
+    expect(screen.getByRole('switch', { name: '메리츠증권' })).not.toBeChecked()
+  }, 15000)
+
+  it('저장 전에 출발한 조회가 늦게 도착해도 저장한 값을 되돌리지 않는다', async () => {
+    const lateGet = deferred<unknown>()
+    mockApi({
+      'GET /api/admin/settings': () => lateGet.promise as never,
+      'PUT /api/admin/settings': (req) => req.body as never,
+    })
+    const queryClient = createQueryClient()
+    queryClient.setQueryData(SETTINGS_KEY, settings, { updatedAt: Date.now() - 60_000 })
+    renderApp(<AdminSettingsForm />, { queryClient })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('switch', { name: '토스증권' }))
+    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalled())
+
+    await act(async () => {
+      lateGet.resolve(settings)
+      await new Promise((resolve) => setTimeout(resolve, 20))
+    })
+    expect(screen.getByRole('switch', { name: '토스증권' })).not.toBeChecked()
   }, 15000)
 })

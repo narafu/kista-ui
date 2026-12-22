@@ -2,6 +2,8 @@ import { render, screen, within } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { DesktopSidebar } from './DesktopSidebar'
 import { MobileBottomNav } from './MobileBottomNav'
+import { AdminSidebar } from './AdminSidebar'
+import { AdminTopBar } from './AdminTopBar'
 
 let mockPathname = '/dashboard'
 vi.mock('next/navigation', () => ({
@@ -50,5 +52,24 @@ describe('DesktopSidebar', () => {
     const hrefs = screen.getAllByRole('link').map((a) => a.getAttribute('href'))
     for (const href of ['/dashboard', '/accounts', '/stats', '/finance', '/settings']) expect(hrefs).toContain(href)
     expect(screen.queryByRole('link', { name: '전략' })).not.toBeInTheDocument()
+  })
+})
+
+describe('관리자 메뉴', () => {
+  it('사이드바와 상단 탭이 같은 경로 7개를 같은 순서로 보이고, 둘 다 이름 붙은 nav다', () => {
+    mockPathname = '/admin/trades'
+    const { unmount } = render(<AdminSidebar />)
+    const side = screen.getByRole('navigation', { name: '관리자 메뉴' })
+    const sideHrefs = within(side).getAllByRole('link').map((a) => a.getAttribute('href'))
+    expect(within(side).getByRole('link', { name: '거래 내역' })).toHaveAttribute('aria-current', 'page')
+    unmount()
+
+    render(<AdminTopBar />)
+    const top = screen.getByRole('navigation', { name: '관리자 메뉴' })
+    expect(within(top).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(sideHrefs)
+    expect(sideHrefs).toHaveLength(7)
+    expect(within(top).getByRole('link', { name: '거래' })).toHaveAttribute('aria-current', 'page')
+    // 개요는 정확히 /admin일 때만 활성이다
+    expect(within(top).getByRole('link', { name: '개요' })).not.toHaveAttribute('aria-current')
   })
 })

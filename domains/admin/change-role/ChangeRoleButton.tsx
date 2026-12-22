@@ -16,25 +16,26 @@ interface Props {
   userId: string
   nickname: string
   currentRole: UserRole
-  isSelf?: boolean
+  // 값이 있으면 버튼을 끄고 이 이유를 스크린리더에 알린다(본인, 승인되지 않은 사용자)
+  disabledReason?: string
 }
 
 const TRIGGER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'xs' }))
 
-export function ChangeRoleButton({ userId, nickname, currentRole, isSelf = false }: Props) {
+export function ChangeRoleButton({ userId, nickname, currentRole, disabledReason }: Props) {
   const [open, setOpen] = useState(false)
   const mutation = $api.useMutation('patch', '/api/admin/users/{userId}/role', { meta: { invalidates: ['/api/admin/dashboard/stats'] } })
   const newRole: UserRole = currentRole === 'ADMIN' ? 'USER' : 'ADMIN'
   const { labelOf } = useMeta()
   const newRoleLabel = labelOf('userRoles', newRole)
 
-  if (isSelf) {
+  if (disabledReason) {
     return (
       <>
-        <Button variant="outline" size="xs" disabled aria-describedby={`self-role-${userId}`}>
+        <Button variant="outline" size="xs" disabled aria-describedby={`role-disabled-${userId}`}>
           → {newRoleLabel}
         </Button>
-        <span id={`self-role-${userId}`} className="sr-only">자신의 역할은 변경할 수 없습니다</span>
+        <span id={`role-disabled-${userId}`} className="sr-only">{disabledReason}</span>
       </>
     )
   }

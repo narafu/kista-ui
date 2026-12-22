@@ -2,20 +2,11 @@
 
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, LogOut, Wallet, ArrowLeftRight, ClipboardList, ArrowLeft, Table2, Settings } from 'lucide-react'
+import { LogOut, ArrowLeft } from 'lucide-react'
 import { LogoutButton } from '@domains/user/logout/LogoutButton'
 import { Badge } from '@shared/ui/Badge'
 import { SidebarNavItem } from './SidebarNavItem'
-
-const NAV_ITEMS = [
-  { href: '/admin', label: '개요', icon: LayoutDashboard, exact: true },
-  { href: '/admin/users', label: '사용자 목록', icon: Users },
-  { href: '/admin/accounts', label: '계좌 현황', icon: Wallet },
-  { href: '/admin/trades', label: '거래 내역', icon: ArrowLeftRight },
-  { href: '/admin/privacy-trades', label: 'P 매매표', icon: Table2 },
-  { href: '/admin/logs', label: '운영 로그', icon: ClipboardList },
-  { href: '/admin/settings', label: '운영 설정', icon: Settings },
-]
+import { ADMIN_NAV_ITEMS, isAdminNavActive } from './adminNav'
 
 export function AdminSidebar() {
   const pathname = usePathname()
@@ -31,11 +22,10 @@ export function AdminSidebar() {
       </Link>
 
       {/* 네비게이션 */}
-      <nav className="flex flex-col gap-0.5 flex-1">
-        {NAV_ITEMS.map(({ href, label, icon, exact }) => {
-          const active = exact ? pathname === href : pathname.startsWith(href)
-          return <SidebarNavItem key={href} href={href} label={label} icon={icon} active={active} />
-        })}
+      <nav aria-label="관리자 메뉴" className="flex flex-col gap-0.5 flex-1">
+        {ADMIN_NAV_ITEMS.map((item) => (
+          <SidebarNavItem key={item.href} href={item.href} label={item.label} icon={item.icon} active={isAdminNavActive(item, pathname)} ariaCurrent={isAdminNavActive(item, pathname)} />
+        ))}
       </nav>
 
       {/* 앱으로 돌아가기 + 로그아웃 */}

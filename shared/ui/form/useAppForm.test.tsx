@@ -111,34 +111,6 @@ describe('useAppForm', () => {
   })
 })
 
-function ServerBackedForm({ name }: { name: string }) {
-  const mutation = useMutation({ mutationFn: async (_body: { name: string; sortOrder: string }) => {} })
-  const form = useAppForm({ schema, values: { name, sortOrder: '1' }, resetOptions: { keepDirtyValues: true }, mutation })
-  return (
-    <form onSubmit={form.submit}>
-      <FormField control={form.control} name="name" label="이름">
-        {(field) => <Input {...field} />}
-      </FormField>
-    </form>
-  )
-}
-
-describe('useAppForm 옵션 통과', () => {
-  it('values·resetOptions를 useForm에 넘겨 서버값을 따라가되 편집한 값은 남긴다', async () => {
-    const { rerender } = renderApp(<ServerBackedForm name="식비" />)
-    const input = screen.getByLabelText('이름')
-    expect(input).toHaveValue('식비')
-
-    rerender(<ServerBackedForm name="교통" />)
-    await waitFor(() => expect(input).toHaveValue('교통'))
-
-    await userEvent.clear(input)
-    await userEvent.type(input, '외식')
-    rerender(<ServerBackedForm name="주거" />)
-    await waitFor(() => expect(input).toHaveValue('외식'))
-  })
-})
-
 describe('useAppForm onInvalid', () => {
   function InvalidForm({ onInvalid, mutate }: { onInvalid: (errors: object) => void; mutate: () => void }) {
     const form = useAppForm({
@@ -179,14 +151,16 @@ describe('useAppForm onInvalid', () => {
 })
 
 describe('serverFieldErrors', () => {
-  it('fieldErrors의 배열 경로를 RHF 이름으로 바꾸고 field null은 남긴다', () => {
+  it('fieldErrors의 배열·맵 키 경로를 RHF 이름으로 바꾸고 field null은 남긴다', () => {
     const err = new ApiError(400, { fieldErrors: [
       { field: 'dca.rules[0].amount', detail: '금액은 0보다 커야 합니다.' },
+      { field: 'strategies[VR].fields.bandWidth', detail: '밴드 폭은 양수여야 합니다.' },
       { field: null, detail: '조합이 맞지 않습니다.' },
       { field: 'x', detail: 1 },
     ] })
     expect(serverFieldErrors(err)).toEqual([
       { field: 'dca.rules.0.amount', message: '금액은 0보다 커야 합니다.' },
+      { field: 'strategies.VR.fields.bandWidth', message: '밴드 폭은 양수여야 합니다.' },
       { field: null, message: '조합이 맞지 않습니다.' },
     ])
   })

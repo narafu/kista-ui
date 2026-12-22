@@ -67,7 +67,7 @@ const accounts: AdminAccount[] = [
     nickname: '홍길동 계좌',
     accountNoMasked: '123-45****',
     broker: 'TOSS',
-    strategies: [],
+    strategies: [], // withStrategy로 채운다
   },
   {
     id: ACCOUNT_2,
@@ -99,6 +99,9 @@ const strategies: AdminStrategy[] = [
   },
 ]
 
+// 계좌 응답이 계좌별 전략 목록을 함께 준다 — 첫 계좌에 전략을 싣는다
+const accountsWith = (strategy: AdminStrategy = strategies[0]) => ({ items: [{ ...accounts[0], strategies: [strategy] }, accounts[1]] })
+
 type Handlers = Parameters<typeof mockApi>[0]
 const page = <T,>(items: T[]) => ({ items, hasMore: false })
 
@@ -106,9 +109,8 @@ const page = <T,>(items: T[]) => ({ items, hasMore: false })
 function setup(overrides: Handlers = {}) {
   return mockApi({
     'GET /api/admin/users': page(users) as never,
-    'GET /api/admin/users/{userId}/accounts': { items: accounts },
+    'GET /api/admin/users/{userId}/accounts': accountsWith(),
     'GET /api/admin/trades': page(trades) as never,
-    'GET /api/admin/accounts/{accountId}/strategies': { items: strategies.slice(0, 1) },
     'PATCH /api/admin/accounts/{accountId}/strategies/{strategyId}/status': undefined,
     ...overrides,
   })
@@ -126,10 +128,9 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
   await user.click(await screen.findByRole('option', { name: option }))
 }
 
-async function selectBrokeredAccount(user: ReturnType<typeof userEvent.setup>) {
+async function selectAccount(user: ReturnType<typeof userEvent.setup>) {
   await pick(user, '사용자 선택', '홍길동')
-  await pick(user, '증권사 선택', '토스증권')
-  await pick(user, '계좌 선택', '홍길동 계좌 · 123-45****')
+  await pick(user, '계좌 선택', '토스증권 · 홍길동 계좌 · 123-45****')
 }
 
 
@@ -140,32 +141,30 @@ const urlParams = () => Object.fromEntries(new URLSearchParams(window.location.s
 describe('AdminTradesWorkbench', () => {
   beforeEach(() => visit())
 
-  it('supports user-broker-account-strategy selection and resets lower steps', async () => {
+  it('supports user-account-strategy selection and resets lower steps', async () => {
     const user = userEvent.setup()
     const { requests } = setup()
     renderWorkbench()
 
-    const brokerSelect = screen.getByRole('combobox', { name: '증권사 선택' })
+    // 증권사는 거래 조회 조건이 아니라 단계로 두지 않는다
+    expect(screen.queryByRole('combobox', { name: '증권사 선택' })).not.toBeInTheDocument()
     const accountSelect = screen.getByRole('combobox', { name: '계좌 선택' })
     const strategySelect = screen.getByRole('combobox', { name: '전략 선택' })
 
     expect(screen.getByRole('heading', { name: '거래 내역 필터' })).toBeInTheDocument()
-    expect(brokerSelect).toBeDisabled()
     expect(accountSelect).toBeDisabled()
     expect(strategySelect).toBeDisabled()
 
     await pick(user, '사용자 선택', '홍길동')
 
     await waitFor(() => expect(pathsOf(requests, 'GET', `/api/admin/users/${USER_1}/accounts`)).toHaveLength(1))
-    await waitFor(() => expect(brokerSelect).not.toBeDisabled())
-    await pick(user, '증권사 선택', '토스증권')
-
     await waitFor(() => expect(accountSelect).not.toBeDisabled())
 
-    await pick(user, '계좌 선택', '홍길동 계좌 · 123-45****')
+    await pick(user, '계좌 선택', '토스증권 · 홍길동 계좌 · 123-45****')
 
-    await waitFor(() => expect(pathsOf(requests, 'GET', `/api/admin/accounts/${ACCOUNT_1}/strategies`)).toHaveLength(1))
+    // 전략 후보는 계좌 응답에 실려 와 따로 조회하지 않는다
     await waitFor(() => expect(strategySelect).not.toBeDisabled())
+    expect(pathsOf(requests, 'GET', `/api/admin/accounts/${ACCOUNT_1}/strategies`)).toHaveLength(0)
 
     await pick(user, '전략 선택', 'INFINITE · TSLA')
 
@@ -174,20 +173,19 @@ describe('AdminTradesWorkbench', () => {
     // 사용자 재선택 시 하위 단계 초기화
     await pick(user, '사용자 선택', '김영희')
 
-    await waitFor(() => expect(brokerSelect).toHaveTextContent('증권사 선택'))
-    expect(accountSelect).toHaveTextContent('계좌 선택')
+    await waitFor(() => expect(accountSelect).toHaveTextContent('계좌 선택'))
     expect(strategySelect).toHaveTextContent('전략 선택')
-    expect(brokerSelect).not.toBeDisabled()
+    expect(accountSelect).not.toBeDisabled()
     expect(strategySelect).toBeDisabled()
-    // Select를 다섯 번 열고 고르는 흐름이라 전체 스위트 부하에서 기본 5초를 넘긴다
+    // Select를 네 번 열고 고르는 흐름이라 전체 스위트 부하에서 기본 5초를 넘긴다
   }, 15000)
 
-  it('계좌 선택지는 계좌명과 마스킹 번호로, 계좌번호가 없는 계좌는 계좌명만으로 보여 준다', async () => {
+  it('계좌 선택지는 증권사·계좌명·마스킹 번호로, 계좌번호가 없는 계좌는 번호 없이 보여 준다', async () => {
     const user = userEvent.setup()
     setup({
       'GET /api/admin/users/{userId}/accounts': {
         items: [
-          ...accounts,
+          ...accountsWith().items,
           { id: ACCOUNT_NO_NUMBER, userId: USER_1, ownerNickname: '홍길동', nickname: '메리츠 계좌', accountNoMasked: null, broker: 'TOSS', strategies: [] },
         ],
       },
@@ -196,10 +194,9 @@ describe('AdminTradesWorkbench', () => {
     renderWorkbench()
 
     await pick(user, '사용자 선택', '홍길동')
-    await pick(user, '증권사 선택', '토스증권')
     await user.click(await screen.findByRole('combobox', { name: '계좌 선택' }))
-    expect(await screen.findByRole('option', { name: '홍길동 계좌 · 123-45****' })).toBeInTheDocument()
-    expect(screen.getByRole('option', { name: '메리츠 계좌' })).toBeInTheDocument()
+    expect(await screen.findByRole('option', { name: '토스증권 · 홍길동 계좌 · 123-45****' })).toBeInTheDocument()
+    expect(screen.getByRole('option', { name: '토스증권 · 메리츠 계좌' })).toBeInTheDocument()
   })
 
   it('toggles selected strategy status and refreshes the strategy list', async () => {
@@ -207,12 +204,15 @@ describe('AdminTradesWorkbench', () => {
     // 상태 변경 뒤 전역 무효화가 전략 목록을 다시 받는다 — 두 번째 응답부터 일시중지
     let strategyCalls = 0
     const { requests } = setup({
-      'GET /api/admin/accounts/{accountId}/strategies': () => ({ items: [{ ...strategies[0], status: strategyCalls++ === 0 ? 'ACTIVE' : 'PAUSED' }] }),
+      'GET /api/admin/users/{userId}/accounts': () => accountsWith({ ...strategies[0], status: strategyCalls++ === 0 ? 'ACTIVE' : 'PAUSED' }),
     })
 
-    renderWorkbench()
+    const { queryClient } = renderWorkbench()
+    // 운영 로그는 다른 화면의 캐시다 — 다시 열 때 새로 받게 무효화만 본다
+    const logsKey = ['get', '/api/admin/logs/errors']
+    queryClient.setQueryData(logsKey, {})
 
-    await selectBrokeredAccount(user)
+    await selectAccount(user)
     await pick(user, '전략 선택', 'INFINITE · TSLA')
 
     await waitFor(() => expect(screen.getByText('현재 전략 상태: 운영중')).toBeInTheDocument())
@@ -221,15 +221,19 @@ describe('AdminTradesWorkbench', () => {
     // 실제 자동매매를 멈추는 조작이라 확인 전에는 요청하지 않는다
     const dialog = await screen.findByRole('alertdialog')
     // 대상 사용자·계좌와 오늘 미체결 주문 취소를 밝힌다
-    expect(dialog).toHaveTextContent(/홍길동.*사용자의 홍길동 계좌 · 123-45\*\*\*\* 계좌에서 INFINITE · TSLA 전략/)
+    expect(dialog).toHaveTextContent(/홍길동.*사용자의 토스증권 · 홍길동 계좌 · 123-45\*\*\*\* 계좌에서 INFINITE · TSLA 전략/)
     expect(dialog).toHaveTextContent('오늘 접수된 미체결 주문을 취소합니다')
     expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)).toHaveLength(0)
+    const tradesBefore = pathsOf(requests, 'GET', '/api/admin/trades').length
     await user.click(within(dialog).getByRole('button', { name: '일시중지' }))
 
     await waitFor(() => expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)).toHaveLength(1))
     expect(pathsOf(requests, 'PATCH', `/api/admin/accounts/${ACCOUNT_1}/strategies/${STRATEGY_1}/status`)[0].body).toEqual({ status: 'PAUSED' })
-    await waitFor(() => expect(pathsOf(requests, 'GET', `/api/admin/accounts/${ACCOUNT_1}/strategies`)).toHaveLength(2))
+    await waitFor(() => expect(pathsOf(requests, 'GET', `/api/admin/users/${USER_1}/accounts`)).toHaveLength(2))
     await waitFor(() => expect(screen.getByText('현재 전략 상태: 일시중지')).toBeInTheDocument())
+    // 일시중지는 오늘 미체결 주문을 취소한다 — 아래 거래 목록도 다시 받는다
+    await waitFor(() => expect(pathsOf(requests, 'GET', '/api/admin/trades').length).toBeGreaterThan(tradesBefore))
+    expect(queryClient.getQueryState(logsKey)?.isInvalidated).toBe(true)
     expect(screen.getByRole('combobox', { name: '전략 선택' })).toHaveTextContent('INFINITE · TSLA')
     expect(screen.getByRole('button', { name: '전략 재개' })).toBeInTheDocument()
     // 성공하면 다이얼로그가 닫힌다
@@ -242,7 +246,7 @@ describe('AdminTradesWorkbench', () => {
 
     renderWorkbench()
 
-    await selectBrokeredAccount(user)
+    await selectAccount(user)
     await pick(user, '전략 선택', 'INFINITE · TSLA')
     await user.click(screen.getByRole('button', { name: '전략 일시중지' }))
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '일시중지' }))
@@ -264,8 +268,7 @@ describe('AdminTradesWorkbench', () => {
     await pick(user, '사용자 선택', '홍길동')
     await waitFor(() => expect(lastTradeQuery()).toMatchObject({ userId: USER_1 }))
 
-    await pick(user, '증권사 선택', '토스증권')
-    await pick(user, '계좌 선택', '홍길동 계좌 · 123-45****')
+    await pick(user, '계좌 선택', '토스증권 · 홍길동 계좌 · 123-45****')
     await waitFor(() => expect(lastTradeQuery()).toMatchObject({ userId: USER_1, accountId: ACCOUNT_1 }))
 
     await pick(user, '전략 선택', 'INFINITE · TSLA')
@@ -335,7 +338,7 @@ describe('AdminTradesWorkbench', () => {
   it('계좌 조회가 실패한 뒤 다른 사용자를 고르면 오류 배너가 사라진다', async () => {
     const user = userEvent.setup()
     let accountCalls = 0
-    setup({ 'GET /api/admin/users/{userId}/accounts': () => (accountCalls++ === 0 ? apiError(500) : { items: accounts }) })
+    setup({ 'GET /api/admin/users/{userId}/accounts': () => (accountCalls++ === 0 ? apiError(500) : accountsWith()) })
 
     renderWorkbench()
 
@@ -345,9 +348,9 @@ describe('AdminTradesWorkbench', () => {
     await pick(user, '사용자 선택', '김영희')
 
     await waitFor(() => expect(screen.queryByLabelText('조회 오류')).not.toBeInTheDocument())
-    await waitFor(() => expect(screen.getByRole('combobox', { name: '증권사 선택' })).not.toBeDisabled())
+    await waitFor(() => expect(screen.getByRole('combobox', { name: '계좌 선택' })).not.toBeDisabled())
   })
-  it('URL의 사용자·증권사·계좌·전략이 select와 거래 조회 요청에 반영된다', async () => {
+  it('URL의 사용자·계좌·전략이 select와 거래 조회 요청에 반영되고, 예전 링크의 증권사 값은 무시한다', async () => {
     visit(`?user=${USER_1}&broker=TOSS&account=${ACCOUNT_1}&strategy=${STRATEGY_1}`)
     const { requests } = setup()
     const lastTradeQuery = () => Object.fromEntries(pathsOf(requests, 'GET', '/api/admin/trades').at(-1)!.query)
@@ -356,8 +359,7 @@ describe('AdminTradesWorkbench', () => {
 
     await waitFor(() => expect(lastTradeQuery()).toMatchObject({ userId: USER_1, accountId: ACCOUNT_1, strategyId: STRATEGY_1 }))
     await waitFor(() => expect(screen.getByRole('combobox', { name: '사용자 선택' })).toHaveTextContent('홍길동'))
-    await waitFor(() => expect(screen.getByRole('combobox', { name: '증권사 선택' })).toHaveTextContent('토스증권'))
-    await waitFor(() => expect(screen.getByRole('combobox', { name: '계좌 선택' })).toHaveTextContent('홍길동 계좌 · 123-45****'))
+    await waitFor(() => expect(screen.getByRole('combobox', { name: '계좌 선택' })).toHaveTextContent('토스증권 · 홍길동 계좌 · 123-45****'))
     await waitFor(() => expect(screen.getByRole('combobox', { name: '전략 선택' })).toHaveTextContent('INFINITE · TSLA'))
     expect(screen.getByText('현재 전략 상태: 운영중')).toBeInTheDocument()
   })
@@ -383,19 +385,19 @@ describe('AdminTradesWorkbench', () => {
     expect(queries.length).toBeGreaterThan(0)
     for (const query of queries) expect(query).toEqual({ size: '10' })
     expect(requests.some((r) => r.path.includes('/api/admin/users/user-1'))).toBe(false)
-    expect(screen.getByRole('combobox', { name: '증권사 선택' })).toBeDisabled()
+    expect(screen.getByRole('combobox', { name: '계좌 선택' })).toBeDisabled()
   })
 
   it('상위 필터를 바꾸면 하위 필터의 URL 값이 지워지고 방향·상태는 남는다', async () => {
     const user = userEvent.setup()
-    visit(`?user=${USER_1}&broker=TOSS&account=${ACCOUNT_1}&strategy=${STRATEGY_1}&direction=SELL`)
+    visit(`?user=${USER_1}&account=${ACCOUNT_1}&strategy=${STRATEGY_1}&direction=SELL`)
     setup()
 
     renderWorkbench()
     await waitFor(() => expect(screen.getByRole('combobox', { name: '전략 선택' })).toHaveTextContent('INFINITE · TSLA'))
 
-    await pick(user, '계좌 선택', '홍길동 계좌 · 123-45****')
-    await waitFor(() => expect(urlParams()).toEqual({ user: USER_1, broker: 'TOSS', account: ACCOUNT_1, direction: 'SELL' }))
+    await pick(user, '계좌 선택', '토스증권 · 홍길동 계좌 · 123-45****')
+    await waitFor(() => expect(urlParams()).toEqual({ user: USER_1, account: ACCOUNT_1, direction: 'SELL' }))
 
     await pick(user, '사용자 선택', '김영희')
     await waitFor(() => expect(urlParams()).toEqual({ user: USER_2, direction: 'SELL' }))
@@ -403,7 +405,7 @@ describe('AdminTradesWorkbench', () => {
 
   it('종료 전략을 고르면 현재 상태만 보이고 재개 버튼이 없다', async () => {
     visit(`?user=${USER_1}&broker=TOSS&account=${ACCOUNT_1}&strategy=${STRATEGY_1}`)
-    setup({ 'GET /api/admin/accounts/{accountId}/strategies': { items: [{ ...strategies[0], status: 'ARCHIVED' }] } })
+    setup({ 'GET /api/admin/users/{userId}/accounts': accountsWith({ ...strategies[0], status: 'ARCHIVED' }) })
 
     renderWorkbench()
 

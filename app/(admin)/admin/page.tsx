@@ -1,6 +1,6 @@
 import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
-import { getAuthToken } from '@shared/lib/auth/token'
+import { requireAdminToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { AdminOverviewContent } from '@screens/admin-users/admin-user-list/AdminOverviewContent'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
@@ -12,11 +12,10 @@ export const metadata: Metadata = {
 }
 
 export default async function AdminOverviewPage() {
-  const token = await getAuthToken()
+  const token = await requireAdminToken()
   const queryClient = createQueryClient()
-  if (token) {
-    await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/admin/dashboard/stats')).catch(() => null)
-  }
+  // prefetchQuery는 실패해도 던지지 않는다 — 실패하면 클라이언트가 다시 받는다
+  await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/admin/dashboard/stats'))
 
   return (
     <div className="reveal-stagger">
