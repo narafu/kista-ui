@@ -8,7 +8,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { dateAxisTickFormatter, fmtUsd, monthStartTicks, pnlTextClass } from '@shared/lib/format'
+import { dateAxisTickFormatter, fmtUsd, monthStartTicks, pnlRatioTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { type EtfRequestSymbol } from '@domains/stats/model/types'
 import { formatBenchmarkDate, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
@@ -38,7 +38,7 @@ export function EtfPriceChart({ enabled, period, symbol }: Props) {
       <div className="px-4 pb-3">
         <SectionTitle className="flex flex-wrap items-center gap-1.5">
           {label} 가격 추이
-          <span className={cn('text-xs', badge.value == null ? 'text-muted-foreground' : pnlTextClass(badge.value))}>
+          <span className={cn('text-xs', pnlRatioTextClass(badge.value))}>
             {badge.text}
           </span>
         </SectionTitle>
@@ -46,7 +46,7 @@ export function EtfPriceChart({ enabled, period, symbol }: Props) {
           일별 종가(날짜는 미국 거래일) · 투자 기록과 비교하지 않는 원본 시세입니다. {GROWTH_BADGE_NOTE}
         </p>
       </div>
-      <div className="px-2 pb-4 sm:px-6 sm:pb-6">
+      <div className="px-4">
         <AsyncSection
           data={data}
           isLoading={query.isLoading}

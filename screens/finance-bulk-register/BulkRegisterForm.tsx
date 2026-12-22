@@ -235,7 +235,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   const submitDisabled = mutation.isPending || includedCount === 0 || missingAmountCount > 0 || overLimit || sameMonth || pairLocked || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
 
   return (
-    <div className="space-y-[18px]">
+    <div className="space-y-4">
       <div className="flex flex-wrap items-center justify-between gap-3">
         {/* 등록 중에는 월을 잠근다 — 바꾸면 도착한 결과가 화면의 월 조합과 어긋난다 */}
         <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
@@ -292,9 +292,9 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
       ) : loading ? (
         <LoadingRow />
       ) : (
-        <div className="grid grid-cols-1 gap-[18px] lg:grid-cols-2">
+        <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div>{renderSection('자산', items.asset, true)}</div>
-          <div className="space-y-[18px]">
+          <div className="space-y-4">
             {renderSection('수입', items.income)}
             {renderSection('소비', items.expense)}
             {renderSection('저축', items.saving)}

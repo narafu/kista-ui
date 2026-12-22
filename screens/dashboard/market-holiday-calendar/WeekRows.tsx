@@ -113,9 +113,9 @@ export function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasA
 
     // 주말과 미국 휴장일은 같은 단어("휴장")로 쓰고 색으로만 구분한다 — 주말은 중립, 공휴일 휴장은 금색
     const closedLabel = isWeekend
-      ? <span className="text-xs px-1.5 py-[1px] rounded bg-muted text-muted-foreground">휴장</span>
+      ? <span className="text-xs px-1.5 py-px rounded bg-muted text-muted-foreground">휴장</span>
       : isHoliday
-        ? <span className="text-xs font-semibold px-1.5 py-[1px] rounded bg-gold/15 text-gold">휴장</span>
+        ? <span className="text-xs font-semibold px-1.5 py-px rounded bg-gold/15 text-gold">휴장</span>
         : null
 
     let badge: React.ReactNode
@@ -132,7 +132,7 @@ export function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasA
     } else if (closedLabel) {
       badge = closedLabel
     } else if (isToday && hasAccount) {
-      badge = <span className="text-xs font-semibold px-1.5 py-[1px] rounded bg-info-bg text-info">대기</span>
+      badge = <span className="text-xs font-semibold px-1.5 py-px rounded bg-info-bg text-info">대기</span>
       sub = <span className="text-xs text-muted-foreground">오늘</span>
     } else if (hasAccount) {
       // 계좌가 있을 때만 "체결 없음"(-)을 표시한다 — 비회원·계좌 없는 회원에겐 체결이라는 개념이 없어 뜻 없는 기호가 된다
@@ -145,7 +145,7 @@ export function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasA
       <div
         key={ds}
         className={cn(
-          'flex flex-col items-center gap-[3px] py-1.5 rounded-[10px]',
+          'flex flex-col items-center gap-1 py-1.5 rounded-[10px]',
           isToday && 'border border-rose-200/70 bg-rose-50 dark:border-rose-400/35 dark:bg-rose-500/15',
         )}
       >

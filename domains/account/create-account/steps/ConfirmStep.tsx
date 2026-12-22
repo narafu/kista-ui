@@ -11,6 +11,7 @@ import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'
 import type { BrokerCode } from '@domains/account/model/types'
 import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
 import type { EditTarget, StepForm } from '../CreateAccountStepper'
+import { Surface } from '@shared/ui/Surface'
 
 interface Props {
   form: StepForm
@@ -45,7 +46,7 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
         </p>
       </div>
 
-      <div className="rounded-xl border border-border bg-card divide-y divide-border">
+      <Surface size="flush" className="divide-y divide-border">
         <SummaryRow label="증권사">{labelOf('brokers', broker)}</SummaryRow>
         <SummaryRow label="별칭" onEdit={isPending ? undefined : () => onEdit('account')}>{data.nickname.trim()}</SummaryRow>
         {!isMock && (
@@ -61,7 +62,7 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
             )}
           </>
         )}
-      </div>
+      </Surface>
 
       {!!error && (
         <p className="text-sm text-status-error">{errorMessage}</p>

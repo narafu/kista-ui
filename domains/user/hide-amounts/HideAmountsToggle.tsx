@@ -8,7 +8,7 @@ export function HideAmountsToggle() {
   const { hidden, setAmountHidden } = useAmountHiddenPreference()
 
   return (
-    <div className="flex items-center gap-[14px] py-3 border-t border-border">
+    <div className="flex items-center gap-3 py-3 border-t border-border">
       <div className="flex-1">
         <div className="text-sm font-bold">금액 감추기</div>
         <div className="text-sm text-muted-foreground mt-0.5">

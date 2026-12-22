@@ -11,6 +11,7 @@ import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { ToggleMonthlyCheckButton } from '@domains/finance/toggle-monthly-check/ToggleMonthlyCheckButton'
+import { CardTitle } from '@shared/ui/CardTitle'
 
 interface Props {
   month: string
@@ -61,10 +62,10 @@ export function AssetRecordCheck({ month }: Props) {
         ) : (
           <>
             <section>
-              <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+              <CardTitle className="mb-1.5 flex items-center gap-1.5">
                 <span>미기록 카테고리</span>
                 {missingCategories.length > 0 && <Badge tone="warn" size="sm">{missingCategories.length}개</Badge>}
-              </h3>
+              </CardTitle>
               {missingCategories.length === 0 ? (
                 <p className="flex items-center gap-1.5 text-sm text-status-ok">
                   <CheckCircle2 className="size-4" /> 모든 카테고리 기록 완료
@@ -82,10 +83,10 @@ export function AssetRecordCheck({ month }: Props) {
 
             {previousMonth !== null && (
               <section>
-                <h3 className="mb-1.5 flex items-center gap-1.5 text-sm font-semibold">
+                <CardTitle className="mb-1.5 flex items-center gap-1.5">
                   <span>전월 대비 누락 계좌</span>
                   {missingAccounts.length > 0 && <Badge tone="warn" size="sm">{missingAccounts.length}개</Badge>}
-                </h3>
+                </CardTitle>
                 {missingAccounts.length === 0 ? (
                   <p className="flex items-center gap-1.5 text-sm text-status-ok">
                     <CheckCircle2 className="size-4" /> 전월 대비 누락 계좌 없음
@@ -103,7 +104,7 @@ export function AssetRecordCheck({ month }: Props) {
 
             {dateGroups.length > 1 && (
               <section>
-                <h3 className="text-sm font-semibold mb-1.5">기준일 혼재 경고</h3>
+                <CardTitle className="mb-1.5">기준일 혼재 경고</CardTitle>
                 <div className="flex items-start gap-1.5 rounded-lg border border-info bg-info-bg px-3 py-2 text-sm text-info">
                   <CalendarClock className="size-4 mt-0.5 shrink-0" />
                   <span>

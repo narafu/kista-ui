@@ -9,6 +9,7 @@ import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors
 import { useAssetCategoryLookup } from '@domains/finance/hooks/useFinanceQueries'
 import type { AssetMonthlySummary } from '@domains/finance/model/types'
 import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
+import { CardTitle } from '@shared/ui/CardTitle'
 
 type Summary = AssetMonthlySummary
 type CategoryBreakdown = AssetMonthlySummary['categoryBreakdown']
@@ -104,8 +105,9 @@ export function CategorySection({ breakdown, delta, selectedCategoryId, onCatego
   const orderedIds = orderedAssetCategoryIds([breakdown])
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-foreground">카테고리별 현황</h3>
-      <div className="space-y-2">
+      <CardTitle>카테고리별 현황</CardTitle>
+      {/* 행 버튼의 좌우 여백(px-1)만큼 당겨 제목·자산군별 현황과 왼쪽 선을 맞춘다 */}
+      <div className="-mx-1 space-y-2">
         {breakdown.map((entry) => {
           const bar = (
             <BreakdownBar
@@ -148,7 +150,7 @@ export function AssetClassSection({ breakdown, delta, labelOf }: {
   const total = breakdown.reduce((sum, entry) => sum + entry.amount, 0)
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-foreground">자산군별 현황</h3>
+      <CardTitle>자산군별 현황</CardTitle>
       {breakdown.length === 0 ? (
         <p className="text-sm text-muted-foreground">선택한 달의 자산군 기록이 없습니다.</p>
       ) : (
