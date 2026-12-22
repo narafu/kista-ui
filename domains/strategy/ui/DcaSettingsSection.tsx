@@ -108,7 +108,8 @@ const SHORTFALL_CARD: Record<DcaRuleFormValues['direction'], Record<DcaRuleFormV
 const SHORTFALLS = ['PARTIAL', 'REJECT'] as const
 
 // 규칙 편집 화면의 규모·부족 시 정책 — 보유 비율은 매도 규칙만 쓴다.
-// 증권사 잔고 기준 안내는 실전략에만 보인다(백테스트는 모의 예수금·보유로 판정)
+// 전략 원장 기준 안내는 실전략에만 보인다(백테스트는 모의 예수금·보유로 판정).
+// 105% 안내는 둘 다 보인다 — 매수 가능 수량을 기준가의 1.05배 지정가로 계산한다
 export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'> & { backtest?: boolean }) {
   const amountId = useId()
   const percentId = useId()
@@ -165,8 +166,8 @@ export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'>
             </SelectionCard>
           ))}
         </div>
-        {!backtest && direction === 'BUY' && <Caption>증권사 주문가능 달러에서 같은 계좌 다른 전략의 원장 예수금을 뺀 남은 달러 기준입니다.</Caption>}
-        {!backtest && direction === 'SELL' && <Caption>전략 보유 수량과 증권사 판매가능 수량 중 적은 쪽 기준입니다.</Caption>}
+        {direction === 'BUY' && <Caption>{!backtest && '이 전략의 남은 예수금 기준입니다. '}가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.</Caption>}
+        {!backtest && direction === 'SELL' && <Caption>이 전략의 보유 수량에서 이미 낸 매도 주문을 뺀 수량 기준입니다.</Caption>}
       </div>
     </>
   )
