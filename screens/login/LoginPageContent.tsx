@@ -12,6 +12,7 @@ import { cn } from '@shared/lib/utils'
 import { ApprovalNotice } from '@screens/login/ApprovalNotice'
 
 const ERROR_MESSAGES: Record<string, string> = {
+  cancelled: '카카오 로그인을 취소했습니다.',
   no_code: '로그인 처리 중 오류가 발생했습니다. 다시 시도해주세요.',
   auth_failed: '카카오 인증에 실패했습니다. 다시 시도해주세요.',
   registration_failed: '서버 등록에 실패했습니다. 잠시 후 다시 시도해주세요.',
@@ -20,14 +21,17 @@ const ERROR_MESSAGES: Record<string, string> = {
   kakao_config: '카카오 로그인 설정이 올바르지 않습니다.',
 }
 
+// 주소의 값이라 무엇이든 올 수 있다 — `constructor` 같은 Object.prototype 이름이 객체로 잡히지 않게 own 속성만 본다
+function errorMessageOf(code: string): string {
+  return Object.hasOwn(ERROR_MESSAGES, code) ? ERROR_MESSAGES[code] : '알 수 없는 오류가 발생했습니다.'
+}
+
 export function LoginPageContent({ approvalRequired }: { approvalRequired: boolean }) {
   const searchParams = useSearchParams()
   const urlError = searchParams.get('error')
   const next = safeRedirectPath(searchParams.get('next'))
   const [errorMessage, setErrorMessage] = useState<string | null>(
-    urlError
-      ? (ERROR_MESSAGES[urlError] ?? '알 수 없는 오류가 발생했습니다.')
-      : null,
+    urlError ? errorMessageOf(urlError) : null,
   )
   // 누른 버튼에만 진행 표시를 두려고 어느 경로로 나갔는지 기억한다
   const [pending, setPending] = useState<'default' | 'login' | null>(null)
@@ -81,7 +85,7 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
 
       {/* 에러 메시지 */}
       {errorMessage && (
-        <p className="text-sm text-destructive text-center mb-3">
+        <p role="alert" className={cn('text-sm text-center mb-3', urlError === 'cancelled' ? 'text-muted-foreground' : 'text-destructive')}>
           {errorMessage}
         </p>
       )}

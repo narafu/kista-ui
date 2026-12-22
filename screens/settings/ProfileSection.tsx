@@ -5,7 +5,7 @@ import type { User } from '@domains/user/model/types'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
 
-export function ProfileSection({ user }: { user: User | undefined }) {
+export function ProfileSection({ user }: { user: User }) {
   const { labelOf } = useMeta()
   return (
     <Surface as="section" id="profile">
@@ -18,13 +18,13 @@ export function ProfileSection({ user }: { user: User | undefined }) {
           </svg>
         </span>
         <div className="min-w-0">
-          <div className="text-base font-bold">{user?.nickname ?? '-'}</div>
-          {user?.status && <div className="text-sm font-semibold mt-0.5" style={{ color: userStatusColorVar(user.status) }}>{labelOf('userStatuses', user.status)}</div>}
+          <div className="text-base font-bold">{user.nickname ?? '-'}</div>
+          {user.status && <div className="text-sm font-semibold mt-0.5" style={{ color: userStatusColorVar(user.status) }}>{labelOf('userStatuses', user.status)}</div>}
         </div>
       </div>
       <div className="border-t border-border pt-4">
         <div className="text-sm text-muted-foreground mb-1">닉네임</div>
-        <NicknameEditor initialNickname={user?.nickname ?? ''} />
+        <NicknameEditor initialNickname={user.nickname ?? ''} />
       </div>
     </Surface>
   )

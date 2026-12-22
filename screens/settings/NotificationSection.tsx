@@ -12,14 +12,14 @@ const ALERTS = [
   { type: 'FINANCE_REMINDER', title: '가계부 등록 알림', description: '이번 달 가계부 미등록 시 월말 알림' },
 ]
 
-export function NotificationSection({ user }: { user: User | undefined }) {
-  const hasTelegram = user?.hasTelegram ?? false
-  const channel = user?.notificationChannel ?? (hasTelegram ? 'TELEGRAM' : 'NONE')
+export function NotificationSection({ user }: { user: User }) {
+  const hasTelegram = user.hasTelegram ?? false
+  const channel = user.notificationChannel ?? (hasTelegram ? 'TELEGRAM' : 'NONE')
   return (
     <Surface as="section" id="notifications">
       <SectionTitle className="mb-0.5">알림</SectionTitle>
       <div className="text-sm text-muted-foreground mb-4">알림 수단과 텔레그램 연결을 설정합니다.</div>
-      <TelegramSection hasTelegram={hasTelegram} telegramBotUsername={user?.telegramBotUsername} currentChannel={channel} />
+      <TelegramSection hasTelegram={hasTelegram} telegramBotUsername={user.telegramBotUsername} currentChannel={channel} />
       <NotificationSettings currentChannel={channel} hasTelegram={hasTelegram} />
       <div className="divide-y divide-border">
         {ALERTS.map(({ type, title, description }) => (

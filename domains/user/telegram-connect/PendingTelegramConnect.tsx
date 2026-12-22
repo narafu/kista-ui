@@ -2,17 +2,16 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import type { NotificationChannel } from '@domains/user/model/types'
+import { $api } from '@shared/api/client'
 import { TelegramConnectForm } from './TelegramConnectForm'
 import { TelegramDisconnectButton } from './TelegramDisconnectButton'
 import { useTelegramConnectForm } from './useTelegramConnectForm'
 
-interface Props {
-  hasTelegram: boolean
-  currentChannel: NotificationChannel
-}
-
-export function PendingTelegramConnect({ hasTelegram, currentChannel }: Props) {
+/** 승인 대기 화면의 텔레그램 연결. 연결 여부는 /me 캐시에서 읽어 연결·해제가 바로 반영된다 */
+export function PendingTelegramConnect() {
+  const { data: me } = $api.useQuery('get', '/api/auth/me')
+  const hasTelegram = me?.hasTelegram ?? false
+  const currentChannel = me?.notificationChannel ?? (hasTelegram ? 'TELEGRAM' : 'NONE')
   const [showForm, setShowForm] = useState(false)
   const form = useTelegramConnectForm(currentChannel, () => setShowForm(false))
 

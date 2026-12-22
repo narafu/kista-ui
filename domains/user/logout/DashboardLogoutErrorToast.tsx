@@ -15,7 +15,9 @@ function DashboardLogoutErrorToastContent() {
 
   useEffect(() => {
     if (!error) return
-    toast.error(ERROR_MESSAGES[error] ?? '세션이 만료되어 로그아웃되었습니다. 다시 로그인해주세요.')
+    const message = Object.hasOwn(ERROR_MESSAGES, error) ? ERROR_MESSAGES[error] : '세션이 만료되어 로그아웃되었습니다. 다시 로그인해주세요.'
+    // id: 쿼리를 지우기 전에 effect가 다시 돌아도 한 번만 보인다
+    toast.error(message, { id: 'logout-reason' })
     // 토스트 표시 후 error 쿼리 파라미터만 제거하는 용도
     router.replace('/dashboard')
   }, [error, router])

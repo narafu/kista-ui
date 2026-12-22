@@ -1,4 +1,4 @@
-import type { ButtonHTMLAttributes, ReactNode } from 'react'
+import type { ButtonHTMLAttributes, ReactNode, Ref } from 'react'
 import { cn } from '@shared/lib/utils'
 import { BASE_CLASS, VARIANT_CLASS } from './iconButtonStyles'
 
@@ -6,6 +6,7 @@ interface Props extends Omit<ButtonHTMLAttributes<HTMLButtonElement>, 'aria-labe
   'aria-label': string
   variant?: 'ghost' | 'tinted'
   children: ReactNode
+  ref?: Ref<HTMLButtonElement>
 }
 
 /** 44px 히트영역 공용 아이콘 버튼. 시각 크기는 children(아이콘) 기준, 접근성 위해 aria-label 필수. */

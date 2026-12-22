@@ -204,6 +204,24 @@ describe('proxy', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
+  // 로그인 화면의 error·next가 대시보드까지 따라가면 로그인돼 있는데 "세션이 만료되었습니다"가 뜬다
+  it.each([
+    ['/login?error=state_mismatch', '/dashboard'],
+    ['/login?next=%2Ffinance%2Fexpense%3Fmonth%3D2026-12', '/finance/expense?month=2026-12'],
+    ['/login?next=https%3A%2F%2Fevil.com', '/dashboard'],
+    ['/login?next=%2F%5Cevil.com', '/dashboard'],
+    ['/login?next=%2Fadmin', '/dashboard'],
+    ['/login?next=%2Flogin', '/dashboard'],
+  ])('로그인된 사용자가 %s를 열면 %s로 보낸다', async (from, to) => {
+    const res = await proxy(makeRequest(from, { 'kista-token': VALID_AT }))
+    expect(res.headers.get('location')).toBe(`http://localhost:3000${to}`)
+  })
+
+  it('승인 대기 사용자는 next가 있어도 /pending으로 보낸다', async () => {
+    const res = await proxy(makeRequest('/login?next=%2Ffinance', { 'kista-token': at({ status: 'PENDING' }) }))
+    expect(res.headers.get('location')).toBe('http://localhost:3000/pending')
+  })
+
   // prefetch는 갱신하지 않지만 클레임 분기는 한다 — 반려·대기·비관리자에게 보호 화면 payload를 미리 받아 두지 않게
   it('prefetch도 클레임으로 분기하고 만료 AT는 갱신 없이 통과시킨다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')

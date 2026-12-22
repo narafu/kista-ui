@@ -28,15 +28,15 @@ describe('DashboardLogoutErrorToast', () => {
     useSearchParamsMock.mockReturnValue(new URLSearchParams('error=token_blacklisted'))
     render(<DashboardLogoutErrorToast />)
 
-    expect(toastErrorMock).toHaveBeenCalledWith('로그아웃된 토큰입니다. 다시 로그인해주세요.')
+    expect(toastErrorMock).toHaveBeenCalledWith('로그아웃된 토큰입니다. 다시 로그인해주세요.', { id: 'logout-reason' })
     expect(replaceMock).toHaveBeenCalledWith('/dashboard')
   })
 
-  it('알 수 없는 error 값이면 일반 세션 만료 메시지로 toast.error 호출한다', () => {
-    useSearchParamsMock.mockReturnValue(new URLSearchParams('error=weird_reason'))
+  it.each(['weird_reason', 'constructor'])('알 수 없는 error 값(%s)이면 일반 세션 만료 메시지로 toast.error 호출한다', (reason) => {
+    useSearchParamsMock.mockReturnValue(new URLSearchParams(`error=${reason}`))
     render(<DashboardLogoutErrorToast />)
 
-    expect(toastErrorMock).toHaveBeenCalledWith('세션이 만료되어 로그아웃되었습니다. 다시 로그인해주세요.')
+    expect(toastErrorMock).toHaveBeenCalledWith('세션이 만료되어 로그아웃되었습니다. 다시 로그인해주세요.', { id: 'logout-reason' })
   })
 
   it('error 쿼리가 없으면 toast나 라우팅을 호출하지 않는다', () => {

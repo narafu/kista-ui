@@ -1,5 +1,6 @@
 import { Input } from '@/components/ui/input'
 import { FormActions } from '@shared/ui/FormActions'
+import { SecretInput } from '@shared/ui/SecretInput'
 import { FormField } from '@shared/ui/form/FormField'
 import type { useTelegramConnectForm } from './useTelegramConnectForm'
 
@@ -15,7 +16,7 @@ export function TelegramConnectForm({ form, onCancel, actionsClassName }: Props)
   return (
     <form onSubmit={form.submit} className="flex flex-col gap-3">
       <FormField control={form.control} name="botToken" id="telegram-bot-token" label="Bot Token" className="space-y-2 text-left">
-        {(f) => <Input {...f} placeholder="123456:ABC-DEF…" className="h-12" disabled={form.isPending} maxLength={512} />}
+        {(f) => <SecretInput {...f} secretName="Bot Token" placeholder="123456:ABC-DEF…" className="h-12" disabled={form.isPending} />}
       </FormField>
       <FormField control={form.control} name="chatId" id="telegram-chat-id" label="Chat ID" className="space-y-2 text-left">
         {(f) => <Input {...f} placeholder="-100123456789" className="h-12" disabled={form.isPending} maxLength={50} />}

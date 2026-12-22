@@ -1,6 +1,6 @@
 'use client'
 
-import { useState, useEffect } from 'react'
+import { useState, useEffect, useRef } from 'react'
 import { Pencil, Check, X } from 'lucide-react'
 import { z } from 'zod'
 import { $api } from '@shared/api/client'
@@ -33,8 +33,13 @@ export function NicknameEditor({ initialNickname }: Props) {
   const error = form.formState.errors.nickname?.message
 
   const { setFocus } = form
+  const editButtonRef = useRef<HTMLButtonElement>(null)
+  // 편집이 끝나면 입력칸이 사라진다 — 포커스가 body로 빠지지 않게 수정 버튼으로 돌려보낸다(첫 렌더는 제외)
+  const wasEditing = useRef(false)
   useEffect(() => {
     if (editing) setFocus('nickname')
+    else if (wasEditing.current) editButtonRef.current?.focus()
+    wasEditing.current = editing
   }, [editing, setFocus])
 
   function startEdit() {
@@ -55,7 +60,7 @@ export function NicknameEditor({ initialNickname }: Props) {
     return (
       <div className="flex items-center gap-2">
         <span className="min-w-0 text-sm font-semibold">{initialNickname || '-'}</span>
-        <IconButton onClick={startEdit} aria-label="닉네임 수정">
+        <IconButton ref={editButtonRef} onClick={startEdit} aria-label="닉네임 수정">
           <Pencil className="size-3.5" />
         </IconButton>
       </div>

@@ -20,17 +20,25 @@ export function refreshSession(): Promise<RefreshOutcome> {
 
 // 리다이렉트는 호출마다 그대로 해 bfcache로 복원된 페이지의 이후 401도 다시 logout·이동한다
 let logoutInFlight: Promise<void> | null = null
+// 사용자가 로그아웃을 눌렀다. beforeEnd의 요청이 401로 자동 로그아웃을 먼저 일으켜도 카카오계정까지 끝내야 해서 호출 사이에 공유한다
+let kakaoRequested = false
 
 // withKakao: 사용자가 직접 로그아웃할 때만 카카오계정 세션까지 끝낸다 — 남겨 두면 공용 PC에서 다음 사람이
 // 카카오 버튼만 눌러도 이 계정으로 들어온다. 401 자동 로그아웃은 KISTA 세션만 끝낸다.
 // logout_redirect_uri는 카카오 개발자 콘솔 [카카오 로그인] > [고급] > [로그아웃 리다이렉트 URI]에 등록된 값과 같아야 한다
-export async function logout(reason?: string, { withKakao = false }: { withKakao?: boolean } = {}): Promise<never> {
+// beforeEnd: 세션이 살아 있는 동안 할 정리(푸시 토큰 삭제). 실패를 던지지 않고 스스로 끝나야 한다
+export async function logout(
+  reason?: string,
+  { withKakao = false, beforeEnd }: { withKakao?: boolean; beforeEnd?: () => Promise<void> } = {},
+): Promise<never> {
+  if (withKakao) kakaoRequested = true
+  await beforeEnd?.()
   logoutInFlight ??= fetch('/api/auth/logout', { method: 'POST' })
     .then(() => {}, () => {})
     .finally(() => { logoutInFlight = null })
   await logoutInFlight
   const target = reason ? `/dashboard?error=${reason}` : '/dashboard'
-  const clientId = withKakao ? getKakaoClientId() : undefined
+  const clientId = kakaoRequested ? getKakaoClientId() : undefined
   window.location.href = clientId
     ? `https://kauth.kakao.com/oauth/logout?client_id=${clientId}&logout_redirect_uri=${encodeURIComponent(`${window.location.origin}${target}`)}`
     : target

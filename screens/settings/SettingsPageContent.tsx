@@ -1,23 +1,26 @@
 'use client'
 
 import { $api } from '@shared/api/client'
-import { SectionError } from '@shared/ui/SectionError'
+import { AsyncSection } from '@shared/ui/AsyncSection'
 import { DangerSection } from './DangerSection'
 import { NotificationSection } from './NotificationSection'
 import { PreferencesSection } from './PreferencesSection'
 import { ProfileSection } from './ProfileSection'
 
 export function SettingsPageContent() {
-  const { data: user, isError } = $api.useQuery('get', '/api/auth/me')
-  // 조회 실패 시 기본값(토글 켜짐 등)이 실제 설정처럼 보이지 않도록 화면 전체를 에러로 대체
-  if (isError && !user) return <SectionError message="설정을 불러오지 못했습니다." />
+  const { data: user, isError, error } = $api.useQuery('get', '/api/auth/me')
 
+  // 조회 전·실패 때 기본값(토글 켜짐 등)이 실제 설정처럼 보이지 않도록 화면 전체를 로딩·오류로 대체
   return (
-    <div className="flex flex-col gap-4 reveal-stagger">
-      <ProfileSection user={user} />
-      <NotificationSection user={user} />
-      <PreferencesSection />
-      <DangerSection />
-    </div>
+    <AsyncSection data={user} isError={isError} error={error} errorMessage="설정을 불러오지 못했습니다.">
+      {(me) => (
+        <div className="flex flex-col gap-4 reveal-stagger">
+          <ProfileSection user={me} />
+          <NotificationSection user={me} />
+          <PreferencesSection />
+          <DangerSection />
+        </div>
+      )}
+    </AsyncSection>
   )
 }
