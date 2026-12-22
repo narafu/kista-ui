@@ -117,6 +117,40 @@ describe('CapitalForm 종류별 안내', () => {
     expect(screen.getByText(/추가 금액에 맞춰 배수가 다시 계산됩니다/)).toBeInTheDocument()
   })
 
+  it.each([
+    ['리버스모드', true],
+    ['일반모드', false],
+  ])('INFINITE 추가(%s): 리버스모드 해제 안내는 리버스모드일 때만 보인다', (_, isReverseMode) => {
+    renderForm('inject', {}, { ...strategy, isReverseMode })
+    const reverse = /추가한 뒤 예수금이 1회 매수금 이상이면 리버스모드가 해제되고 다음 주문부터 일반모드로 매매합니다\. 오늘 이미 만든 주문은 그대로입니다\./
+    const normal = /1회 매수금이 커지고 회차가 앞당겨집니다/
+    expect(screen.getByText(isReverseMode ? reverse : normal)).toBeInTheDocument()
+    expect(screen.queryByText(isReverseMode ? normal : reverse)).not.toBeInTheDocument()
+  })
+
+  it('인출·다른 전략은 리버스모드여도 원래 안내를 유지한다', () => {
+    const { rerender } = renderForm('withdraw', {}, { ...strategy, isReverseMode: true })
+    expect(screen.getByText(/1회 매수금이 줄고 회차가 뒤로 밀립니다/)).toBeInTheDocument()
+    rerender(<CapitalForm kind="inject" currency="USD" strategy={{ ...strategy, type: 'PRIVACY', isReverseMode: true }} onDone={() => {}} />)
+    expect(screen.getByText(/추가 금액에 맞춰 배수가 다시 계산됩니다/)).toBeInTheDocument()
+  })
+
+  // 배지(상세·카드)는 이 두 캐시의 isReverseMode를 그대로 그린다
+  it('추가 응답에서 리버스모드가 풀리면 전략 상세·목록 캐시도 풀린다', async () => {
+    const reversed = { ...strategy, isReverseMode: true }
+    const { onDone, queryClient } = renderForm('inject', {}, reversed)
+    const detailKey = ['get', '/api/trading-cycles/{id}', { params: { path: { id: 'strategy-1' } } }]
+    const listKey = ['get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: 'account-1' } } }]
+    queryClient.setQueryData(detailKey, reversed)
+    queryClient.setQueryData(listKey, { items: [reversed] })
+    fireEvent.change(screen.getByLabelText('추가 예수금'), { target: { value: '500' } })
+    fireEvent.click(screen.getByRole('button', { name: '추가' }))
+    fireEvent.click(await screen.findByRole('button', { name: '추가 확정' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(queryClient.getQueryData(detailKey)).toMatchObject({ isReverseMode: false })
+    expect(queryClient.getQueryData(listKey)).toMatchObject({ items: [{ isReverseMode: false }] })
+  })
+
   it('인출: 장부 예수금과 전략 유형별 효과 안내를 보여준다', () => {
     const { rerender } = renderForm('withdraw')
     expect(screen.getByText('현재 장부 예수금 $1,000.00')).toBeInTheDocument()
