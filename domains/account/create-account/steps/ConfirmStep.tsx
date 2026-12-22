@@ -10,7 +10,7 @@ import { cn } from '@shared/lib/utils'
 import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'
 import type { BrokerCode } from '@domains/account/model/types'
 import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
-import type { EditTarget, StepForm } from '../CreateAccountStepper'
+import type { EditTarget, StepForm } from '../createAccountForm'
 import { Surface } from '@shared/ui/Surface'
 
 interface Props {
@@ -21,7 +21,7 @@ interface Props {
   onEdit: (target: EditTarget) => void
 }
 
-// 요청 바디는 CreateAccountStepper의 toPayload가 만든다. 여기는 요약과 제출 버튼, 실패 문구만 그린다
+// 요청 바디는 createAccountForm의 toAccountRequest가 만든다. 여기는 요약과 제출 버튼, 실패 문구만 그린다
 export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
   const { labelOf, findBroker } = useMeta()
   const data = form.getValues()

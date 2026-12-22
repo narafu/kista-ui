@@ -1,7 +1,7 @@
 import { Skeleton } from '@/components/ui/skeleton'
-import { CardSkeleton } from '@shared/ui/CardSkeleton'
+import { AccountsGridSkeleton } from '@screens/accounts/accounts-grid/AccountsGridSkeleton'
 
-// PageHeader(eyebrow + h1 + CTA)와 AccountsGrid(1/2/4열)의 실제 배치에 맞춘다
+// PageHeader(eyebrow + h1 + CTA)와 계좌 카드 격자의 실제 배치에 맞춘다
 export default function AccountsLoading() {
   return (
     <div>
@@ -12,11 +12,7 @@ export default function AccountsLoading() {
         </div>
         <Skeleton className="h-9 w-28" />
       </div>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <CardSkeleton key={i} className="h-40" />
-        ))}
-      </div>
+      <AccountsGridSkeleton />
     </div>
   )
 }

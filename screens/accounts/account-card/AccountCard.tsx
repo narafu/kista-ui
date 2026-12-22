@@ -6,6 +6,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { earliestNextExecution } from '@domains/strategy/model/dcaFormat'
 import { isScheduledStart, scheduledStartBadgeLabel } from '@domains/strategy/model/scheduled-start'
+import { ApiKeyExpiryBadge } from '@domains/account/ui/ApiKeyExpiryBadge'
 import type { Account } from '@domains/account/model/types'
 import type { Strategy } from '@domains/strategy/model/types'
 import { Badge } from '@shared/ui/Badge'
@@ -58,9 +59,8 @@ interface Props {
 export function AccountCard({ account }: Props) {
   const strategiesQuery = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
   const strategies = (strategiesQuery.data?.items as Strategy[] | undefined) ?? EMPTY_STRATEGIES
-  const { findBroker, labelOf } = useMeta()
+  const { findBroker } = useMeta()
   const brokerLabel = findBroker(account.broker)?.label ?? account.broker
-  const expiry = account.apiKeyExpiry?.status === 'EXPIRED' || account.apiKeyExpiry?.status === 'EXPIRING' ? account.apiKeyExpiry.status : null
   // 조회 전·실패를 "전략 미등록"으로 오인하지 않도록 빈 목록일 때의 문구를 상태별로 나눈다
   const strategiesFailed = !strategiesQuery.data && strategiesQuery.isError
   const emptyLabel = strategiesFailed
@@ -75,9 +75,7 @@ export function AccountCard({ account }: Props) {
           <span className="-ml-2 inline-flex items-center px-2 h-[19px] rounded-sm text-xs font-semibold shrink-0 bg-accent text-accent-foreground">
             {brokerLabel}
           </span>
-          {expiry && (
-            <Badge tone={expiry === 'EXPIRED' ? 'error' : 'warn'} size="sm">{labelOf('apiKeyExpiryStatuses', expiry)}</Badge>
-          )}
+          <ApiKeyExpiryBadge expiry={account.apiKeyExpiry} />
           <span className="ml-auto">{CHEVRON}</span>
         </div>
         <p className="font-bold text-base lg:text-xl text-foreground leading-tight tracking-tight truncate">{account.nickname}</p>

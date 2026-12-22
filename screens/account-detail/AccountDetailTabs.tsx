@@ -2,76 +2,54 @@
 
 import { StrategyList } from '@domains/strategy/strategy-list/StrategyList'
 import { $api } from '@shared/api/client'
+import { XL_UP_QUERY } from '@shared/lib/breakpoints'
+import { useMediaQueryOrUnknown } from '@shared/lib/hooks/use-media-query'
+import { SegmentedTabs } from '@shared/ui/SegmentedTabs'
 import type { Strategy } from '@domains/strategy/model/types'
+import type { Account } from '@domains/account/model/types'
 import { AccountSummaryCard } from './AccountSummaryCard'
 import { TradesTab } from './TradesTab'
-import { SegmentedTabs } from '@shared/ui/SegmentedTabs'
-import type { Account, AccountLedgerTotals } from '@domains/account/model/types'
 
 interface Props {
   account: Account
-  deposit?: number | null
-  posEvalUsd?: number | null
-  brokerTotalsError?: boolean
-  onRetryBrokerTotals?: () => void
-  ledgerTotals?: AccountLedgerTotals
-  ledgerTotalsError?: boolean
 }
 
-export function AccountDetailTabs({ account, deposit, posEvalUsd, brokerTotalsError, onRetryBrokerTotals, ledgerTotals, ledgerTotalsError }: Props) {
-  const { data, isError: strategiesError } = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
-  const strategies = data?.items as Strategy[] | undefined
-  const rightPanel = <TradesTab accountId={account.id} />
+export function AccountDetailTabs({ account }: Props) {
+  const { data, isError } = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
+  // 서버는 화면 폭을 모른다(undefined) — 첫 페인트는 두 배치를 모두 보내 CSS로 고르고, 폭을 알면 맞는 하나만 남긴다
+  const isXl = useMediaQueryOrUnknown(XL_UP_QUERY)
 
-  const summary = (
-    <AccountSummaryCard
-      account={account}
-      deposit={deposit}
-      posEvalUsd={posEvalUsd}
-      brokerTotalsError={brokerTotalsError}
-      onRetryBrokerTotals={onRetryBrokerTotals}
-      ledgerTotals={ledgerTotals}
-      ledgerTotalsError={ledgerTotalsError}
-    />
-  )
+  const summary = <AccountSummaryCard account={account} />
+  const strategies = <StrategyList accountId={account.id} strategies={data?.items as Strategy[] | undefined} isError={isError} />
+  const trades = <TradesTab accountId={account.id} />
 
   return (
-    <div className="space-y-4">
-      {/* 모바일: 계좌/전략 탭 — 데스크탑은 탭 없이 아래 그리드에 두 패널을 함께 보여준다 */}
-      <SegmentedTabs
-        aria-label="계좌 상세 탭"
-        // 전략 목록과 주문 경고가 두 번째 탭에 숨지 않게 전략 탭을 먼저 연다
-        defaultValue="strategy"
-        options={[
-          {
-            value: 'strategy',
-            label: '전략',
-            content: <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />,
-          },
-          {
-            value: 'summary',
-            label: '계좌',
-            content: (
-              <div className="space-y-4">
-                {summary}
-                {rightPanel}
-              </div>
-            ),
-          },
-        ]}
-        className="space-y-4 xl:hidden"
-        listClassName="grid w-full grid-cols-2"
-        itemClassName="text-sm"
-      />
-
-      {/* 데스크탑: 전체 레이아웃 */}
-      <div className="hidden xl:grid xl:grid-cols-2 xl:gap-6">
-        <div className="space-y-6">
-          {summary}
-          <StrategyList accountId={account.id} strategies={strategies} isError={strategiesError} />
+    <>
+      {isXl !== true && (
+        <SegmentedTabs
+          aria-label="계좌 상세 탭"
+          // 전략 목록과 주문 경고가 두 번째 탭에 숨지 않게 전략 탭을 먼저 연다
+          defaultValue="strategy"
+          // 계좌 탭의 금액·이력을 미리 받아 탭을 누르면 바로 보이게 한다
+          keepMounted
+          options={[
+            { value: 'strategy', label: '전략', content: strategies },
+            { value: 'summary', label: '계좌', content: <div className="space-y-4">{summary}{trades}</div> },
+          ]}
+          className="space-y-4 xl:hidden"
+          listClassName="grid w-full grid-cols-2"
+          itemClassName="text-sm"
+        />
+      )}
+      {isXl !== false && (
+        <div className="hidden xl:grid xl:grid-cols-2 xl:gap-6">
+          <div className="space-y-6">
+            {summary}
+            {strategies}
+          </div>
+          {trades}
         </div>
-        {rightPanel}
-      </div>
-    </div>
+      )}
+    </>
   )
 }

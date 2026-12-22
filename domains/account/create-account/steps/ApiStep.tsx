@@ -4,11 +4,11 @@ import { ExternalLink } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
 import { isEstimatedExpiry, kstTomorrow } from '@domains/account/model/apiKeyExpiry'
-import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
+import { BROKER_CREDENTIAL, type CredentialBroker } from '@domains/account/model/brokerCredentials'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { FormField } from '@shared/ui/form/FormField'
-import type { StepField, StepForm } from '../CreateAccountStepper'
+import type { StepField, StepForm } from '../createAccountForm'
 import { ConnectionTest, SecretInput } from './ApiStepParts'
 
 interface Props {
@@ -17,28 +17,23 @@ interface Props {
   onBack: () => void
 }
 
-export const BROKER_CONFIG = {
+// 증권사별 키 발급 안내. 입력 항목 이름은 BROKER_CREDENTIAL이 정한다
+const KEY_GUIDE = {
   TOSS: {
     title: '토스증권 API 키 입력',
     desc: '토스증권 Open API 자격증명을 입력하세요.',
-    keyLabel: 'Client ID',
-    secretLabel: 'Client Secret',
     linkHref: 'https://www.tossinvest.com',
     linkLabel: '토스증권 API 키 발급',
     hint: '로그인 후 우측 하단 [설정 - Open API] 메뉴에서 API 키를 발급받을 수 있습니다.',
-    minLen: 10,
   },
   MERITZ: {
     title: '메리츠증권 API 키 입력',
     desc: '메리츠증권 Open API 자격증명을 입력하세요.',
-    keyLabel: 'App Key',
-    secretLabel: 'App Secret',
     linkHref: 'https://openapi.imeritz.com',
     linkLabel: '메리츠증권 Open API 키 발급',
     hint: '메리츠증권 Open API 포털에 로그인한 뒤 API 키를 발급받을 수 있습니다.',
-    minLen: 10,
   },
-} as const
+} as const satisfies Record<CredentialBroker, unknown>
 
 const KEY_FIELDS: StepField[] = ['apiKey', 'apiSecret']
 const CONNECTION_REQUIRED = '연결 테스트를 먼저 통과하세요.'
@@ -49,7 +44,8 @@ export function ApiStep({ form, onNext, onBack }: Props) {
 
   // MOCK은 이 스텝을 렌더하지 않는다(CreateAccountStepper가 건너뜀)
   const broker = form.getValues('broker') as CredentialBroker
-  const config = BROKER_CONFIG[broker]
+  const config = KEY_GUIDE[broker]
+  const { keyLabel, secretLabel } = BROKER_CREDENTIAL[broker]
   const showExpiry = isEstimatedExpiry(findBroker(broker)?.apiKeyExpirySource)
   const connectionError = form.formState.errors.root?.connection?.message
 
@@ -85,11 +81,11 @@ export function ApiStep({ form, onNext, onBack }: Props) {
       </div>
 
       <div className="flex flex-col gap-4">
-        <FormField control={form.control} name="apiKey" id="api-key" label={config.keyLabel} required>
-          {(f) => <Input {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${config.keyLabel}`} maxLength={256} autoComplete="off" className="h-11" />}
+        <FormField control={form.control} name="apiKey" id="api-key" label={keyLabel} required>
+          {(f) => <Input {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${keyLabel}`} maxLength={256} autoComplete="off" className="h-11" />}
         </FormField>
-        <FormField control={form.control} name="apiSecret" id="api-secret" label={config.secretLabel} required>
-          {(f) => <SecretInput {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${config.secretLabel}`} />}
+        <FormField control={form.control} name="apiSecret" id="api-secret" label={secretLabel} required>
+          {(f) => <SecretInput {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${secretLabel}`} />}
         </FormField>
       </div>
 
@@ -106,8 +102,8 @@ export function ApiStep({ form, onNext, onBack }: Props) {
       )}
 
       <ConnectionTest
-        keyLabel={config.keyLabel}
-        secretLabel={config.secretLabel}
+        keyLabel={keyLabel}
+        secretLabel={secretLabel}
         isPending={testMutation.isPending}
         isSuccess={testMutation.isSuccess}
         isError={testMutation.isError}
