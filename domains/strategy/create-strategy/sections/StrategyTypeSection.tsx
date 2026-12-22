@@ -22,7 +22,7 @@ export function StrategyTypeSection({ initial, type, setType, loading, strategyT
       <StrategyFieldLabel>매매 전략</StrategyFieldLabel>
       {initial ? (
         <div className="flex items-center gap-2 px-[14px] py-3 rounded-sm border border-border bg-muted">
-          <span className="text-sm font-[800] text-rose-600">
+          <span className="text-sm font-extrabold text-rose-600">
             {labelOf('strategyTypes', initial.type)}
           </span>
         </div>
@@ -47,7 +47,7 @@ export function StrategyTypeSection({ initial, type, setType, loading, strategyT
                 <span className={selected ? 'size-4 shrink-0 text-selection-fg' : 'size-4 shrink-0 text-muted-foreground'}>
                   {singleTicker ? <Activity size={16} /> : <Zap size={16} />}
                 </span>
-                <span className="text-sm font-[800]">
+                <span className="text-sm font-extrabold">
                   {labelOf('strategyTypes', t.code)}
                 </span>
               </SelectionCard>

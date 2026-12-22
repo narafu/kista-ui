@@ -25,7 +25,9 @@ const formatSelectors = [
 const tokenSelectors = [
   { selector: 'Literal[value=/-\\[var\\(--|-\\(--/], TemplateElement[value.raw=/-\\[var\\(--|-\\(--/]', message: '디자인 토큰은 이름 유틸리티로 쓴다(text-status-error, rounded-xl 등). 없으면 app/globals.css @theme에 별칭을 더한다.' },
 ]
-const restrict = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors] })
+const fontWeightSelector = { selector: 'Literal[value=/font-\\[\\d+\\]/], TemplateElement[value.raw=/font-\\[\\d+\\]/]', message: '글자 굵기는 이름 유틸리티로 쓴다(font-extrabold 등).' }
+const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors] })
+const restrict = (...selectors) => restrictExact(...selectors, fontWeightSelector)
 
 // 범위 경계(03): app → screens → domains → shared. 도메인은 아래 표의 앞쪽 도메인만 import한다(순환 방지).
 // 위의 no-restricted-imports와 따로 덮어쓰이도록 @typescript-eslint 쪽 규칙을 쓴다. 같은 규칙은 뒤 객체가 덮으므로 블록마다 패턴을 모두 합친다.
@@ -126,6 +128,8 @@ export default tseslint.config(
   { files: ['shared/ui/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
   // shared/** 객체가 no-restricted-syntax를 덮으므로 데이터 층은 그 뒤에 다시 건다
   { files: ['shared/api/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
+  // 배포 예약 브랜치가 고치는 파일이라 font-[800] 정리를 미뤘다 — 전략 단위에서 고치고 이 객체를 지운다
+  { files: ['domains/strategy/ui/DcaSettingsSection.tsx', 'domains/strategy/run-backtest/BacktestForm.tsx'], rules: restrictExact(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
   ...boundaryConfigs,
   {
     // shadcn 자동생성 파일 — 직접 수정 금지, false positive 스캔 제외

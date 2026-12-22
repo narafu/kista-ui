@@ -34,7 +34,7 @@ export function PageHeader({ eyebrow, eyebrowHref, title, titleSuffix, descripti
       <div className="flex flex-wrap sm:flex-nowrap items-end justify-between gap-x-4 gap-y-2">
         <div className="min-w-0">
           <div className="flex items-baseline gap-3">
-            <h1 className="min-w-0 break-words text-2xl font-[800] leading-tight text-foreground">{title}</h1>
+            <h1 className="min-w-0 break-words text-2xl font-extrabold leading-tight text-foreground">{title}</h1>
             {titleSuffix}
           </div>
           {description && <p className="text-sm text-muted-foreground mt-1">{description}</p>}
