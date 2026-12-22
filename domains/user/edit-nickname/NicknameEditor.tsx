@@ -54,7 +54,7 @@ export function NicknameEditor({ initialNickname }: Props) {
   if (!editing) {
     return (
       <div className="flex items-center gap-2">
-        <span className="text-sm font-semibold">{initialNickname || '-'}</span>
+        <span className="min-w-0 text-sm font-semibold">{initialNickname || '-'}</span>
         <IconButton onClick={startEdit} aria-label="닉네임 수정">
           <Pencil className="size-3.5" />
         </IconButton>

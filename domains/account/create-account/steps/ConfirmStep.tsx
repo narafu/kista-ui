@@ -6,6 +6,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { apiInlineMsg } from '@shared/api/errors'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@shared/ui/Spinner'
+import { cn } from '@shared/lib/utils'
 import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'
 import type { BrokerCode } from '@domains/account/model/types'
 import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
@@ -87,9 +88,9 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
 function SummaryRow({ label, mono, onEdit, children }: { label: string; mono?: boolean; onEdit?: () => void; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="flex items-center gap-2">
-        <span className={mono ? 'text-sm font-semibold font-mono' : 'text-sm font-semibold'}>{children}</span>
+      <span className="shrink-0 text-sm text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={cn('min-w-0 text-right text-sm font-semibold', mono && 'font-mono')}>{children}</span>
         {onEdit && (
           <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={onEdit} aria-label={`${label} 수정`}>
             수정

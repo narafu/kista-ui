@@ -20,7 +20,7 @@ export function PageHeader({ eyebrow, eyebrowHref, title, titleSuffix, descripti
         eyebrowHref ? (
           <Link
             href={eyebrowHref}
-            className="text-sm font-semibold tracking-[0.12em] text-brand-fg-soft mb-1 hover:text-foreground transition-colors flex w-fit items-center gap-1"
+            className="text-sm font-semibold tracking-[0.12em] text-brand-fg-soft mb-1 hover:text-foreground transition-colors block w-fit max-w-full"
           >
             ← {eyebrow}
           </Link>

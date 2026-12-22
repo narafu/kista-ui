@@ -183,7 +183,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
         )}
       >
         <div className="flex items-center justify-between gap-3 mb-1">
-          <h3 className="text-xs font-semibold text-muted-foreground">{node.name}</h3>
+          <h3 className="min-w-0 text-xs font-semibold text-muted-foreground">{node.name}</h3>
           {node.children.length > 0 && nodeItems.length > 0 && (
             <Switch
               checked={allIncluded}
