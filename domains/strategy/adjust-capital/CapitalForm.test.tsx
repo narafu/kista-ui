@@ -122,7 +122,7 @@ describe('CapitalForm 종류별 안내', () => {
     ['일반모드', false],
   ])('INFINITE 추가(%s): 리버스모드 해제 안내는 리버스모드일 때만 보인다', (_, isReverseMode) => {
     renderForm('inject', {}, { ...strategy, isReverseMode })
-    const reverse = /추가한 뒤 예수금이 1회 매수금 이상이면 리버스모드가 해제되고 다음 주문부터 일반모드로 매매합니다\. 오늘 이미 만든 주문은 그대로입니다\./
+    const reverse = /추가한 뒤 예수금이 1회 매수금과 1주 가격 이상이면 리버스모드가 해제되고 다음 주문부터 일반모드로 매매합니다\. 오늘 이미 만든 주문은 그대로입니다\./
     const normal = /1회 매수금이 커지고 회차가 앞당겨집니다/
     expect(screen.getByText(isReverseMode ? reverse : normal)).toBeInTheDocument()
     expect(screen.queryByText(isReverseMode ? normal : reverse)).not.toBeInTheDocument()

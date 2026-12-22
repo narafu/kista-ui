@@ -39,7 +39,7 @@ const KIND = {
 } as const
 
 // 리버스모드 INFINITE에 추가할 때 INFINITE 효과 문구 대신 쓴다 — 해제 여부는 서버가 추가 직후 잔고로 정한다
-const REVERSE_INJECT_EFFECT = '추가한 뒤 예수금이 1회 매수금 이상이면 리버스모드가 해제되고 다음 주문부터 일반모드로 매매합니다. 오늘 이미 만든 주문은 그대로입니다.'
+const REVERSE_INJECT_EFFECT = '추가한 뒤 예수금이 1회 매수금과 1주 가격 이상이면 리버스모드가 해제되고 다음 주문부터 일반모드로 매매합니다. 오늘 이미 만든 주문은 그대로입니다.'
 
 type Values = Record<string, number | null>
 type Field = { name: string; label: string; shares?: true; hint?: string }
