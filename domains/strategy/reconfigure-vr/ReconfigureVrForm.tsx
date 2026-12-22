@@ -45,9 +45,14 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   const backHref = `/accounts/${accountId}/strategies/${strategy.id}`
   const handleDone = () => router.push(backHref)
   // 새 설정 버전으로 바뀌는 조회(전략 상세·다음 롤오버 미리보기 등)는 hook이 다시 받은 뒤 이 콜백이 돈다
-  const handleReconfigureSuccess = () => handleDone()
+  const handleReconfigureSuccess = () => {
+    setLeaving(true)
+    handleDone()
+  }
 
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // 성공 뒤 상세로 이동하기 전까지 확인창이 열려 있어 확인이 다시 눌리지 않게 잠근다. 실패하면 켜지지 않는다
+  const [leaving, setLeaving] = useState(false)
 
   function focusFirstInvalid(formEl: HTMLFormElement, framesLeft = 5) {
     requestAnimationFrame(() => {
@@ -101,7 +106,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     },
   })
 
-  const disabled = form.isPending
+  const disabled = form.isPending || leaving
 
   // 서버 검증 — 바디는 제출 바디 그대로. 거절은 지금 입력의 결과만 막고, 검증 중·실패면 막지 않는다(제출에서 서버가 다시 거른다)
   const validation = useStrategyValidationQuery(

@@ -201,8 +201,8 @@ describe('CapitalForm(VR)', () => {
   }
 
   it.each([
-    ['주식·단가·예수금', { '추가 주식 수': '10', '매수단가 (선택)': '45.5', '추가 예수금': '500' }, { shares: 10, sharePrice: 45.5, depositAmount: 500 }],
-    ['주식·단가', { '추가 주식 수': '10', '매수단가 (선택)': '45.5' }, { shares: 10, sharePrice: 45.5 }],
+    ['주식·단가·예수금', { '추가 주식 수': '10', '매수단가': '45.5', '추가 예수금': '500' }, { shares: 10, sharePrice: 45.5, depositAmount: 500 }],
+    ['주식·단가', { '추가 주식 수': '10', '매수단가': '45.5' }, { shares: 10, sharePrice: 45.5 }],
     ['주식만(단가 비움 → 현재가)', { '추가 주식 수': '10' }, { shares: 10 }],
     ['예수금만', { '추가 예수금': '500' }, { depositAmount: 500 }],
   ])('추가(%s): 입력한 칸만 요청 바디에 싣는다', async (_, inputs, body) => {
@@ -230,8 +230,8 @@ describe('CapitalForm(VR)', () => {
 
   it.each([
     ['inject', '추가', {}, '추가 예수금', '추가할 예수금이나 주식 수를 입력하세요.'],
-    ['inject', '추가', { '매수단가 (선택)': '45.5' }, '추가 주식 수', '추가할 주식 수를 입력하세요.'],
-    ['inject', '추가', { '추가 주식 수': '10', '매수단가 (선택)': '45.5', '추가 예수금': '0' }, '추가 예수금', '0보다 크게 입력하세요.'],
+    ['inject', '추가', { '매수단가': '45.5' }, '추가 주식 수', '추가할 주식 수를 입력하세요.'],
+    ['inject', '추가', { '추가 주식 수': '10', '매수단가': '45.5', '추가 예수금': '0' }, '추가 예수금', '0보다 크게 입력하세요.'],
     ['withdraw', '인출', {}, '인출 예수금', '인출할 예수금이나 주식 수를 입력하세요.'],
     ['withdraw', '인출', { '인출 주식 수': '3', '인출 예수금': '0' }, '인출 예수금', '0보다 크게 입력하세요.'],
     ['withdraw', '인출', { '인출 주식 수': '21' }, '인출 주식 수', '보유 수량 20주 이하로 입력하세요.'],
@@ -271,7 +271,7 @@ describe('CapitalForm(VR)', () => {
   it('확인 다이얼로그는 보낼 주식·단가·예수금을 모두 보인다', async () => {
     renderForm('inject', {}, vr)
     set('추가 주식 수', '10')
-    set('매수단가 (선택)', '45.5')
+    set('매수단가', '45.5')
     fireEvent.click(screen.getByRole('button', { name: '추가' }))
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('주식 10주(매수단가 $45.50)')
@@ -290,17 +290,19 @@ describe('CapitalForm(VR)', () => {
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('매수 한도는 다음 롤오버부터 바뀝니다(전략의 첫 미국장이 열리기 전이면 첫 사이클부터)')
   })
 
-  it('인출은 남은 예수금이 한도보다 적으면 이번 사이클 매수도 준다고 안내하고, 확인창은 예수금을 인출할 때만 보인다', async () => {
-    const budget = '남은 예수금이 매수 한도보다 적으면 이번 사이클 매수도 줄어듭니다.'
-    renderForm('withdraw', {}, vr)
+  it.each([
+    ['inject', '추가', '매수가 바로 늘어날 수 있습니다.'],
+    ['withdraw', '인출', '매수가 바로 줄어들 수 있습니다.'],
+  ] as const)('%s: 이번 사이클 매수가 바로 바뀔 수 있음을 안내하고, 확인창은 예수금을 넣었을 때만 보인다', async (kind, action, budget) => {
+    renderForm(kind, {}, vr)
     expect(screen.getByText(new RegExp(budget))).toBeInTheDocument()
-    set('인출 주식 수', '3')
-    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    set(`${action} 주식 수`, '3')
+    fireEvent.click(screen.getByRole('button', { name: action }))
     expect(await screen.findByRole('alertdialog')).not.toHaveTextContent(budget)
     fireEvent.click(screen.getByRole('button', { name: '취소' }))
     await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
-    set('인출 예수금', '200')
-    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    set(`${action} 예수금`, '200')
+    fireEvent.click(screen.getByRole('button', { name: action }))
     expect(await screen.findByRole('alertdialog')).toHaveTextContent(budget)
   })
 })

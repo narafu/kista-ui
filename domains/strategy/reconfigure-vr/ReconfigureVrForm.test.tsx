@@ -214,6 +214,9 @@ describe('ReconfigureVrForm', () => {
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
 
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith(`/accounts/account-1/strategies/${strategy.id}`))
+    // 이동 뒤에도(요청은 끝났다) 확인이 다시 눌리지 않는다
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.getByRole('button', { name: '재설정 중…' })).toBeDisabled()
     for (const key of [statsKey, previewKey, totalsKey]) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
   })
 
