@@ -11,5 +11,3 @@ export const FEAR_GREED_RANGES = [
 ] as const
 
 export type FearGreedDays = (typeof FEAR_GREED_RANGES)[number]['value']
-
-export type FearGreedRangeOption = { value: number; label: string }
