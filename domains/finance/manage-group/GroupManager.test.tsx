@@ -94,7 +94,7 @@ describe('GroupManager', () => {
 
     expect(screen.getByRole('heading', { name: '그룹' })).toBeInTheDocument()
     expect(screen.getByText('불러오는 중…')).toBeInTheDocument()
-    expect(screen.queryByText('다른 그룹 초대 코드로 참여')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('초대 코드가 있으신가요?')).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '참여' })).not.toBeInTheDocument()
   })
 
@@ -103,7 +103,7 @@ describe('GroupManager', () => {
     renderApp(<GroupManager />)
 
     expect(await screen.findByText('그룹 정보를 불러오지 못했습니다.')).toBeInTheDocument()
-    expect(screen.queryByText('다른 그룹 초대 코드로 참여')).not.toBeInTheDocument()
+    expect(screen.queryByLabelText('초대 코드가 있으신가요?')).not.toBeInTheDocument()
   })
 
   it('추방 버튼은 누구를 추방하는지 이름으로 구분되고, 확인하면 그 사람의 userId로 DELETE를 보낸다', async () => {

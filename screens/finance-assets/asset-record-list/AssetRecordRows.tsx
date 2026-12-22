@@ -118,7 +118,7 @@ function DesktopRow({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
       <TableDataCell className={cn('hidden 2xl:table-cell whitespace-nowrap', !snapshot.strategy && 'text-muted-foreground')}>{snapshot.strategy ?? '-'}</TableDataCell>
       <TableDataCell className="hidden 2xl:table-cell">{labelOf('markets', snapshot.market)}</TableDataCell>
       <TableDataCell className="hidden 2xl:table-cell">{labelOf('assetClasses', snapshot.assetClass)}</TableDataCell>
-      {/* 부채는 카테고리 배지로 구분한다 — 금액을 빨강으로 칠하면 요약의 상승(text-pos)과 같은 색이 돼 뜻이 섞인다 */}
+      {/* 부채는 카테고리 배지로 구분한다 — 빨강은 시세 상승 색이라 금액에 칠하면 뜻이 섞인다 */}
       <TableDataCell className="tabular-nums whitespace-nowrap">
         <Amount value={snapshot.amount} currency="KRW" />
       </TableDataCell>
@@ -131,6 +131,9 @@ function DesktopRow({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
     </tr>
   )
 }
+
+// 2xl 미만에서는 열 5개를 숨기므로 균등 폭도 5열 기준이어야 한다 — 10열 기준(10%)만 두면 남는 절반이 "작업" 열로 몰린다
+const COLUMN_WIDTH_CLASS = cn(evenColumnsClass(5), '2xl:[&>thead>tr>th:not(.w-px)]:w-[10%]')
 
 interface TableProps {
   rows: AssetSnapshot[]
@@ -147,7 +150,7 @@ export function AssetRecordTable({ rows, row, sortKey, sortDirection, onSort, al
   return (
     // 1440px(사이드바 포함)에서도 작업 열이 잘리지 않게 덜 중요한 열(소유자·기관·운용전략·시장·자산군)은 2xl부터 열로 펼친다
     <div className="hidden overflow-x-auto lg:block rounded-xl border border-border scroll-cue-x" role="region" aria-label="자산 기록 표" tabIndex={0}>
-      <table className={cn('w-full min-w-[860px] 2xl:min-w-[1200px] text-sm', evenColumnsClass(10))} aria-label="자산 기록">
+      <table className={cn('w-full min-w-[860px] 2xl:min-w-[1200px] text-sm', COLUMN_WIDTH_CLASS)} aria-label="자산 기록">
         <thead className="bg-muted/50">
           <tr>
             <TableHeadCell className="w-px">

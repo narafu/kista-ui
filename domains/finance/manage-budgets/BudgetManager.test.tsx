@@ -74,6 +74,15 @@ describe('BudgetManager', () => {
     expect(within(screen.getByText('교통').closest('li') as HTMLElement).queryByText('공유')).not.toBeInTheDocument()
   })
 
+  it('적용 기간을 등록 폼과 같은 월 단위로 보인다', async () => {
+    await renderManager([
+      budget({ id: 'b1' }),
+      budget({ id: 'b2', applyEndDate: '2099-03-31' }),
+    ])
+    expect(screen.getByText('2026년 1월부터')).toBeInTheDocument()
+    expect(screen.getByText('2026년 1월 ~ 2099년 3월')).toBeInTheDocument()
+  })
+
   it('카테고리 필터를 적용하면 목록이 좁혀진다', async () => {
     const user = userEvent.setup()
     await renderManager([budget({ id: 'b1', categoryId: 'cat-food' }), budget({ id: 'b2', categoryId: 'cat-transit', amount: 50_000 })])
@@ -89,14 +98,14 @@ describe('BudgetManager', () => {
     expect(within(list).queryByText('교통')).not.toBeInTheDocument()
   })
 
-  it('상태 필터를 적용하면 진행중/종료 예산만 남는다', async () => {
+  it('상태 필터를 적용하면 진행 중/종료 예산만 남는다', async () => {
     const user = userEvent.setup()
     await renderManager([
       budget({ id: 'active', categoryId: 'cat-food', applyEndDate: undefined }),
       budget({ id: 'ended', categoryId: 'cat-transit', applyStartDate: '2020-01-01', applyEndDate: '2020-12-31' }),
     ])
 
-    // 기본 상태 필터가 '진행중'이라 종료된 예산은 초기 화면에 보이지 않는다 — 먼저 '전체 상태'로
+    // 기본 상태 필터가 '진행 중'이라 종료된 예산은 초기 화면에 보이지 않는다 — 먼저 '전체 상태'로
     // 바꿔 둘 다 보이는 것을 확인한 뒤 필터 전환을 검증한다.
     const list = screen.getByRole('list', { name: '예산 목록' })
     await user.click(screen.getByRole('combobox', { name: '적용 상태' }))
@@ -105,7 +114,7 @@ describe('BudgetManager', () => {
     expect(within(list).getByText('교통')).toBeInTheDocument()
 
     await user.click(screen.getByRole('combobox', { name: '적용 상태' }))
-    await user.click(await screen.findByRole('option', { name: '진행중' }))
+    await user.click(await screen.findByRole('option', { name: '진행 중' }))
 
     expect(within(list).getByText('식비')).toBeInTheDocument()
     expect(within(list).queryByText('교통')).not.toBeInTheDocument()
@@ -117,12 +126,12 @@ describe('BudgetManager', () => {
     expect(within(list).getByText('교통')).toBeInTheDocument()
   })
 
-  it('시작일이 미래인 예산은 종료일이 없어도 "진행중"으로 분류되지 않는다', async () => {
+  it('시작일이 미래인 예산은 종료일이 없어도 "진행 중"으로 분류되지 않는다', async () => {
     const user = userEvent.setup()
     await renderManager([budget({ id: 'not-started', categoryId: 'cat-food', applyStartDate: '2099-01-01', applyEndDate: undefined })])
 
     await user.click(screen.getByRole('combobox', { name: '적용 상태' }))
-    await user.click(await screen.findByRole('option', { name: '진행중' }))
+    await user.click(await screen.findByRole('option', { name: '진행 중' }))
 
     expect(screen.queryByText('식비')).not.toBeInTheDocument()
   })
@@ -140,7 +149,7 @@ describe('BudgetManager', () => {
     expect(screen.getByText('식비')).toBeInTheDocument()
   })
 
-  it('전체 상태에서 예정·종료 예산에는 상태 배지가 붙고 진행중에는 붙지 않는다', async () => {
+  it('전체 상태에서 예정·종료 예산에는 상태 배지가 붙고 진행 중에는 붙지 않는다', async () => {
     const user = userEvent.setup()
     await renderManager([
       budget({ id: 'active', categoryId: 'cat-food', applyEndDate: undefined }),
@@ -154,7 +163,7 @@ describe('BudgetManager', () => {
     const ended = items.find((li) => within(li).queryByText('교통'))!
     const active = items.find((li) => within(li).queryByText('식비'))!
     expect(within(ended).getByText('종료')).toBeInTheDocument()
-    expect(within(active).queryByText('진행중')).not.toBeInTheDocument()
+    expect(within(active).queryByText('진행 중')).not.toBeInTheDocument()
   })
 
   it('필터 결과가 없으면 등록된 예산 없음이 아니라 조건에 맞는 예산 없음을 보여준다', async () => {
@@ -182,7 +191,7 @@ describe('BudgetManager', () => {
     expect(within(items[0]).getByText('종료')).toBeInTheDocument()
   })
 
-  it('잘못된 URL 값은 기본값(진행중·전체 카테고리)으로 폴백한다', async () => {
+  it('잘못된 URL 값은 기본값(진행 중·전체 카테고리)으로 폴백한다', async () => {
     window.history.replaceState(null, '', '/finance/budgets/expense?status=FOO&category=nope')
     await renderManager([
       budget({ id: 'active', categoryId: 'cat-food' }),
@@ -204,7 +213,7 @@ describe('BudgetManager', () => {
     expect(window.location.search).toBe('?status=ENDED')
 
     await user.click(screen.getByRole('combobox', { name: '적용 상태' }))
-    await user.click(await screen.findByRole('option', { name: '진행중' }))
+    await user.click(await screen.findByRole('option', { name: '진행 중' }))
     expect(window.location.search).toBe('')
   })
 

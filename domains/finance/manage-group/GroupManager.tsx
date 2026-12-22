@@ -120,8 +120,7 @@ export function GroupManager() {
       {/* 1인 1그룹 정책상 이미 그룹에 소속돼 있으면 다른 그룹 초대를 수락할 수 없다(서버가 거부) —
           그룹이 없을 때만 노출한다. */}
       {!group && (
-        <div className="space-y-2 border-t border-border pt-6">
-          <p className="text-sm font-semibold">다른 그룹 초대 코드로 참여</p>
+        <div className="border-t border-border pt-6">
           <AcceptInvitationForm />
         </div>
       )}

@@ -20,8 +20,8 @@ export function BulkRegisterRow({ item, state, showAssetColumns, failureReason, 
   const rowLabel = bulkRowLabel(item)
   const failureId = `${item.id}-failure`
   return (
-    <div className="@container border-t border-border first:border-t-0">
-      <div className="flex flex-wrap items-center gap-x-3 gap-y-2 py-3">
+    <div className="@container border-t border-border py-3 last:pb-0">
+      <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
         {/* 카테고리명은 이미 그룹 헤더(대/중/소분류)가 표시하므로 행에서 반복하지 않는다. 자산은 계좌(계좌명·기관·소유자) /
             시장·자산군·운용전략 / 메모(있을 때만)로 줄을 나누고 각 줄을 말줄임한다 — 계좌 없는 기록끼리는 메모로만 구분된다. 행이 좁으면(모바일, 1024px 2열) 금액 입력·스위치를 뺀
             글자 폭이 거의 남지 않아 텍스트를 한 줄 전체(basis-full)로 올리고 금액·스위치는 다음 줄 오른쪽으로 내린다. */}

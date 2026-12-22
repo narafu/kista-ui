@@ -94,7 +94,7 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
               data={trend}
               x="period"
               title={period.mode === 'yearly' ? '연도별 추이' : '월별 추이'}
-              height="fill"
+              height="md"
               xFormat={fmtShortYearMonth}
               yAxis={krwYAxis(plottedValues)}
               legend={byCategory}
