@@ -140,7 +140,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
       {/* 진행 중인 사이클·주문을 건드리지 않아 경고가 아니라 안내다 — 투자금 폼 VR 안내와 같은 표현 */}
-      <p className="text-sm text-muted-foreground">설정을 바꾸면 다음 롤오버부터 새 설정으로 주문합니다. 진행 중인 사이클과 오늘 접수된 주문은 그대로 두며, 아직 시작 전인 전략은 바로 새 설정으로 바뀝니다.</p>
+      <p className="text-sm text-muted-foreground">설정을 바꾸면 다음 롤오버부터 새 설정으로 주문합니다. 진행 중인 사이클과 오늘 접수된 주문은 그대로 두며, 첫 미국장이 열리기 전인 전략은 바로 새 설정으로 바뀝니다.</p>
 
       <ParamsSection form={form} vr={vr} disabled={disabled} />
 
@@ -160,9 +160,9 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="VR 전략을 재설정하시겠습니까?"
-        description={`${changes.length > 0 ? `바뀌는 값: ${changes.join(', ')}. ` : ''}새 설정은 다음 롤오버부터 적용됩니다. 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다.`}
+        description={`${changes.length > 0 ? `바뀌는 값: ${changes.join(', ')}. ` : ''}새 설정은 다음 롤오버부터 적용되고, 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다. 전략의 첫 미국장이 열리기 전이면 지금 사이클에 바로 적용됩니다.`}
         confirmLabel="재설정 확정"
-        // 다음 롤오버부터 적용되는 설정 변경이라 파괴적 작업이 아니다
+        // 다음 롤오버부터(첫 미국장 개장 전이면 바로) 적용되는 설정 변경이라 파괴적 작업이 아니다
         destructive={false}
         pendingLabel="재설정 중…"
         onConfirm={() => void form.submit()}

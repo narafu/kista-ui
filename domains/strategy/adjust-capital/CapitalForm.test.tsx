@@ -263,7 +263,7 @@ describe('CapitalForm(VR)', () => {
     expect(screen.queryByText(/미체결 주문이 모두 취소/)).not.toBeInTheDocument()
     expect(screen.queryByText(/다음 거래일 주문부터 반영/)).not.toBeInTheDocument()
     rerender(<CapitalForm kind="withdraw" currency="USD" strategy={vr} onDone={() => {}} />)
-    expect(screen.getByText(/주식을 인출하면 V가 남은 수량 비율로 줄고/)).toBeInTheDocument()
+    expect(screen.getByText(/주식을 인출하면 V가 남은 수량 비율로 줄어듭니다/)).toBeInTheDocument()
     expect(screen.getByText('현재 보유 20주')).toBeInTheDocument()
     expect(screen.getByText('현재 장부 예수금 $1,000.00')).toBeInTheDocument()
   })
@@ -276,5 +276,17 @@ describe('CapitalForm(VR)', () => {
     const dialog = await screen.findByRole('alertdialog')
     expect(dialog).toHaveTextContent('주식 10주(매수단가 $45.50)')
     expect(dialog).not.toHaveTextContent('예수금')
+    expect(dialog).not.toHaveTextContent('매수 한도')
+  })
+
+  it.each([
+    ['inject', '추가', '늘어납니다'],
+    ['withdraw', '인출', '줄어듭니다'],
+  ] as const)('%s: 예수금 조정은 매수 한도가 다음 롤오버부터, 첫 미국장 개장 전이면 첫 사이클부터 바뀐다고 안내·확인창에 보인다', async (kind, action, verb) => {
+    renderForm(kind, {}, vr)
+    expect(screen.getByText(new RegExp(`매수 한도는 다음 롤오버부터 ${verb}\\. 전략의 첫 미국장이 열리기 전이면 매수 한도도 첫 사이클부터 ${verb}`))).toBeInTheDocument()
+    set(`${action} 예수금`, '200')
+    fireEvent.click(screen.getByRole('button', { name: action }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('매수 한도는 다음 롤오버부터 바뀝니다(전략의 첫 미국장이 열리기 전이면 첫 사이클부터)')
   })
 })

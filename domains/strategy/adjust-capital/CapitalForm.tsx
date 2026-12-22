@@ -56,9 +56,10 @@ const fieldsOf = (kind: CapitalKind, requiresSharePrice: boolean): Field[] => ki
     ]
 
 // VR 조정은 현재 사이클 안에서 바로 반영된다(새 사이클·주문 취소 없음). V는 주식 수량만 따라 움직인다
+// 매수 한도는 다음 롤오버부터 바뀌고, 최초 사이클이 시작되기 전(첫 미국장 개장 전)이면 첫 사이클부터다 — 시작 여부는 서버가 판정하고 응답에 없어 조건을 문장으로만 안내한다
 const VR_NOTE = {
-  inject: '현재 사이클 안에서 바로 반영됩니다. 주식을 추가하면 V가 추가 수량 × 현재가만큼 커지고, 예수금만 추가하면 V는 그대로입니다.',
-  withdraw: '현재 사이클 안에서 바로 반영됩니다. 주식을 인출하면 V가 남은 수량 비율로 줄고, 예수금만 인출하면 V는 그대로입니다. 보유 주식은 모두 인출할 수 없습니다.',
+  inject: '현재 사이클 안에서 바로 반영됩니다. 주식을 추가하면 V가 추가 수량 × 현재가만큼 커집니다. 예수금만 추가하면 V는 그대로이고 매수 한도는 다음 롤오버부터 늘어납니다. 전략의 첫 미국장이 열리기 전이면 매수 한도도 첫 사이클부터 늘어납니다.',
+  withdraw: '현재 사이클 안에서 바로 반영됩니다. 주식을 인출하면 V가 남은 수량 비율로 줄어듭니다. 예수금만 인출하면 V는 그대로이고 매수 한도는 다음 롤오버부터 줄어듭니다. 전략의 첫 미국장이 열리기 전이면 매수 한도도 첫 사이클부터 줄어듭니다. 보유 주식은 모두 인출할 수 없습니다.',
 } as const
 
 interface Props {
@@ -149,7 +150,7 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
         onOpenChange={setConfirmOpen}
         title={c.confirmTitle}
         description={isVr
-          ? <>{summary}을(를) {c.confirmVerb}. 현재 사이클 안에서 바로 반영되며, 이 작업은 되돌릴 수 없습니다.</>
+          ? <>{summary}을(를) {c.confirmVerb}. 현재 사이클 안에서 바로 반영되며, {values[c.field] ? '매수 한도는 다음 롤오버부터 바뀝니다(전략의 첫 미국장이 열리기 전이면 첫 사이클부터). ' : ''}이 작업은 되돌릴 수 없습니다.</>
           : <>{summary}을(를) {c.confirmVerb}. {timing}부터 반영되며, 이 작업은 되돌릴 수 없습니다.</>}
         confirmLabel={`${c.action} 확정`}
         pendingLabel={`${c.action} 중…`}
