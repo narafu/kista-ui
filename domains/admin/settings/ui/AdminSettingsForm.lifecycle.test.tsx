@@ -216,20 +216,35 @@ describe('AdminSettingsForm mutation lifecycle', () => {
     expect(screen.getByRole('switch', { name: '메리츠증권' })).toBeChecked()
   }, 15000)
 
-  it('저장 뒤 재조회를 기다리는 동안 편집한 값을 남긴다', async () => {
-    const { requests, stats, users } = await setup()
-    const user = userEvent.setup()
-    await user.click(screen.getByRole('switch', { name: '관리자 승인 필요' }))
-    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
-    await waitFor(() => expect(getsOf(requests, '/api/admin/users')).toHaveLength(1))
-
-    await user.click(screen.getByRole('switch', { name: '메리츠증권' }))
-    await act(async () => {
-      users.resolve({ items: [], hasMore: false })
-      stats.resolve({ pendingCount: 0 })
+  // 저장 응답이 폼 전체를 다시 채운다 — 저장 중 편집을 받으면 그 값이 말없이 사라진다
+  it('저장이 끝날 때까지 편집을 받지 않는다', async () => {
+    const put = deferred<unknown>()
+    mockApi({
+      'GET /api/admin/settings': settings as never,
+      'PUT /api/admin/settings': () => put.promise as never,
     })
-    await waitFor(() => expect(screen.getByRole('button', { name: /변경 저장/ })).toBeEnabled())
-    expect(screen.getByRole('switch', { name: '메리츠증권' })).not.toBeChecked()
+    const queryClient = createQueryClient()
+    queryClient.setQueryData(SETTINGS_KEY, settings)
+    renderApp(<AdminSettingsForm />, { queryClient })
+    const user = userEvent.setup()
+    await user.click(screen.getByRole('switch', { name: '토스증권' }))
+    await user.click(screen.getByRole('button', { name: /변경 저장/ }))
+    await screen.findByRole('button', { name: /저장 중/ })
+
+    // jsdom은 inert를 구현하지 않는다 — 클릭이 막히는지 대신 속성이 편집 구역 전체에 붙는지 본다
+    const controls = [
+      screen.getByRole('switch', { name: '메리츠증권' }),
+      screen.getByRole('radio', { name: '20 기본값' }),
+      screen.getByRole('textbox', { name: '분할 수 추가' }),
+      screen.getByRole('checkbox', { name: 'QQQ 허용' }),
+    ]
+    controls.forEach((control) => expect(control.closest('[inert]')).not.toBeNull())
+
+    const saved = structuredClone(settings)
+    saved.brokers.TOSS.enabled = false
+    await act(async () => { put.resolve(saved) })
+    await waitFor(() => expect(toastSuccessMock).toHaveBeenCalledWith('운영 설정을 저장했습니다'))
+    controls.forEach((control) => expect(control.closest('[inert]')).toBeNull())
   }, 15000)
 
   it('저장 전에 출발한 조회가 늦게 도착해도 저장한 값을 되돌리지 않는다', async () => {

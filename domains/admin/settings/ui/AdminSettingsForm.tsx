@@ -52,7 +52,6 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
       queryClient.setQueryData(queryKey, saved)
       // 운영 설정은 서버 컴포넌트가 받는 meta(getMetaBundle, no-store)로 소비된다 — 레이아웃을 다시 받아 즉시 반영한다
       router.refresh()
-      // 아래 재조회를 기다리기 전에 되돌린다 — 기다리는 동안 편집한 값을 지우지 않게
       form.reset(saved as RuntimeConfig)
       // 승인 대기 사용자가 활성화되므로 사용자 목록·통계는 비활성 캐시까지 다시 받는다
       // 저장은 이미 서버에 반영됐다 — 재조회 실패가 저장 실패 토스트로 이어지지 않게 삼키고 성공 토스트는 항상 띄운다
@@ -112,7 +111,9 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
 
   return (
     <form onSubmit={submit} className="space-y-5">
-      <div className="overflow-hidden rounded-lg border border-border bg-card">
+      {/* 저장이 끝나면 저장 응답으로 폼 전체를 다시 채운다 — 저장 중 편집이 말없이 지워지지 않게 잠근다.
+          Base UI 스위치·체크박스·라디오는 span이라 fieldset disabled로는 잠기지 않는다(Chromium 확인) */}
+      <div inert={form.isPending} className="overflow-hidden rounded-lg border border-border bg-card">
         <section className="border-b border-border px-4 py-4 sm:px-5">
           <SectionTitle>가입 승인</SectionTitle>
           <Controller control={control} name="auth.approvalRequired" render={({ field }) => (
