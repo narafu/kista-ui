@@ -154,7 +154,7 @@ describe('sseAuthErrorResponse', () => {
 
     expect(res.status).toBe(200)
     expect(res.headers.get('Content-Type')).toBe('text/event-stream')
-    expect(res.headers.get('Cache-Control')).toBe('no-cache')
+    expect(res.headers.get('Cache-Control')).toBe('no-store')
     expect(await res.text()).toBe('event: auth-error\ndata: unauthorized\n\n')
   })
 })

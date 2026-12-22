@@ -9,10 +9,9 @@ export interface ProxyRoute {
   // 하위 경로 없이 prefix 그대로만 받는다(정적 엔드포인트)
   exact?: true
   // 비인증 공개 엔드포인트 — 쿠키 토큰을 읽지도 붙이지도 않는다. kista-api JwtAuthFilter는 permitAll 경로에서도
-  // 무효 토큰(만료·블랙리스트·stale role)에 401을 줘, 붙이면 비회원이 브라우저 세션 로그아웃을 맞는다
+  // 무효 토큰(만료·블랙리스트·stale role)에 401을 줘, 붙이면 비회원이 브라우저 세션 로그아웃을 맞는다.
+  // 이 표시가 없는 경로의 업스트림 응답과 401에는 no-store가 붙는다(apiProxy)
   public?: true
-  // 운영 판단용 가변 데이터 — 브라우저 HTTP 캐시에 남기지 않는다
-  noStore?: true
   // 파일 다운로드(CSV) — 2xx에서 업스트림이 text/csv + Content-Disposition: attachment를 줄 때만 본문을 바이트 그대로 넘긴다
   download?: true
 }
@@ -24,7 +23,7 @@ const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/accounts', methods: ALL },
   // 승인 재신청(대기·반려 화면). 성공 뒤 상태 클레임이 바뀌므로 호출부(domains/user reapply)가 AT를 갱신한다
   { prefix: '/api/auth/approval-requests', methods: ['POST'], exact: true },
-  { prefix: '/api/admin', methods: ALL, noStore: true },
+  { prefix: '/api/admin', methods: ALL },
   { prefix: '/api/backtest', methods: ['GET'], exact: true },
   // DCA 백테스트 — 규칙 목록을 본문으로 받는 실행과 공포탐욕 이력 시작일
   { prefix: '/api/backtest/dca', methods: ['POST'], exact: true },

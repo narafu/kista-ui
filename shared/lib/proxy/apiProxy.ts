@@ -2,7 +2,7 @@ import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getApiBaseUrl } from '@shared/lib/env'
 import { getAuthToken } from '@shared/lib/auth/token'
-import { fetchUpstream, type HttpMethod, noContent, relayUpstreamError, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
+import { fetchUpstream, type HttpMethod, noContent, noStore, relayUpstreamError, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
 import { findProxyRoute, type ProxyRoute } from '@shared/lib/proxy/upstream'
 import { rejectCrossSiteWrite } from '@shared/lib/proxy/originGuard'
 
@@ -21,8 +21,7 @@ export async function apiProxy(request: NextRequest): Promise<NextResponse> {
   }
 
   const response = await forward(request, route, method, pathname, search)
-  if (route.noStore) response.headers.set('Cache-Control', 'no-store')
-  return response
+  return route.public ? response : noStore(response)
 }
 
 // 인코딩된 경로를 그대로 넘기므로 매칭한 문자열과 백엔드가 해석하는 경로가 달라질 여지를 막는다:
