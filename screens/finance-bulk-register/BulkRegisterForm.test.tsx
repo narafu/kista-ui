@@ -204,7 +204,8 @@ describe('BulkRegisterForm', () => {
     await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })
 
     await pickTarget('2026년 9월', '2026년 8월')
-    expect(screen.getByRole('heading', { name: '1건 등록, 1건 실패' })).toBeInTheDocument()
+    // 예전 결과가 다시 보이는 것뿐이라 월을 고르던 포커스를 빼앗지 않는다
+    expect(screen.getByRole('heading', { name: '1건 등록, 1건 실패' })).not.toHaveFocus()
     expect(submitButtons()[0]).toBeDisabled()
   })
 

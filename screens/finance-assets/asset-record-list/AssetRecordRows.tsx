@@ -3,6 +3,7 @@
 import { Checkbox } from '@/components/ui/checkbox'
 import { Badge } from '@shared/ui/Badge'
 import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
+import { MONTH_CLOSED_TITLE } from '@domains/finance/ui/monthClosedTitle'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
@@ -40,7 +41,6 @@ function accountLabel(snapshot: AssetSnapshot): string {
 export interface AssetRowContext {
   selectedIds: Set<string>
   monthClosed: boolean
-  closedMonthTitle: string
   canShare: boolean
   // 행별 진행 상태 — 한 행의 요청이 다른 행 버튼을 막지 않는다
   isSharePending: (id: string) => boolean
@@ -72,7 +72,7 @@ function RowActions({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowC
       deletePending={row.isDeletePending(snapshot.id)}
       locked={row.monthClosed}
       lockShare={row.monthClosed}
-      lockTitle={row.closedMonthTitle}
+      lockTitle={MONTH_CLOSED_TITLE}
     />
   )
 }
@@ -84,7 +84,7 @@ function RowCheckbox({ snapshot, row, className }: { snapshot: AssetSnapshot; ro
       checked={row.selectedIds.has(snapshot.id)}
       onCheckedChange={() => row.onToggleRow(snapshot.id)}
       disabled={row.monthClosed}
-      title={row.monthClosed ? row.closedMonthTitle : undefined}
+      title={row.monthClosed ? MONTH_CLOSED_TITLE : undefined}
       className={className}
     />
   )
@@ -157,7 +157,7 @@ export function AssetRecordTable({ rows, row, sortKey, sortDirection, onSort, al
                 indeterminate={someSelected && !allSelected}
                 onCheckedChange={onToggleAll}
                 disabled={row.monthClosed}
-                title={row.monthClosed ? row.closedMonthTitle : undefined}
+                title={row.monthClosed ? MONTH_CLOSED_TITLE : undefined}
               />
             </TableHeadCell>
             <SortableHeadCell sortKey="entryDate" activeKey={sortKey} direction={sortDirection} onSort={onSort}>기준일</SortableHeadCell>

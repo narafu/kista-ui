@@ -5,43 +5,27 @@ import { Input } from '@/components/ui/input'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
-import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
-import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
-import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
-import { TableDataCell } from '@shared/ui/TableDataCell'
-import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { CsvExportLink, csvExportHref } from '@shared/ui/CsvExportLink'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { $api } from '@shared/api/client'
-import { cn } from '@shared/lib/utils'
-import { fmtDate } from '@shared/lib/format'
-import { Amount } from '@shared/ui/Amount'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useDebouncedValue } from '@shared/lib/hooks/use-debounced-value'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
-import { flowCategoryColor } from '@domains/finance/lib/colors'
 import { getCascadeLevels, sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { periodRange } from '@domains/finance/lib/period'
 import { useFinanceTransactionsInfiniteQuery } from '@domains/finance/hooks/useFinanceTransactionsInfiniteQuery'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
-import { DELETED_CATEGORY_LABEL, type CategoryIndex } from '@domains/finance/lib/categoryIndex'
+import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
 import { TransactionFormDialog } from '@domains/finance/save-transaction/TransactionFormDialog'
-
-type SortKey = 'transactionDate' | 'category' | 'amount' | 'memo'
-
-const SORT_OPTIONS: { key: SortKey; label: string }[] = [
-  { key: 'transactionDate', label: '날짜' },
-  { key: 'category', label: '카테고리' },
-  { key: 'amount', label: '금액' },
-  { key: 'memo', label: '메모' },
-]
+import { FinanceRecordMobileList, FinanceRecordTable, SORT_OPTIONS } from './FinanceRecordRows'
+import type { SortKey, TransactionRowContext } from './FinanceRecordRows'
 
 interface Props {
   type: FinanceCategoryType
@@ -58,11 +42,6 @@ interface Props {
   onCategoryPathChange: (path: string[]) => void
 }
 
-// 행 작업 버튼의 접근 이름에 붙는 행 이름 — 카테고리에 메모를 더한다("식비 점심 식대")
-function transactionLabel(t: FinanceTransaction, categoryName: string | undefined): string {
-  return [categoryName ?? DELETED_CATEGORY_LABEL, t.memo].filter(Boolean).join(' ')
-}
-
 export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
   const deletingIds = usePendingIds('delete', '/api/finance/transactions/{id}')
@@ -72,7 +51,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
   const { data: monthlyClosingsData } = $api.useQuery('get', '/api/finance/monthly-closings')
   const monthlyClosings = monthlyClosingsData?.items ?? []
   // 기록 점검이 완료된 달의 거래는 서버가 등록·수정·삭제·공유를 전면 차단한다 — 행 작업 버튼을 미리 잠근다.
-  const closedMonthTitle = '기록 점검이 완료된 달입니다 · 자산 탭의 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
   const isClosed = (date: string) => isMonthClosed(monthlyClosings, date.slice(0, 7))
 
   const [memoQuery, setMemoQuery] = useState('')
@@ -108,6 +86,19 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
 
   function handleDelete(id: string) {
     deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id } } }, '거래내역을 삭제했습니다')
+  }
+
+  const rowCtx: TransactionRowContext = {
+    index,
+    orderedRootIds,
+    canShare,
+    isClosed,
+    isSharePending: shareToggle.isPending,
+    isDeletePending: (id) => deletingIds.has(id),
+    onEdit: editDialog.request,
+    onDuplicate: duplicateDialog.request,
+    onToggleShare: (transaction) => shareToggle.toggle(transaction.id, !!transaction.groupId),
+    onDelete: handleDelete,
   }
 
   if (isLoading || isTransactionsLoading) {
@@ -147,103 +138,8 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
             <EmptyState variant="text" message="조건에 맞는 거래내역이 없습니다." />
           ) : (
             <div className="space-y-4" aria-busy={isPlaceholderData || undefined}>
-              <div className="hidden overflow-x-auto lg:block rounded-xl border border-border scroll-cue-x" role="region" aria-label="거래내역 표" tabIndex={0}>
-                <table className={cn('w-full min-w-[720px] text-sm', evenColumnsClass(4))} aria-label="거래내역">
-                  <thead className="bg-muted/50">
-                    <tr>
-                      <SortableHeadCell sortKey="transactionDate" activeKey={sortKey} direction={sortDirection} onSort={handleSort}>날짜</SortableHeadCell>
-                      <SortableHeadCell sortKey="category" activeKey={sortKey} direction={sortDirection} onSort={handleSort}>카테고리</SortableHeadCell>
-                      <SortableHeadCell numeric sortKey="amount" activeKey={sortKey} direction={sortDirection} onSort={handleSort}>금액</SortableHeadCell>
-                      <SortableHeadCell sortKey="memo" activeKey={sortKey} direction={sortDirection} onSort={handleSort}>메모</SortableHeadCell>
-                      <TableHeadCell className="w-px whitespace-nowrap">작업</TableHeadCell>
-                    </tr>
-                  </thead>
-                  <tbody>
-                    {transactions.map((t) => {
-                      const entry = index.get(t.categoryId)
-                      const closed = isClosed(t.transactionDate)
-                      return (
-                        <tr key={t.id} className="border-t hover:bg-muted/30 transition-colors">
-                          <TableDataCell className="text-muted-foreground whitespace-nowrap">{fmtDate(t.transactionDate)}</TableDataCell>
-                          <TableDataCell>
-                            <span className="inline-flex items-center gap-1.5">
-                              <span
-                                className="inline-block size-2 rounded-full"
-                                style={{ backgroundColor: flowCategoryColor(orderedRootIds, entry?.rootId ?? '') }}
-                              />
-                              {entry?.name ?? DELETED_CATEGORY_LABEL}
-                              <GroupSharedBadge groupId={t.groupId} />
-                            </span>
-                          </TableDataCell>
-                          <TableDataCell className="tabular-nums whitespace-nowrap"><Amount value={t.amount} currency="KRW" /></TableDataCell>
-                          <TableDataCell className={cn(!t.memo && 'text-muted-foreground')}>{t.memo ?? '-'}</TableDataCell>
-                          <TableDataCell>
-                            <div className="flex items-center justify-center">
-                              <ShareableRowActions
-                                itemLabel={transactionLabel(t, entry?.name)}
-                                onEdit={() => editDialog.request(t)}
-                                onDuplicate={() => duplicateDialog.request(t)}
-                                onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}
-                                onDelete={() => handleDelete(t.id)}
-                                deletePending={deletingIds.has(t.id)}
-                                canShare={canShare}
-                                hasGroupId={!!t.groupId}
-                                sharePending={shareToggle.isPending(t.id)}
-                                locked={closed}
-                                lockShare={closed}
-                                lockTitle={closedMonthTitle}
-                              />
-                            </div>
-                          </TableDataCell>
-                        </tr>
-                      )
-                    })}
-                  </tbody>
-                </table>
-              </div>
-
-              <ul className="m-0 list-none divide-y rounded-xl border border-border p-0 lg:hidden" aria-label="거래내역">
-                {transactions.map((t) => {
-                  const entry = index.get(t.categoryId)
-                  const closed = isClosed(t.transactionDate)
-                  return (
-                    <li key={t.id} className="px-4 py-4">
-                      <div className="flex items-start justify-between gap-3">
-                        <div className="min-w-0 flex-1">
-                          <div className="mb-1 flex items-center gap-1.5">
-                            <span
-                              className="inline-block size-2 rounded-full"
-                              style={{ backgroundColor: flowCategoryColor(orderedRootIds, entry?.rootId ?? '') }}
-                            />
-                            <span className="truncate text-sm font-medium">{entry?.name ?? DELETED_CATEGORY_LABEL}</span>
-                            <GroupSharedBadge groupId={t.groupId} />
-                            <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(t.transactionDate)}</span>
-                          </div>
-                        </div>
-                        <span className="shrink-0 whitespace-nowrap text-sm font-semibold tabular-nums"><Amount value={t.amount} currency="KRW" /></span>
-                      </div>
-                      <div className="mt-1 flex items-center justify-between gap-2">
-                        <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t.memo ?? '-'}</p>
-                        <ShareableRowActions
-                          itemLabel={transactionLabel(t, entry?.name)}
-                          onEdit={() => editDialog.request(t)}
-                          onDuplicate={() => duplicateDialog.request(t)}
-                          onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}
-                          onDelete={() => handleDelete(t.id)}
-                          deletePending={deletingIds.has(t.id)}
-                          canShare={canShare}
-                          hasGroupId={!!t.groupId}
-                          sharePending={shareToggle.isPending(t.id)}
-                          locked={closed}
-                          lockShare={closed}
-                          lockTitle={closedMonthTitle}
-                        />
-                      </div>
-                    </li>
-                  )
-                })}
-              </ul>
-
+              <FinanceRecordTable rows={transactions} row={rowCtx} sortKey={sortKey} sortDirection={sortDirection} onSort={handleSort} />
+              <FinanceRecordMobileList rows={transactions} row={rowCtx} />
               <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
             </div>
           )}

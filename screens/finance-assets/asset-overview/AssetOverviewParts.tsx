@@ -1,6 +1,7 @@
 'use client'
 
 import { MeterBar } from '@shared/ui/MeterBar'
+import { ROW_BUTTON_CLASS } from '@shared/ui/rowButtonStyles'
 import { pnlTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'
@@ -87,9 +88,6 @@ export function SummaryKpis({ summary, previousSummary, labelOf }: {
 }
 
 const percentOf = (amount: number, total: number) => (total > 0 ? (amount / total) * 100 : 0)
-
-// 막대 차트까지 포함한 행 전체가 클릭 영역(카테고리 내역 보기)이라 공용 Button 대신 raw button + 이 클래스
-const ROW_BUTTON_CLASS = 'block w-full rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export function CategorySection({ breakdown, delta, selectedCategoryId, onCategorySelect }: {
   breakdown: CategoryBreakdown

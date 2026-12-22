@@ -210,4 +210,21 @@ describe('FinanceRecordList CSV 내보내기', () => {
     expect(url.pathname).toBe('/api/finance/transactions/export')
     expect(Object.fromEntries(new URLSearchParams(url.search))).toEqual(lastQuery(api))
   })
+
+  it('기록 점검이 완료된 달의 거래는 수정·삭제를 잠그고 복제는 열어 둔다', async () => {
+    setup({
+      pages: [{ items: [tx('2026-08-10', 20000)] }],
+      handlers: { 'GET /api/finance/monthly-closings': { items: [{ month: '2026-08', completed: true }] } as never },
+    })
+    renderList()
+
+    const table = await screen.findByRole('table', { name: '거래내역' })
+    const mobile = screen.getByRole('list', { name: '거래내역' })
+    for (const view of [table, mobile]) {
+      await waitFor(() => expect(within(view).getByRole('button', { name: '식비 수정' })).toBeDisabled())
+      expect(within(view).getByRole('button', { name: '식비 삭제' })).toBeDisabled()
+      expect(within(view).getByRole('button', { name: '식비 삭제' })).toHaveAttribute('title', expect.stringContaining('기록 점검이 완료된 달'))
+      expect(within(view).getByRole('button', { name: '식비 복제' })).toBeEnabled()
+    }
+  })
 })
