@@ -1,8 +1,10 @@
 import type { Metadata } from 'next'
 import Image from 'next/image'
+import { dehydrate } from '@tanstack/react-query'
 import { Clock } from 'lucide-react'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { GlassCard } from '@shared/ui/glass-card/GlassCard'
 import { BrandWordmark } from '@shared/ui/glass-card/BrandWordmark'
@@ -27,15 +29,8 @@ export const metadata: Metadata = {
 export default async function PendingPage() {
   const token = await getAuthToken()
 
-  let hasTelegram = false
-  let reapplyAvailableAt: string | null | undefined
-  let currentChannel: import('@domains/user/model/types').NotificationChannel = 'NONE'
-  if (token) {
-    const user = await createQueryClient().fetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me')).catch(() => null)
-    hasTelegram = user?.hasTelegram ?? false
-    reapplyAvailableAt = user?.reapplyAvailableAt
-    currentChannel = user?.notificationChannel ?? (hasTelegram ? 'TELEGRAM' : 'NONE')
-  }
+  const queryClient = createQueryClient()
+  if (token) await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me'))
 
   return (
     <GlassCard maxWidth="480px" topBar={<><BrandWordmark /><LogoutButton /></>}>
@@ -58,10 +53,12 @@ export default async function PendingPage() {
         <Timeline steps={STEPS} />
 
         {/* 버튼 영역 */}
-        <div className="mt-6 pt-6 border-t border-border flex flex-col gap-2.5">
-          <PendingStatusWatcher />
-          <ReapplyButton reapplyAvailableAt={reapplyAvailableAt} />
-          <PendingTelegramConnect hasTelegram={hasTelegram} currentChannel={currentChannel} />
+        <div className="mt-6 pt-6 border-t border-border flex flex-col gap-5">
+          <HydrationBoundary state={dehydrate(queryClient)}>
+            <PendingStatusWatcher />
+            <ReapplyButton variant="outline" />
+            <PendingTelegramConnect />
+          </HydrationBoundary>
         </div>
     </GlassCard>
   )

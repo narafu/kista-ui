@@ -1,14 +1,15 @@
 'use client'
 
 import { MeterBar } from '@shared/ui/MeterBar'
-import { pnlTextClass } from '@shared/lib/format'
+import { ROW_BUTTON_CLASS } from '@shared/ui/rowButtonStyles'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'
-import { SYSTEM_LOAN_CATEGORY_ID, orderedAssetCategoryIds } from '@domains/finance/lib/aggregate'
+import { orderedAssetCategoryIds } from '@domains/finance/lib/aggregate'
 import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
 import { useAssetCategoryLookup } from '@domains/finance/hooks/useFinanceQueries'
 import type { AssetMonthlySummary } from '@domains/finance/model/types'
 import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
+import { CardTitle } from '@shared/ui/CardTitle'
 
 type Summary = AssetMonthlySummary
 type CategoryBreakdown = AssetMonthlySummary['categoryBreakdown']
@@ -21,19 +22,19 @@ interface BreakdownBarProps {
   percent: number
   delta: number | null
   color: string
-  isLiability?: boolean
   // 행 전체가 버튼인 곳(카테고리 목록)에선 금액 보기 버튼을 중첩하지 않는다
   revealable?: boolean
 }
 
-function BreakdownBar({ label, amount, percent, delta, color, isLiability = false, revealable = true }: BreakdownBarProps) {
+function BreakdownBar({ label, amount, percent, delta, color, revealable = true }: BreakdownBarProps) {
+  // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 막대가 60px 정도만 남아 비교가 되지 않는다(예산 대비 카드와 같은 배치)
   return (
-    <span className="flex items-center gap-3">
-      <span className="w-24 shrink-0 truncate text-sm text-muted-foreground">{label}</span>
-      <MeterBar percent={percent} color={color} className="flex-1" />
+    <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap">
+      <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground sm:w-24 sm:flex-none sm:shrink-0">{label}</span>
+      <MeterBar percent={percent} color={color} className="order-last basis-full sm:order-none sm:flex-1" />
       <span className="flex w-32 shrink-0 flex-col items-end">
         <span className="text-sm font-medium tabular-nums"><Amount value={amount} currency="KRW" revealable={revealable} /></span>
-        <span className={cn('text-xs tabular-nums', delta === null ? 'text-muted-foreground' : pnlTextClass(isLiability ? -delta : delta))}>
+        <span className="text-xs text-muted-foreground tabular-nums">
           {delta === null ? '-' : <Amount value={delta} currency="KRW" signed revealable={revealable} />}
         </span>
       </span>
@@ -41,14 +42,14 @@ function BreakdownBar({ label, amount, percent, delta, color, isLiability = fals
   )
 }
 
-function summaryDeltaLabel(delta: number, { isLiability = false }: { isLiability?: boolean } = {}) {
+// 증감은 색 없이 부호로만 보인다 — 빨강·파랑은 시세·손익 방향이라 부채·자산의 증감에 쓰면 뜻이 섞인다
+function summaryDeltaLabel(delta: number) {
   return (
-    <span className={cn('tabular-nums', pnlTextClass(isLiability ? -delta : delta))}>
+    <span className="text-muted-foreground tabular-nums">
       전월대비 <Amount value={delta} currency="KRW" signed />
     </span>
   )
 }
-
 
 export function SummaryKpis({ summary, previousSummary, labelOf }: {
   summary: Summary
@@ -72,7 +73,7 @@ export function SummaryKpis({ summary, previousSummary, labelOf }: {
       <KpiCard
         label="총부채"
         value={<Amount value={summary.totalLiabilities} currency="KRW" />}
-        sub={previousSummary && summaryDeltaLabel(summary.totalLiabilities - previousSummary.totalLiabilities, { isLiability: true })}
+        sub={previousSummary && summaryDeltaLabel(summary.totalLiabilities - previousSummary.totalLiabilities)}
         valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
       <KpiCard
@@ -86,9 +87,6 @@ export function SummaryKpis({ summary, previousSummary, labelOf }: {
 }
 
 const percentOf = (amount: number, total: number) => (total > 0 ? (amount / total) * 100 : 0)
-
-// 막대 차트까지 포함한 행 전체가 클릭 영역(카테고리 내역 보기)이라 공용 Button 대신 raw button + 이 클래스
-const ROW_BUTTON_CLASS = 'block w-full rounded-md px-1 py-0.5 text-left transition-colors hover:bg-muted/50 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring'
 
 export function CategorySection({ breakdown, delta, selectedCategoryId, onCategorySelect }: {
   breakdown: CategoryBreakdown
@@ -104,8 +102,9 @@ export function CategorySection({ breakdown, delta, selectedCategoryId, onCatego
   const orderedIds = orderedAssetCategoryIds([breakdown])
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-foreground">카테고리별 현황</h3>
-      <div className="space-y-2">
+      <CardTitle>카테고리별 현황</CardTitle>
+      {/* 행 버튼의 좌우 여백(px-1)만큼 당겨 제목·자산군별 현황과 왼쪽 선을 맞춘다 */}
+      <div className="-mx-1 space-y-3 sm:space-y-2">
         {breakdown.map((entry) => {
           const bar = (
             <BreakdownBar
@@ -114,7 +113,6 @@ export function CategorySection({ breakdown, delta, selectedCategoryId, onCatego
               percent={percentOf(entry.amount, total)}
               delta={delta(entry.categoryId, entry.amount)}
               color={assetCategoryColor(orderedIds, entry.categoryId)}
-              isLiability={entry.categoryId === SYSTEM_LOAN_CATEGORY_ID}
               revealable={false}
             />
           )
@@ -148,11 +146,11 @@ export function AssetClassSection({ breakdown, delta, labelOf }: {
   const total = breakdown.reduce((sum, entry) => sum + entry.amount, 0)
   return (
     <div className="space-y-3">
-      <h3 className="text-sm font-semibold text-foreground">자산군별 현황</h3>
+      <CardTitle>자산군별 현황</CardTitle>
       {breakdown.length === 0 ? (
         <p className="text-sm text-muted-foreground">선택한 달의 자산군 기록이 없습니다.</p>
       ) : (
-        <div className="space-y-2">
+        <div className="space-y-3 sm:space-y-2">
           {breakdown.map((entry) => (
             <BreakdownBar
               key={entry.assetClass}

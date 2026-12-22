@@ -16,8 +16,7 @@ function FormSkeleton({ widthClass, cards, progress }: { widthClass: string; car
 }
 
 export const FormPageSkeleton = () => <FormSkeleton widthClass="max-w-lg" cards={4} />
-export const WideFormPageSkeleton = () => <FormSkeleton widthClass="max-w-2xl" cards={4} />
-export const WizardPageSkeleton = () => <FormSkeleton widthClass="max-w-2xl" cards={3} progress />
+export const WizardPageSkeleton = () => <FormSkeleton widthClass="max-w-lg" cards={3} progress />
 
 export function SplitDetailPageSkeleton() {
   return (

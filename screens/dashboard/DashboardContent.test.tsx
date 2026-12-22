@@ -21,8 +21,8 @@ vi.mock('@screens/dashboard/market-holiday-calendar/WeeklyMarketCalendar', () =>
   WeeklyMarketCalendar: () => <div data-testid="weekly-market-calendar" />,
 }))
 
-vi.mock('@domains/market/fear-greed-card/FearGreedSection', () => ({
-  FearGreedSection: () => <div data-testid="fear-greed-section" />,
+vi.mock('@domains/market/fear-greed-card/FearGreedCard', () => ({
+  FearGreedCard: () => <div data-testid="fear-greed-card" />,
 }))
 
 vi.mock('@domains/account/create-account/NewAccountButton', () => ({
@@ -53,7 +53,7 @@ describe('DashboardContent', () => {
     renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated />, { queryClient: client })
     expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
     expect(screen.getAllByTestId('weekly-market-calendar').length).toBeGreaterThan(0)
-    expect(screen.getAllByTestId('fear-greed-section').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('fear-greed-card').length).toBeGreaterThan(0)
 
     client.setQueryData(accountsKey, { items: [account] })
 
@@ -62,7 +62,7 @@ describe('DashboardContent', () => {
     })
     expect(screen.getByRole('heading', { name: '오늘의 주문' })).toBeInTheDocument()
     expect(screen.getAllByTestId('weekly-market-calendar').length).toBeGreaterThan(0)
-    expect(screen.getAllByTestId('fear-greed-section').length).toBeGreaterThan(0)
+    expect(screen.getAllByTestId('fear-greed-card').length).toBeGreaterThan(0)
   })
 
   it('renders the empty state without fetching accounts when unauthenticated', async () => {
@@ -93,7 +93,7 @@ describe('DashboardContent', () => {
 
     expect(await screen.findByText('계좌 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     expect(screen.getByTestId('weekly-market-calendar')).toBeInTheDocument()
-    expect(screen.getByTestId('fear-greed-section')).toBeInTheDocument()
+    expect(screen.getByTestId('fear-greed-card')).toBeInTheDocument()
     expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
   })
 })

@@ -1,6 +1,7 @@
 import { NextResponse } from 'next/server'
 import type { NextRequest } from 'next/server'
 import { getKakaoClientId } from '@shared/lib/env'
+import { noStore } from '@shared/lib/proxy/routeHelpers'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { kakaoAuthorizeUrl, kakaoRedirectUri, newKakaoState, requestOrigin, writeKakaoState } from '@shared/lib/auth/kakaoLogin'
 
@@ -23,11 +24,6 @@ export function GET(request: NextRequest) {
     kakaoAuthorizeUrl({ clientId, redirectUri: kakaoRedirectUri(request), state, prompt }),
   )
   writeKakaoState(response, request, { state, next })
+  // 요청마다 새 state를 내야 해서 어떤 캐시에도 남기지 않는다
   return noStore(response)
-}
-
-// 요청마다 새 state를 내야 해서 어떤 캐시에도 남기지 않는다
-function noStore(response: NextResponse): NextResponse {
-  response.headers.set('Cache-Control', 'no-store')
-  return response
 }

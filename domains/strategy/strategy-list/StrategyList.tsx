@@ -23,7 +23,7 @@ export function StrategyList({ accountId, strategies, isError = false }: Props) 
           <NewStrategyButton accountId={accountId} />
         </div>
       </div>
-      <div className="px-6 pb-6">
+      <div className="px-4">
         {!strategies && isError ? (
           <SectionError message="전략 목록을 불러오지 못했습니다." />
         ) : !strategies ? (

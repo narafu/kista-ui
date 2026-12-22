@@ -30,10 +30,10 @@ describe('CreateAccountStepper MOCK broker', () => {
     await user.type(screen.getByLabelText(/계좌 별칭/), '모의 계좌')
     await user.click(screen.getByRole('button', { name: '다음' }))
 
-    // 바로 확인 화면(ConfirmStep)으로 진입 — API Key/계좌번호 행 없음
+    // 바로 확인 화면(ConfirmStep)으로 진입 — 키·계좌번호 행 없음
     expect(screen.getByRole('button', { name: '계좌 등록' })).toBeInTheDocument()
     expect(screen.queryByText('계좌번호')).not.toBeInTheDocument()
-    expect(screen.queryByText('API Key')).not.toBeInTheDocument()
+    expect(screen.queryByText(/Client ID|App Key/)).not.toBeInTheDocument()
   })
 
   it('메리츠는 증권사 → API 키 → 계좌 별칭 → 확인 4단계다', async () => {
@@ -78,11 +78,11 @@ describe('CreateAccountStepper 요청 바디', () => {
     await user.type(screen.getByLabelText(/계좌번호/), '13101001931')
     await user.click(screen.getByRole('button', { name: '다음' }))
 
-    await user.click(screen.getByRole('button', { name: '별칭 수정' }))
+    await user.click(screen.getByRole('button', { name: '계좌 별칭 수정' }))
     expect(screen.getByLabelText(/계좌 별칭/)).toHaveValue('메인 계좌')
     await user.click(screen.getByRole('button', { name: '다음' }))
 
-    await user.click(screen.getByRole('button', { name: 'API Key 수정' }))
+    await user.click(screen.getByRole('button', { name: 'Client ID 수정' }))
     expect(screen.getByLabelText(/Client ID/)).toHaveValue('app-key-1234')
   })
 
@@ -239,6 +239,60 @@ describe('CreateAccountStepper 단계', () => {
     expect(await screen.findByText('연결 테스트를 먼저 통과하세요.')).toBeInTheDocument()
   })
 
+  it('키를 고치지 않고 돌아오면 연결 테스트를 다시 하지 않아도 되고, 증권사를 바꾸면 다시 해야 한다', async () => {
+    const { requests } = mockApi(created as never)
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    await toAccountStep(user)
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    expect(screen.getByText('연결 성공')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다음' }))
+    expect(await screen.findByLabelText(/계좌번호/)).toBeInTheDocument()
+    expect(posts(requests, '/api/accounts/connection-tests')).toHaveLength(1)
+
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    await toApiStep(user, /메리츠증권/)
+    expect(screen.queryByText('연결 성공')).not.toBeInTheDocument()
+  })
+
+  it('등록이 자격증명 오류로 거절되면 키 단계의 연결 성공을 지운다', async () => {
+    mockApi({ ...created, 'POST /api/accounts': apiError(422, { detail: 'x', code: 'BROKER_CREDENTIAL_INVALID' }) } as never)
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    await toConfirmStep(user)
+    await user.click(screen.getByRole('button', { name: '계좌 등록' }))
+    await screen.findByText(/Toss 자격증명 인증에 실패했습니다/)
+    await user.click(screen.getByRole('button', { name: 'Client ID 수정' }))
+    expect(screen.queryByText('연결 성공')).not.toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '다음' }))
+    expect(await screen.findByText('연결 테스트를 먼저 통과하세요.')).toBeInTheDocument()
+  })
+
+  it('연결 테스트 실패는 단계를 떠나면 지운다', async () => {
+    mockApi({ 'POST /api/accounts/connection-tests': apiError(422, { code: 'BROKER_CREDENTIAL_INVALID', detail: 'x' }) })
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    await toApiStep(user)
+    await fillKeys(user)
+    await user.click(screen.getByRole('button', { name: '연결 테스트' }))
+    expect(await screen.findByRole('alert')).toHaveTextContent(/인증에 실패했습니다/)
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    await toApiStep(user)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
+  })
+
+  it('단계가 바뀌면 새 단계 제목으로 포커스를 옮기고 현재 단계를 알린다', async () => {
+    const user = userEvent.setup()
+    renderApp(<CreateAccountStepper />)
+    expect(document.body).toHaveFocus()
+    await toApiStep(user)
+    expect(screen.getByRole('heading', { name: '토스증권 API 키 입력' })).toHaveFocus()
+    expect(screen.getAllByRole('listitem').find((li) => li.getAttribute('aria-current') === 'step')).toHaveTextContent('API 키')
+    await user.click(screen.getByRole('button', { name: '이전' }))
+    expect(screen.getByRole('heading', { name: '증권사 선택' })).toHaveFocus()
+  })
+
   it('지난 만료일은 오류를 보이고 머문다', async () => {
     mockApi(created as never)
     const user = userEvent.setup()
@@ -293,7 +347,7 @@ describe('CreateAccountStepper 단계', () => {
     renderApp(<CreateAccountStepper />)
     await user.click(screen.getByRole('button', { name: /모의계좌/ }))
     await user.click(screen.getByRole('button', { name: '다음' }))
-    expect(await screen.findByText('별칭을 입력하세요.')).toBeInTheDocument()
+    expect(await screen.findByText('계좌 별칭을 입력하세요.')).toBeInTheDocument()
     await user.type(screen.getByLabelText(/계좌 별칭/), '모의 계좌{Enter}')
     expect(screen.queryByRole('button', { name: '계좌 등록' })).not.toBeInTheDocument()
     expect(posts(requests, '/api/accounts')).toHaveLength(0)

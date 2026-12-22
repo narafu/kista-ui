@@ -14,6 +14,7 @@ import { fmtShortYearMonth, fmtDecimal } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { SectionError } from '@shared/ui/SectionError'
 import { SM_PX } from '@shared/lib/breakpoints'
+import { CardTitle } from '@shared/ui/CardTitle'
 
 function amountKey(item: string): string {
   return `${item}__amount`
@@ -72,7 +73,7 @@ function CompositionChart({ title, columns, segments, labelFor, colorFor }: Comp
 
   return (
     <div className="flex flex-col gap-2">
-      <h3 className="text-sm font-medium text-foreground">{title}</h3>
+      <CardTitle>{title}</CardTitle>
       {columns.length === 0 ? (
         <div className="flex h-[240px] items-center justify-center text-sm text-muted-foreground sm:h-[280px]">
           표시할 구성비 데이터가 없습니다.

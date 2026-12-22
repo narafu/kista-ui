@@ -43,6 +43,12 @@ export function useUpdateCredentialsMutation() {
   })
 }
 
+// 등록 전 키 확인 — 저장하지 않는다. 결과와 실패는 등록 화면이 인라인으로 보인다
+export function useConnectionTestMutation() {
+  return $api.useMutation('post', '/api/accounts/connection-tests', { meta: { invalidate: false, silent: true } })
+}
+export type ConnectionTestMutation = ReturnType<typeof useConnectionTestMutation>
+
 // 실패 안내는 ConfirmStep이 증권사별 입력 항목을 짚어 인라인으로 표시한다 — 토스트까지 띄우면 같은 피드백이 두 번 나온다
 export function useCreateAccountMutation() {
   const queryClient = useQueryClient()

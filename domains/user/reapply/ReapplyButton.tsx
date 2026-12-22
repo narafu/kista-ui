@@ -1,52 +1,56 @@
 'use client'
 
-import { useState } from 'react'
+import { useMutation, useQueryClient } from '@tanstack/react-query'
+import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
-import { useQueryClient } from '@tanstack/react-query'
 import { reapply } from '@domains/user/api'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { $api } from '@shared/api/client'
-import { ApiError, apiMsg } from '@shared/api/errors'
-import { remainingCooldownMinutes } from './cooldown'
+import { apiMsg } from '@shared/api/errors'
+import { Spinner } from '@shared/ui/Spinner'
+import { useCooldownMinutes } from './useCooldownMinutes'
 
-export function ReapplyButton({ reapplyAvailableAt }: { reapplyAvailableAt?: string | null }) {
-  const [isLoading, setIsLoading] = useState(false)
+function formatCooldown(minutes: number): string {
+  const h = Math.floor(minutes / 60)
+  const m = minutes % 60
+  return `${[h > 0 && `${h}시간`, m > 0 && `${m}분`].filter(Boolean).join(' ')} 후 재신청 가능`
+}
+
+interface Props {
+  /** 재신청에 성공하면 갈 화면. 없으면 그대로 머문다(승인 대기 화면) */
+  redirectTo?: string
+  variant?: 'default' | 'outline'
+}
+
+/** 승인 대기·반려 화면의 재신청 버튼. 대기 시간은 /me에서 읽고, 조회 전이거나 실패하면 서버 거절에 맡긴다 */
+export function ReapplyButton({ redirectTo, variant }: Props) {
+  const router = useRouter()
   const queryClient = useQueryClient()
-  // 서버가 내려준 값에서 시작하고, 재신청 성공 뒤에는 /me로 새 쿨다운을 받아 바꾼다(승인 대기 화면은 토큰이 유효하다)
-  const [availableAt, setAvailableAt] = useState(reapplyAvailableAt)
-  const cooldownMinutes = remainingCooldownMinutes(availableAt)
+  const { data: me } = $api.useQuery('get', '/api/auth/me')
+  const cooldownMinutes = useCooldownMinutes(me?.reapplyAvailableAt)
 
-  async function handleReapply() {
-    if (cooldownMinutes > 0) {
-      toast.error(`${cooldownMinutes}분 후 다시 요청할 수 있습니다`)
-      return
-    }
-    setIsLoading(true)
-    try {
-      await reapply()
-    } catch (err) {
-      toast.error(err instanceof ApiError ? apiMsg(err, '재신청에 실패했습니다') : '오류가 발생했습니다')
-      setIsLoading(false)
-      return
-    }
-    toast.success('승인 재신청을 완료했습니다')
-    // 새 쿨다운은 /me에서 받는다 — 이 조회가 실패해도 재신청은 이미 됐으니 오류로 알리지 않는다(다음 /me 주기 조회가 채운다)
-    const me = await queryClient.fetchQuery({ ...$api.queryOptions('get', '/api/auth/me'), staleTime: 0 }).catch(() => null)
-    if (me) setAvailableAt(me.reapplyAvailableAt)
-    setIsLoading(false)
-  }
+  // reapply는 AT 갱신까지 묶은 함수라 $api mutation이 아니다 — 전역 실패 토스트·무효화 대상이 아니어서 여기서 한다
+  const mutation = useMutation({
+    mutationFn: reapply,
+    onSuccess: async () => {
+      toast.success('승인 재신청을 완료했습니다')
+      await invalidateApiPaths(queryClient, ['/api/auth/me'], { exact: true })
+      if (redirectTo) router.push(redirectTo)
+    },
+    onError: (err) => { toast.error(apiMsg(err, '재신청하지 못했습니다. 잠시 후 다시 시도해주세요.')) },
+  })
 
   return (
-    <div className="mb-3">
-      <Button
-        variant="outline"
-        size="form"
-        className="w-full"
-        onClick={handleReapply}
-        disabled={isLoading}
-      >
-        {isLoading ? '신청 중…' : cooldownMinutes > 0 ? `${cooldownMinutes}분 후 재신청 가능` : '승인 재신청'}
-      </Button>
-    </div>
+    <Button
+      variant={variant}
+      size="form"
+      className="w-full"
+      onClick={() => mutation.mutate()}
+      disabled={mutation.isPending || cooldownMinutes > 0}
+      focusableWhenDisabled
+    >
+      {mutation.isPending ? <><Spinner size={18} />재신청 중…</> : cooldownMinutes > 0 ? formatCooldown(cooldownMinutes) : '승인 재신청'}
+    </Button>
   )
 }

@@ -31,7 +31,7 @@ export function StrategySuggestionManager() {
   return (
     <Surface as="section">
       <SectionTitle className="mb-0.5">운용전략 관리</SectionTitle>
-      <div className="text-sm text-muted-foreground mb-[18px]">자산 등록 폼의 운용전략 추천 목록을 관리합니다.</div>
+      <div className="text-sm text-muted-foreground mb-4">자산 등록 폼의 운용전략 추천 목록을 관리합니다.</div>
       {/* 유저 정보를 못 받은 동안 섹션을 통째로 숨기면 설정 위치를 잃는다 — 제목은 두고 상태를 알린다 */}
       {user ? (
         <SuggestionListEditor

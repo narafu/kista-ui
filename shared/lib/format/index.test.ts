@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, dateAxisTickFormatter, monthStartTicks } from './index'
+import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlRatioTextClass, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, krwAxisScale, dateAxisTickFormatter, monthStartTicks } from './index'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -23,7 +23,8 @@ describe('fmtUsd', () => {
 describe('fmtSignedUsd', () => {
   it.each([
     ['양수는 + 접두사를 붙인다', 1234.5, '+1,234.50'],
-    ['0은 +0.00을 반환한다', 0, '+0.00'],
+    ['0에는 부호를 붙이지 않는다', 0, '0.00'],
+    ['반올림하면 0이 되는 음수에도 붙이지 않는다', -0.001, '0.00'],
     ['음수는 - 부호를 그대로 유지한다', -1234.5, '-1,234.50'],
   ])('%s', (_title, value, expected) => {
     expect(fmtSignedUsd(value)).toBe(expected)
@@ -94,7 +95,8 @@ describe('fmtSignedPercent', () => {
     ['0~1 비율을 부호 포함 %로 변환한다', 0.123, '+12.3%'],
     ['양수는 + 접두사를 붙인다', 0.456, '+45.6%'],
     ['음수는 - 부호를 유지한다', -0.123, '-12.3%'],
-    ['0은 +0.0%를 반환한다', 0, '+0.0%'],
+    ['0에는 부호를 붙이지 않는다', 0, '0.0%'],
+    ['반올림하면 0이 되는 값에도 붙이지 않는다', -0.0004, '0.0%'],
     ['기본 소수 자릿수는 1자리다', 0.1234, '+12.3%'],
   ])('%s', (_title, value, expected) => {
     expect(fmtSignedPercent(value)).toBe(expected)
@@ -111,12 +113,27 @@ describe('fmtSignedPercent', () => {
   })
 })
 
+describe('pnlRatioTextClass', () => {
+  it.each([
+    [0.123, 1, 'text-pos'],
+    [-0.123, 1, 'text-neg'],
+    // "0.0%"로 보이는 값은 어느 쪽이든 중립색이다
+    [0.0004, 1, 'text-muted-foreground'],
+    [-0.0004, 1, 'text-muted-foreground'],
+    // 소수 2자리로 적으면 "-0.04%"라 색이 붙는다
+    [-0.0004, 2, 'text-neg'],
+    [null, 1, 'text-muted-foreground'],
+  ])('%s(소수 %s자리) → %s', (ratio, digits, expected) => {
+    expect(pnlRatioTextClass(ratio, digits)).toBe(expected)
+  })
+})
+
 describe('fmtSignedPercentPoint', () => {
   it.each([
     ['0~1 비율을 부호 포함 %p로 변환한다', 0.123, '+12.3%p'],
     ['양수는 + 접두사를 붙인다', 0.456, '+45.6%p'],
     ['음수는 - 부호를 유지한다', -0.123, '-12.3%p'],
-    ['0은 +0.0%p를 반환한다', 0, '+0.0%p'],
+    ['0에는 부호를 붙이지 않는다', 0, '0.0%p'],
   ])('%s', (_title, value, expected) => {
     expect(fmtSignedPercentPoint(value)).toBe(expected)
   })
@@ -214,7 +231,7 @@ describe('fmtMoney', () => {
   it('KRW 소수는 원 단위로 반올림하고 0이 되는 음수에 -를 붙이지 않는다', () => {
     expect(fmtMoney(49089.71, 'KRW')).toBe('49,090원')
     expect(fmtMoney(-0.22, 'KRW')).toBe('0원')
-    expect(fmtSignedMoney(-0.22, 'KRW')).toBe('+0원')
+    expect(fmtSignedMoney(-0.22, 'KRW')).toBe('0원')
     expect(fmtSignedMoney(-1.5, 'USD')).toBe('-$1.50')
   })
 })
@@ -223,7 +240,7 @@ describe('fmtSignedMoney', () => {
   it('부호를 통화 단위 앞에 둔다', () => {
     expect(fmtSignedMoney(1.5, 'USD')).toBe('+$1.50')
     expect(fmtSignedMoney(-1000, 'KRW')).toBe('-1,000원')
-    expect(fmtSignedMoney(0, 'USD')).toBe('+$0.00')
+    expect(fmtSignedMoney(0, 'USD')).toBe('$0.00')
   })
 })
 
@@ -252,6 +269,43 @@ describe('fmtKrwAxisTick', () => {
   it('10만 이상은 만, 1억 이상은 억 단위', () => {
     expect(fmtKrwAxisTick(1_230_000)).toBe('123만')
     expect(fmtKrwAxisTick(250_000_000)).toBe('2.5억')
+  })
+})
+
+describe('krwAxisScale', () => {
+  const parseAxisLabel = (label: string) => {
+    const unit = label.endsWith('억') ? 100_000_000 : label.endsWith('만') ? 10_000 : 1
+    return Math.round(Number(label.replace(/[억만원,]/g, '')) * unit)
+  }
+
+  it.each([
+    ['모든 값이 같다', [2_070_000, 2_070_000]],
+    ['만원보다 좁게 움직인다', [2_070_000, 2_071_000]],
+    ['값이 하나뿐이다', [2_074_321]],
+    ['억 단위에서 조금 움직인다', [420_000_000, 421_000_000]],
+    ['1억을 걸친다', [99_900_000, 100_100_000]],
+    ['1억 바로 아래에서 멈춰 있다', [99_999_500, 99_999_500]],
+    ['1만 바로 아래에서 멈춰 있다', [9_999, 9_999]],
+    ['만원 단위에서 2천5백원 간격이 될 폭이다', [2_070_000, 2_079_000]],
+    ['억 단위에서 250만원 간격이 될 폭이다', [420_000_000, 429_000_000]],
+    ['음수다', [-2_070_000, -2_070_000]],
+  ])('%s — 눈금 표기가 겹치지 않고 값 범위를 덮는다', (_, values) => {
+    const { domain, ticks } = krwAxisScale(values)
+    const labels = ticks!.map(fmtKrwAxisTick)
+    expect(new Set(labels).size).toBe(labels.length)
+    expect(labels.length).toBeGreaterThanOrEqual(3)
+    // 표기를 되돌린 값이 눈금과 같다(반올림으로 어긋나지 않는다)
+    expect(labels.map(parseAxisLabel)).toEqual(ticks)
+    expect(domain![0]).toBeLessThanOrEqual(Math.min(...values))
+    expect(domain![1]).toBeGreaterThanOrEqual(Math.max(...values))
+  })
+
+  it.each([
+    ['범위가 넓다', [1_000_000, 3_000_000]],
+    ['원 단위로 보이는 값이 넓게 움직인다', [1_000, 4_000]],
+    ['값이 없다', []],
+  ])('%s — recharts가 고른 눈금을 쓴다', (_, values) => {
+    expect(krwAxisScale(values)).toEqual({})
   })
 })
 

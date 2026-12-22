@@ -1,3 +1,4 @@
+import { useState } from 'react'
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
@@ -42,9 +43,17 @@ function setup({ pages = [{ items: [] }], groups = [], handlers = {} }: SetupOpt
 const listRequests = (api: ReturnType<typeof mockApi>) => api.requests.filter((r) => r.method === 'GET' && r.path === '/api/finance/transactions')
 const lastQuery = (api: ReturnType<typeof mockApi>) => Object.fromEntries(listRequests(api).at(-1)!.query)
 
-function renderList(props: Partial<React.ComponentProps<typeof FinanceRecordList>> = {}) {
+type ListProps = React.ComponentProps<typeof FinanceRecordList>
+
+// 메모 검색어는 FlowPageView가 소유한다 — 여기서는 그 부모를 대신한다
+function ListWithMemo(props: Omit<ListProps, 'memoQuery' | 'onMemoQueryChange'>) {
+  const [memoQuery, setMemoQuery] = useState('')
+  return <FinanceRecordList {...props} memoQuery={memoQuery} onMemoQueryChange={setMemoQuery} />
+}
+
+function renderList(props: Partial<ListProps> = {}) {
   return renderApp(
-    <FinanceRecordList
+    <ListWithMemo
       type="EXPENSE"
       categoryTree={categoryTree}
       index={index}
@@ -98,6 +107,21 @@ describe('FinanceRecordList 서버 파라미터', () => {
     fireEvent.change(screen.getByRole('searchbox', { name: '메모 검색' }), { target: { value: ' apt ' } })
     expect(lastQuery(api).memo).toBeUndefined()
     await waitFor(() => expect(lastQuery(api).memo).toBe('apt'))
+  })
+
+  it('메모를 비우자마자 새로 입력해도 비우기 전 메모로 다시 조회하지 않는다', async () => {
+    const api = setup({ pages: [{ items: [tx('2026-08-10', 20000)] }] })
+    renderList()
+    await screen.findByRole('table', { name: '거래내역' })
+    const type = (value: string) => fireEvent.change(screen.getByRole('searchbox', { name: '메모 검색' }), { target: { value } })
+    type('점심')
+    await waitFor(() => expect(lastQuery(api).memo).toBe('점심'))
+    const csvHref = () => screen.getByRole('link', { name: /CSV/ }).getAttribute('href')
+
+    type('')
+    type('커')
+    expect(csvHref()).not.toContain('memo=')
+    await waitFor(() => expect(lastQuery(api).memo).toBe('커'))
   })
 })
 
@@ -209,5 +233,22 @@ describe('FinanceRecordList CSV 내보내기', () => {
     const url = new URL(href, 'http://x')
     expect(url.pathname).toBe('/api/finance/transactions/export')
     expect(Object.fromEntries(new URLSearchParams(url.search))).toEqual(lastQuery(api))
+  })
+
+  it('기록 점검이 완료된 달의 거래는 수정·삭제를 잠그고 복제는 열어 둔다', async () => {
+    setup({
+      pages: [{ items: [tx('2026-08-10', 20000)] }],
+      handlers: { 'GET /api/finance/monthly-closings': { items: [{ month: '2026-08', completed: true }] } as never },
+    })
+    renderList()
+
+    const table = await screen.findByRole('table', { name: '거래내역' })
+    const mobile = screen.getByRole('list', { name: '거래내역' })
+    for (const view of [table, mobile]) {
+      await waitFor(() => expect(within(view).getByRole('button', { name: '식비 수정' })).toBeDisabled())
+      expect(within(view).getByRole('button', { name: '식비 삭제' })).toBeDisabled()
+      expect(within(view).getByRole('button', { name: '식비 삭제' })).toHaveAttribute('title', expect.stringContaining('기록 점검이 완료된 달'))
+      expect(within(view).getByRole('button', { name: '식비 복제' })).toBeEnabled()
+    }
   })
 })

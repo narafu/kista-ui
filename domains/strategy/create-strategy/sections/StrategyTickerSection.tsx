@@ -48,7 +48,7 @@ export function StrategyTickerSection({
                 disabled={loading}
                 className={cn('min-w-0 flex-1 py-2 text-center', dense ? 'px-1' : 'px-3')}
               >
-                <div className="text-sm font-[800]">
+                <div className="text-sm font-extrabold">
                   {code}
                 </div>
                 {price !== undefined && (
@@ -64,7 +64,7 @@ export function StrategyTickerSection({
       ) : fixedCode ? (
         <div className="flex items-center justify-between px-[14px] py-3 rounded-sm border border-border bg-muted">
           <div className="flex items-center gap-2.5">
-            <span className="text-sm font-[800]">{fixedCode}</span>
+            <span className="text-sm font-extrabold">{fixedCode}</span>
           </div>
           {fixedPrice !== null && (
             <span className="text-sm text-muted-foreground tabular-nums">

@@ -1,12 +1,13 @@
-// 기간 프리셋 버튼(7일/30일/전체/입력) + 커스텀 날짜 입력 2개를 렌더링하는
+// 기간 프리셋 버튼(7일/30일/전체/직접 입력) + 커스텀 날짜 입력 2개를 렌더링하는
 // 프레젠테이셔널 컴포넌트. CycleHistoryTable / StrategyOrderHistory의 완전 동일 마크업을 추출 —
 // 콜백은 상위에서 주입.
 'use client'
 
 import { Input } from '@/components/ui/input'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { DEFAULT_RANGE_PRESETS, PRESET_RANGE_CODE, type RangePreset } from '@shared/lib/date-range'
+import { DEFAULT_RANGE_PRESETS, type RangePreset } from '@shared/lib/date-range'
 import { useMeta } from '../providers/MetaProvider'
+import { rangePresetLabel } from '../model/rangeLabel'
 
 interface Props {
   rangeType: RangePreset
@@ -29,10 +30,9 @@ export function RangeFilterControls({
   extraFilters,
 }: Props) {
   const { labelOf } = useMeta()
-  // 프리셋 라벨은 서버 메타(dateRangePresets), 메타에 없는 custom만 ui 문구
   const presetOptions = DEFAULT_RANGE_PRESETS.map((r) => ({
     value: r,
-    label: r === 'custom' ? '입력' : labelOf('dateRangePresets', PRESET_RANGE_CODE[r]),
+    label: rangePresetLabel(r, labelOf),
   }))
   return (
     <>

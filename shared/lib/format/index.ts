@@ -1,12 +1,19 @@
 import { CURRENCY_SCALE, type Currency } from '@shared/lib/api-schema'
+import { pnlTextClass } from './pnl'
 
 export function fmtUsd(n: number, digits = 2): string {
   return n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
-/** 부호 포함 금액 — 양수는 +, 음수는 toLocaleString의 - 그대로. symbol을 주면 부호와 숫자 사이에 통화 기호를 삽입한다(예: "+$1,234.50"). */
+// 부호는 표시할 자릿수로 반올림한 값으로 정한다 — 0으로 보이는 값에는 붙이지 않는다("+0.0%"·"-$0.00" 방지)
+function signOf(value: number, digits: number): '+' | '-' | '' {
+  const shown = Number(value.toFixed(digits))
+  return shown > 0 ? '+' : shown < 0 ? '-' : ''
+}
+
+/** 부호 포함 금액. symbol을 주면 부호와 숫자 사이에 통화 기호를 삽입한다(예: "+$1,234.50"). */
 export function fmtSignedUsd(n: number, digits = 2, symbol = ''): string {
-  return n >= 0 ? `+${symbol}${fmtUsd(n, digits)}` : `-${symbol}${fmtUsd(Math.abs(n), digits)}`
+  return `${signOf(n, digits)}${symbol}${fmtUsd(Math.abs(n), digits)}`
 }
 
 const compactUsdFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
@@ -28,15 +35,18 @@ export function fmtCompactMoneyNarrow(n: number, currency: Currency): string {
 /** 0~1 비율을 부호 포함 %로. null/undefined는 '-' */
 export function fmtSignedPercent(ratio: number | null | undefined, digits = 1): string {
   if (ratio == null) return '-'
-  const percent = Math.abs(ratio * 100).toFixed(digits)
-  return `${ratio >= 0 ? '+' : '-'}${percent}%`
+  const percent = ratio * 100
+  return `${signOf(percent, digits)}${Math.abs(percent).toFixed(digits)}%`
+}
+
+/** 부호 포함 % 옆에 쓰는 손익 색 — fmtSignedPercent와 같은 자릿수로 반올림해, "0.0%"로 보이는 값은 중립색이다 */
+export function pnlRatioTextClass(ratio: number | null | undefined, digits = 1): string {
+  return pnlTextClass(ratio == null ? 0 : Number((ratio * 100).toFixed(digits)))
 }
 
 /** 0~1 비율을 부호 포함 %p로. null/undefined는 '-' */
 export function fmtSignedPercentPoint(ratio: number | null | undefined, digits = 1): string {
-  if (ratio == null) return '-'
-  const percent = Math.abs(ratio * 100).toFixed(digits)
-  return `${ratio >= 0 ? '+' : '-'}${percent}%p`
+  return ratio == null ? '-' : `${fmtSignedPercent(ratio, digits)}p`
 }
 
 /**
@@ -89,19 +99,54 @@ export function fmtShortYearMonth(month: string): string {
   return `${year.slice(2)}.${parsedMonth}월`
 }
 
+const EOK = 100_000_000
+const MAN = 10_000
+
 /**
  * 차트 Y축 원화 눈금 — fmtKrw("1,000,000원")는 좁은 축 폭(44px)에 맞지 않아 만원 단위로 줄인다.
  * 1억 이상은 "60,000만"처럼 길어져 앞자리가 잘리므로 억 단위로 줄인다. 정확한 금액은 툴팁의 fmtKrw로 보여준다.
+ * 소수 자릿수는 krwAxisScale의 최소 눈금 간격과 짝이다 — 한쪽만 바꾸면 눈금 표기가 겹친다.
  */
 export function fmtKrwAxisTick(value: number): string {
   const abs = Math.abs(value)
-  if (abs >= 100_000_000) {
-    return `${(value / 100_000_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}억`
-  }
-  // 10만 미만을 만 단위 정수로 반올림하면 "1만, 1만, 0만"처럼 눈금이 겹친다 — 1만대는 소수 한 자리, 1만 미만은 원 단위
-  if (abs >= 100_000) return `${Math.round(value / 10_000).toLocaleString('ko-KR')}만`
-  if (abs >= 10_000) return `${(value / 10_000).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}만`
+  if (abs >= EOK) return `${(value / EOK).toLocaleString('ko-KR', { maximumFractionDigits: 2 })}억`
+  if (abs >= MAN) return `${(value / MAN).toLocaleString('ko-KR', { maximumFractionDigits: 1 })}만`
   return value === 0 ? '0' : `${value.toLocaleString('ko-KR', { maximumFractionDigits: 0 })}원`
+}
+
+/** fmtKrwAxisTick이 서로 다르게 적을 수 있는 최소 간격 — 1억 이상 100만원, 1만 이상 1천원, 그 아래 1원 */
+function axisLabelUnit(largest: number, span: number): number {
+  // 눈금은 값보다 위까지 나간다 — 1억·1만 바로 아래 값이면 넘어간 눈금의 표기 단위를 쓴다
+  if (largest + Math.max(span, MAN / 5) >= EOK) return EOK / 100
+  if (largest + Math.max(span, 2) >= MAN) return MAN / 10
+  return 1
+}
+
+/**
+ * 원화 축의 범위·눈금 — 값의 폭이 좁으면 recharts가 표기 단위보다 잘게 눈금을 나눠 "207만, 207만"처럼 겹치거나
+ * "207.25만"이 "207.3만"으로 어긋난다. 그럴 때만 표기 단위의 1·2·5배 간격으로 눈금을 직접 준다.
+ * 폭이 넉넉하면 빈 객체를 돌려줘 recharts가 고르게 둔다(krwYAxis의 snap125가 단위의 5배 이상으로 나눈다).
+ */
+export function krwAxisScale(values: readonly number[]): { domain?: [number, number]; ticks?: number[] } {
+  if (values.length === 0) return {}
+  const min = Math.min(...values)
+  const max = Math.max(...values)
+  const span = max - min
+  const unit = axisLabelUnit(Math.max(Math.abs(min), Math.abs(max)), span)
+  // 눈금 5개(간격 4개) 기준 간격이 단위의 몇 배인가
+  const unitsPerInterval = span / 4 / unit
+  if (unitsPerInterval > 2.5) return {}
+
+  const step = unit * (unitsPerInterval <= 1 ? 1 : unitsPerInterval <= 2 ? 2 : 5)
+  let first = Math.floor(min / step)
+  let last = Math.ceil(max / step)
+  // 값이 거의 같으면 위아래로 한 칸씩 벌려 선을 가운데에 둔다
+  if (last - first < 2) {
+    first -= 1
+    last += 1
+  }
+  const ticks = Array.from({ length: last - first + 1 }, (_, i) => (first + i) * step)
+  return { domain: [first * step, last * step], ticks }
 }
 
 const DAY_MS = 86_400_000
@@ -189,8 +234,8 @@ export function currencyUnit(currency: Currency): string {
 
 /** 부호 포함 계좌 통화 금액 — 예: "+$1.50", "-1,000원" */
 export function fmtSignedMoney(n: number, currency: Currency): string {
-  const r = roundMoney(n, currency) // 반올림 뒤 0이 되는 음수를 "-0원"으로 쓰지 않는다
-  return `${r >= 0 ? '+' : '-'}${fmtMoney(Math.abs(r), currency)}`
+  const r = roundMoney(n, currency)
+  return `${signOf(r, CURRENCY_SCALE[currency])}${fmtMoney(Math.abs(r), currency)}`
 }
 
 /** 계좌 통화 표시 단위로 반올림 — 소수 수량 × 가격의 단위 미만을 버린다 */
@@ -244,7 +289,7 @@ export function percentToRatio(percent: number): number {
   return percent / 100
 }
 
-export { pnlTextClass } from './pnl'
+export { pnlTextClass }
 
 // 고정 소수 자릿수 표기
 export function fmtDecimal(n: number, digits: number): string {

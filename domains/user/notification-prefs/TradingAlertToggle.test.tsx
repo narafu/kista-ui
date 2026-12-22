@@ -1,6 +1,5 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { toast } from 'sonner'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -26,16 +25,16 @@ describe('TradingAlertToggle', () => {
     expect(requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/settings/notifications/ORDER_FILLED', body: { enabled: true } })
   })
 
-  it('blocks the toggle and prompts to pick a channel when notifications are off', async () => {
+  it('알림 수단이 꺼져 있으면 꺼진 채로 잠근다', async () => {
     const { requests } = setup({ ORDER_FILLED: true })
     const user = userEvent.setup()
     renderApp(<TradingAlertToggle type="ORDER_FILLED" label="매매 알림" channel="NONE" />)
 
-    expect(screen.getByText('알림 수단을 먼저 선택하세요')).toBeInTheDocument()
+    const toggle = screen.getByRole('switch', { name: '매매 알림' })
+    expect(toggle).toHaveAttribute('aria-disabled', 'true')
+    expect(toggle).not.toBeChecked()
+    await user.click(toggle)
 
-    await user.click(screen.getByRole('switch', { name: '매매 알림' }))
-
-    expect(toast.info).toHaveBeenCalledWith('알림 수단을 먼저 선택하세요')
     expect(requests.some((r) => r.method === 'PATCH')).toBe(false)
   })
 })

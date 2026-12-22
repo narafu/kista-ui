@@ -24,13 +24,19 @@ export function FlowPageView({ type }: { type: FlowType }) {
     isPeriodPending,
   } = useFinanceFlowData(type)
 
-  // 예산 대비 카드 행 클릭 → 거래내역 카테고리 필터. 두 카드가 공유하는 상태라 공통 부모인 여기가 소유한다.
+  // 예산 대비 카드 행 클릭 → 거래내역 필터. 두 카드가 공유하는 상태라 공통 부모인 여기가 소유한다.
   const [categoryPath, setCategoryPath] = useState<string[]>([])
+  const [memoQuery, setMemoQuery] = useState('')
   const recordListRef = useRef<HTMLDivElement>(null)
 
   function handleCategorySelect(categoryId: string) {
     setCategoryPath(getCategoryPath(categoryTree, categoryId).map((c) => c.id))
-    recordListRef.current?.scrollIntoView({ block: 'start' })
+    // 남은 메모 검색이 함께 걸리면 누른 카테고리의 내역이 비어 보인다
+    setMemoQuery('')
+    const list = recordListRef.current
+    list?.scrollIntoView({ block: 'start' })
+    // 키보드·스크린리더 사용자의 포커스가 화면 밖 클릭 행에 남지 않도록 목록으로 옮긴다
+    list?.focus({ preventScroll: true })
   }
 
   return (
@@ -59,7 +65,7 @@ export function FlowPageView({ type }: { type: FlowType }) {
         period={period}
         isLoading={isPeriodPending || isCategoriesLoading}
       />
-      <div ref={recordListRef} className="scroll-mt-20">
+      <div ref={recordListRef} tabIndex={-1} className="scroll-mt-20 focus-visible:outline-none">
         <FinanceRecordList
           type={type}
           categoryTree={categoryTree}
@@ -70,6 +76,8 @@ export function FlowPageView({ type }: { type: FlowType }) {
           isError={isCategoriesError}
           categoryPath={categoryPath}
           onCategoryPathChange={setCategoryPath}
+          memoQuery={memoQuery}
+          onMemoQueryChange={setMemoQuery}
         />
       </div>
     </div>

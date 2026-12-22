@@ -45,6 +45,7 @@ describe('NicknameEditor', () => {
     await userEvent.click(screen.getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(screen.queryByLabelText('닉네임')).not.toBeInTheDocument())
+    expect(screen.getByRole('button', { name: '닉네임 수정' })).toHaveFocus()
     expect(requests).toHaveLength(1)
     expect(requests[0]).toMatchObject({ method: 'PATCH', path: '/api/settings/nickname', body: { nickname: '새 닉네임' } })
   })
@@ -83,6 +84,7 @@ describe('NicknameEditor', () => {
 
     expect(screen.queryByLabelText('닉네임')).not.toBeInTheDocument()
     expect(screen.getByText('홍길동')).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '닉네임 수정' })).toHaveFocus()
     expect(requests).toHaveLength(0)
   })
 

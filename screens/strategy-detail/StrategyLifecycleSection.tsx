@@ -7,7 +7,7 @@ import { Surface } from '@shared/ui/Surface'
 export function StrategyLifecycleSection({ children }: { children: ReactNode }) {
   return (
     <Surface size="flush" className="overflow-hidden text-sm">
-      <section aria-labelledby="strategy-lifecycle-title" className="space-y-3 p-5">
+      <section aria-labelledby="strategy-lifecycle-title" className="space-y-3 p-4">
         <div className="space-y-1">
           <SectionTitle id="strategy-lifecycle-title">전략 운영</SectionTitle>
           <p className="text-xs text-muted-foreground">매매를 멈추거나 전략을 끝냅니다. 종료는 되돌릴 수 없습니다.</p>

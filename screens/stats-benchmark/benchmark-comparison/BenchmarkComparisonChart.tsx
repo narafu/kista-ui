@@ -55,7 +55,7 @@ export function BenchmarkComparisonChart({ points, investmentLabel, investmentCu
           </div>
         </div>
       </div>
-      <div className="px-2 pb-4 sm:px-6 sm:pb-6">
+      <div className="px-4">
         <ChartFrame
           data={points}
           x="baseDate"

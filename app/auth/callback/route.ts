@@ -25,6 +25,8 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
 
   if (!code) {
     const error = searchParams.get('error') ?? 'none'
+    // 카카오 동의 화면에서 사용자가 취소했다 — 오류가 아니다
+    if (error === 'access_denied') return NextResponse.redirect(new URL(`/login?error=cancelled${nextQuery}`, origin))
     console.error(`[auth/callback] no code. error=${error}`)
     return NextResponse.redirect(
       new URL(`/login?error=no_code&detail=${encodeURIComponent(error)}${nextQuery}`, origin)

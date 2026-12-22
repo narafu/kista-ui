@@ -49,7 +49,7 @@ export function StrategyInfoCard({ strategy, children }: { strategy: Strategy; c
           )}
         </div>
       </div>
-      <div className="space-y-3 px-6 pb-6">{children}</div>
+      <div className="space-y-3 px-4">{children}</div>
     </Surface>
   )
 }

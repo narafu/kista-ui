@@ -4,7 +4,7 @@ import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { DataList, useDataListSort, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { Badge } from '@shared/ui/Badge'
 import { Amount } from '@shared/ui/Amount'
-import { pnlTextClass, fmtSignedPercent, roundMoney, fmtDecimal } from '@shared/lib/format'
+import { pnlTextClass, fmtSignedPercent, roundMoney, fmtDecimal, pnlRatioTextClass } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
 import type { StrategyTypeStats } from '@domains/stats/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -36,7 +36,7 @@ export function StrategyTypeComparison({ byType, currency }: Props) {
       key: 'avgReturnRate',
       header: '수익률',
       numeric: true,
-      className: (t) => t.avgReturnRate != null && pnlTextClass(t.avgReturnRate),
+      className: (t) => t.avgReturnRate != null && pnlRatioTextClass(t.avgReturnRate),
       sortBy: (t) => t.avgReturnRate,
       cell: (t) => fmtSignedPercent(t.avgReturnRate),
     },

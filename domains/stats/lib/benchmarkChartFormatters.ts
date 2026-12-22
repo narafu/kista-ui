@@ -1,6 +1,6 @@
 import type { Currency } from '@shared/lib/api-schema'
 import type { BenchmarkPoint } from '../model/types'
-import { fmtDecimal } from '@shared/lib/format'
+import { fmtDecimal, fmtSignedPercent } from '@shared/lib/format'
 
 export type BenchmarkSeriesKey = 'investmentIndex' | 'benchmarkIndex'
 
@@ -69,16 +69,11 @@ export function formatBenchmarkAxisWeek(value: string) {
     : value
 }
 
-function signedPercent(value: number) {
-  const pct = value * 100
-  return `${pct >= 0 ? '+' : ''}${fmtDecimal(pct, 1)}%`
-}
-
 // 원본 시세 배지 — 조회 기간이 1년 이상이면 연평균(서버 cagr), 그보다 짧으면 기간 상승률(서버 periodReturn).
 // value는 배지 색(손익) 기준, text는 표시 문구
 export function growthBadge(cagr: number | null | undefined, periodReturn: number | null | undefined): { value: number | null; text: string } {
-  if (cagr != null) return { value: cagr, text: `${signedPercent(cagr)}/년` }
-  if (periodReturn != null) return { value: periodReturn, text: `${signedPercent(periodReturn)} (기간)` }
+  if (cagr != null) return { value: cagr, text: `${fmtSignedPercent(cagr)}/년` }
+  if (periodReturn != null) return { value: periodReturn, text: `${fmtSignedPercent(periodReturn)} (기간)` }
   return { value: null, text: '-' }
 }
 

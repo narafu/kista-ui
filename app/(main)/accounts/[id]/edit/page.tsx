@@ -2,7 +2,7 @@ import type { Metadata } from 'next'
 import { notFound } from 'next/navigation'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { ApiError } from '@shared/api/errors'
+import { nullIfMissing } from '@shared/api/errors'
 import type { Account } from '@domains/account/model/types'
 import { EditAccountForm } from '@domains/account/edit-account/EditAccountForm'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
@@ -23,23 +23,19 @@ export default async function AccountEditPage({ params }: Props) {
   const queryClient = createQueryClient()
   const account = (await queryClient
     .fetchQuery(createServerApi(token).queryOptions('get', '/api/accounts/{id}', { params: { path: { id } } }))
-    .catch((e) => {
-      if (e instanceof ApiError && e.status === 404) return null
-      throw e
-    })) as Account | null
+    .catch(nullIfMissing)) as Account | null
 
   if (!account) {
     return notFound()
   }
 
   return (
-    <div className="space-y-6">
+    <div className="max-w-lg mx-auto">
       <PageHeader
         eyebrow={account.nickname}
         eyebrowHref={`/accounts/${id}`}
         title="계좌 수정"
       />
-
       <EditAccountForm account={account} />
     </div>
   )

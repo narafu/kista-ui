@@ -6,12 +6,16 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { apiInlineMsg } from '@shared/api/errors'
 import { Button } from '@/components/ui/button'
 import { Spinner } from '@shared/ui/Spinner'
+import { cn } from '@shared/lib/utils'
 import { isKeyOnlyBroker, isMockBroker } from '@shared/lib/api-schema'
 import type { BrokerCode } from '@domains/account/model/types'
 import type { CredentialBroker } from '@domains/account/model/brokerCredentials'
-import type { EditTarget, StepForm } from '../CreateAccountStepper'
+import type { EditTarget, StepForm } from '../createAccountForm'
+import { StepHeading, type StepHeadingRef } from './StepHeading'
+import { Surface } from '@shared/ui/Surface'
 
 interface Props {
+  headingRef?: StepHeadingRef
   form: StepForm
   // 등록 요청의 실패(없으면 null)
   error: unknown
@@ -19,8 +23,8 @@ interface Props {
   onEdit: (target: EditTarget) => void
 }
 
-// 요청 바디는 CreateAccountStepper의 toPayload가 만든다. 여기는 요약과 제출 버튼, 실패 문구만 그린다
-export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
+// 요청 바디는 createAccountForm의 toAccountRequest가 만든다. 여기는 요약과 제출 버튼, 실패 문구만 그린다
+export function ConfirmStep({ headingRef, form, error, onBack, onEdit }: Props) {
   const { labelOf, findBroker } = useMeta()
   const data = form.getValues()
   const isPending = form.isPending
@@ -32,27 +36,24 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
 
   // 자격증명 오류만 증권사별 입력 항목을 짚어주고, 나머지(중복 계좌·호출 한도 등)는 서버 detail을 그대로 노출한다
   const errorMessage = isMock
-    ? apiInlineMsg(error, '계좌 연결에 실패했습니다')
-    : brokerErrorMessage(error, BROKER_CREDENTIAL[broker as CredentialBroker].invalidMessage, '계좌 연결에 실패했습니다')
+    ? apiInlineMsg(error, '계좌 등록에 실패했습니다.')
+    : brokerErrorMessage(error, BROKER_CREDENTIAL[broker as CredentialBroker].invalidMessage, '계좌 등록에 실패했습니다.')
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-lg font-bold mb-1">입력 확인</h2>
-        <p className="text-sm text-muted-foreground">
-          아래 정보로 계좌를 등록합니다. 고칠 항목은 오른쪽 수정을 누르세요. 등록 후 전략을 추가할 수 있습니다.
-        </p>
-      </div>
+      <StepHeading headingRef={headingRef} title="입력 확인">
+        아래 정보로 계좌를 등록합니다. 고칠 항목은 오른쪽 수정을 누르세요. 등록 후 전략을 추가할 수 있습니다.
+      </StepHeading>
 
-      <div className="rounded-xl border border-border bg-card divide-y divide-border">
+      <Surface size="flush" className="divide-y divide-border">
         <SummaryRow label="증권사">{labelOf('brokers', broker)}</SummaryRow>
-        <SummaryRow label="별칭" onEdit={isPending ? undefined : () => onEdit('account')}>{data.nickname.trim()}</SummaryRow>
+        <SummaryRow label="계좌 별칭" onEdit={isPending ? undefined : () => onEdit('account')}>{data.nickname.trim()}</SummaryRow>
         {!isMock && (
           <>
             {hasAccountNo && (
               <SummaryRow label="계좌번호" mono onEdit={isPending ? undefined : () => onEdit('account')}>{data.accountNo}</SummaryRow>
             )}
-            <SummaryRow label="API Key" onEdit={isPending ? undefined : () => onEdit('api')}>
+            <SummaryRow label={BROKER_CREDENTIAL[broker as CredentialBroker].keyLabel} onEdit={isPending ? undefined : () => onEdit('api')}>
               {data.apiKey ? `${data.apiKey.slice(0, 6)}…` : '-'}
             </SummaryRow>
             {expiresOn && (
@@ -60,10 +61,10 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
             )}
           </>
         )}
-      </div>
+      </Surface>
 
       {!!error && (
-        <p className="text-sm text-status-error">{errorMessage}</p>
+        <p role="alert" className="text-sm text-status-error">{errorMessage}</p>
       )}
 
       <div className="flex gap-3">
@@ -87,9 +88,9 @@ export function ConfirmStep({ form, error, onBack, onEdit }: Props) {
 function SummaryRow({ label, mono, onEdit, children }: { label: string; mono?: boolean; onEdit?: () => void; children: React.ReactNode }) {
   return (
     <div className="flex items-center justify-between gap-3 px-4 py-3">
-      <span className="text-sm text-muted-foreground">{label}</span>
-      <span className="flex items-center gap-2">
-        <span className={mono ? 'text-sm font-semibold font-mono' : 'text-sm font-semibold'}>{children}</span>
+      <span className="shrink-0 text-sm text-muted-foreground">{label}</span>
+      <span className="flex min-w-0 items-center gap-2">
+        <span className={cn('min-w-0 text-right text-sm font-semibold', mono && 'font-mono')}>{children}</span>
         {onEdit && (
           <Button type="button" variant="link" size="sm" className="h-auto px-0" onClick={onEdit} aria-label={`${label} 수정`}>
             수정

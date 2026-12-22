@@ -20,4 +20,11 @@ describe('SettingsPageContent', () => {
     expect(await screen.findByText('가계부 등록 알림')).toBeInTheDocument()
     expect(screen.getByText('toggle:FINANCE_REMINDER')).toBeInTheDocument()
   })
+
+  it('조회가 끝나기 전에는 기본값을 실제 설정처럼 보이지 않는다', async () => {
+    mockApi({ 'GET /api/auth/me': { nickname: '테스터', status: 'ACTIVE', notificationPrefs: {} } as never })
+    renderApp(<SettingsPageContent />)
+    expect(screen.queryByText('매매 알림')).not.toBeInTheDocument()
+    expect(await screen.findByText('매매 알림')).toBeInTheDocument()
+  })
 })

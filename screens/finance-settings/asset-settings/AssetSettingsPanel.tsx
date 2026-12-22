@@ -26,7 +26,7 @@ const SECTION_LINKS = [
 
 export function AssetSettingsPanel() {
   return (
-    <div className="flex flex-col gap-[18px]">
+    <div className="flex flex-col gap-4">
       <nav aria-label="가계부 설정 구역" className="flex flex-wrap gap-2">
         {SECTION_LINKS.map(({ id, label }) => (
           <a key={id} href={`#${id}`} className={cn(buttonVariants({ variant: 'outline', size: 'sm' }))}>
@@ -51,7 +51,7 @@ export function AssetSettingsPanel() {
 
       <Surface as="section" id="finance-settings-categories" className="scroll-mt-4">
         <SectionTitle className="mb-0.5">카테고리</SectionTitle>
-        <div className="text-sm text-muted-foreground mb-[18px]">자산·수입·소비·저축 카테고리를 관리합니다.</div>
+        <div className="text-sm text-muted-foreground mb-4">자산·수입·소비·저축 카테고리를 관리합니다.</div>
         <CategoryManager />
       </Surface>
 

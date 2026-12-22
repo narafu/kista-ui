@@ -95,6 +95,22 @@ describe('BulkRegisterForm', () => {
     expect(screen.getByText('해외 · 주식 · VR')).toBeInTheDocument()
   })
 
+  it('자산 행은 메모를 보여 같은 "계좌 미지정" 항목끼리 구분하게 한다', async () => {
+    setup({
+      assetNodes: [{
+        id: 'cat-savings', name: '예적금', sortOrder: 0, children: [],
+        items: [{
+          id: 'a1', categoryId: 'cat-savings', categoryName: '예적금', categoryPath: [{ id: 'cat-savings', name: '예적금', sortOrder: 0 }],
+          assetClass: 'CASH', market: 'DOMESTIC', amount: 13_000_000, memo: '비상금',
+        }],
+      }],
+    })
+    renderForm()
+
+    expect(await screen.findByText('계좌 미지정')).toBeInTheDocument()
+    expect(screen.getByText('비상금')).toBeInTheDocument()
+  })
+
   it('행의 포함 토글을 끄면 확정 시 해당 항목이 요청에서 빠진다', async () => {
     const user = userEvent.setup()
     const api = setup()
@@ -204,7 +220,8 @@ describe('BulkRegisterForm', () => {
     await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })
 
     await pickTarget('2026년 9월', '2026년 8월')
-    expect(screen.getByRole('heading', { name: '1건 등록, 1건 실패' })).toBeInTheDocument()
+    // 예전 결과가 다시 보이는 것뿐이라 월을 고르던 포커스를 빼앗지 않는다
+    expect(screen.getByRole('heading', { name: '1건 등록, 1건 실패' })).not.toHaveFocus()
     expect(submitButtons()[0]).toBeDisabled()
   })
 

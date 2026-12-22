@@ -53,7 +53,7 @@ export function BenchmarkFilterBar({ filters, strategyChoices, etfOptions, regio
               value={filters.period}
               onChange={filters.setPeriod}
               className="mt-1 grid w-full grid-cols-5"
-              itemClassName="min-h-10 px-3 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
+              itemClassName="min-h-10 whitespace-nowrap px-1 outline-none focus-visible:ring-3 focus-visible:ring-ring/50"
             />
             {isCustom && filters.asset === 'ETF' ? (
               <CustomDateRange range={filters.custom} onChange={filters.setCustom} defaultTo={defaultTo} />

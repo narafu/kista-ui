@@ -3,13 +3,14 @@
 import { useMemo, useState } from 'react'
 // 아래 AssetTrend.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
 import { ChartFrame } from '@shared/ui/chart/ChartFrame'
+import { krwYAxis } from '@shared/ui/chart/krwYAxis'
 import { Line, type TooltipContentProps } from 'recharts'
 import { type NameType, type ValueType } from 'recharts/types/component/DefaultTooltipContent'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { fmtKrwAxisTick, fmtShortYearMonth } from '@shared/lib/format'
+import { fmtShortYearMonth } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { ASSET_CLASS_ORDER, orderedAssetCategoryIds } from '@domains/finance/lib/aggregate'
@@ -116,6 +117,8 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
     return <SectionError message="자산 추이를 불러오지 못했습니다." />
   }
 
+  const plottedValues = trend.flatMap(({ month: _month, ...amounts }) => Object.values<number>(amounts))
+
   return (
     <div className="flex flex-1 flex-col gap-3">
       <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
@@ -156,7 +159,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
           title="월별 추이"
           height="fill"
           xFormat={fmtShortYearMonth}
-          yFormat={fmtKrwAxisTick}
+          yAxis={krwYAxis(plottedValues)}
           legend={mode === 'netWorth' || isAll}
           // hover 가독성 — 세로 가이드선 + 강조 점 + 큰 금액 글씨로 어느 달의 값인지 바로 읽히게 한다
           tooltip={{

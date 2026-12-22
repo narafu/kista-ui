@@ -83,7 +83,7 @@ async function createMockAccount(request: APIRequestContext, nickname: string) {
 }
 
 async function createMockAccountThroughUi(page: Page, nickname: string) {
-  await page.getByRole('button', { name: '계좌 등록하기', exact: true }).click()
+  await page.getByRole('link', { name: '계좌 등록하기', exact: true }).click()
   await page.getByRole('button', { name: /모의계좌/ }).click()
   await page.getByLabel('계좌 별칭').fill(nickname)
   await page.getByRole('button', { name: '다음', exact: true }).click()

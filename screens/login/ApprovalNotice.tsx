@@ -1,18 +1,10 @@
+import { CircleAlert } from 'lucide-react'
+
 // 가입 승인 필수(meta.approvalRequired)일 때만 LoginPageContent가 렌더한다
 export function ApprovalNotice() {
   return (
-    <div
-      className="flex items-center justify-center gap-2 mb-5 px-3.5 py-2.5 rounded-[10px] text-center text-sm font-medium"
-      style={{
-        background: 'var(--rose-50)',
-        border: '1px solid var(--rose-100)',
-        color: 'var(--rose-700)',
-      }}
-    >
-      <svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" aria-hidden="true" className="shrink-0">
-        <circle cx="12" cy="12" r="9" />
-        <path d="M12 8v5M12 16h.01" />
-      </svg>
+    <div className="mb-5 flex items-center justify-center gap-2 rounded-[10px] border border-rose-100 bg-rose-50 px-3.5 py-2.5 text-center text-sm font-medium text-rose-700">
+      <CircleAlert className="size-4 shrink-0" aria-hidden="true" />
       가입 후 관리자 승인이 필요합니다.
     </div>
   )

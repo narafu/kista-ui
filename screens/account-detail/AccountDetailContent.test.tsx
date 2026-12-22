@@ -5,15 +5,12 @@ import { describe, expect, it, vi } from 'vitest'
 import type { Account } from '@domains/account/model/types'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
-import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
+import { mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AccountDetailContent } from './AccountDetailContent'
 
-const { tabsMock } = vi.hoisted(() => ({ tabsMock: vi.fn((_props: unknown) => null) }))
-
-vi.mock('./AccountDetailTabs', () => ({
-  AccountDetailTabs: (props: unknown) => tabsMock(props),
-}))
+vi.mock('@domains/strategy/strategy-list/StrategyList', () => ({ StrategyList: () => null }))
+vi.mock('./TradesTab', () => ({ TradesTab: () => null }))
 
 const detailKey = (id: string) => $api.queryOptions('get', '/api/accounts/{id}', { params: { path: { id } } }).queryKey
 const portfolioKey = (accountId: string) => $api.queryOptions('get', '/api/accounts/{accountId}/portfolio', { params: { path: { accountId } } }).queryKey
@@ -27,7 +24,8 @@ const serverAccount: Account = {
   broker: 'MOCK',
 }
 
-const ledgerTotals: ApiHandlers = {
+const base: ApiHandlers = {
+  'GET /api/accounts/{accountId}/trading-cycles': { items: [] } as never,
   'GET /api/accounts/{accountId}/ledger-totals': { currency: 'USD', deposit: 0 },
 }
 
@@ -41,7 +39,7 @@ function renderContent(account: Account, seed: (client: ReturnType<typeof create
 
 describe('AccountDetailContent', () => {
   it('keeps a newer prewarmed detail when stale destination hydration arrives', () => {
-    mockApi(ledgerTotals)
+    mockApi(base)
     const serverClient = createQueryClient()
     serverClient.setQueryData(detailKey(serverAccount.id), serverAccount, { updatedAt: Date.now() - 1000 })
     const browserClient = createQueryClient()
@@ -60,7 +58,7 @@ describe('AccountDetailContent', () => {
   })
 
   it('updates the mutable account header from the detail cache without a reload', async () => {
-    mockApi(ledgerTotals)
+    mockApi(base)
     const queryClient = renderContent(serverAccount)
 
     act(() => {
@@ -73,36 +71,18 @@ describe('AccountDetailContent', () => {
     expect(screen.queryByRole('heading', { name: 'Server nickname' })).not.toBeInTheDocument()
   })
 
-  it('reads deposit and evaluation from the portfolio cache so trade invalidation updates them without a refresh', async () => {
-    mockApi(ledgerTotals)
+  it('요약의 증권사 잔고는 캐시에서 읽어 체결 무효화가 새로고침 없이 반영된다', async () => {
+    mockApi({ ...base, 'GET /api/accounts/{accountId}/portfolio': (() => new Promise(() => {})) as never })
     const liveAccount: Account = { ...serverAccount, broker: 'TOSS' }
     const queryClient = renderContent(liveAccount, (client) => {
       client.setQueryData(portfolioKey(liveAccount.id), { summary: { deposit: 100, posEvalUsd: 200 } })
     })
-
-    expect(tabsMock).toHaveBeenLastCalledWith(expect.objectContaining({ deposit: 100, posEvalUsd: 200 }))
+    expect(screen.getByText('$100.00')).toBeInTheDocument()
 
     act(() => {
       queryClient.setQueryData(portfolioKey(liveAccount.id), { summary: { deposit: 50, posEvalUsd: 250 } })
     })
-
-    await waitFor(() => {
-      expect(tabsMock).toHaveBeenLastCalledWith(expect.objectContaining({ deposit: 50, posEvalUsd: 250 }))
-    })
-  })
-
-  it('전략 합산 조회가 실패하면 ledgerTotalsError를 넘긴다', async () => {
-    mockApi({
-      'GET /api/accounts/{accountId}/ledger-totals': apiError(500),
-      'GET /api/accounts/{accountId}/portfolio': {
-        positions: [],
-        summary: { totalAsset: 0, totalEvalProfit: 0, totalReturnRate: 0, totalAssetActual: 0, evalProfitUsdSum: 0, deposit: 0, posEvalUsd: 0, exchangeRateKrwPerUsd: 0 },
-      },
-    })
-    renderContent({ ...serverAccount, broker: 'TOSS' })
-
-    await waitFor(() => {
-      expect(tabsMock).toHaveBeenCalledWith(expect.objectContaining({ ledgerTotalsError: true }))
-    })
+    await waitFor(() => expect(screen.getByText('$50.00')).toBeInTheDocument())
+    expect(screen.getByText('$250.00')).toBeInTheDocument()
   })
 })

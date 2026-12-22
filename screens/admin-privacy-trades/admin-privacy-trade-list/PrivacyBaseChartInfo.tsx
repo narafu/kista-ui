@@ -2,7 +2,7 @@
 
 import { useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { fmtSignedPercent, fmtSignedUsd, fmtUsd, pnlTextClass, fmtPercent } from '@shared/lib/format'
+import { fmtSignedPercent, fmtSignedUsd, fmtUsd, pnlTextClass, fmtPercent, roundMoney } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { CASH_THRESHOLD, SWATCH, Swatch, avgGapLevel } from './privacyChartParts'
 import type { PrivacyChartRow } from './model/privacyChartSeries'
@@ -84,17 +84,17 @@ function InfoSections({ row, ticker, showAvgGap }: { row: PrivacyChartRow; ticke
       </TooltipSection>
       <TooltipSection title="누적 실현손익">
         <TooltipRow label="사이클 시작금액" value={fmtUsd(row.cycleStart)} swatch={SWATCH.flat} />
-        <TooltipRow label="확정 손익" value={fmtSignedUsd(row.confirmedPnl)} swatch={pnlSwatch(row.confirmedPnl)} className={pnlTextClass(row.confirmedPnl)} />
-        <TooltipRow label="진행 사이클 손익" value={fmtSignedUsd(row.realizedPnl)} swatch={pnlSwatch(row.realizedPnl)} className={pnlTextClass(row.realizedPnl)} />
+        <TooltipRow label="확정 손익" value={fmtSignedUsd(row.confirmedPnl)} swatch={pnlSwatch(row.confirmedPnl)} className={pnlTextClass(roundMoney(row.confirmedPnl, 'USD'))} />
+        <TooltipRow label="진행 사이클 손익" value={fmtSignedUsd(row.realizedPnl)} swatch={pnlSwatch(row.realizedPnl)} className={pnlTextClass(roundMoney(row.realizedPnl, 'USD'))} />
         {row.yearlyReset && (
           <TooltipRow
             label="연초 재설정(추정)"
             value={row.resetEstimatedPnl == null ? '추정 불가' : fmtSignedUsd(row.resetEstimatedPnl)}
             swatch={pnlSwatch(row.resetEstimatedPnl ?? 0)}
-            className={row.resetEstimatedPnl == null ? 'text-warn' : pnlTextClass(row.resetEstimatedPnl)}
+            className={row.resetEstimatedPnl == null ? 'text-warn' : pnlTextClass(roundMoney(row.resetEstimatedPnl, 'USD'))}
           />
         )}
-        <TooltipRow label="누적 실현손익" value={fmtSignedUsd(row.cumulativePnl)} swatch={SWATCH.cumulative} className={cn('font-semibold', pnlTextClass(row.cumulativePnl))} />
+        <TooltipRow label="누적 실현손익" value={fmtSignedUsd(row.cumulativePnl)} swatch={SWATCH.cumulative} className={cn('font-semibold', pnlTextClass(roundMoney(row.cumulativePnl, 'USD')))} />
       </TooltipSection>
     </>
   )
@@ -147,7 +147,7 @@ function MobileInfoBar({ row, showAvgGap }: { row: PrivacyChartRow; showAvgGap: 
             className={cashLow ? 'text-warn' : undefined}
             inline
           />
-          <InfoItem swatch={SWATCH.cumulative} label="누적 실현손익" value={fmtSignedUsd(row.cumulativePnl)} className={cn('font-semibold', pnlTextClass(row.cumulativePnl))} inline />
+          <InfoItem swatch={SWATCH.cumulative} label="누적 실현손익" value={fmtSignedUsd(row.cumulativePnl)} className={cn('font-semibold', pnlTextClass(roundMoney(row.cumulativePnl, 'USD')))} inline />
         </div>
       </div>
     </div>

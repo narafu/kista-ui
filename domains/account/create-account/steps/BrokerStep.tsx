@@ -4,8 +4,10 @@ import { FlaskConical, Landmark, TrendingUp } from 'lucide-react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { BrokerCode } from '@domains/account/model/types'
 import { isMockBroker } from '@shared/lib/api-schema'
+import { StepHeading, type StepHeadingRef } from './StepHeading'
 
 interface Props {
+  headingRef?: StepHeadingRef
   onSelect: (broker: BrokerCode) => void
 }
 
@@ -13,20 +15,17 @@ interface Props {
 const BROKER_UI: Record<string, { description: string; Icon: React.ComponentType<{ className?: string }> }> = {
   TOSS: { description: 'Client ID / Client Secret 방식', Icon: TrendingUp },
   MERITZ: { description: 'App Key / App Secret 방식', Icon: Landmark },
-  MOCK: { description: '실제 자금 없이 매매를 체험합니다', Icon: FlaskConical },
+  MOCK: { description: '실제 자금 없는 매매 체험', Icon: FlaskConical },
 }
 
-export function BrokerStep({ onSelect }: Props) {
+export function BrokerStep({ headingRef, onSelect }: Props) {
   const { meta } = useMeta()
   const enabledBrokers = meta.brokers.filter(({ enabled }) => enabled)
     .sort((a, b) => Number(isMockBroker(a.code)) - Number(isMockBroker(b.code)))
 
   return (
     <div className="flex flex-col gap-6">
-      <div>
-        <h2 className="text-lg font-bold mb-1">증권사 선택</h2>
-        <p className="text-sm text-muted-foreground">연결할 증권사를 선택하세요.</p>
-      </div>
+      <StepHeading headingRef={headingRef} title="증권사 선택">연결할 증권사를 선택하세요.</StepHeading>
       <div className="flex flex-col gap-3">
         {enabledBrokers.length === 0 && (
           <p className="rounded-sm border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">

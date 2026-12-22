@@ -2,7 +2,6 @@ import type { ReactNode } from 'react'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { NewAccountButton } from '@domains/account/create-account/NewAccountButton'
 import { DashboardMarkets } from '@screens/dashboard/DashboardMarkets'
-import { TodayOrdersSection } from './TodayOrdersSection'
 
 interface Props {
   initialWeekStartDate: string
@@ -24,8 +23,7 @@ export function DashboardOverview({ initialWeekStartDate, isAuthenticated, notic
       </div>
       <h1 className="sr-only lg:hidden">개요</h1>
       {notice}
-      <TodayOrdersSection />
-      <DashboardMarkets initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
+      <DashboardMarkets initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} showTodayOrders />
     </div>
   )
 }

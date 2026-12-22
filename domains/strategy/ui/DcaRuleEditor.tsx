@@ -42,7 +42,7 @@ export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel, back
   return (
     <form onSubmit={form.handleSubmit((v) => onDone(v))}>
       {/* 페이지 위 뒤로 가기와 겹치지 않게 규칙 목록으로 돌아가기는 아래 "이전" 하나만 둔다 */}
-      <h2 ref={titleRef} tabIndex={-1} className="flex items-center gap-2 pb-2 text-lg font-[800] outline-none">
+      <h2 ref={titleRef} tabIndex={-1} className="flex items-center gap-2 pb-2 text-lg font-extrabold outline-none">
         <Badge tone="none" size="md" className={directionBadgeClass(direction)}>{labelOf('orderDirections', direction)}</Badge>
         {' '}규칙
       </h2>
