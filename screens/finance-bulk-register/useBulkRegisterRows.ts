@@ -1,0 +1,56 @@
+import { useMemo, useState } from 'react'
+import type { BulkRegisterItem, BulkRegisterPreview } from '@domains/finance/model/types'
+import { flattenNodes, isAmountMissing, isOverBulkLimit, type RowState } from './bulkRegisterPayload'
+
+/**
+ * 일괄 등록 미리보기 줄의 화면 상태(포함 여부·고친 금액)와 그 집계.
+ * 소스월에 실제로 등록된 데이터만 매번 다시 조회해 만드는 목록이라, 제외 토글을 끈 항목은
+ * 다음 달 미리보기에도 자동으로 다시 나타나지 않는다 — 별도로 "제외 이력"을 저장하지 않는다.
+ * 포함 여부는 서버가 주지 않는 UI 상태라 기본값은 포함(true)이다.
+ */
+export function useBulkRegisterRows(preview: BulkRegisterPreview) {
+  const [rowStates, setRowStates] = useState<Record<string, RowState>>({})
+
+  function rowState(item: BulkRegisterItem): RowState {
+    return rowStates[item.id] ?? { included: true, amount: item.amount }
+  }
+
+  function updateRow(item: BulkRegisterItem, patch: Partial<RowState>) {
+    setRowStates((prev) => ({ ...prev, [item.id]: { ...rowState(item), ...patch } }))
+  }
+
+  // 그룹(섹션/대분류/중분류/소분류) 전체 토글 — 부분 선택 상태는 무시하고 하위 전체를 받은
+  // 값으로 맞춘다. 헤더 Switch는 하위 전체 포함일 때만 checked라 부분 선택 중 클릭하면
+  // 항상 전체 on부터 시작한다. 상위 레벨을 끄면 하위 모든 레벨이 함께 꺼지는 계층 동작이다.
+  function setItemsIncluded(items: BulkRegisterItem[], included: boolean) {
+    setRowStates((prev) => {
+      const next = { ...prev }
+      for (const item of items) {
+        next[item.id] = { ...(prev[item.id] ?? { included: true, amount: item.amount }), included }
+      }
+      return next
+    })
+  }
+
+  const allItems = useMemo(
+    () => flattenNodes([...preview.asset, ...preview.income, ...preview.expense, ...preview.saving]),
+    [preview],
+  )
+
+  return {
+    allItems,
+    rowState,
+    updateRow,
+    setItemsIncluded,
+    includedCount: allItems.filter((item) => rowState(item).included).length,
+    missingAmountCount: allItems.filter((item) => isAmountMissing(rowState(item))).length,
+    // 원본(소스월) 금액에서 바꾼 줄 수 — 하단 요약 바에서 무엇을 손댔는지 확인하게 한다
+    changedCount: allItems.filter((item) => {
+      const state = rowState(item)
+      return state.included && state.amount !== item.amount
+    }).length,
+    overLimit: isOverBulkLimit(preview, rowState),
+  }
+}
+
+export type BulkRegisterRows = ReturnType<typeof useBulkRegisterRows>

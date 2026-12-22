@@ -65,8 +65,7 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
     addDays(nextWeekStart, 6),
   )
 
-  // 다가오는 휴장일(최대 3개) D-day — 조회된 휴일(표시 범위 달 범위) 중 오늘 이후 날짜 (감사 A-05).
-  // PC에선 옆 게이지 카드 높이에 맞춰 카드 아래가 비므로 하나가 아니라 셋까지 보여 빈 자리를 정보로 채운다
+  // 다가오는 휴장일(최대 3개) D-day — 조회된 휴일(표시 범위 달 범위) 중 오늘 이후 날짜 (감사 A-05)
   const upcomingHolidays = todayStr
     ? [...holidaySet].filter((d) => d >= todayStr).sort().slice(0, 3).map((d) => ({
       date: d,
@@ -90,15 +89,17 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
         </IconButton>
       </div>
 
-      <div className="grid grid-cols-7 text-center gap-0.5" aria-busy={anyFetching}>
-        {WEEKDAYS.map((d) => (
-          <div key={d} className="text-xs font-medium py-0.5 text-muted-foreground">
-            {d}
-          </div>
-        ))}
-        <CompactRow rowStart={prevWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
-        <CurrentRow weekStart={displayWeekStart} tradeSummary={tradeSummary} holidaySet={holidaySet} todayStr={todayStr} hasAccount={hasAccount} />
-        <CompactRow rowStart={nextWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
+      <div className="@container">
+        <div className="grid grid-cols-7 text-center gap-0.5" aria-busy={anyFetching}>
+          {WEEKDAYS.map((d) => (
+            <div key={d} className="text-xs font-medium py-0.5 text-muted-foreground">
+              {d}
+            </div>
+          ))}
+          <CompactRow rowStart={prevWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
+          <CurrentRow weekStart={displayWeekStart} tradeSummary={tradeSummary} holidaySet={holidaySet} todayStr={todayStr} hasAccount={hasAccount} />
+          <CompactRow rowStart={nextWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
+        </div>
       </div>
 
       <div className="mt-2 flex items-center gap-3 text-sm text-muted-foreground flex-wrap">
@@ -136,9 +137,9 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
         <p className="pt-2 text-sm text-warn">거래 내역을 불러오지 못했습니다.</p>
       )}
       {holidayFetchFailed ? (
-        <p className="mt-auto pt-2 text-sm text-warn">휴장일 정보를 불러오지 못했습니다.</p>
+        <p className="pt-2 text-sm text-warn">휴장일 정보를 불러오지 못했습니다.</p>
       ) : upcomingHolidays.length > 0 && (
-        <div className="mt-auto pt-2 text-sm text-muted-foreground">
+        <div className="pt-2 text-sm text-muted-foreground">
           <p>다가오는 휴장일</p>
           <ul className="m-0 mt-1 list-none space-y-0.5 p-0">
             {upcomingHolidays.map(({ date, dday }) => (

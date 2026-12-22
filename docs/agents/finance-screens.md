@@ -13,6 +13,7 @@
   - 세부 데이터 흐름(서버 집계 쿼리·커서 거래 목록·카테고리 인덱스)은 `domains/finance/CLAUDE.md` "거래내역(`transactions`)·예산(`budgets`)" 참고
 - **기간 상태**(`Period = {month, mode}`): 사용자가 고른 월·모드는 `domains/finance/ui/FinancePeriodProvider`(React 상태, `app/(main)/finance/layout.tsx`)가 들고 `screens/finance-flow/useFinanceFlowData.ts`가 읽는다. URL 쿼리에 싣지 않는다 — 자동 선택월까지 URL에 박혀 재평가가 봉인되던 버그가 있었고, 새로고침엔 초기화가 의도다
   - 이유: 서브라우트 전환으로 세 탭이 한 컴포넌트가 아니라 탭 간 이어줄 값을 레이아웃의 Provider가 든다. React Query 캐시는 전역이라 쿼리 결과는 동일 키로 자동 공유되므로 이어줘야 하는 값은 이 period뿐이다. 자동 선택월(데이터 있는 최근 달)은 Provider가 아니라 훅 로컬 상태다
+- **거래내역 필터(카테고리 경로·메모 검색어)**는 `FlowPageView`가 소유한다: 예산 대비 행을 누르면 카테고리를 걸면서 메모를 비우고 포커스를 목록으로 옮긴다. 이유: 남은 메모가 함께 걸리면 누른 카테고리가 빈 결과로 보인다. 자산 탭은 월 전량을 이미 받은 목록이라 `AssetTabView`가 목록을 다시 마운트해 비운다(거래 목록을 다시 마운트하면 로딩 줄로 접혀 스크롤 위치가 어긋난다)
 - **`PageHeader` actions**: `FinanceHeader`가 활성 라우트로 분기한다 — 자산 탭은 `NewAssetButton`, 수입/소비/저축 탭은 "예산 관리" 링크와 `NewTransactionButton`(`domains/finance/save-transaction`, "거래내역 등록")이 나란히 노출된다
   - 예산 링크는 `/finance/budgets/{slug}` 일반 페이지이고 해당 탭 type을 고정한다(예산 응답에 type이 없어 경로 슬러그로 싣는다). 등록·수정·복제는 그 페이지 안 `FormDialog`
 
@@ -29,6 +30,7 @@
   - `assetClass`/`market` 라벨은 `useMeta()`의 `labelOf('assetClasses'|'markets', code)`, 루트 카테고리 라벨은 `useAssetCategoryLabel()`로 얻는다(화면에 라벨 맵을 따로 두지 않는다)
   - 카테고리 항목은 응답 기준으로 그린다: 서버가 요약 `categoryBreakdown`·추이 `byCategory`·구성비 CATEGORY에 고정 L1 4개 뒤로 사용자가 만든 자산 루트·관리자가 더한 시스템 루트·기록이 가리키는 삭제된 루트를 sortOrder·이름 순으로 붙인다. `orderedAssetCategoryIds`(고정 L1 + 응답 순서)로 항목·색 순서를 정하고 `assetCategoryColor(orderedIds, id)`로 색을 매겨 세 카드가 같은 색이다. 고정 목록으로 그리면 그 밖의 루트가 빠져 합계·구성비가 100%에 못 미친다
   - 목록에 없는 id(삭제된 루트)는 "삭제된 카테고리"(`DELETED_CATEGORY_LABEL`)로 보이고, 카테고리별 현황에서 그 행은 누를 수 없다(기록 목록 필터로 고를 수 없다). 구성비 범례는 고정 L1과 금액이 잡힌 루트만 올린다. 기록 점검 `missingCategoryIds`에는 사용자 루트도 오며 목록에서 이름을 찾는다
+- **증감 색**: 전월·전년 대비 증감은 자산·수입·소비·저축 모두 회색에 부호로만 보인다. 빨강·파랑은 시세·손익 방향 전용이라, 좋고 나쁨이 항목마다 반대인(부채·소비) 가계부에 쓰면 뜻이 섞인다
 
 ## 가계부 금액 감추기
 

@@ -5,7 +5,7 @@ import { KpiCard, KPI_TILE_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 import { useAccountPricesQuery } from '@domains/account/hooks/useAccountQueries'
 import { cn } from '@shared/lib/utils'
 import { Amount } from '@shared/ui/Amount'
-import { fmtMoneyOrDash, fmtShares, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
+import { fmtMoneyOrDash, fmtShares, fmtSignedPercent, pnlRatioTextClass } from '@shared/lib/format'
 
 // 주식 전략 상세의 전략타입·금액 타일(StrategyMetaSection TILE_VALUE)과 같은 크기·모바일 2열 — 긴 전략타입 이름은 2열 칸에서 두 줄로 접힐 수 있다
 export const TILE = { className: 'p-4 lg:p-5', valueClassName: KPI_TILE_VALUE_CLASS }
@@ -42,7 +42,7 @@ export function HoldingGrid({ accountId, ticker, holdings: holdingsProp, avgPric
         <KpiCard label="평가금액" value={unavailable ? UNAVAILABLE : <Amount value={evalAmount} currency="USD" />} skeleton={loading} {...TILE} />
         <KpiCard
           label="수익률"
-          value={unavailable ? UNAVAILABLE : returnRatio != null ? <span className={pnlTextClass(returnRatio)}>{fmtSignedPercent(returnRatio)}</span> : '-'}
+          value={unavailable ? UNAVAILABLE : returnRatio != null ? <span className={pnlRatioTextClass(returnRatio)}>{fmtSignedPercent(returnRatio)}</span> : '-'}
           skeleton={loading}
           {...TILE}
         />

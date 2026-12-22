@@ -6,6 +6,7 @@ import type { Account } from '@domains/account/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
+import { ACCOUNTS_GRID_CLASS } from './AccountsGridSkeleton'
 import { Button } from '@/components/ui/button'
 
 const PAGE_SIZE = 12
@@ -22,7 +23,7 @@ function AccountCards({ accounts }: Props) {
 
   return (
     <div>
-      <div className="grid grid-cols-1 md:grid-cols-2 xl:grid-cols-3 2xl:grid-cols-4 gap-4">
+      <div className={ACCOUNTS_GRID_CLASS}>
         {visible.map((account) => (
           <AccountCard key={account.id} account={account} />
         ))}

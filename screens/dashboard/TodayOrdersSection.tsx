@@ -160,13 +160,12 @@ export function TodayOrdersSection() {
     const nickname = accounts?.find((a) => a.id === s.accountId)?.nickname
     return (
       <li key={s.id}>
-        {/* 모바일: [종목/유형·별칭 | 상태 | ›] 아래 경고 블록. PC: 종목 | 유형·별칭 | 상태 | 경고 문장 | › 한 줄 */}
+        {/* 모바일: [종목/유형·별칭 | 상태 | ›], PC: [종목 | 유형·별칭 | 상태 | ›]. 경고 문장은 줄 아래 블록 */}
         <Link
           href={`/accounts/${s.accountId}/strategies/${s.id}`}
           className={cn(
             'group grid grid-cols-[minmax(0,1fr)_auto_auto] items-center gap-x-3 border-l-[3px] px-4 py-3 transition-colors active:bg-muted focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-inset focus-visible:ring-ring',
-            // 행마다 grid가 따로라 상태 열을 auto로 두면 경고 문장 시작점이 행마다 달라진다 — 고정 폭
-            'lg:grid-cols-[5rem_12rem_10rem_minmax(0,1fr)_auto] lg:gap-x-4',
+            'lg:grid-cols-[5rem_12rem_minmax(0,1fr)_auto] lg:gap-x-4',
             tier === 'blocked' ? (topTone === 'error' ? 'border-l-status-error' : 'border-l-warn') : RAIL[tier],
           )}
         >
@@ -184,12 +183,11 @@ export function TodayOrdersSection() {
           >
             <OrderStatus strategy={s} preview={preview} labelOf={labelOf} tradeDate={tradeDate} closedTradeDate={closedTradeDate} isLoading={isLoadingRow(s)} />
           </span>
-          <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-fg-soft lg:col-start-5 lg:row-start-1" />
+          <ChevronRight className="size-4 shrink-0 text-muted-foreground transition-colors group-hover:text-brand-fg-soft" />
           {warnings.length > 0 && (
             <div
               className={cn(
                 'col-span-full mt-2 space-y-1 rounded-md px-3 py-2 text-sm',
-                'lg:col-span-1 lg:col-start-4 lg:row-start-1 lg:mt-0 lg:bg-transparent lg:p-0',
                 topTone === 'error' ? 'bg-status-error-bg' : 'bg-warn-bg',
               )}
             >
@@ -206,7 +204,7 @@ export function TodayOrdersSection() {
   }
 
   return (
-    <Surface as="section" size="flush" aria-labelledby={titleId} className="mb-4 overflow-hidden">
+    <Surface as="section" size="flush" aria-labelledby={titleId} className="overflow-hidden">
       <div className="flex flex-wrap items-baseline justify-between gap-x-3 gap-y-1 px-4 pt-4 pb-3 lg:justify-start">
         <SectionTitle id={titleId}>오늘의 주문</SectionTitle>
         {closedTradeDate && <p className="text-sm text-muted-foreground">{`미국 휴장 · ${fmtDate(closedTradeDate)} 주문`}</p>}

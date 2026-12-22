@@ -120,23 +120,41 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     expect(fetchMock).not.toHaveBeenCalled()
   })
 
-  it.each(['GET', 'POST', 'PUT', 'PATCH', 'DELETE'] as const)('관리자 %s 응답은 no-store', async (method) => {
-    const response = await dispatch(method, '/api/admin/users', method === 'GET' || method === 'DELETE' ? undefined : '{}')
+  // 개인 응답은 브라우저 캐시에 남기지 않는다 — 공개 경로만 예외다
+  it.each([
+    ['GET', '/api/accounts'],
+    ['GET', '/api/finance/accounts'],
+    ['GET', '/api/stats/summary'],
+    ['POST', '/api/finance/accounts'],
+    ['DELETE', '/api/orders/o1'],
+    ['GET', '/api/admin/users'],
+  ] as const)('로그인이 필요한 %s %s 응답은 no-store', async (method, path) => {
+    const response = await dispatch(method, path, method === 'POST' ? '{}' : undefined)
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 
-  it('토큰 없는 관리자 401도 no-store', async () => {
-    vi.mocked(getAuthToken).mockResolvedValue(undefined)
-    const response = await dispatch('GET', '/api/admin/users')
-    expect(response.status).toBe(401)
+  it('CSV 내보내기도 no-store', async () => {
+    fetchMock.mockResolvedValueOnce(new Response('a,b', { headers: { 'Content-Type': 'text/csv', 'Content-Disposition': 'attachment; filename=a.csv' } }))
+    const response = await dispatch('GET', '/api/finance/transactions/export')
+    expect(response.status).toBe(200)
     expect(response.headers.get('cache-control')).toBe('no-store')
   })
 
-  it('관리자 오류 응답도 no-store', async () => {
+  it('토큰 없는 401과 업스트림 오류 응답도 no-store', async () => {
     fetchMock.mockResolvedValueOnce(Response.json({ detail: '권한 없음' }, { status: 403 }))
-    const response = await dispatch('GET', '/api/admin/users')
-    expect(response.status).toBe(403)
-    expect(response.headers.get('cache-control')).toBe('no-store')
+    const forbidden = await dispatch('GET', '/api/accounts')
+    expect(forbidden.status).toBe(403)
+    expect(forbidden.headers.get('cache-control')).toBe('no-store')
+
+    vi.mocked(getAuthToken).mockResolvedValue(undefined)
+    const unauthorized = await dispatch('GET', '/api/accounts')
+    expect(unauthorized.status).toBe(401)
+    expect(unauthorized.headers.get('cache-control')).toBe('no-store')
+  })
+
+  it('공개 시세 응답에는 붙이지 않는다', async () => {
+    const response = await dispatch('GET', '/api/market/holidays')
+    expect(response.headers.get('cache-control')).toBeNull()
   })
 
   it('FCM 토큰 삭제는 인코딩된 토큰을 그대로 업스트림에 싣고 204를 돌려준다', async () => {

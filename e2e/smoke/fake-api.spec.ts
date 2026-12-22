@@ -62,4 +62,12 @@ test.describe('관리자 (ADMIN)', () => {
     await expect(page.getByRole('table')).toBeVisible()
     await expect(page.getByRole('columnheader', { name: '닉네임' })).toBeVisible()
   })
+
+  // 표 안의 sr-only 문구(본인 행의 비활성 사유)는 absolute라, 스크롤 상자가 기준 상자가 아니면 페이지 폭을 넓힌다
+  test('모바일에서 사용자 표만 가로로 스크롤되고 페이지는 밀리지 않는다', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/admin/users')
+    await expect(page.getByText('본인 계정은 탈퇴 처리할 수 없습니다')).toBeAttached()
+    expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBeLessThanOrEqual(390)
+  })
 })

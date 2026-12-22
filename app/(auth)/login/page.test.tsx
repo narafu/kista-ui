@@ -75,6 +75,21 @@ describe('LoginPage 카카오 로그인 시작', () => {
   })
 })
 
+describe('LoginPage 오류 안내', () => {
+  it.each([
+    ['cancelled', '카카오 로그인을 취소했습니다.'],
+    ['auth_failed', '카카오 인증에 실패했습니다. 다시 시도해주세요.'],
+    // Object.prototype의 이름도 모르는 오류로 다룬다 — 객체를 그대로 그리면 화면 전체가 500이 된다
+    ['constructor', '알 수 없는 오류가 발생했습니다.'],
+    ['toString', '알 수 없는 오류가 발생했습니다.'],
+  ])('error=%s는 "%s"로 알린다', async (error, message) => {
+    mockApi(metaReply(false))
+    stubSearchParams({ error })
+    render(await LoginPage())
+    expect(screen.getByRole('alert')).toHaveTextContent(message)
+  })
+})
+
 describe('LoginPage 가입 승인 안내', () => {
   beforeEach(() => stubSearchParams({}))
 

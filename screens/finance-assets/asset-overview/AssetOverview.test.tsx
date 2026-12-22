@@ -167,24 +167,13 @@ describe('AssetOverview', () => {
     await waitFor(() => expect(screen.getAllByText('+1,000,000원').length).toBe(2))
   })
 
-  it('대출은 지난달보다 늘면(음수 아닌 델타) 손실 색상으로 표시한다', async () => {
-    mockSummary(monthSummary('2026-08', { loan: 1_500_000 }), monthSummary('2026-07', { loan: 1_000_000 }))
+  it('증감은 늘었든 줄었든 시세 색 없이 부호로만 표시한다', async () => {
+    mockSummary(monthSummary('2026-08', { invest: 1_000_000, loan: 1_500_000 }), monthSummary('2026-07', { invest: 3_000_000, loan: 1_000_000 }))
     renderOverview()
 
-    const loanDelta = await screen.findByText('+500,000원')
-    expect(loanDelta).toHaveClass('text-neg')
-    expect(loanDelta).not.toHaveClass('text-pos')
-  })
-
-  it('지난달과 금액이 같으면(델타 0) 증감을 이익 색상이 아닌 중립 색상으로 표시한다', async () => {
-    mockSummary(monthSummary('2026-08', { invest: 1_000_000 }), monthSummary('2026-07', { invest: 1_000_000 }))
-    renderOverview()
-
-    const zeroDelta = (await screen.findAllByText('+0원'))[0]
-    expect(zeroDelta).toHaveClass('text-muted-foreground')
-    expect(zeroDelta).not.toHaveClass('text-pos')
-    for (const kpiDelta of screen.getAllByText(/^전월대비/)) {
-      expect(kpiDelta).toHaveClass('text-muted-foreground')
+    expect(await screen.findByText('+500,000원')).toHaveClass('text-muted-foreground')
+    for (const delta of [...screen.getAllByText('-2,000,000원'), ...screen.getAllByText(/^전월대비/)]) {
+      expect(delta).toHaveClass('text-muted-foreground')
     }
   })
 

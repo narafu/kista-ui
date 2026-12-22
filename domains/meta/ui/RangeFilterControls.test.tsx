@@ -35,7 +35,7 @@ describe('RangeFilterControls', () => {
     const props = setup({ rangeType: '30d' })
 
     expect(screen.getByRole('button', { name: '30일' })).toHaveAttribute('aria-pressed', 'true')
-    for (const name of ['7일', '전체', '입력']) {
+    for (const name of ['7일', '전체', '직접 입력']) {
       expect(screen.getByRole('button', { name })).toHaveAttribute('aria-pressed', 'false')
     }
     fireEvent.click(screen.getByRole('button', { name: '전체' }))

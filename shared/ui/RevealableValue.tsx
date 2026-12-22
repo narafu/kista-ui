@@ -7,10 +7,12 @@ import { IconButton } from '@shared/ui/IconButton'
 interface Props {
   value: string
   hiddenDisplay?: string
+  /** 무엇을 가렸는지 — 버튼 이름이 "계좌번호 보기"가 된다 */
+  label?: string
   className?: string
 }
 
-export function RevealableValue({ value, hiddenDisplay = '••••••••', className }: Props) {
+export function RevealableValue({ value, hiddenDisplay = '••••••••', label, className }: Props) {
   const [revealed, setRevealed] = useState(false)
 
   return (
@@ -19,7 +21,7 @@ export function RevealableValue({ value, hiddenDisplay = '•••••••�
       <IconButton
         onClick={(e) => { e.stopPropagation(); setRevealed((v) => !v) }}
         className="-m-3.5 shrink-0 hover:bg-transparent"
-        aria-label={revealed ? '숨기기' : '보기'}
+        aria-label={[label, revealed ? '숨기기' : '보기'].filter(Boolean).join(' ')}
       >
         {revealed
           ? <EyeOff className="size-4" />

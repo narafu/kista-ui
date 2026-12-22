@@ -52,7 +52,6 @@ export function FinanceSummary({ type, isLoading, period, onPeriodChange, today 
           <p className="py-8 text-center text-sm text-muted-foreground">표시할 거래내역이 없습니다.</p>
         ) : (
           <FinanceKpis
-            type={type}
             mode={period.mode}
             total={summary.total}
             count={summary.count}

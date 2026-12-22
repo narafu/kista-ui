@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import type { BenchmarkComparisonQuery, EtfBenchmarkSymbol, EtfRequestSymbol } from '@domains/stats/model/types'
+import { CUSTOM_RANGE_LABEL } from '@domains/meta/model/rangeLabel'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { DEFAULT_HOUSING_REGION_CODE } from '@domains/stats/lib/housingRegionDefaults'
 import type { PeriodQuery } from '@shared/lib/date-range'
@@ -101,7 +102,7 @@ export function useBenchmarkFilters(
   const periodQuery = resolvePeriod(asset, tab, defaultTo)
   const periodOptions = [
     ...BENCHMARK_PERIOD_CODES.map((code) => ({ value: code, label: labelOf('dateRangePresets', code) })),
-    { value: 'CUSTOM' as const, label: '직접' },
+    { value: 'CUSTOM' as const, label: CUSTOM_RANGE_LABEL },
   ]
 
   return {

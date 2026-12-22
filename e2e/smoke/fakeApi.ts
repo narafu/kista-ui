@@ -16,8 +16,16 @@ const routes: ApiHandlers = {
   // 계좌가 하나도 없으면 대시보드가 빈 안내(DashboardEmpty)를 그려 개요·오늘의 주문을 볼 수 없다
   'GET /api/accounts': { items: [account()] },
   // 빈 목록이면 사용자 표가 그려지지 않는다
+  // 관리자 스모크의 로그인 계정 — 사용자 목록의 본인 행과 id가 같다
+  'GET /api/auth/me': {
+    id: 'e2e-admin', nickname: 'e2e 관리자', status: 'ACTIVE', role: 'ADMIN',
+    hasTelegram: false, notificationChannel: 'NONE', notificationPrefs: {}, strategySuggestions: [],
+  },
   'GET /api/admin/users': {
-    items: [{ id: 'e2e-user', nickname: 'e2e 사용자', status: 'ACTIVE', role: 'USER', createdAt: '2026-12-01T00:00:00Z' }],
+    items: [
+      { id: 'e2e-user', nickname: 'e2e 사용자', status: 'ACTIVE', role: 'USER', createdAt: '2026-12-01T00:00:00Z' },
+      { id: 'e2e-admin', nickname: 'e2e 관리자', status: 'ACTIVE', role: 'ADMIN', createdAt: '2026-12-01T00:00:00Z' },
+    ],
     hasMore: false,
     nextCursor: null,
   },

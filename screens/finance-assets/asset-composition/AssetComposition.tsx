@@ -35,7 +35,7 @@ export function AssetComposition({ className, month, range, onRangeChange }: Pro
           <SegmentedToggle aria-label="구성비 기간" options={MONTHLY_TREND_RANGE_OPTIONS} value={range} onChange={onRangeChange} />
         </div>
       </div>
-      <div className="px-2 pb-4 sm:px-6 sm:pb-6">
+      <div className="px-4">
         <AssetCompositionInner month={month} range={range} />
       </div>
     </Surface>

@@ -5,7 +5,7 @@ import { AccountDetailContent } from '@screens/account-detail/AccountDetailConte
 import { requirePageToken } from '@shared/lib/auth/token'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { createServerApi } from '@shared/api/client'
-import { ApiError } from '@shared/api/errors'
+import { nullIfMissing } from '@shared/api/errors'
 import type { Account } from '@domains/account/model/types'
 import { seedOrderPreviews } from '@domains/strategy/order/model/seedOrderPreviews'
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
@@ -28,10 +28,7 @@ export default async function AccountDetailPage({ params }: Props) {
   const accountPath = { params: { path: { id } } }
   const account = (await queryClient
     .fetchQuery(serverApi.queryOptions('get', '/api/accounts/{id}', accountPath))
-    .catch((e) => {
-      if (e instanceof ApiError && e.status === 404) return null
-      throw e
-    })) as Account | null
+    .catch(nullIfMissing)) as Account | null
   if (!account) {
     return notFound()
   }

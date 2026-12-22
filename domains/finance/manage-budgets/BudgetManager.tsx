@@ -13,7 +13,7 @@ import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { ALL_FILTER_VALUE, CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
-import { fmtKrw, todayKst } from '@shared/lib/format'
+import { fmtKrw, fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { collectSubtreeIds, getCascadeLevels, getCategoryPath } from '@domains/finance/lib/categoryTree'
@@ -42,11 +42,19 @@ type StatusFilter = 'ALL' | BudgetStatus
 const STATUS_VALUES: StatusFilter[] = ['ALL', 'UPCOMING', 'ACTIVE', 'ENDED']
 const parseStatus = (raw: string | null): StatusFilter => STATUS_VALUES.find((v) => v === raw) ?? 'ACTIVE'
 
-// 시작 전(예정)을 따로 둔다 — 진행중이 아니면 전부 종료로 묶으면 시작일이 미래인 예산이 "종료"에 섞인다.
+// 시작 전(예정)을 따로 둔다 — 진행 중이 아니면 전부 종료로 묶으면 시작일이 미래인 예산이 "종료"에 섞인다.
 function budgetStatus(budget: FinanceBudget, today: string): BudgetStatus {
   if (budget.applyStartDate > today) return 'UPCOMING'
   if (budget.applyEndDate && budget.applyEndDate < today) return 'ENDED'
   return 'ACTIVE'
+}
+
+// 등록 폼이 월 단위로 고르므로 목록도 월로 보인다("2026년 1월부터", "2026년 1월 ~ 2026년 3월")
+function budgetPeriodText({ applyStartDate, applyEndDate }: FinanceBudget): string {
+  const start = fmtYearMonthKo(applyStartDate.slice(0, 7))
+  if (!applyEndDate) return `${start}부터`
+  const end = fmtYearMonthKo(applyEndDate.slice(0, 7))
+  return start === end ? start : `${start} ~ ${end}`
 }
 
 // 예산 유형은 이 컴포넌트가 스스로 고르지 않는다 — 호출 라우트(/finance/budgets/[type])가
@@ -122,7 +130,7 @@ export function BudgetManager({ type }: Props) {
           items={[
             { value: 'ALL', label: '전체 상태' },
             { value: 'UPCOMING', label: '예정' },
-            { value: 'ACTIVE', label: '진행중' },
+            { value: 'ACTIVE', label: '진행 중' },
             { value: 'ENDED', label: '종료' },
           ]}
           value={statusFilter}
@@ -132,7 +140,7 @@ export function BudgetManager({ type }: Props) {
           <SelectContent>
             <SelectItem value="ALL">전체 상태</SelectItem>
             <SelectItem value="UPCOMING">예정</SelectItem>
-            <SelectItem value="ACTIVE">진행중</SelectItem>
+            <SelectItem value="ACTIVE">진행 중</SelectItem>
             <SelectItem value="ENDED">종료</SelectItem>
           </SelectContent>
         </Select>
@@ -167,7 +175,7 @@ export function BudgetManager({ type }: Props) {
                         {parentPath && <span className="font-normal text-muted-foreground">{parentPath} › </span>}
                         {categoryName}
                       </p>
-                      {/* 기본 필터가 진행중이라 진행중 배지는 생략 — 예외 상태만 표시 */}
+                      {/* 기본 필터가 진행 중이라 진행 중 배지는 생략 — 예외 상태만 표시 */}
                       {status === 'UPCOMING' && <Badge tone="info">예정</Badge>}
                       {status === 'ENDED' && <Badge tone="neutral">종료</Badge>}
                       <GroupSharedBadge groupId={budget.groupId} />
@@ -176,9 +184,7 @@ export function BudgetManager({ type }: Props) {
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <p className="min-w-0 flex-1 text-xs text-muted-foreground">
-                      {/* 좁은 화면에서 날짜 중간이 끊기지 않게 날짜 단위로만 줄바꿈 */}
-                      <span className="whitespace-nowrap">{budget.applyStartDate}</span>{' '}
-                      <span className="whitespace-nowrap">~ {budget.applyEndDate ?? '무기한'}</span>
+                      {budgetPeriodText(budget)}
                     </p>
                     <ShareableRowActions
                       itemLabel={`${categoryName} 예산`}

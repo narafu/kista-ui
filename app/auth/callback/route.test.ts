@@ -50,7 +50,7 @@ describe('/auth/callback GET', () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     const res = await GET(makeRequest(`?error=access_denied&state=${STATE}`, stateCookie(STATE, '/accounts/new')))
     const location = new URL(res.headers.get('location')!)
-    expect(location.searchParams.get('error')).toBe('no_code')
+    expect(location.searchParams.get('error')).toBe('cancelled')
     expect(location.searchParams.get('next')).toBe('/accounts/new')
     expectStateCookieCleared(res)
   })

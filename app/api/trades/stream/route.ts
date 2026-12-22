@@ -48,7 +48,7 @@ export async function GET(request: NextRequest) {
   return new Response(upstream.body as BodyInit, {
     headers: {
       'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': 'no-store',
       Connection: 'keep-alive',
     },
   })

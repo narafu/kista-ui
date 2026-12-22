@@ -1,18 +1,21 @@
 import Image from 'next/image'
+import { dehydrate } from '@tanstack/react-query'
 import { XCircle } from 'lucide-react'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { GlassCard } from '@shared/ui/glass-card/GlassCard'
 import { BrandWordmark } from '@shared/ui/glass-card/BrandWordmark'
 import { LogoutButton } from '@domains/user/logout/LogoutButton'
-import { RejectedReapplyButton } from '@domains/user/reapply/RejectedReapplyButton'
+import { ReapplyButton } from '@domains/user/reapply/ReapplyButton'
 import { PendingStatusWatcher } from '@screens/pending/PendingStatusWatcher'
 
 export default async function RejectedPage() {
-  // 반려 토큰은 /me가 401일 수 있어 서버에서 읽고, 실패하면 버튼이 서버 거절에 맡긴다
+  // 반려 토큰은 /me가 401일 수 있다 — 실패한 조회는 넘기지 않으므로 브라우저가 AT를 갱신하며 다시 받는다
   const token = await getAuthToken()
-  const me = token ? await createQueryClient().fetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me')).catch(() => undefined) : undefined
+  const queryClient = createQueryClient()
+  if (token) await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/auth/me'))
 
   return (
     <GlassCard maxWidth="480px" topBar={<><BrandWordmark /><LogoutButton /></>}>
@@ -33,8 +36,13 @@ export default async function RejectedPage() {
           재신청하거나 관리자에게 문의해주세요.
         </p>
 
-        <RejectedReapplyButton reapplyAvailableAt={me?.reapplyAvailableAt} />
-        <PendingStatusWatcher here="/rejected" />
+        <HydrationBoundary state={dehydrate(queryClient)}>
+          <ReapplyButton redirectTo="/pending" />
+          <PendingStatusWatcher here="/rejected" />
+        </HydrationBoundary>
+        <p className="text-sm text-muted-foreground mt-2.5 text-center">
+          재신청은 24시간에 한 번만 가능합니다.
+        </p>
     </GlassCard>
   )
 }

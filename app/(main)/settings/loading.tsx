@@ -10,7 +10,7 @@ export default function SettingsLoading() {
           <Skeleton className="h-8 w-28" />
         </div>
       </div>
-      <div className="flex flex-col gap-[18px]">
+      <div className="flex flex-col gap-4">
         {Array.from({ length: 4 }).map((_, i) => (
           <CardSkeleton key={i} className="h-40" />
         ))}

@@ -25,7 +25,11 @@ describe('DeleteAccountButton', () => {
     renderApp(<DeleteAccountButton />)
 
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }))
-    await user.click(screen.getByRole('button', { name: '탈퇴 확인' }))
+    expect(screen.getByText(/가계부 기록/, { selector: '[role=alertdialog] *' })).toBeInTheDocument()
+    const confirm = screen.getByRole('button', { name: '탈퇴 확인' })
+    expect(confirm).toBeDisabled()
+    await user.type(screen.getByRole('textbox', { name: '회원 탈퇴 입력' }), '회원 탈퇴')
+    await user.click(confirm)
 
     await waitFor(() => expect(requests).toHaveLength(1))
     expect(requests[0]).toMatchObject({ method: 'DELETE', path: '/api/auth/me' })

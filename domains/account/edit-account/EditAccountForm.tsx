@@ -58,7 +58,7 @@ export function EditAccountForm({ account }: Props) {
   const deleteBlocked = deleteMutation.isPending || leaving
   // 칸은 비워 두므로(위 defaultValues) 지금 저장된 만료일을 안내에 보여 빈칸이 "만료일 없음"으로 읽히지 않게 한다
   const savedExpiry = account.apiKeyExpiry?.expiresOn
-  const expiryHint = `${savedExpiry ? `지금 만료일은 ${fmtDate(savedExpiry)}입니다. ` : ''}증권사에서 확인한 실제 만료일로 바꿀 때만 입력하세요`
+  const expiryHint = `${savedExpiry ? `지금 만료일은 ${fmtDate(savedExpiry)}입니다. ` : ''}증권사에서 확인한 실제 만료일로 바꿀 때만 입력하세요.`
 
   function handleDelete() {
     deleteMutation.mutate({ params: { path: { id: account.id } } }, {
@@ -71,10 +71,10 @@ export function EditAccountForm({ account }: Props) {
   }
 
   return (
-    <div className="max-w-xl space-y-4">
+    <div className="space-y-4">
       <Surface>
         <form onSubmit={form.submit} className="space-y-4">
-          <SectionTitle className="mb-1">계좌 정보 수정</SectionTitle>
+          <SectionTitle>계좌 정보 수정</SectionTitle>
 
           <FormField control={form.control} name="nickname" label="계좌 별칭" required>
             {(f) => <Input {...f} className="h-12" disabled={form.isPending} maxLength={100} />}
@@ -89,7 +89,7 @@ export function EditAccountForm({ account }: Props) {
                 className="h-12"
                 disabled
               />
-              <p className="text-sm text-muted-foreground">계좌번호는 변경할 수 없습니다</p>
+              <p className="text-sm text-muted-foreground">계좌번호는 변경할 수 없습니다.</p>
             </div>
           )}
 

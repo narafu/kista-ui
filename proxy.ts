@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import { KISTA_TOKEN_COOKIE, RT_COOKIE } from '@shared/lib/auth/cookies'
 import { isJwtExpired, readJwtClaims } from '@shared/lib/auth/jwt'
 import { REFRESH_UNAVAILABLE, refreshAccessToken } from '@shared/lib/auth/refresh'
+import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { landingPath, SESSION_STATUSES, writeSession } from '@shared/lib/auth/session'
 // '/dashboard'는 비회원도 접근 가능 — 보호 경로 아님 (감사 A-01·S-01 이후 정책 변경)
 // '/stats/benchmark'(본인 투자 성과 비교)·'/stats/backtest'는 '/stats' 서브라우트라 이 prefix로 커버됨
@@ -47,7 +48,7 @@ export async function proxy(request: NextRequest) {
     request.headers.get('purpose') === 'prefetch'
   if (isPrefetch) {
     // 상태·역할 분기는 클레임만 읽으면 돼 prefetch에도 적용한다(만료·클레임 없는 AT는 갱신하지 않고 그대로 둔다)
-    const landing = !isJwtExpired(token) && hasSessionStatus(token) ? landingFor(token, pathname) : null
+    const landing = !isJwtExpired(token) && hasSessionStatus(token) ? landingFor(token, request.nextUrl) : null
     return landing ? redirectTo(landing, request) : NextResponse.next({ request: { headers: requestHeaders } })
   }
 
@@ -84,15 +85,19 @@ export async function proxy(request: NextRequest) {
   // 상태·역할은 AT 클레임에서 읽는다(지침서 11의 1절 (나)). 상태가 바뀌면 api가 옛 AT를 TOKEN_STALE_ROLE로 거절해 브라우저가 갱신한다.
   // 갱신하고도 status가 없으면 상태를 알 수 없다 — 이 요청에서 다시 갱신하지 않고 보호 경로는 열지 않는다
   if (!hasSessionStatus(token)) return finalize(failDest())
-  const landing = landingFor(token, pathname)
+  const landing = landingFor(token, request.nextUrl)
   if (landing) return finalize(redirectTo(landing, request))
   return finalize(NextResponse.next({ request: { headers: requestHeaders } }))
 }
 
 // hasSessionStatus가 참인 토큰에만 부른다
-function landingFor(token: string, pathname: string): string | null {
+function landingFor(token: string, { pathname, searchParams }: NextRequest['nextUrl']): string | null {
   const claims = readJwtClaims(token)!
-  return landingPath({ status: claims.status!, role: claims.role }, pathname)
+  const user = { status: claims.status!, role: claims.role }
+  const landing = landingPath(user, pathname)
+  // 이미 로그인한 사용자가 로그인 화면을 열면 원래 가려던 곳으로 — 갈 수 없는 곳이면(대기·반려·비관리자) 상태가 정한 화면으로
+  const next = landing && pathname === '/login' ? safeRedirectPath(searchParams.get('next')) : null
+  return next && !landingPath(user, next.split('?')[0]) ? next : landing
 }
 
 function hasSessionStatus(token: string): boolean {
@@ -100,9 +105,12 @@ function hasSessionStatus(token: string): boolean {
   return !!status && SESSION_STATUSES.has(status)
 }
 
-function redirectTo(pathname: string, request: NextRequest): NextResponse {
+// 원래 주소의 쿼리는 버린다 — /login?error=…가 /dashboard까지 따라가면 로그인돼 있는데 세션 만료 안내가 뜬다
+function redirectTo(path: string, request: NextRequest): NextResponse {
+  const { pathname, search } = new URL(path, request.nextUrl)
   const url = request.nextUrl.clone()
   url.pathname = pathname
+  url.search = search
   return NextResponse.redirect(url)
 }
 

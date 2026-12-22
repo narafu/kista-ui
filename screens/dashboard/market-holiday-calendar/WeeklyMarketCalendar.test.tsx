@@ -129,14 +129,14 @@ describe('WeeklyMarketCalendar', () => {
     expect(await screen.findByText('거래 내역을 불러오지 못했습니다.')).toBeInTheDocument()
   })
 
-  it('stacks label and amount on narrow cells and keeps one line from sm up', async () => {
+  it('좁은 격자에서는 라벨과 금액을 두 줄로 쌓고 격자가 넓으면 한 줄로 쓴다', async () => {
     calendarApi(withTrades(day('2026-06-30', usd({ buyAmount: 12345, buyCount: 1 }))))
     renderCalendar()
 
     const badge = await screen.findByTitle('매수 $12,345.00')
     expect(badge).toHaveTextContent('매수 $12K')
-    expect(badge).toHaveClass('sm:whitespace-nowrap')
-    expect(badge.querySelector('br')).toHaveClass('sm:hidden')
+    expect(badge).toHaveClass('@lg:whitespace-nowrap')
+    expect(badge.querySelector('br')).toHaveClass('@lg:hidden')
   })
 
   it('앞뒤 주 칸도 라벨·금액 배지를 같은 규칙으로 그린다', async () => {

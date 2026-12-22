@@ -22,7 +22,7 @@ import { AXIS_TICK, CHART_INITIAL_DIMENSION, TOOLTIP_CONTENT_STYLE, TOOLTIP_CURS
 const CHART = { line: LineChart, area: AreaChart, bar: BarChart }
 
 const HEIGHT = {
-  sm: 'h-[120px]',
+  sm: 'h-[100px]',
   md: 'h-[240px] sm:h-[280px]',
   lg: 'h-[240px] sm:h-[320px]',
   /** flex 부모의 남은 높이를 채운다(조작 행이 위에 있는 카드) */

@@ -91,6 +91,11 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
         ))}
       </div>
 
+      {currentChannel === 'NONE' && (
+        <p className="text-sm mt-2 text-muted-foreground">
+          알림이 꺼져 있습니다. 아래 알림을 받으려면 알림 수단을 선택하세요.
+        </p>
+      )}
       {needsTelegram && (
         <p className="text-sm mt-2 text-warn">
           텔레그램 알림을 받으려면 위에서 텔레그램 봇을 먼저 연결해주세요.

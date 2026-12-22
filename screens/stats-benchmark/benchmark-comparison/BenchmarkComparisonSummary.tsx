@@ -1,7 +1,7 @@
 import { Surface } from '@shared/ui/Surface'
 import type { Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'
-import { pnlTextClass, fmtSignedPercent, fmtSignedPercentPoint } from '@shared/lib/format'
+import { fmtSignedPercent, fmtSignedPercentPoint, pnlRatioTextClass } from '@shared/lib/format'
 import type { BenchmarkSummary as BenchmarkSummaryData } from '@domains/stats/model/types'
 import { TableHeadCell } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
@@ -49,7 +49,7 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
           <p className="text-xs font-medium text-muted-foreground">초과 성과</p>
           <p className={cn(
             'mt-1 break-words text-3xl font-bold tabular-nums sm:text-4xl',
-            summary.excessReturn != null && pnlTextClass(summary.excessReturn),
+            summary.excessReturn != null && pnlRatioTextClass(summary.excessReturn),
           )}>
             {fmtSignedPercentPoint(summary.excessReturn)}
           </p>
@@ -59,7 +59,7 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
           <p className="text-xs font-medium text-muted-foreground">투자 누적 수익률</p>
           <p className={cn(
             'mt-1 break-words text-xl font-bold tabular-nums sm:text-2xl',
-            summary.investmentCumulativeReturn != null && pnlTextClass(summary.investmentCumulativeReturn),
+            summary.investmentCumulativeReturn != null && pnlRatioTextClass(summary.investmentCumulativeReturn),
           )}>
             {fmtSignedPercent(summary.investmentCumulativeReturn)}
           </p>
@@ -71,7 +71,7 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
           <p className="text-xs font-medium text-muted-foreground">벤치마크 누적 수익률</p>
           <p className={cn(
             'mt-1 break-words text-xl font-bold tabular-nums sm:text-2xl',
-            summary.benchmarkCumulativeReturn != null && pnlTextClass(summary.benchmarkCumulativeReturn),
+            summary.benchmarkCumulativeReturn != null && pnlRatioTextClass(summary.benchmarkCumulativeReturn),
           )}>
             {fmtSignedPercent(summary.benchmarkCumulativeReturn)}
           </p>
@@ -107,13 +107,13 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
                   </th>
                   <TableDataCell className={cn(
                     'px-2 tabular-nums sm:px-4',
-                    !metric.neutral && investmentValue != null && pnlTextClass(investmentValue),
+                    !metric.neutral && investmentValue != null && pnlRatioTextClass(investmentValue, 2),
                   )}>
                     {fmtSignedPercent(investmentValue, 2)}
                   </TableDataCell>
                   <TableDataCell className={cn(
                     'px-2 tabular-nums sm:px-4',
-                    !metric.neutral && benchmarkValue != null && pnlTextClass(benchmarkValue),
+                    !metric.neutral && benchmarkValue != null && pnlRatioTextClass(benchmarkValue, 2),
                   )}>
                     {fmtSignedPercent(benchmarkValue, 2)}
                   </TableDataCell>

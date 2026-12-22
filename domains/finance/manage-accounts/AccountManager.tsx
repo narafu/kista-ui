@@ -101,7 +101,7 @@ export function AccountManager() {
       {accounts.length > 0 && (
         <div className="flex items-center gap-2">
           <Select
-            items={[{ value: 'ALL', label: '전체' }, ...meta.financeAccountTypes.map((t) => ({ value: t.code, label: t.label }))]}
+            items={[{ value: 'ALL', label: '유형 전체' }, ...meta.financeAccountTypes.map((t) => ({ value: t.code, label: t.label }))]}
             value={typeFilter}
             onValueChange={(value) => { if (value) setTypeFilter(value as FinanceAccountType | 'ALL') }}
           >
@@ -109,7 +109,7 @@ export function AccountManager() {
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
-              <SelectItem value="ALL">전체</SelectItem>
+              <SelectItem value="ALL">유형 전체</SelectItem>
               {meta.financeAccountTypes.map((t) => <SelectItem key={t.code} value={t.code}>{t.label}</SelectItem>)}
             </SelectContent>
           </Select>

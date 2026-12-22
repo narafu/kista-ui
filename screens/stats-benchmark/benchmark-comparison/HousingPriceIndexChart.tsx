@@ -8,7 +8,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { fmtDate, pnlTextClass } from '@shared/lib/format'
+import { fmtDate, pnlRatioTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { formatBenchmarkAxisWeek, formatBenchmarkDate, formatIndexValue, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
 
@@ -37,7 +37,7 @@ export function HousingPriceIndexChart({ enabled, period, regionCode, regionLabe
       <div className="px-4 pb-3">
         <SectionTitle className="flex flex-wrap items-center gap-1.5">
           {regionLabel} 아파트 매매가격지수
-          <span className={cn('text-xs', badge.value == null ? 'text-muted-foreground' : pnlTextClass(badge.value))}>
+          <span className={cn('text-xs', pnlRatioTextClass(badge.value))}>
             {badge.text}
           </span>
         </SectionTitle>
@@ -45,7 +45,7 @@ export function HousingPriceIndexChart({ enabled, period, regionCode, regionLabe
           KB Land 주간 조사일 기준 · 투자 기록과 비교하지 않는 원본 지수입니다. {GROWTH_BADGE_NOTE}
         </p>
       </div>
-      <div className="px-2 pb-4 sm:px-6 sm:pb-6">
+      <div className="px-4">
         <AsyncSection
           data={data}
           isLoading={query.isLoading}

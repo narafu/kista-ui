@@ -11,7 +11,7 @@ import { $api } from '@shared/api/client'
 import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
 import type { HousingBenchmarkRegion } from '@domains/stats/model/types'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { fmtDate, fmtKrwEok, pnlTextClass } from '@shared/lib/format'
+import { fmtDate, fmtKrwEok, pnlRatioTextClass } from '@shared/lib/format'
 import { cn, toSelectValue } from '@shared/lib/utils'
 import { formatBenchmarkAxisMonth, formatBenchmarkMonth, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
 
@@ -106,7 +106,7 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
                     style={{ backgroundColor: series.color }}
                   />
                   {series.label}
-                  <span className={cn('text-xs', badge.value == null ? 'text-muted-foreground' : pnlTextClass(badge.value))}>
+                  <span className={cn('text-xs', pnlRatioTextClass(badge.value))}>
                     {badge.text}
                   </span>
                 </span>
@@ -115,7 +115,7 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
           </div>
         </div>
       </div>
-      <div className="px-2 pb-4 sm:px-6 sm:pb-6">
+      <div className="px-4">
         <AsyncSection
           data={data}
           isLoading={query.isLoading}

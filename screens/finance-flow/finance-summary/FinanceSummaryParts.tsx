@@ -4,10 +4,9 @@ import type { ReactNode } from 'react'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
 import { YearSelect } from '@shared/ui/YearSelect'
-import { pnlTextClass, ratioToPercent } from '@shared/lib/format'
+import { ratioToPercent } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
-import type { FinanceCategoryType } from '@domains/finance/model/types'
 import type { Period, PeriodMode } from '@domains/finance/lib/period'
 import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 
@@ -50,10 +49,10 @@ export function PeriodControls({ period, onPeriodChange, today }: {
   )
 }
 
-// 소비는 늘어난 게 나쁜 신호라 색상 부호를 뒤집는다(AssetOverview의 부채 델타 반전과 동일 이유).
-function deltaLabel(label: string, delta: number, type: FinanceCategoryType) {
+// 증감은 색 없이 부호로만 보인다 — 빨강·파랑은 시세·손익 방향이라 수입·소비의 증감에 쓰면 뜻이 섞인다
+function deltaLabel(label: string, delta: number) {
   return (
-    <span className={cn('tabular-nums', pnlTextClass(type === 'EXPENSE' ? -delta : delta))}>
+    <span className="text-muted-foreground tabular-nums">
       {label} <Amount value={delta} currency="KRW" signed />
     </span>
   )
@@ -63,15 +62,13 @@ function totalSub(
   mode: PeriodMode,
   previousDelta: number | null,
   previousYearDelta: number | null,
-  type: FinanceCategoryType,
 ): ReactNode {
-  if (mode === 'monthly' && previousDelta !== null) return deltaLabel('전월대비', previousDelta, type)
-  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel('전년대비', previousYearDelta, type)
+  if (mode === 'monthly' && previousDelta !== null) return deltaLabel('전월대비', previousDelta)
+  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel('전년대비', previousYearDelta)
   return undefined
 }
 
-export function FinanceKpis({ type, mode, total, count, previousDelta, previousYearDelta, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel }: {
-  type: FinanceCategoryType
+export function FinanceKpis({ mode, total, count, previousDelta, previousYearDelta, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel }: {
   mode: PeriodMode
   total: number
   count: number
@@ -87,7 +84,7 @@ export function FinanceKpis({ type, mode, total, count, previousDelta, previousY
       <KpiCard
         label="합계"
         value={<Amount value={total} currency="KRW" />}
-        sub={totalSub(mode, previousDelta, previousYearDelta, type)}
+        sub={totalSub(mode, previousDelta, previousYearDelta)}
         valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
       {incomeRatio !== null && (

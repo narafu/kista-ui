@@ -50,6 +50,7 @@ export function GroupMemberList({ groupId, members, isOwner, myUserId }: Props) 
             <Button
               type="button"
               variant="destructive"
+              aria-label={`${memberLabel(member)} 추방`}
               size="sm"
               onClick={() => setKickTarget(member)}
               disabled={mutation.isPending}

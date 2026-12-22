@@ -4,9 +4,9 @@ import { notFound } from 'next/navigation'
 import { StrategyDetailContent } from '@screens/strategy-detail/StrategyDetailContent'
 import { requirePageToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
-import { ApiError } from '@shared/api/errors'
+import { nullIfMissing } from '@shared/api/errors'
 import type { Account } from '@domains/account/model/types'
-import { isOpenableStrategy, nullIfMissingStrategy } from '@domains/strategy/model/serverLookup'
+import { isOpenableStrategy } from '@domains/strategy/model/serverLookup'
 import { type Strategy } from '@domains/strategy/model/types'
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
@@ -25,13 +25,9 @@ export default async function StrategyDetailPage({ params }: Props) {
 
   const queryClient = createQueryClient()
   const serverApi = createServerApi(token)
-  const notFoundAsNull = (e: unknown) => {
-    if (e instanceof ApiError && e.status === 404) return null
-    throw e
-  }
   const [accountResult, strategyResult] = await Promise.allSettled([
-    queryClient.fetchQuery(serverApi.queryOptions('get', '/api/accounts/{id}', { params: { path: { id } } })).catch(notFoundAsNull),
-    queryClient.fetchQuery(serverApi.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: sid } } })).catch(nullIfMissingStrategy),
+    queryClient.fetchQuery(serverApi.queryOptions('get', '/api/accounts/{id}', { params: { path: { id } } })).catch(nullIfMissing),
+    queryClient.fetchQuery(serverApi.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: sid } } })).catch(nullIfMissing),
   ])
   if (accountResult.status === 'rejected') throw accountResult.reason
   if (strategyResult.status === 'rejected') throw strategyResult.reason

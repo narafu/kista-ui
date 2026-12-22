@@ -446,4 +446,38 @@ describe('AssetRecordList', () => {
 
     await waitFor(() => expect(screen.queryByText(/선택됨/)).not.toBeInTheDocument())
   })
+
+  it('전체 선택은 보이는 행을 모두 고르고 다시 누르면 비우며, 필터를 바꾸면 선택이 풀린다', async () => {
+    const user = userEvent.setup()
+    setup({ snapshots: [snapshot({ id: 'a1', memo: '비상금' }), snapshot({ id: 'a2', memo: '적립' })] })
+    renderList()
+
+    const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
+    const selectAll = within(desktopTable).getByRole('checkbox', { name: '전체 선택' })
+    await user.click(selectAll)
+    expect(screen.getByText('2건 선택됨')).toBeInTheDocument()
+    expect(selectAll).toBeChecked()
+
+    await user.click(within(desktopTable).getAllByRole('checkbox')[1])
+    expect(screen.getByText('1건 선택됨')).toBeInTheDocument()
+    expect(selectAll).toBePartiallyChecked()
+
+    await user.click(selectAll)
+    await user.click(selectAll)
+    expect(screen.queryByText(/선택됨/)).not.toBeInTheDocument()
+
+    await user.click(selectAll)
+    await user.type(screen.getByRole('searchbox', { name: '메모 검색' }), '비상금')
+    expect(screen.queryByText(/선택됨/)).not.toBeInTheDocument()
+  })
+
+  it('금액 헤더 정렬은 문자열이 아니라 숫자 크기로 비교한다', async () => {
+    const user = userEvent.setup()
+    setup({ snapshots: [snapshot({ id: 'a1', amount: 9_000, memo: '작은' }), snapshot({ id: 'a2', amount: 10_000, memo: '큰' })] })
+    renderList()
+    const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
+
+    await user.click(within(desktopTable).getByRole('button', { name: /금액/ }))
+    expect(within(within(desktopTable).getAllByRole('row')[1]).getByText('큰')).toBeInTheDocument()
+  })
 })

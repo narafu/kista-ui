@@ -2,10 +2,14 @@ import { NextResponse, type NextRequest } from 'next/server'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { getApiBaseUrl } from '@shared/lib/env'
 import { clearSession } from '@shared/lib/auth/session'
-import { fetchUpstream, noContent, relayUpstreamError, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
+import { fetchUpstream, noContent, noStore, relayUpstreamError, unauthorizedJson } from '@shared/lib/proxy/routeHelpers'
 import { rejectCrossSiteWrite } from '@shared/lib/proxy/originGuard'
 
 export async function GET() {
+  return noStore(await getMe())
+}
+
+async function getMe() {
   const token = await getAuthToken()
   if (!token) return unauthorizedJson()
 
@@ -20,9 +24,10 @@ export async function GET() {
 }
 
 export async function DELETE(request: NextRequest) {
-  const crossSite = rejectCrossSiteWrite(request)
-  if (crossSite) return crossSite
+  return rejectCrossSiteWrite(request) ?? noStore(await deleteMe())
+}
 
+async function deleteMe() {
   const token = await getAuthToken()
   if (!token) return unauthorizedJson()
 

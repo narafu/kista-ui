@@ -11,6 +11,13 @@ export class ApiError extends Error {
   }
 }
 
+// 단건 GET의 "없음" — 404, 남의 리소스(403), 형식이 틀린 id(400). 페이지가 not-found로 보낸다.
+// 403을 오류 화면으로 보이면 그 id의 리소스가 있다는 것도 드러난다. 그 밖의 실패는 던진다(전송 실패를 없는 리소스로 위장하지 않는다)
+export function nullIfMissing(e: unknown): null {
+  if (e instanceof ApiError && (e.status === 400 || e.status === 403 || e.status === 404)) return null
+  throw e
+}
+
 export const SERVER_RESTART_MESSAGE = '서버를 재시작 중이거나 일시적으로 연결할 수 없습니다. 잠시 후 다시 시도해주세요.'
 
 // 조회 실패 안내 전용. 502·503을 재시작으로 본다. 서버 문구(detail)가 온 502·503은 증권사 장애(503 BROKER_UNAVAILABLE)·

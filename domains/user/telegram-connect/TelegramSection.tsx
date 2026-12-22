@@ -1,16 +1,10 @@
 'use client'
 
-import { useState } from 'react'
 import { Send, Check } from 'lucide-react'
-import { toast } from 'sonner'
-import { Button } from '@/components/ui/button'
-import { Input } from '@/components/ui/input'
 import { Badge } from '@shared/ui/Badge'
-import { FormActions } from '@shared/ui/FormActions'
-import { FormField } from '@shared/ui/form/FormField'
-import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
-import { $api } from '@shared/api/client'
 import type { NotificationChannel } from '@domains/user/model/types'
+import { TelegramConnectForm } from './TelegramConnectForm'
+import { TelegramDisconnectButton } from './TelegramDisconnectButton'
 import { useTelegramConnectForm } from './useTelegramConnectForm'
 
 interface Props {
@@ -20,10 +14,7 @@ interface Props {
 }
 
 export function TelegramSection({ hasTelegram, telegramBotUsername, currentChannel }: Props) {
-  const [isDisconnectOpen, setIsDisconnectOpen] = useState(false)
   const form = useTelegramConnectForm(currentChannel)
-  const deleteMutation = $api.useMutation('delete', '/api/settings/telegram', { meta: { invalidates: ['/api/auth/me'] } })
-  const isDeleteLoading = deleteMutation.isPending
 
   return (
     <div className="flex flex-col gap-4">
@@ -44,51 +35,19 @@ export function TelegramSection({ hasTelegram, telegramBotUsername, currentChann
         )}
       </div>
 
-      {/* 연결됨 — muted 패널 */}
-      {hasTelegram && (
-        <div className="bg-muted rounded-[10px] px-[14px] py-[12px]">
-          <div className="text-sm text-muted-foreground mb-1">연결된 채팅</div>
+      {hasTelegram ? (
+        <div className="bg-muted rounded-[10px] px-3 py-3">
+          <div className="text-sm text-muted-foreground mb-1">연결된 봇</div>
           <div className="flex items-center justify-between gap-3 min-w-0">
             {/* telegramBotUsername은 nullable 컬럼이라 레거시 연결은 값이 없을 수 있다 — 로딩 상태가 아니다 */}
             <div className="text-sm font-bold font-mono truncate min-w-0">
               {telegramBotUsername ? `@${telegramBotUsername}` : '-'}
             </div>
-            {/* 확인 다이얼로그를 여는 트리거라 native disabled 대신 focusableWhenDisabled(aria-disabled) — 포커스가 body로 빠지지 않게 */}
-            <Button
-              variant="destructive"
-              size="sm"
-              onClick={() => setIsDisconnectOpen(true)}
-              disabled={isDeleteLoading}
-              focusableWhenDisabled
-              className="shrink-0"
-            >
-              {isDeleteLoading ? '해제 중…' : '연결 해제'}
-            </Button>
+            <TelegramDisconnectButton className="shrink-0" />
           </div>
-          <ConfirmDialog
-            open={isDisconnectOpen}
-            onOpenChange={setIsDisconnectOpen}
-            title="텔레그램 연결을 해제하시겠습니까?"
-            description="해제하면 텔레그램으로 매매 체결·시스템 알림을 받을 수 없습니다."
-            onConfirm={() => deleteMutation.mutate({}, { onSuccess: () => { toast.success('텔레그램 연결을 해제했습니다'); setIsDisconnectOpen(false) } })}
-            pending={isDeleteLoading}
-            confirmLabel="연결 해제"
-            pendingLabel="해제 중…"
-          />
         </div>
-      )}
-
-      {/* 미연결 — 입력 폼 */}
-      {!hasTelegram && (
-        <form onSubmit={form.submit} className="flex flex-col gap-3">
-          <FormField control={form.control} name="botToken" id="bot-token" label="Bot Token" className="space-y-1">
-            {(f) => <Input {...f} placeholder="123456:ABC-DEF…" className="h-10" disabled={form.isPending} maxLength={512} />}
-          </FormField>
-          <FormField control={form.control} name="chatId" id="chat-id" label="Chat ID" className="space-y-1">
-            {(f) => <Input {...f} placeholder="-100123456789" className="h-10" disabled={form.isPending} maxLength={50} />}
-          </FormField>
-          <FormActions form={form} label="연결하기" pendingLabel="연결 중…" className="w-fit" />
-        </form>
+      ) : (
+        <TelegramConnectForm form={form} actionsClassName="w-fit" />
       )}
     </div>
   )

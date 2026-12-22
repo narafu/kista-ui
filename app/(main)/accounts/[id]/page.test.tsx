@@ -39,9 +39,13 @@ describe('AccountDetailPage', () => {
     expect(notFoundMock).not.toHaveBeenCalled()
   })
 
-  it('uses not found when the account lookup returns 404', async () => {
+  it.each([
+    [404, '없는 계좌'],
+    [403, '남의 계좌'],
+    [400, '형식이 틀린 id'],
+  ])('%s(%s)면 not-found로 보낸다', async (status) => {
     getAuthTokenMock.mockResolvedValue('server-token')
-    mockApi({ 'GET /api/accounts/{id}': apiError(404, { detail: 'not found' }) })
+    mockApi({ 'GET /api/accounts/{id}': apiError(status, { detail: 'x' }) })
 
     await expect(AccountDetailPage({ params: Promise.resolve({ id: 'missing' }) })).rejects.toThrow('NEXT_NOT_FOUND')
     expect(notFoundMock).toHaveBeenCalledOnce()

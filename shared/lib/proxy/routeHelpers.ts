@@ -5,6 +5,12 @@ export function unauthorizedJson(): NextResponse {
   return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
 }
 
+// 개인 정보·세션 응답을 브라우저·중간 캐시에 남기지 않는다
+export function noStore(response: NextResponse): NextResponse {
+  response.headers.set('Cache-Control', 'no-store')
+  return response
+}
+
 export type HttpMethod = 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE'
 
 // 업스트림 연결 실패(재시작 중 ECONNREFUSED 등)를 502 응답으로 바꾼다. 호출부의 `!res.ok` 경로가 그대로 처리한다.
@@ -69,7 +75,7 @@ export function sseAuthErrorResponse(): Response {
   return new Response(body, {
     headers: {
       'Content-Type': 'text/event-stream',
-      'Cache-Control': 'no-cache',
+      'Cache-Control': 'no-store',
     },
   })
 }
