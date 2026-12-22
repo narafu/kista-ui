@@ -1,14 +1,13 @@
 'use client'
 
 import { useEffect, useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { CsvExportLink, csvExportHref } from '@shared/ui/CsvExportLink'
-import { toastUndoableDelete } from '@shared/ui/undoableDelete'
+import { deleteWithUndo, toastUndoableDelete } from '@shared/ui/undoableDelete'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -17,7 +16,8 @@ import { collectSubtreeIds } from '@domains/finance/lib/categoryTree'
 import { compareAssetDetail, compareCategoryPath } from '@domains/finance/lib/assetSort'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
-import { useDeleteManyAssetSnapshotsMutation } from '@domains/finance/hooks/useFinanceMutations'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
+import { useDeleteManyAssetSnapshotsMutation, useRestoreManyAssetSnapshotsMutation, withFailureReason } from '@domains/finance/hooks/useFinanceMutations'
 import type { FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
 import { AssetRecordFilters, ALL_FILTER_VALUE } from './AssetRecordFilters'
 import type { AssetFilterValue } from './AssetRecordFilters'
@@ -43,19 +43,14 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   const monthClosed = isMonthClosed(monthlyClosings, month)
   const closedMonthTitle = '기록 점검이 완료된 달입니다 · 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
   const { meta, labelOf } = useMeta()
-  const deleteManyMutation = useDeleteManyAssetSnapshotsMutation()
+  // 한 건 삭제는 거래·카테고리처럼 $api + deleteWithUndo(서버 사유가 전역 토스트로 뜬다), 선택 삭제만 다건 hook
+  const deleteMutation = $api.useMutation('delete', '/api/finance/asset-snapshots/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/asset-snapshots/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/asset-snapshots/{id}/restore')
-  const shareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/share')
-  const unshareMutation = $api.useMutation('patch', '/api/finance/asset-snapshots/{id}/unshare')
+  const deleteManyMutation = useDeleteManyAssetSnapshotsMutation()
+  const restoreManyMutation = useRestoreManyAssetSnapshotsMutation()
+  const shareToggle = useShareToggle('asset-snapshots')
   const canShare = useCanShareToGroup()
-
-  function handleShare(id: string) {
-    shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
-  }
-
-  function handleUnshare(id: string) {
-    unshareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
-  }
 
   const [assetClass, setAssetClass] = useState<AssetFilterValue>(ALL_FILTER_VALUE)
   const [market, setMarket] = useState<AssetFilterValue>(ALL_FILTER_VALUE)
@@ -115,14 +110,18 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
 
   // 필터 변경은 결과 집합 자체를 바꾸므로 선택을 초기화한다(선택 유지 시 필터를 바꾼 뒤 화면에 없는
   // 레코드가 실수로 함께 삭제될 수 있다). 정렬은 같은 결과 집합 안에서의 보기 방식만 바꿀 뿐이라 선택을 유지한다.
+  // 그 달이 마감되면(같은 화면의 기록 점검 완료·다른 그룹원의 마감) 체크박스가 잠기므로 남은 선택도 비운다 — 그대로 두면
+  // "선택 삭제"가 눌리고 전부 409가 난다.
   useEffect(() => {
     // key 리마운트는 필터 상태까지 날려 의도와 다름, 1프레임 지연만 감수
     setSelectedIds(new Set())
-  }, [month, categoryPath, assetClass, market, memoQuery])
+  }, [month, categoryPath, assetClass, market, memoQuery, monthClosed])
 
   const visibleIds = useMemo(() => sorted.map((snapshot) => snapshot.id), [sorted])
-  const allSelected = visibleIds.length > 0 && visibleIds.every((id) => selectedIds.has(id))
-  const someSelected = visibleIds.some((id) => selectedIds.has(id))
+  // 화면에 있는 행만 선택으로 센다 — 한 건 삭제·다른 탭의 변경으로 사라진 행이 선택에 남아도 세거나 지우지 않는다
+  const selectedVisibleIds = useMemo(() => visibleIds.filter((id) => selectedIds.has(id)), [visibleIds, selectedIds])
+  const allSelected = visibleIds.length > 0 && selectedVisibleIds.length === visibleIds.length
+  const someSelected = selectedVisibleIds.length > 0
 
   function toggleRow(id: string) {
     setSelectedIds((prev) => {
@@ -145,12 +144,16 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
     })
   }
 
-  // 하나라도 되돌리지 못하면 reject — "삭제를 되돌렸습니다"는 전부 복구됐을 때만 뜬다(실패마다 전역 토스트가 뜬다)
-  const restoreAll = (ids: string[]) => Promise.all(ids.map((id) => restoreMutation.mutateAsync({ params: { path: { id } } })))
+  // 하나라도 되돌리지 못하면 reject — "삭제를 되돌렸습니다"는 전부 복구됐을 때만 뜬다(첫 실패 사유는 전역 토스트)
+  const restoreAll = (ids: string[]) => restoreManyMutation.mutateAsync(ids)
+
+  function deleteSnapshot(id: string) {
+    deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id } } }, '자산 기록을 삭제했습니다')
+  }
 
   function deleteSnapshots(ids: string[]) {
     deleteManyMutation.mutate(ids, {
-      onSuccess: ({ succeededIds, failedCount }) => {
+      onSuccess: ({ succeededIds, failedCount, failureReason }) => {
         // 전체 실패 시 succeededIds가 비어있고, 이 경우 에러 toast는 useDeleteManyAssetSnapshotsMutation이 이미 띄운다
         if (succeededIds.length === 0) return
 
@@ -165,7 +168,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
         if (failedCount === 0) {
           toastUndoableDelete(succeededIds.length > 1 ? `자산 기록 ${succeededIds.length}건을 삭제했습니다` : '자산 기록을 삭제했습니다', restore)
         } else {
-          toastUndoableDelete(`${succeededIds.length}건 삭제, ${failedCount}건 실패`, restore, 'warning')
+          toastUndoableDelete(withFailureReason(`${succeededIds.length}건 삭제, ${failedCount}건 실패`, failureReason), restore, 'warning')
         }
       },
     })
@@ -176,14 +179,13 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
     monthClosed,
     closedMonthTitle,
     canShare,
-    sharePending: shareMutation.isPending,
-    unsharePending: unshareMutation.isPending,
-    deletePending: deleteManyMutation.isPending,
+    isSharePending: shareToggle.isPending,
+    // 선택 삭제 중엔 모든 행의 삭제를 막는다(선택에 든 행일 수 있다)
+    isDeletePending: (id) => deleteManyMutation.isPending || deletingIds.has(id),
     labelOf,
     onToggleRow: toggleRow,
-    onShare: handleShare,
-    onUnshare: handleUnshare,
-    onDelete: (id) => deleteSnapshots([id]),
+    onToggleShare: (snapshot) => shareToggle.toggle(snapshot.id, !!snapshot.groupId),
+    onDelete: deleteSnapshot,
   }
 
   if (isLoading) {
@@ -222,10 +224,10 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
         </div>
       </div>
 
-      {selectedIds.size > 0 && (
+      {selectedVisibleIds.length > 0 && (
         <div className="flex items-center justify-between rounded-lg border border-border bg-muted/40 px-4 py-2.5">
-          <span className="text-sm font-medium">{selectedIds.size}건 선택됨</span>
-          <Button type="button" variant="destructive" size="sm" disabled={deleteManyMutation.isPending} onClick={() => deleteSnapshots(Array.from(selectedIds))}>
+          <span className="text-sm font-medium">{selectedVisibleIds.length}건 선택됨</span>
+          <Button type="button" variant="destructive" size="sm" disabled={monthClosed || deleteManyMutation.isPending} onClick={() => deleteSnapshots(selectedVisibleIds)}>
             선택 삭제
           </Button>
         </div>

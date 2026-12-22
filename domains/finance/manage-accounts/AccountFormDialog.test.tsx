@@ -4,6 +4,7 @@ import { toast } from 'sonner'
 import { describe, expect, it } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { FINANCE_MEMO_MAX_LENGTH, FINANCE_NAME_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 import { AccountFormDialog } from './AccountFormDialog'
 import type { FinanceAccount } from '@domains/finance/model/types'
 
@@ -48,6 +49,16 @@ describe('AccountFormDialog 제출 요청', () => {
     renderApp(<AccountFormDialog open onClose={() => {}} />)
     await screen.findByLabelText('계좌 이름')
     expect(screen.queryByRole('switch', { name: '그룹으로 저장' })).not.toBeInTheDocument()
+  })
+
+  it('이름·기관·계좌번호·소유자·메모 칸은 서버 글자 수 상한을 둔다', async () => {
+    setup()
+    renderApp(<AccountFormDialog open onClose={() => {}} />)
+    await screen.findByLabelText('계좌 이름')
+    for (const label of ['계좌 이름', '기관', '계좌번호', '소유자']) {
+      expect(screen.getByLabelText(label, { exact: false })).toHaveAttribute('maxlength', String(FINANCE_NAME_MAX_LENGTH))
+    }
+    expect(screen.getByLabelText('메모', { exact: false })).toHaveAttribute('maxlength', String(FINANCE_MEMO_MAX_LENGTH))
   })
 
   it('이름이 비면 제출 시 필드 오류가 보이고 요청이 나가지 않는다', async () => {

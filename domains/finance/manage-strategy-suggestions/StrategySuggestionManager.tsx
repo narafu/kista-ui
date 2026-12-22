@@ -8,6 +8,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
+import { STRATEGY_SUGGESTION_MAX_COUNT, STRATEGY_SUGGESTION_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 // 구 admin/settings 폼의 "자산 등록 폼 추천 목록" 섹션 — 2026-08 admin 전역 설정에서 유저별
 // 설정(user_settings.strategy_suggestions)으로 이관됨에 따라 ADMIN 게이트 없이 모든 로그인
@@ -38,6 +39,8 @@ export function StrategySuggestionManager() {
           label="운용전략"
           values={strategySuggestions}
           onChange={handleChange}
+          maxLength={STRATEGY_SUGGESTION_MAX_LENGTH}
+          maxCount={STRATEGY_SUGGESTION_MAX_COUNT}
           disabled={mutation.isPending}
         />
       ) : isError ? (

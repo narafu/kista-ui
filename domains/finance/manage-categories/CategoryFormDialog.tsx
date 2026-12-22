@@ -14,7 +14,8 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import type { FinanceCategory, FinanceCategoryRequest, FinanceCategoryType } from '@domains/finance/model/types'
 import { ParentCategoryField } from './CategoryParentField'
-import { NO_PARENT_VALUE, buildCategoryPayload, initialCategoryName, initialSortOrder, isPersonalParent } from './categoryFormHelpers'
+import { NO_PARENT_VALUE, buildCategoryPayload, initialCategoryName, initialSortOrder, parentLedgerOf } from './categoryFormHelpers'
+import { FINANCE_NAME_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 const schema = z.object({
   name: z.string().trim().min(1, '이름을 입력하세요.'),
@@ -81,10 +82,12 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
 
   // 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) — 수정 모드는 groupId가 이미 고정돼 있어 대상 아님. 시스템 카테고리는 그룹 개념이 없다.
   const canShareToGroup = useCanShareToGroup({ enabled: !system }) && !system
-  // 부모가 개인 소유면 그 아래 그룹 공유 카테고리를 만들 수 없다(kista-api 400 — 다른 멤버에게
-  // 부모 없는 고아 트리로 보이는 것을 막음). 이 경우 토글을 숨기고 개인 소유로만 생성한다.
-  const parentIsPersonal = useMemo(() => isPersonalParent(l1Categories, parentId), [l1Categories, parentId])
-  const shareToGroupAllowed = canShareToGroup && !parentIsPersonal
+  // 하위는 부모와 같은 장부에만 만든다(kista-api 400). 개인 부모 아래는 개인으로만 — 토글을 숨긴다.
+  // 그룹 부모 아래는 그룹으로만 — 토글을 켠 채 잠그고 늘 shareToGroup=true로 보낸다(그룹 부모가 보인다는 것은 그 그룹 소속이라는 뜻).
+  // 시스템 부모·최상위는 고른다.
+  const parentLedger = useMemo(() => parentLedgerOf(l1Categories, parentId), [l1Categories, parentId])
+  const shareForced = !system && parentLedger === 'group'
+  const shareToGroupAllowed = (canShareToGroup && parentLedger !== 'personal') || shareForced
 
   const form = useAppForm({
     schema,
@@ -92,7 +95,7 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
     mutation: useCategoryMutation(system, category),
     toPayload: (v) => {
       const payload = buildCategoryPayload(mode, category, parentId, type, v.name, v.sortOrder, system ? 0 : 1)
-      return { body: payload, shareToGroup: mode === 'create' && !system && shareToGroupAllowed && v.shareToGroup }
+      return { body: payload, shareToGroup: mode === 'create' && !system && (shareForced || (shareToGroupAllowed && v.shareToGroup)) }
     },
     successMessage: mode === 'edit' ? '카테고리를 수정했습니다' : '카테고리를 추가했습니다',
     onDone,
@@ -105,7 +108,7 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
       )}
 
       <FormField control={form.control} name="name" label="이름" required>
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={50} />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} />}
       </FormField>
 
       <FormField control={form.control} name="sortOrder" label="정렬순서">
@@ -113,9 +116,17 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
       </FormField>
 
       {mode === 'create' && shareToGroupAllowed && (
-        <ShareToGroupSwitch id="categoryShareToGroup" checked={form.watch('shareToGroup')} onCheckedChange={(v) => form.setValue('shareToGroup', v)} disabled={form.isPending} />
+        <ShareToGroupSwitch
+          id="categoryShareToGroup"
+          checked={shareForced || form.watch('shareToGroup')}
+          onCheckedChange={(v) => form.setValue('shareToGroup', v)}
+          disabled={form.isPending || shareForced}
+        />
       )}
-      {mode === 'create' && canShareToGroup && parentIsPersonal && (
+      {mode === 'create' && shareForced && (
+        <p className="text-xs text-muted-foreground">그룹 카테고리 하위에는 그룹 공유 카테고리만 만들 수 있습니다.</p>
+      )}
+      {mode === 'create' && canShareToGroup && parentLedger === 'personal' && (
         <p className="text-xs text-muted-foreground">개인 카테고리 하위에는 그룹 공유 카테고리를 만들 수 없습니다.</p>
       )}
 

@@ -1,6 +1,7 @@
+import type { FlowType } from '@domains/finance/model/types'
+
 // 예산 관리 라우트(/finance/budgets/[type]) 전용 — 예산 응답(FinanceBudget)에 type이 없어 경로에 싣는다.
 // 슬러그는 가계부 탭 href(/finance/income 등)와 같은 소문자를 쓴다.
-export type FlowType = 'INCOME' | 'EXPENSE' | 'SAVING'
 
 const SLUG_BY_TYPE: Record<FlowType, string> = { INCOME: 'income', EXPENSE: 'expense', SAVING: 'saving' }
 

@@ -3,7 +3,7 @@
 // 아래 AssetComposition.tsx의 next/dynamic({ ssr: false }) 셸이 이 파일 자체를 지연 로드한다.
 import { Bar } from 'recharts'
 import { ChartFrame } from '@shared/ui/chart/ChartFrame'
-import { ASSET_CLASS_ORDER, ASSET_L1_CATEGORY_IDS } from '@domains/finance/lib/aggregate'
+import { ASSET_CLASS_ORDER, ASSET_L1_CATEGORY_IDS, orderedAssetCategoryIds } from '@domains/finance/lib/aggregate'
 import { assetCategoryColor, assetClassColor } from '@domains/finance/lib/colors'
 import { useAssetCategoryLabel, useAssetCompositionQuery } from '@domains/finance/hooks/useFinanceQueries'
 import { type AssetClass, type AssetCompositionColumn } from '@domains/finance/model/types'
@@ -47,6 +47,16 @@ function collectPresentSegments(columns: AssetCompositionColumn[]): string[] {
     }
   }
   return ASSET_CLASS_ORDER.filter((item) => present.has(item))
+}
+
+// 카테고리 세그먼트 — 응답의 루트 순서(고정 L1 4개 뒤에 사용자 루트·삭제된 루트, 서버가 정렬)를 그대로 쓴다.
+// 고정 목록으로만 그리면 그 밖의 루트가 빠져 막대가 100%에 못 미친다. 고정 L1은 0원이어도 늘 보이고(예전과 같다),
+// 그 밖의 루트는 금액이 잡힌 달이 있을 때만 범례에 올린다(기록 없는 사용자 루트가 0% 범례로 늘어나지 않게).
+// 색 순서(orderedIds)는 걸러내기 전 전체 순서다 — 자산 현황 카드의 카테고리 색과 맞춘다.
+function collectCategorySegments(columns: AssetCompositionColumn[]): { segments: string[]; orderedIds: string[] } {
+  const orderedIds = orderedAssetCategoryIds(columns.map((column) => column.entries.map((entry) => ({ categoryId: entry.item }))))
+  const present = new Set(columns.flatMap((column) => column.entries.filter((entry) => entry.amount !== 0).map((entry) => entry.item)))
+  return { segments: orderedIds.filter((id) => ASSET_L1_CATEGORY_IDS.includes(id) || present.has(id)), orderedIds }
 }
 
 interface CompositionChartProps {
@@ -153,15 +163,16 @@ export default function AssetCompositionInner({ month, range = 12 }: Props) {
   const categoryColumns = categoryQuery.data?.columns ?? []
   const assetClassColumns = assetClassQuery.data?.columns ?? []
   const assetClassSegments = collectPresentSegments(assetClassColumns)
+  const category = collectCategorySegments(categoryColumns)
 
   return (
     <div aria-busy={stale} className="flex flex-col gap-6">
       <CompositionChart
         title="카테고리별 구성비"
         columns={categoryColumns}
-        segments={ASSET_L1_CATEGORY_IDS}
+        segments={category.segments}
         labelFor={categoryLabel}
-        colorFor={assetCategoryColor}
+        colorFor={(item) => assetCategoryColor(category.orderedIds, item)}
       />
       <CompositionChart
         title="자산군별 구성비"

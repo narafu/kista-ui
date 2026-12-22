@@ -44,15 +44,17 @@ describe('ToggleMonthlyCheckButton', () => {
     expect(screen.getByRole('button')).toHaveAttribute('aria-pressed', 'true')
   })
 
-  it('완료 상태에서는 라벨이 완료됨으로 바뀌어 클릭 시 동작(해제)과 일치한다', () => {
+  it('완료 상태는 화면에 "완료됨"을 보이고, 접근 이름은 고정한 채 상태를 aria-pressed로만 읽힌다', () => {
     mockApi({})
     renderApp(<ToggleMonthlyCheckButton month="2026-08" completed />)
-    expect(screen.getByRole('button', { name: '기록 점검 완료됨' })).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: '기록 점검 완료', pressed: true })
+    expect(button).toHaveTextContent('기록 점검 완료됨')
   })
 
-  it('미완료 상태에서는 완료 유도 문구를 보여준다', () => {
+  it('미완료 상태는 화면에 완료 유도 문구를 보이고, 접근 이름은 같다(눌리지 않음)', () => {
     mockApi({})
     renderApp(<ToggleMonthlyCheckButton month="2026-08" completed={false} />)
-    expect(screen.getByRole('button', { name: '기록 점검 완료로 표시' })).toBeInTheDocument()
+    const button = screen.getByRole('button', { name: '기록 점검 완료', pressed: false })
+    expect(button).toHaveTextContent('기록 점검 완료로 표시')
   })
 })

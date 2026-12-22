@@ -7,6 +7,7 @@ import { Select, SelectContent, SelectGroup, SelectItem, SelectLabel, SelectTrig
 import type { FinanceAccount } from '@domains/finance/model/types'
 import type { MetaBundle } from '@domains/meta/model/types'
 import { NO_ACCOUNT_VALUE, accountOptionLabel, type AssetFormValues } from './model/assetFormHelpers'
+import { FINANCE_NAME_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 type Control = UseFormReturn<AssetFormValues>['control']
 
@@ -35,7 +36,7 @@ export function ComboField({ control, placeholder, suggestions, disabled }: Comb
               {suggestions.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input {...f} placeholder={placeholder} disabled={disabled} maxLength={50} className="h-11 flex-1" />
+          <Input {...f} placeholder={placeholder} disabled={disabled} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11 flex-1" />
         </div>
       )}
     </FormField>
@@ -82,10 +83,12 @@ export function MarketAssetClassFields({ control, meta, disabled }: { control: C
   )
 }
 
-export function AccountField({ control, accounts, accountsByType, disabled, loadFailed = false }: {
+export function AccountField({ control, accounts, accountsByType, keptAccount, disabled, loadFailed = false }: {
   control: Control
   accounts: FinanceAccount[]
   accountsByType: { type: string; label: string; accounts: FinanceAccount[] }[]
+  // 수정 중인 기록이 이미 가리키는 목록 밖 계좌 — 선택지 맨 아래에 남겨 지금 값으로 보이게 한다
+  keptAccount?: { id: string; label: string }
   disabled: boolean
   loadFailed?: boolean
 }) {
@@ -94,7 +97,11 @@ export function AccountField({ control, accounts, accountsByType, disabled, load
       {(f) => (
         <>
           <Select
-            items={[{ value: NO_ACCOUNT_VALUE, label: '계좌 미지정' }, ...accounts.map((a) => ({ value: a.id, label: accountOptionLabel(a) }))]}
+            items={[
+              { value: NO_ACCOUNT_VALUE, label: '계좌 미지정' },
+              ...accounts.map((a) => ({ value: a.id, label: accountOptionLabel(a) })),
+              ...(keptAccount ? [{ value: keptAccount.id, label: keptAccount.label }] : []),
+            ]}
             value={f.value}
             onValueChange={(next) => { if (next) f.onChange(next) }}
           >
@@ -109,6 +116,12 @@ export function AccountField({ control, accounts, accountsByType, disabled, load
                   {group.accounts.map((a) => <SelectItem key={a.id} value={a.id}>{accountOptionLabel(a)}</SelectItem>)}
                 </SelectGroup>
               ))}
+              {keptAccount && (
+                <SelectGroup>
+                  <SelectLabel>지금 연결된 계좌</SelectLabel>
+                  <SelectItem value={keptAccount.id}>{keptAccount.label}</SelectItem>
+                </SelectGroup>
+              )}
             </SelectContent>
           </Select>
           {loadFailed && <p className="text-xs text-destructive">계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>}

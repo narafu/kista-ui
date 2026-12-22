@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
-import { mockApi } from '@testing/mockApi'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { CategoryManager } from './CategoryManager'
 import type { FinanceCategory } from '@domains/finance/model/types'
@@ -57,18 +57,40 @@ describe('CategoryManager', () => {
     expect(screen.queryByText('투자')).not.toBeInTheDocument()
   })
 
+  it('하위 카테고리는 depth에 비례해 들여쓴다(3단 아래도 계층이 보인다)', async () => {
+    mockApi({
+      'GET /api/finance/categories': {
+        items: [{
+          id: 'd0', type: 'ASSET', name: '깊이0', sortOrder: 0, system: false,
+          children: [{
+            id: 'd1', parentId: 'd0', type: 'ASSET', name: '깊이1', sortOrder: 0, system: false,
+            children: [{ id: 'd2', parentId: 'd1', type: 'ASSET', name: '깊이2', sortOrder: 0, system: false, children: [] }],
+          }],
+        }],
+      },
+      'GET /api/finance/groups': { items: [] },
+    })
+    renderApp(<CategoryManager />)
+
+    const row = (name: string) => screen.getByText(name).closest('li')
+    expect(await screen.findByText('깊이2')).toBeInTheDocument()
+    expect(row('깊이0')).toHaveClass('pl-4')
+    expect(row('깊이1')).toHaveClass('pl-10')
+    expect(row('깊이2')).toHaveClass('pl-16')
+  })
+
   it('시스템 카테고리는 수정·삭제 버튼이 비활성화된다', async () => {
     await renderManager()
 
     const systemRow = screen.getByText('투자').closest('li')
     expect(systemRow).not.toBeNull()
-    expect(within(systemRow as HTMLElement).getByRole('button', { name: '수정' })).toBeDisabled()
-    expect(within(systemRow as HTMLElement).getByRole('button', { name: '삭제' })).toBeDisabled()
+    expect(within(systemRow as HTMLElement).getByRole('button', { name: '투자 수정' })).toBeDisabled()
+    expect(within(systemRow as HTMLElement).getByRole('button', { name: '투자 삭제' })).toBeDisabled()
 
     const normalRow = screen.getByText('기타자산').closest('li')
     expect(normalRow).not.toBeNull()
-    expect(within(normalRow as HTMLElement).getByRole('button', { name: '수정' })).not.toBeDisabled()
-    expect(within(normalRow as HTMLElement).getByRole('button', { name: '삭제' })).not.toBeDisabled()
+    expect(within(normalRow as HTMLElement).getByRole('button', { name: '기타자산 수정' })).not.toBeDisabled()
+    expect(within(normalRow as HTMLElement).getByRole('button', { name: '기타자산 삭제' })).not.toBeDisabled()
   })
 
   it('그룹 소속이면 개인 카테고리엔 공유, 그룹 카테고리엔 귀속 버튼이 뜨고 시스템 카테고리엔 뜨지 않는다', async () => {
@@ -76,11 +98,11 @@ describe('CategoryManager', () => {
     const { requests } = await renderManager(true, { 'PATCH /api/finance/categories/{id}/share': assetCategories[2] })
 
     const personalRow = screen.getByText('기타자산').closest('li') as HTMLElement
-    const shareButton = await within(personalRow).findByRole('button', { name: '공유' })
+    const shareButton = await within(personalRow).findByRole('button', { name: '기타자산 공유' })
 
     const systemRow = screen.getByText('투자').closest('li') as HTMLElement
-    expect(within(systemRow).queryByRole('button', { name: '공유' })).not.toBeInTheDocument()
-    expect(within(systemRow).queryByRole('button', { name: '귀속' })).not.toBeInTheDocument()
+    expect(within(systemRow).queryByRole('button', { name: '투자 공유' })).not.toBeInTheDocument()
+    expect(within(systemRow).queryByRole('button', { name: '투자 귀속' })).not.toBeInTheDocument()
 
     await user.click(shareButton)
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('그룹에 공유했습니다'))
@@ -98,7 +120,7 @@ describe('CategoryManager', () => {
     const user = userEvent.setup()
     const { requests } = await renderManager(false, { 'DELETE /api/finance/categories/{id}': undefined, 'POST /api/finance/categories/{id}/restore': undefined })
 
-    await user.click(within(screen.getByText('기타자산').closest('li') as HTMLElement).getByRole('button', { name: '삭제' }))
+    await user.click(within(screen.getByText('기타자산').closest('li') as HTMLElement).getByRole('button', { name: '기타자산 삭제' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리와 하위 2개를 삭제했습니다', expect.objectContaining({ action: expect.objectContaining({ label: '실행 취소' }) })))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -115,8 +137,28 @@ describe('CategoryManager', () => {
     const user = userEvent.setup()
     await renderManager(false, { 'DELETE /api/finance/categories/{id}': undefined })
 
-    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '삭제' }))
+    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 삭제' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('카테고리를 삭제했습니다', expect.anything()))
   })
+
+  it('공유 전환·해제·삭제의 409(이름 충돌·하위 트리 충돌)는 서버 detail을 그대로 토스트한다', async () => {
+    const user = userEvent.setup()
+    await renderManager(true, {
+      'PATCH /api/finance/categories/{id}/share': apiError(409, { detail: '그룹에 같은 이름의 카테고리가 있습니다: 기타자산' }),
+      'PATCH /api/finance/categories/{id}/unshare': apiError(409, { detail: '다른 사람이 만든 하위 카테고리가 있어 공유를 해제할 수 없습니다' }),
+      'DELETE /api/finance/categories/{id}': apiError(409, { detail: '다른 장부의 하위 카테고리가 있어 삭제할 수 없습니다' }),
+    })
+
+    await user.click(await within(screen.getByText('기타자산').closest('li') as HTMLElement).findByRole('button', { name: '기타자산 공유' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('그룹에 같은 이름의 카테고리가 있습니다: 기타자산'))
+
+    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 귀속' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 사람이 만든 하위 카테고리가 있어 공유를 해제할 수 없습니다'))
+
+    await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 삭제' }))
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 장부의 하위 카테고리가 있어 삭제할 수 없습니다'))
+    expect(toast.success).not.toHaveBeenCalled()
+  })
 })
+

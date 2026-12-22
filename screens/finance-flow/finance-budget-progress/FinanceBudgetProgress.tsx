@@ -13,9 +13,9 @@ import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBudgetProgressQuery } from '@domains/finance/hooks/useFinanceQueries'
-import type { BudgetProgressNode } from '@domains/finance/model/types'
-import type { FlowType } from '@domains/finance/lib/budgetRoutes'
+import type { BudgetProgressNode, FlowType } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
+import { DELETED_CATEGORY_SUFFIX } from '@domains/finance/lib/categoryIndex'
 
 interface Props {
   type: FlowType
@@ -26,6 +26,14 @@ interface Props {
   isError: boolean
   // 카테고리 행 클릭 — 아래 거래내역 목록을 그 카테고리(하위 포함)로 필터한다. 상태는 FlowPageView(app)가 소유.
   onCategorySelect: (categoryId: string) => void
+  // 카테고리 목록(활성)에 있는가 — 서버는 삭제된 카테고리의 예산·실적도 집계에 넣는다. 없는 것은 이름에 "(삭제됨)"을 붙이고
+  // 필터·예산 추가를 막는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404)
+  isKnownCategory: (categoryId: string) => boolean
+}
+
+// 서버가 주는 이름(삭제된 카테고리도 원래 이름)에 목록 밖이면 표시를 붙인다
+function displayName(name: string, known: boolean): string {
+  return known ? name : `${name}${DELETED_CATEGORY_SUFFIX}`
 }
 
 interface BreakdownBarProps {
@@ -95,6 +103,7 @@ const ROW_BUTTON_CLASS = 'block w-full rounded-md px-1 py-0.5 text-left transiti
 interface BudgetTreeRowProps {
   node: BudgetProgressNode
   onSelect: (categoryId: string) => void
+  isKnownCategory: (categoryId: string) => boolean
   overIsGood: boolean
   showUnused: boolean
 }
@@ -108,34 +117,39 @@ function countUnused(nodes: BudgetProgressNode[]): number {
   return nodes.reduce((sum, node) => sum + (isUnused(node) ? 1 : countUnused(node.children)), 0)
 }
 
-function BudgetTreeRow({ node, onSelect, overIsGood, showUnused }: BudgetTreeRowProps) {
+function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused }: BudgetTreeRowProps) {
   if (!showUnused && isUnused(node)) return null
+  const known = isKnownCategory(node.categoryId)
+  const indent = INDENT_BY_DEPTH[Math.min(node.depth, INDENT_BY_DEPTH.length - 1)]
+  const bar = (
+    <BreakdownBar
+      label={displayName(node.categoryName, known)}
+      actual={node.actual}
+      allocated={node.allocated}
+      remaining={node.remaining}
+      usagePercent={node.usageRatio * 100}
+      isGroup={node.isGroup}
+      overIsGood={overIsGood}
+    />
+  )
   return (
     <>
-      <button
-        type="button"
-        onClick={() => onSelect(node.categoryId)}
-        className={cn(ROW_BUTTON_CLASS, INDENT_BY_DEPTH[Math.min(node.depth, INDENT_BY_DEPTH.length - 1)])}
-      >
-        <BreakdownBar
-          label={node.categoryName}
-          actual={node.actual}
-          allocated={node.allocated}
-          remaining={node.remaining}
-          usagePercent={node.usageRatio * 100}
-          isGroup={node.isGroup}
-          overIsGood={overIsGood}
-        />
-        <span className="sr-only">내역 보기</span>
-      </button>
+      {known ? (
+        <button type="button" onClick={() => onSelect(node.categoryId)} className={cn(ROW_BUTTON_CLASS, indent)}>
+          {bar}
+          <span className="sr-only">내역 보기</span>
+        </button>
+      ) : (
+        <div className={cn('px-1 py-0.5', indent)}>{bar}</div>
+      )}
       {node.children.map((child) => (
-        <BudgetTreeRow key={child.categoryId} node={child} onSelect={onSelect} overIsGood={overIsGood} showUnused={showUnused} />
+        <BudgetTreeRow key={child.categoryId} node={child} onSelect={onSelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} />
       ))}
     </>
   )
 }
 
-export function FinanceBudgetProgress({ type, period, isLoading, isError, onCategorySelect }: Props) {
+export function FinanceBudgetProgress({ type, period, isLoading, isError, onCategorySelect, isKnownCategory }: Props) {
   const { labelOf } = useMeta()
   // 예산 미설정 카테고리 빠른 등록 대상 — 닫힘 애니메이션 동안 본문이 바뀌지 않게 닫혀도 남겨 둔다
   const [addCategoryId, setAddCategoryId] = useState<string>()
@@ -166,7 +180,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
             ) : (
               <div className="space-y-2">
                 {budgetTree.map((node) => (
-                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} overIsGood={overIsGood} showUnused={showUnused} />
+                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} />
                 ))}
                 {unusedCount > 0 && (
                   <div className="flex justify-center pt-2">
@@ -182,7 +196,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
               <div className="space-y-2 border-t border-border pt-3">
                 <p className="text-xs font-medium text-muted-foreground">예산 미설정</p>
                 <ul className="m-0 list-none space-y-1.5 p-0">
-                  {unbudgeted.map((entry) => (
+                  {unbudgeted.map((entry) => isKnownCategory(entry.categoryId) ? (
                     <li key={entry.categoryId} className="flex items-center justify-between gap-3">
                       <button
                         type="button"
@@ -207,6 +221,12 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
                       >
                         예산 추가
                       </Button>
+                    </li>
+                  ) : (
+                    // 삭제된 카테고리의 실적 — 합계에는 들어 있지만 필터로 고를 수도, 예산을 새로 걸 수도 없다
+                    <li key={entry.categoryId} className="flex items-center justify-between gap-3">
+                      <span className="min-w-0 flex-1 truncate px-1 py-0.5 text-sm text-muted-foreground">{displayName(entry.categoryName, false)}</span>
+                      <span className="shrink-0 text-sm tabular-nums text-muted-foreground"><Amount value={entry.amount} currency="KRW" /></span>
                     </li>
                   ))}
                 </ul>

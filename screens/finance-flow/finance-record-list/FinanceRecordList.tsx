@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { toast } from 'sonner'
 import { Input } from '@/components/ui/input'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { SectionError } from '@shared/ui/SectionError'
@@ -29,7 +28,8 @@ import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { periodRange } from '@domains/finance/lib/period'
 import { useFinanceTransactionsInfiniteQuery } from '@domains/finance/hooks/useFinanceTransactionsInfiniteQuery'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
-import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
+import { DELETED_CATEGORY_LABEL, type CategoryIndex } from '@domains/finance/lib/categoryIndex'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
 import { TransactionFormDialog } from '@domains/finance/save-transaction/TransactionFormDialog'
@@ -51,10 +51,6 @@ interface Props {
   // 카테고리 트리 로딩·실패(+자동 월 보정 대기) — 거래 목록의 로딩·실패는 이 컴포넌트가 직접 조회해 판정한다.
   isLoading: boolean
   isError: boolean
-  // 복제 시 새로 등록될 거래의 날짜 제약(하한 없음, 상한은 이번 달 말일 — "오늘 기준" 독립 창) —
-  // useFinanceFlowData.ts의 registerWindow와 동일한 값. 수정용 window(조회 윈도우)와는 의도적으로 분리한다.
-  registerWindowFrom?: string
-  registerWindowTo?: string
   // useFinanceFlowData.ts가 한 번만 계산해 내려주는 "오늘" — 카드마다 todayKst()를 각자 호출하지 않는다.
   today: string
   // 카테고리 필터 경로 — 예산 대비 카드의 행 클릭으로도 바뀌어 FlowPageView(app)가 소유한다.
@@ -62,25 +58,22 @@ interface Props {
   onCategoryPathChange: (path: string[]) => void
 }
 
-export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, registerWindowFrom, registerWindowTo, today, categoryPath, onCategoryPathChange }: Props) {
+// 행 작업 버튼의 접근 이름에 붙는 행 이름 — 카테고리에 메모를 더한다("식비 점심 식대")
+function transactionLabel(t: FinanceTransaction, categoryName: string | undefined): string {
+  return [categoryName ?? DELETED_CATEGORY_LABEL, t.memo].filter(Boolean).join(' ')
+}
+
+export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/transactions/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/transactions/{id}/restore')
-  const shareMutation = $api.useMutation('patch', '/api/finance/transactions/{id}/share')
-  const unshareMutation = $api.useMutation('patch', '/api/finance/transactions/{id}/unshare')
+  const shareToggle = useShareToggle('transactions')
   const canShare = useCanShareToGroup()
   const { data: monthlyClosingsData } = $api.useQuery('get', '/api/finance/monthly-closings')
   const monthlyClosings = monthlyClosingsData?.items ?? []
   // 기록 점검이 완료된 달의 거래는 서버가 등록·수정·삭제·공유를 전면 차단한다 — 행 작업 버튼을 미리 잠근다.
   const closedMonthTitle = '기록 점검이 완료된 달입니다 · 자산 탭의 기록 점검에서 완료를 해제하면 편집할 수 있습니다'
   const isClosed = (date: string) => isMonthClosed(monthlyClosings, date.slice(0, 7))
-
-  function handleShare(id: string) {
-    shareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
-  }
-
-  function handleUnshare(id: string) {
-    unshareMutation.mutate({ params: { path: { id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
-  }
 
   const [memoQuery, setMemoQuery] = useState('')
   const { sortKey, sortDirection, handleSort } = useTableSort<SortKey>('transactionDate')
@@ -178,7 +171,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                                 className="inline-block size-2 rounded-full"
                                 style={{ backgroundColor: flowCategoryColor(orderedRootIds, entry?.rootId ?? '') }}
                               />
-                              {entry?.name ?? '(알 수 없음)'}
+                              {entry?.name ?? DELETED_CATEGORY_LABEL}
                               <GroupSharedBadge groupId={t.groupId} />
                             </span>
                           </TableDataCell>
@@ -187,16 +180,15 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                           <TableDataCell>
                             <div className="flex items-center justify-center">
                               <ShareableRowActions
+                                itemLabel={transactionLabel(t, entry?.name)}
                                 onEdit={() => editDialog.request(t)}
                                 onDuplicate={() => duplicateDialog.request(t)}
-                                onShare={() => handleShare(t.id)}
-                                onUnshare={() => handleUnshare(t.id)}
+                                onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}
                                 onDelete={() => handleDelete(t.id)}
-                                deletePending={deleteMutation.isPending}
+                                deletePending={deletingIds.has(t.id)}
                                 canShare={canShare}
                                 hasGroupId={!!t.groupId}
-                                sharePending={shareMutation.isPending}
-                                unsharePending={unshareMutation.isPending}
+                                sharePending={shareToggle.isPending(t.id)}
                                 locked={closed}
                                 lockShare={closed}
                                 lockTitle={closedMonthTitle}
@@ -223,7 +215,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                               className="inline-block size-2 rounded-full"
                               style={{ backgroundColor: flowCategoryColor(orderedRootIds, entry?.rootId ?? '') }}
                             />
-                            <span className="truncate text-sm font-medium">{entry?.name ?? '(알 수 없음)'}</span>
+                            <span className="truncate text-sm font-medium">{entry?.name ?? DELETED_CATEGORY_LABEL}</span>
                             <GroupSharedBadge groupId={t.groupId} />
                             <span className="shrink-0 text-xs text-muted-foreground">{fmtDate(t.transactionDate)}</span>
                           </div>
@@ -233,16 +225,15 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
                       <div className="mt-1 flex items-center justify-between gap-2">
                         <p className="min-w-0 flex-1 truncate text-xs text-muted-foreground">{t.memo ?? '-'}</p>
                         <ShareableRowActions
+                          itemLabel={transactionLabel(t, entry?.name)}
                           onEdit={() => editDialog.request(t)}
                           onDuplicate={() => duplicateDialog.request(t)}
-                          onShare={() => handleShare(t.id)}
-                          onUnshare={() => handleUnshare(t.id)}
+                          onToggleShare={() => shareToggle.toggle(t.id, !!t.groupId)}
                           onDelete={() => handleDelete(t.id)}
-                          deletePending={deleteMutation.isPending}
+                          deletePending={deletingIds.has(t.id)}
                           canShare={canShare}
                           hasGroupId={!!t.groupId}
-                          sharePending={shareMutation.isPending}
-                          unsharePending={unshareMutation.isPending}
+                          sharePending={shareToggle.isPending(t.id)}
                           locked={closed}
                           lockShare={closed}
                           lockTitle={closedMonthTitle}
@@ -274,8 +265,6 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
           onClose={duplicateDialog.close}
           type={type}
           duplicateFrom={duplicateDialog.target}
-          windowFrom={registerWindowFrom}
-          windowTo={registerWindowTo}
         />
       )}
     </div>

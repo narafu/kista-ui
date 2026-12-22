@@ -220,4 +220,20 @@ describe('AssetOverview', () => {
 
     expect(onCategorySelect).toHaveBeenCalledWith(SYSTEM_INVESTMENT_CATEGORY_ID)
   })
+
+  it('고정 L1 뒤에 붙은 사용자 루트는 이름으로 누를 수 있고, 삭제된 루트는 대체 이름으로 합계에만 남는다', async () => {
+    const summary = monthSummary('2026-08', { invest: 1_000_000 })
+    summary.categoryBreakdown.push({ categoryId: 'user-root', amount: 300_000 }, { categoryId: 'deleted-root', amount: 200_000 })
+    mockApi({
+      'GET /api/finance/categories': assetCategoriesReply([{ id: 'user-root', type: 'ASSET', name: '가상자산', sortOrder: 10, system: false, children: [] }]),
+      'GET /api/finance/asset-snapshots/summary': { month: '2026-08', availableMonths: [], current: summary, previous: null },
+    })
+    const onCategorySelect = vi.fn()
+    renderOverview({ onCategorySelect })
+
+    await userEvent.click(await screen.findByRole('button', { name: /가상자산.*내역 보기/ }))
+    expect(onCategorySelect).toHaveBeenCalledWith('user-root')
+    expect(screen.getByText('삭제된 카테고리')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /삭제된 카테고리/ })).not.toBeInTheDocument()
+  })
 })

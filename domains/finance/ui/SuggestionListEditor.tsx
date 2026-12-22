@@ -15,11 +15,14 @@ function normalizeText(value: string) {
 // ValueListEditor와 달리 "기본값" 개념이 없는 순수 추천 목록 편집기 — 필드 자체가 여전히
 // 자유 입력이라(자산 등록 폼의 세부 카테고리/기관/자산군/운용전략) 값 하나를 defaultValue로
 // 강제할 이유가 없다.
-export function SuggestionListEditor({ id, label, values, onChange, disabled }: {
+export function SuggestionListEditor({ id, label, values, onChange, maxLength, maxCount, disabled }: {
   id: string
   label: string
   values: string[]
   onChange: (values: string[]) => void
+  // 서버 검증 상한 — 값 하나의 글자 수, 목록 항목 수
+  maxLength: number
+  maxCount: number
   /** true면 추가·삭제 컨트롤을 잠근다 — onChange 호출이 즉시 저장으로 이어지는 호출부에서
    * 저장 중 연속 클릭이 서로 다른 target을 덮어쓰는 레이스를 막는다. */
   disabled?: boolean
@@ -34,6 +37,10 @@ export function SuggestionListEditor({ id, label, values, onChange, disabled }: 
     const parsed = normalizeText(raw)
     if (parsed === '') {
       setInputError('값을 입력하세요.')
+      return
+    }
+    if (values.length >= maxCount) {
+      setInputError(`최대 ${maxCount}개까지 추가할 수 있습니다.`)
       return
     }
     if (values.includes(parsed)) {
@@ -59,7 +66,7 @@ export function SuggestionListEditor({ id, label, values, onChange, disabled }: 
           id={`${id}-add`}
           className="h-11 max-w-xs"
           value={raw}
-          maxLength={100}
+          maxLength={maxLength}
           aria-label={`${label} 추가`}
           aria-invalid={Boolean(inputError)}
           disabled={disabled}

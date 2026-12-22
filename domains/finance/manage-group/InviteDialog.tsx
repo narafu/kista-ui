@@ -2,7 +2,7 @@
 
 import { useEffect, useState } from 'react'
 import { toast } from 'sonner'
-import { Check, Copy, Plus } from 'lucide-react'
+import { Check, Copy } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import {
   Dialog,
@@ -10,12 +10,9 @@ import {
   DialogDescription,
   DialogHeader,
   DialogTitle,
-  DialogTrigger,
 } from '@/components/ui/dialog'
-import { buttonVariants } from '@/components/ui/button-variants'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { $api } from '@shared/api/client'
-import { cn } from '@shared/lib/utils'
 import type { FinanceGroupInvitation } from '@domains/finance/model/types'
 
 // 초대 발급 API는 상한을 두지 않지만(kista-api), 재조회 API가 없어 발급 즉시 코드를 잃어버리면
@@ -31,10 +28,13 @@ interface Props {
   // 무그룹 유저의 초대 발급 시점에 새 그룹을 만들고 본인을 OWNER로 등록하므로, 호출부(GroupManager)가
   // 이 경우 본인 userId를 그대로 넘긴다(경로 세그먼트만 채우는 용도, 실제로 쓰이지 않음).
   groupId: string
+  open: boolean
+  onOpenChange: (open: boolean) => void
 }
 
-export function InviteDialog({ groupId }: Props) {
-  const [open, setOpen] = useState(false)
+// 첫 발급은 서버가 그룹을 만들어 GroupManager가 그룹 화면으로 바뀐다 — 다시 볼 수 없는 코드가 그때 사라지지 않게
+// 이 다이얼로그는 화면 분기 밖에 하나만 두고, 여는 버튼은 각 화면이 갖는다.
+export function InviteDialog({ groupId, open, onOpenChange }: Props) {
   const [expiresInHours, setExpiresInHours] = useState('24')
   const [invitation, setInvitation] = useState<FinanceGroupInvitation | null>(null)
   const [copied, setCopied] = useState(false)
@@ -48,7 +48,7 @@ export function InviteDialog({ groupId }: Props) {
   }, [copied])
 
   function handleOpenChange(next: boolean) {
-    setOpen(next)
+    onOpenChange(next)
     if (!next) {
       setInvitation(null)
       setExpiresInHours('24')
@@ -70,10 +70,6 @@ export function InviteDialog({ groupId }: Props) {
 
   return (
     <Dialog open={open} onOpenChange={handleOpenChange}>
-      <DialogTrigger className={cn(buttonVariants({ variant: 'brand-soft', size: 'sm' }), 'gap-1.5')}>
-        <Plus className="size-3.5" />
-        초대 코드 발급
-      </DialogTrigger>
       <DialogContent>
         <DialogHeader>
           <DialogTitle>초대 코드 발급</DialogTitle>
@@ -108,7 +104,9 @@ export function InviteDialog({ groupId }: Props) {
               type="button"
               className="w-full"
               disabled={mutation.isPending}
-              onClick={() => mutation.mutate({ params: { path: { id: groupId } }, body: { expiresInHours: Number(expiresInHours) } }, { onSuccess: setInvitation })}
+              onClick={() => mutation.mutate({ params: { path: { id: groupId } }, body: { expiresInHours: Number(expiresInHours) } }, {
+                onSuccess: setInvitation,
+              })}
             >
               {mutation.isPending ? '발급 중…' : '발급하기'}
             </Button>

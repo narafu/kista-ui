@@ -69,6 +69,25 @@ describe('createQueryClient MutationCache', () => {
     expect(invalidated()).toEqual(['list', 'detail'])
   })
 
+  it('409 MONTH_CLOSED로 실패하면 월 마감 목록만 다시 받는다(다른 실패는 무효화하지 않는다)', async () => {
+    const qc = createQueryClient()
+    const closings = ['get', '/api/finance/monthly-closings'] as const
+    const list = ['get', '/api/finance/transactions'] as const
+    qc.setQueryData(closings, 1)
+    qc.setQueryData(list, 1)
+    const run = (fail: unknown) => qc.getMutationCache().build(qc, {
+      mutationKey: ['put', '/api/finance/transactions/{id}'],
+      mutationFn: async () => { throw fail },
+    }).execute(undefined).catch(() => undefined)
+
+    await run(new ApiError(400, { detail: 'x' }))
+    expect(qc.getQueryState(closings)?.isInvalidated).toBe(false)
+
+    await run(new ApiError(409, { detail: '기록 점검이 완료된 달입니다.', code: 'MONTH_CLOSED' }))
+    expect(qc.getQueryState(closings)?.isInvalidated).toBe(true)
+    expect(qc.getQueryState(list)?.isInvalidated).toBe(false)
+  })
+
   it('옛 키 mutation에는 무효화도 토스트도 하지 않는다', async () => {
     const spy = vi.spyOn(toast, 'error')
     const { run, invalidated } = setup()

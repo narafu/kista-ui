@@ -1,9 +1,10 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { AssetRecordList } from './AssetRecordList'
 import type { AssetSnapshot } from '@domains/finance/model/types'
 
@@ -98,8 +99,8 @@ describe('AssetRecordList', () => {
     renderList()
 
     const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
-    await waitFor(() => expect(within(desktopTable).getAllByLabelText('삭제')[0]).toBeDisabled())
-    expect(within(desktopTable).getAllByLabelText('수정')[0]).toHaveAttribute('title', expect.stringContaining('기록 점검이 완료된 달'))
+    await waitFor(() => expect(within(desktopTable).getAllByLabelText('투자 미래에셋증권 삭제')[0]).toBeDisabled())
+    expect(within(desktopTable).getAllByLabelText('투자 미래에셋증권 수정')[0]).toHaveAttribute('title', expect.stringContaining('기록 점검이 완료된 달'))
     expect(within(desktopTable).getAllByRole('checkbox').find((el) => el.getAttribute('aria-label')?.includes('선택'))).toHaveAttribute('aria-disabled', 'true')
   })
 
@@ -127,8 +128,8 @@ describe('AssetRecordList', () => {
 
     expect((await screen.findAllByText('1,000,000원')).length).toBeGreaterThan(0)
     expect(screen.getAllByText('투자').length).toBeGreaterThan(0)
-    expect(screen.getAllByRole('link', { name: '수정' })[0]).toHaveAttribute('href', '/finance/a1/edit?month=2026-08')
-    expect(screen.getAllByRole('link', { name: '복제' })[0]).toHaveAttribute('href', '/finance/new?duplicateFrom=a1&month=2026-08')
+    expect(screen.getAllByRole('link', { name: /수정$/ })[0]).toHaveAttribute('href', '/finance/a1/edit?month=2026-08')
+    expect(screen.getAllByRole('link', { name: /복제$/ })[0]).toHaveAttribute('href', '/finance/new?duplicateFrom=a1&month=2026-08')
   })
 
   it('그룹 소유 기록에만 데스크톱·모바일 모두 공유 배지를 붙인다', async () => {
@@ -217,7 +218,7 @@ describe('AssetRecordList', () => {
     // 아이콘 전용 버튼이라 textContent가 비어있다 — DOM 순서 그대로 aria-label을 읽는다.
     const labels = Array.from(actionCell.querySelectorAll('[aria-label]')).map((el) => el.getAttribute('aria-label'))
 
-    expect(labels).toEqual(['복제', '수정', '삭제'])
+    expect(labels).toEqual(['투자 미래에셋증권 복제', '투자 미래에셋증권 수정', '투자 미래에셋증권 삭제'])
   })
 
   it('행을 선택하면 선택 삭제 바가 나타나고, 누르면 확인창 없이 선택 id로 DELETE를 보낸다', async () => {
@@ -243,12 +244,28 @@ describe('AssetRecordList', () => {
     await waitFor(() => expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1']))
   })
 
+  it('선택 삭제가 진행되는 동안에도 목록이 그대로 보이고 행 삭제가 잠긴다', async () => {
+    const user = userEvent.setup()
+    let finish = () => {}
+    const gate = new Promise<void>((resolve) => { finish = resolve })
+    setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': () => gate as never } })
+    renderList()
+
+    const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
+    await user.click(within(desktopTable).getAllByRole('checkbox')[1])
+    await user.click(screen.getByRole('button', { name: '선택 삭제' }))
+
+    await waitFor(() => expect(within(screen.getByRole('table', { name: '자산 기록' })).getByRole('button', { name: '투자 미래에셋증권 삭제' })).toBeDisabled())
+    finish()
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('자산 기록을 삭제했습니다', expect.anything()))
+  })
+
   it('행 단위 삭제 버튼은 확인창 없이 해당 id 하나만 DELETE한다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': undefined as never } })
     renderList()
 
-    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '투자 미래에셋증권 삭제' }))[0])
 
     await waitFor(() => expect(requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1']))
   })
@@ -303,7 +320,7 @@ describe('AssetRecordList', () => {
     setup({ snapshots: [snapshot({ id: 'a1' })], handlers: { 'DELETE /api/finance/asset-snapshots/{id}': undefined as never } })
     renderList()
 
-    await user.click((await screen.findAllByRole('button', { name: '삭제' }))[0])
+    await user.click((await screen.findAllByRole('button', { name: '투자 미래에셋증권 삭제' }))[0])
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('자산 기록을 삭제했습니다', expect.anything()))
     expect(screen.queryByText(/선택됨/)).not.toBeInTheDocument()
@@ -334,6 +351,10 @@ describe('AssetRecordList', () => {
       ]),
     )
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('삭제를 되돌렸습니다'))
+    // 되돌리기는 한 mutation이라 목록 재조회도 건수만큼이 아니라 한 번이다
+    const listGets = requests.filter((r) => r.method === 'GET' && r.path === '/api/finance/asset-snapshots')
+    // 첫 조회 + 삭제 뒤 무효화 1번 + 되돌리기 뒤 무효화 1번
+    expect(listGets).toHaveLength(3)
   })
 
   it('내보내기 링크의 쿼리는 월·카테고리·메모 필터를 담는다', async () => {
@@ -375,5 +396,54 @@ describe('AssetRecordList', () => {
     expect(options.action.label).toBe('실행 취소')
     options.action.onClick()
     await waitFor(() => expect(requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual(['/api/finance/asset-snapshots/a1/restore']))
+  })
+
+  it('한 건 삭제가 거절되면 서버 사유를 그대로 보인다', async () => {
+    const user = userEvent.setup()
+    setup({
+      snapshots: [snapshot({ id: 'a1' })],
+      handlers: { 'DELETE /api/finance/asset-snapshots/{id}': apiError(403, { detail: '다른 사용자의 기록은 삭제할 수 없습니다.' }) },
+    })
+    renderList()
+
+    await user.click((await screen.findAllByRole('button', { name: '투자 미래에셋증권 삭제' }))[0])
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 사용자의 기록은 삭제할 수 없습니다.'))
+  })
+
+  it('선택 삭제가 전부 거절되면 첫 실패의 서버 사유를 붙여 안내한다', async () => {
+    const user = userEvent.setup()
+    setup({
+      snapshots: [snapshot({ id: 'a1' }), snapshot({ id: 'a2', categoryName: '정기예금' })],
+      handlers: { 'DELETE /api/finance/asset-snapshots/{id}': apiError(409, { detail: '기록 점검이 완료된 달입니다.', code: 'MONTH_CLOSED' }) },
+    })
+    renderList()
+
+    const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
+    const rowCheckboxes = within(desktopTable).getAllByRole('checkbox').filter((el) => el.getAttribute('aria-label')?.includes('선택'))
+    await user.click(rowCheckboxes[0])
+    await user.click(screen.getByRole('button', { name: '선택 삭제' }))
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('자산 기록 2건을 삭제하지 못했습니다. 기록 점검이 완료된 달입니다.'))
+  })
+
+  it('선택한 채로 그 달이 마감되면 선택을 비운다', async () => {
+    const user = userEvent.setup()
+    let closed = false
+    setup({
+      snapshots: [snapshot({ id: 'a1' })],
+      handlers: { 'GET /api/finance/monthly-closings': () => ({ items: closed ? [{ month: '2026-08', completed: true }] : [] }) as never },
+    })
+    const { queryClient } = renderList()
+
+    const desktopTable = await screen.findByRole('table', { name: '자산 기록' })
+    const rowCheckboxes = within(desktopTable).getAllByRole('checkbox').filter((el) => el.getAttribute('aria-label')?.includes('선택'))
+    await user.click(rowCheckboxes[1])
+    expect(screen.getByText('1건 선택됨')).toBeInTheDocument()
+
+    closed = true
+    await act(() => invalidateApiPaths(queryClient, ['/api/finance/monthly-closings']))
+
+    await waitFor(() => expect(screen.queryByText(/선택됨/)).not.toBeInTheDocument())
   })
 })

@@ -8,6 +8,7 @@ import { renderApp } from '@testing/renderApp'
 import { AssetForm } from './AssetForm'
 import { SYSTEM_INVESTMENT_CATEGORY_ID, SYSTEM_SAVINGS_CATEGORY_ID } from '@domains/finance/lib/aggregate'
 import type { AssetSnapshot, FinanceAccount, FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
+import { FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 const categories: FinanceCategory[] = [
   {
@@ -213,6 +214,14 @@ describe('AssetForm', () => {
     expect(screen.getByLabelText(memoLabel)).toBeInTheDocument()
   })
 
+  it('기준일은 서버 날짜 범위, 메모는 서버 글자 수 상한을 입력 칸에 둔다(넘으면 서버 400)', () => {
+    setup()
+    renderForm('create')
+    expect(screen.getByLabelText('기준일', { exact: false })).toHaveAttribute('min', FINANCE_DATE_MIN)
+    expect(screen.getByLabelText('기준일', { exact: false })).toHaveAttribute('max', FINANCE_DATE_MAX)
+    expect(screen.getByLabelText(memoLabel)).toHaveAttribute('maxlength', String(FINANCE_MEMO_MAX_LENGTH))
+  })
+
   it('edit 모드에서는 메모 초기값을 채우고, 값을 바꾸면 PUT 바디에 반영한다', async () => {
     const { requests } = setup({ handlers: { 'PUT /api/finance/asset-snapshots/{id}': existing as never } })
     const user = userEvent.setup()
@@ -250,12 +259,13 @@ describe('AssetForm', () => {
     expect(requests.filter((r) => r.method === 'PUT')).toHaveLength(0)
   })
 
-  it('duplicate 모드는 금액을 포함한 초기값을 채우고, POST로 새로 등록한다', async () => {
+  it('duplicate 모드는 금액을 포함한 초기값을 채우고 기준일은 오늘로 두며, POST로 새로 등록한다', async () => {
     const { requests } = setup({ groups: [{ id: 'g1' }], handlers: { 'POST /api/finance/asset-snapshots': existing as never } })
     const user = userEvent.setup()
     renderForm('duplicate', existing)
 
     expect(screen.getByLabelText('금액')).toHaveValue('1,000,000')
+    expect(screen.getByLabelText('기준일')).toHaveValue(todayKst())
     await user.click(await submitButton('복제 등록'))
 
     await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
@@ -263,7 +273,7 @@ describe('AssetForm', () => {
     const post = requests.find((r) => r.method === 'POST')
     expect(post?.query.get('shareToGroup')).toBe('true')
     expect(post?.body).toEqual({
-      categoryId: 'cat-l2-general', accountId: 'acc-1', entryDate: '2026-08-01', assetClass: 'EQUITY', market: 'GLOBAL',
+      categoryId: 'cat-l2-general', accountId: 'acc-1', entryDate: todayKst(), assetClass: 'EQUITY', market: 'GLOBAL',
       strategy: 'VR', memo: '해외ETF 적립', amount: 1_000_000,
     })
     expect(toast.success).toHaveBeenCalledWith('자산 기록을 복제했습니다')
@@ -342,4 +352,57 @@ describe('AssetForm', () => {
     expect(notice.nextElementSibling).toBe(submit.parentElement)
     expect(submit).toBeDisabled()
   })
+
+  it('수정은 기록이 가리키는 목록 밖 계좌(다른 그룹원의 개인 계좌)를 지금 값으로 보이고 그대로 보낸다', async () => {
+    const { requests } = setup({ groups: [{ id: 'g1' }], handlers: { 'PUT /api/finance/asset-snapshots/{id}': existing as never } })
+    const user = userEvent.setup()
+    const groupRecord: AssetSnapshot = { ...existing, groupId: 'group-1', accountId: 'acc-spouse', accountName: '배우자 통장', accountInstitution: '국민', accountOwner: '배우자' }
+    renderForm('edit', groupRecord)
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: accountLabel })).toHaveTextContent('배우자 통장 · 국민 · 배우자'))
+    await user.click(await submitButton('수정'))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(requests.find((r) => r.method === 'PUT')?.body).toMatchObject({ accountId: 'acc-spouse', categoryId: 'cat-l2-general' })
+  })
+
+  it('복제는 원본의 목록 밖 계좌를 쓸 수 없어(서버 403·404) 계좌를 비우고 알린다', async () => {
+    const { requests } = setup({ handlers: { 'POST /api/finance/asset-snapshots': existing as never } })
+    const user = userEvent.setup()
+    renderForm('duplicate', { ...existing, accountId: 'acc-spouse', accountName: '배우자 통장' })
+
+    expect(await screen.findByText('원본 계좌(배우자 통장)는 새 기록에 연결할 수 없어 비웠습니다.')).toBeInTheDocument()
+    await waitFor(() => expect(screen.getByRole('combobox', { name: accountLabel })).toHaveTextContent('계좌 미지정'))
+    await user.click(await submitButton('복제 등록'))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(requests.find((r) => r.method === 'POST')?.body).not.toHaveProperty('accountId')
+  })
+
+  it('삭제된 카테고리를 가리키는 기록의 수정은 응답의 카테고리 이름으로 남겨 그대로 저장한다', async () => {
+    const { requests } = setup({ handlers: { 'PUT /api/finance/asset-snapshots/{id}': existing as never } })
+    const user = userEvent.setup()
+    renderForm('edit', { ...existing, categoryId: 'cat-gone', categoryName: '해외주식' })
+
+    await waitFor(() => expect(screen.getByRole('combobox', { name: '카테고리' })).toHaveTextContent('해외주식'))
+    expect(screen.queryByText('선택한 카테고리를 찾을 수 없습니다. 카테고리를 다시 선택하세요.')).not.toBeInTheDocument()
+    await user.click(await submitButton('수정'))
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledTimes(1))
+    expect(requests.find((r) => r.method === 'PUT')?.body).toMatchObject({ categoryId: 'cat-gone' })
+  })
+
+  it('등록: 그룹으로 저장이 켜져 있으면 개인 카테고리는 고를 수 없다', async () => {
+    const personal: FinanceCategory = { id: 'cat-mine', parentId: SYSTEM_INVESTMENT_CATEGORY_ID, type: 'ASSET', name: '내 계좌', sortOrder: 20, system: false, children: [] }
+    setup({
+      groups: [{ id: 'g1' }],
+      handlers: { 'GET /api/finance/categories': { items: [categories[0], { ...categories[1], children: [...categories[1].children, personal] }] } },
+    })
+    const user = userEvent.setup()
+    renderForm('duplicate', { ...existing, categoryId: 'cat-mine', categoryName: '내 계좌' })
+
+    expect(await screen.findByText('그룹 기록에는 공통·그룹 카테고리만 쓸 수 있습니다. 카테고리를 다시 선택하세요.')).toBeInTheDocument()
+    expect(screen.getAllByRole('button', { name: '복제 등록' })[0]).toBeDisabled()
+    await user.click(screen.getByRole('switch', { name: '그룹으로 저장' }))
+    await waitFor(() => expect(screen.queryByText('그룹 기록에는 공통·그룹 카테고리만 쓸 수 있습니다. 카테고리를 다시 선택하세요.')).not.toBeInTheDocument())
+    expect(screen.getByRole('combobox', { name: '하위 카테고리 1' })).toHaveTextContent('내 계좌')
+  })
 })
+

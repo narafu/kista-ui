@@ -42,31 +42,34 @@ export interface AssetRowContext {
   monthClosed: boolean
   closedMonthTitle: string
   canShare: boolean
-  sharePending: boolean
-  unsharePending: boolean
-  deletePending: boolean
+  // 행별 진행 상태 — 한 행의 요청이 다른 행 버튼을 막지 않는다
+  isSharePending: (id: string) => boolean
+  isDeletePending: (id: string) => boolean
   labelOf: ReturnType<typeof useMeta>['labelOf']
   onToggleRow: (id: string) => void
-  onShare: (id: string) => void
-  onUnshare: (id: string) => void
+  onToggleShare: (snapshot: AssetSnapshot) => void
   onDelete: (id: string) => void
+}
+
+// 행 작업 버튼의 접근 이름에 붙는 행 이름 — 카테고리에 계좌(없으면 메모)를 더해 같은 카테고리 행끼리 구분한다
+function assetRowLabel(snapshot: AssetSnapshot): string {
+  return [snapshot.categoryName, snapshot.accountName ?? snapshot.memo].filter(Boolean).join(' ')
 }
 
 function RowActions({ snapshot, row }: { snapshot: AssetSnapshot; row: AssetRowContext }) {
   const month = snapshot.entryDate.slice(0, 7)
   return (
     <ShareableRowActions
+      itemLabel={assetRowLabel(snapshot)}
       // 단건 GET이 없어 수정·복제 페이지가 그 달 목록에서 기록을 찾는다 — 기준일의 월을 함께 싣는다.
       duplicateHref={`/finance/new?duplicateFrom=${snapshot.id}&month=${month}`}
       editHref={`/finance/${snapshot.id}/edit?month=${month}`}
-      onShare={() => row.onShare(snapshot.id)}
-      onUnshare={() => row.onUnshare(snapshot.id)}
+      onToggleShare={() => row.onToggleShare(snapshot)}
       onDelete={() => row.onDelete(snapshot.id)}
       canShare={row.canShare}
       hasGroupId={!!snapshot.groupId}
-      sharePending={row.sharePending}
-      unsharePending={row.unsharePending}
-      deletePending={row.deletePending}
+      sharePending={row.isSharePending(snapshot.id)}
+      deletePending={row.isDeletePending(snapshot.id)}
       locked={row.monthClosed}
       lockShare={row.monthClosed}
       lockTitle={row.closedMonthTitle}

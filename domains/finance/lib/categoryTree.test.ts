@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import type { FinanceCategory } from '../model/types'
-import { collectSubtreeIds, getCascadeLevels, getCategoryPath, sortCategoryTree } from './categoryTree'
+import { collectSubtreeIds, getCascadeLevels, getCategoryPath, groupLedgerCategories, orderedFlowRootIds, sortCategoryTree, withKeptCategory } from './categoryTree'
 
 function category(overrides: Partial<FinanceCategory> & { id: string; name: string }): FinanceCategory {
   return { type: 'ASSET', sortOrder: 0, system: false, children: [], ...overrides }
@@ -121,3 +121,56 @@ describe('sortCategoryTree', () => {
     expect(tree.map((c) => c.id)).toEqual(['a', 'b'])
   })
 })
+
+describe('orderedFlowRootIds', () => {
+  it('트리 루트(정렬순) 뒤에 트리에 없는 루트(삭제된 카테고리)를 응답 순서대로 붙인다', () => {
+    const points = [
+      { byCategory: [{ categoryId: 'l1-b' }, { categoryId: 'gone-1' }] },
+      { byCategory: [{ categoryId: 'gone-2' }, { categoryId: 'gone-1' }, { categoryId: 'l1-a' }] },
+    ]
+    expect(orderedFlowRootIds(TREE, points)).toEqual(['l1-a', 'l1-b', 'gone-1', 'gone-2'])
+  })
+
+  it('응답이 없으면 트리 루트만', () => {
+    expect(orderedFlowRootIds(TREE, [])).toEqual(['l1-a', 'l1-b'])
+  })
+})
+
+// 시스템 부모 아래 개인·그룹 하위, 개인 루트, 그룹 루트
+const LEDGER_TREE: FinanceCategory[] = [
+  category({ id: 'sys', name: '생활', system: true, children: [
+    category({ id: 'sys-mine', name: '내 생활', parentId: 'sys' }),
+    category({ id: 'sys-group', name: '우리 생활', parentId: 'sys', groupId: 'g1' }),
+  ] }),
+  category({ id: 'mine', name: '용돈', children: [category({ id: 'mine-child', name: '간식', parentId: 'mine' })] }),
+  category({ id: 'group', name: '식비', groupId: 'g1' }),
+]
+
+describe('groupLedgerCategories', () => {
+  it('시스템·그룹 카테고리만 남기고 개인 카테고리는 하위까지 뺀다', () => {
+    const ids = (nodes: FinanceCategory[]): unknown[] => nodes.map((n) => (n.children.length ? [n.id, ids(n.children)] : n.id))
+    expect(ids(groupLedgerCategories(LEDGER_TREE))).toEqual([['sys', ['sys-group']], 'group'])
+  })
+})
+
+describe('withKeptCategory', () => {
+  const options = groupLedgerCategories(LEDGER_TREE)
+
+  it('선택지에 있으면 그대로', () => {
+    expect(withKeptCategory(options, LEDGER_TREE, 'sys-group', 'ASSET', '삭제된 카테고리')).toBe(options)
+  })
+
+  it('선택지에서 빠졌지만 전체 목록에 있으면 그 경로를 이어 붙인다', () => {
+    const kept = withKeptCategory(options, LEDGER_TREE, 'mine-child', 'ASSET', '삭제된 카테고리')
+    expect(getCategoryPath(kept, 'mine-child').map((c) => c.id)).toEqual(['mine', 'mine-child'])
+    const underSystem = withKeptCategory(options, LEDGER_TREE, 'sys-mine', 'ASSET', '삭제된 카테고리')
+    expect(underSystem.find((c) => c.id === 'sys')!.children.map((c) => c.id)).toEqual(['sys-group', 'sys-mine'])
+  })
+
+  it('목록에도 없으면(삭제됨) 최상위 끝에 대체 이름 노드로 붙인다', () => {
+    const kept = withKeptCategory(options, LEDGER_TREE, 'gone', 'ASSET', '해외주식')
+    expect(kept.at(-1)).toMatchObject({ id: 'gone', name: '해외주식', children: [] })
+    expect(sortCategoryTree(kept).at(-1)!.id).toBe('gone')
+  })
+})
+

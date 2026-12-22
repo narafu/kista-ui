@@ -1,6 +1,6 @@
 import { keepPreviousData } from '@tanstack/react-query'
 import type { ApiQueryClient } from '@shared/api/client'
-import type { Period, TrendRange } from '../lib/period'
+import { monthEndDate, monthStartDate, shiftMonth, type Period, type TrendRange } from '../lib/period'
 import type { AssetCompositionBasis, FinanceCategoryType } from './types'
 
 // 서버 집계 쿼리 옵션 — 서버 prefetch(createServerApi(token))와 브라우저($api)가 이 함수 하나로 같은 키를 만든다.
@@ -22,6 +22,14 @@ function flowQuery(type: FinanceCategoryType, { month, mode }: Period) {
 }
 
 const keep = { placeholderData: keepPreviousData }
+
+// 수입/소비/저축 탭 자동 월 보정용 — 오늘 기준 12개월 안 최신 거래 1건(type 없음 = 세 타입 전체).
+// 범위를 보고 있는 달이 아니라 오늘로 잡아 키가 고정된다 — (flow)/layout.tsx가 같은 키로 프리페치한다.
+// 무한 목록(useFinanceTransactionsInfiniteQuery)과 init이 달라(size·sort 고정) 키가 겹치지 않는다
+export const latestTransactionQuery = (api: ApiQueryClient, todayMonth: string) =>
+  api.queryOptions('get', '/api/finance/transactions', {
+    params: { query: { from: monthStartDate(shiftMonth(todayMonth, -11)), to: monthEndDate(todayMonth), sort: 'transactionDate,desc', size: 1 } },
+  })
 
 // month 생략 = 서버가 최근 기록 월로 응답한다(자산 탭 기본 월). 생략 키는 page prefetch와 같아야 한다
 export const assetSummaryQuery = (api: ApiQueryClient, month?: string) =>

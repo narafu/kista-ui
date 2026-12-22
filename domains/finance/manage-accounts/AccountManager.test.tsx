@@ -2,7 +2,7 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
-import { mockApi } from '@testing/mockApi'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AccountManager } from './AccountManager'
 import type { FinanceAccount } from '@domains/finance/model/types'
@@ -74,7 +74,7 @@ describe('AccountManager', () => {
     const { requests } = setup(true, { 'DELETE /api/finance/accounts/{id}': undefined, 'POST /api/finance/accounts/{id}/restore': undefined })
     await renderManager()
 
-    await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '삭제' }))
+    await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '미래에셋증권 삭제' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다', expect.objectContaining({ action: expect.objectContaining({ label: '실행 취소' }) })))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
@@ -87,19 +87,72 @@ describe('AccountManager', () => {
     await waitFor(() => expect(requests.filter((r) => r.method === 'POST').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/restore']))
   })
 
+  it('실행 취소가 409 RESTORE_BLOCKED로 막히면 서버 사유를 토스트로 띄우고 되돌림을 알리지 않는다', async () => {
+    const user = userEvent.setup()
+    const detail = '탈퇴한 사용자의 기록은 복구할 수 없습니다.'
+    setup(true, {
+      'DELETE /api/finance/accounts/{id}': undefined,
+      'POST /api/finance/accounts/{id}/restore': apiError(409, { detail, code: 'RESTORE_BLOCKED' }),
+    })
+    await renderManager()
+
+    await user.click(within(rowOf('미래에셋증권')).getByRole('button', { name: '미래에셋증권 삭제' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 삭제했습니다', expect.anything()))
+    const action = vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as { onClick: () => void }
+    action.onClick()
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(detail))
+    expect(toast.success).not.toHaveBeenCalledWith('삭제를 되돌렸습니다')
+  })
+
+  it('공유가 409(그룹 장부에 같은 계좌번호)로 거절되면 서버 사유를 토스트로 띄우고 그 행 버튼을 다시 푼다', async () => {
+    const user = userEvent.setup()
+    const detail = '이 장부에 이미 등록된 계좌번호입니다.'
+    setup(true, { 'PATCH /api/finance/accounts/{id}/share': apiError(409, { detail }) })
+    await renderManager()
+
+    const share = await within(rowOf('미래에셋증권')).findByRole('button', { name: '미래에셋증권 공유' })
+    await user.click(share)
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith(detail))
+    expect(toast.success).not.toHaveBeenCalledWith('그룹에 공유했습니다')
+    await waitFor(() => expect(share).toBeEnabled())
+  })
+
+  it('두 행을 잇달아 지우면 앞 행도 끝날 때까지 잠겨 있고, 실행 취소 토스트가 행마다 뜬다', async () => {
+    const user = userEvent.setup()
+    vi.mocked(toast.success).mockClear()
+    let finish = () => {}
+    const gate = new Promise<void>((resolve) => { finish = resolve })
+    const api = setup(false, { 'DELETE /api/finance/accounts/{id}': () => gate as never })
+    await renderManager()
+    const deleteButton = (name: string) => within(rowOf(name)).getByRole('button', { name: `${name} 삭제` })
+
+    await user.click(deleteButton('미래에셋증권'))
+    await waitFor(() => expect(deleteButton('미래에셋증권')).toBeDisabled())
+    expect(deleteButton('국민은행')).toBeEnabled()
+    await user.click(deleteButton('국민은행'))
+    await waitFor(() => expect(deleteButton('국민은행')).toBeDisabled())
+    expect(deleteButton('미래에셋증권')).toBeDisabled()
+
+    finish()
+    await waitFor(() => expect(vi.mocked(toast.success).mock.calls.filter(([message]) => message === '계좌를 삭제했습니다')).toHaveLength(2))
+    expect(api.requests.filter((r) => r.method === 'DELETE').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1', '/api/finance/accounts/acc-2'])
+  })
+
   it('그룹 소속이면 개인 소유 계좌엔 공유→수정→삭제, 그룹 소유 계좌엔 귀속→수정→삭제 순서로 버튼을 배치한다', async () => {
     setup()
     await renderManager()
 
-    await waitFor(() => expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['공유', '수정', '삭제']))
-    expect(ariaLabelsOf(rowOf('국민은행'))).toEqual(['귀속', '수정', '삭제'])
+    await waitFor(() => expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['미래에셋증권 공유', '미래에셋증권 수정', '미래에셋증권 삭제']))
+    expect(ariaLabelsOf(rowOf('국민은행'))).toEqual(['국민은행 귀속', '국민은행 수정', '국민은행 삭제'])
   })
 
   it('그룹 미소속이면 공유·귀속 버튼이 노출되지 않는다', async () => {
     setup(false)
     await renderManager()
 
-    expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['수정', '삭제'])
+    expect(ariaLabelsOf(rowOf('미래에셋증권'))).toEqual(['미래에셋증권 수정', '미래에셋증권 삭제'])
   })
 
   it('공유 버튼을 누르면 해당 계좌 id로 공유 요청을 보낸다', async () => {
@@ -107,7 +160,7 @@ describe('AccountManager', () => {
     const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/share': accounts[1] })
     await renderManager()
 
-    await user.click(await within(rowOf('미래에셋증권')).findByRole('button', { name: '공유' }))
+    await user.click(await within(rowOf('미래에셋증권')).findByRole('button', { name: '미래에셋증권 공유' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('그룹에 공유했습니다'))
     expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/share'])
@@ -118,10 +171,35 @@ describe('AccountManager', () => {
     const { requests } = setup(true, { 'PATCH /api/finance/accounts/{id}/unshare': accounts[2] })
     await renderManager()
 
-    await user.click(await within(rowOf('국민은행')).findByRole('button', { name: '귀속' }))
+    await user.click(await within(rowOf('국민은행')).findByRole('button', { name: '국민은행 귀속' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('개인 소유로 되돌렸습니다'))
     expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-2/unshare'])
+  })
+
+  it('한 계좌를 공유하는 동안 그 행 버튼만 잠기고, 다른 행은 이어서 공유할 수 있다(두 행 모두 끝나면 풀린다)', async () => {
+    const user = userEvent.setup()
+    // 응답을 붙잡아 두었다가 차례로 풀어 준다
+    const release: Array<() => void> = []
+    const { requests } = setup(true, {
+      'PATCH /api/finance/accounts/{id}/share': () => new Promise((resolve) => release.push(() => resolve(accounts[1]))),
+    })
+    await renderManager()
+
+    const firstShare = await within(rowOf('미래에셋증권')).findByRole('button', { name: '미래에셋증권 공유' })
+    const secondShare = within(rowOf('삼성증권')).getByRole('button', { name: '삼성증권 공유' })
+    await user.click(firstShare)
+    await waitFor(() => expect(firstShare).toBeDisabled())
+    expect(secondShare).toBeEnabled()
+
+    await user.click(secondShare)
+    await waitFor(() => expect(secondShare).toBeDisabled())
+    expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-1/share', '/api/finance/accounts/acc-3/share'])
+
+    release.forEach((resolve) => resolve())
+    await waitFor(() => expect(toast.success).toHaveBeenCalledTimes(2))
+    await waitFor(() => expect(firstShare).toBeEnabled())
+    expect(secondShare).toBeEnabled()
   })
 
   it('계좌 유형 필터를 적용하면 목록이 좁혀진다', async () => {

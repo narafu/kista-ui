@@ -1,10 +1,12 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { describe, it, expect } from 'vitest'
 import { useRouter } from 'next/navigation'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
+import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
 import { BulkRegisterForm } from './BulkRegisterForm'
 
 // 서버 미리보기 트리 — 대분류(월급, 하위 카테고리 있음) > 소분류(기본급, 리프) 2단. 대분류는 전체 토글을
@@ -31,7 +33,7 @@ function setup({ assetNodes = [], closings = [], groups = [], handlers = {} }: S
     'GET /api/finance/bulk-register/preview': { asset: assetNodes, income: incomeNodes, expense: [], saving: [] } as never,
     'GET /api/finance/monthly-closings': { items: closings } as never,
     'GET /api/finance/groups': { items: groups } as never,
-    'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [] } as never,
+    'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [] },
     ...handlers,
   })
 }
@@ -39,6 +41,10 @@ function setup({ assetNodes = [], closings = [], groups = [], handlers = {} }: S
 const renderForm = () => renderApp(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
 const submitRequest = (api: ReturnType<typeof mockApi>) => api.requests.find((r) => r.method === 'POST' && r.path === '/api/finance/bulk-register')
 const submitButtons = () => screen.getAllByRole('button', { name: '일괄 등록하기' })
+
+const NOT_FOUND_MESSAGE = '카테고리나 계좌를 찾을 수 없습니다.'
+const notFound = (kind: 'ASSET' | 'TRANSACTION', index: number) => ({ kind, index, code: 'NOT_FOUND' as const, message: NOT_FOUND_MESSAGE })
+const failureReason = `${testLabelOf('financeBulkFailureCodes', 'NOT_FOUND')} · ${NOT_FOUND_MESSAGE}`
 
 describe('BulkRegisterForm', () => {
   it('대상월이 기록 점검 완료된 달이면 확정 버튼을 비활성화하고 안내를 표시한다', async () => {
@@ -155,7 +161,151 @@ describe('BulkRegisterForm', () => {
     expect(screen.queryByRole('switch', { name: '기본급 전체 포함' })).not.toBeInTheDocument()
   })
 
-  it('일부 항목이 서버에서 실패하면 성공 대신 경고 토스트로 실패 건수를 알린다', async () => {
+  it('일부 항목이 실패하면 이동하지 않고 실패 사유 목록을 보여주며, 같은 월 조합은 다시 확정하지 못하게 잠근다', async () => {
+    const user = userEvent.setup()
+    setup({
+      handlers: {
+        'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [`거래 2번째: ${NOT_FOUND_MESSAGE}`], failedItems: [notFound('TRANSACTION', 1)] },
+      },
+    })
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+
+    expect(await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })).toHaveFocus()
+    expect(screen.getByRole('list', { name: '실패한 항목' })).toHaveTextContent(`기본급 용돈 100,000원: ${failureReason}`)
+    expect(toast.warning).toHaveBeenCalledWith('1건 등록, 1건 실패')
+    expect(toast.success).not.toHaveBeenCalled()
+    expect(useRouter().push).not.toHaveBeenCalled()
+    expect(submitButtons()[0]).toBeDisabled()
+  })
+
+  it('일부 실패한 월 조합은 다른 조합에서 또 실패한 뒤 돌아와도 사유가 다시 보이고 잠겨 있다', async () => {
+    const user = userEvent.setup()
+    setup({
+      handlers: {
+        'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [notFound('TRANSACTION', 1)] },
+      },
+    })
+    renderForm()
+    const pickTarget = async (from: string, to: string) => {
+      await user.click(screen.getByRole('button', { name: `대상 ${from}` }))
+      await user.click(await screen.findByRole('button', { name: to }))
+    }
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+    await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })
+
+    await pickTarget('2026년 8월', '2026년 9월')
+    expect(screen.queryByRole('heading', { name: '1건 등록, 1건 실패' })).not.toBeInTheDocument()
+    await user.click(submitButtons()[0])
+    await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })
+
+    await pickTarget('2026년 9월', '2026년 8월')
+    expect(screen.getByRole('heading', { name: '1건 등록, 1건 실패' })).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeDisabled()
+  })
+
+  it('등록 중에는 소스월·대상월을 바꾸지 못하게 잠근다', async () => {
+    const user = userEvent.setup()
+    setup({ handlers: { 'POST /api/finance/bulk-register': () => new Promise<never>(() => {}) } })
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+
+    await waitFor(() => expect(screen.getByRole('button', { name: '대상 2026년 8월' })).toBeDisabled())
+    expect(screen.getByRole('button', { name: '소스 2026년 7월' })).toBeDisabled()
+  })
+
+  it('자산이나 거래가 한 번 등록 상한(500건)을 넘으면 확정을 막고 이유를 보인다', async () => {
+    const items = Array.from({ length: BULK_REGISTER_MAX_ITEMS + 1 }, (_, i) => incomeItem(`t${i}`, `메모${i}`, 1000))
+    setup({
+      handlers: {
+        'GET /api/finance/bulk-register/preview': { asset: [], income: [{ ...incomeNodes[0].children[0], items }], expense: [], saving: [] } as never,
+      },
+    })
+    renderForm()
+
+    expect(await screen.findByText(/자산과 거래는 각각 500건까지/)).toBeInTheDocument()
+    expect(screen.getByText('일괄 등록하기').closest('button')).toBeDisabled()
+  })
+
+  it('전부 실패하면(저장된 것 없음) 실패 사유를 보여주고 다시 확정할 수 있다', async () => {
+    const user = userEvent.setup()
+    setup({
+      handlers: {
+        'POST /api/finance/bulk-register': {
+          assetSuccessCount: 0, transactionSuccessCount: 0,
+          failures: [`거래 1번째: ${NOT_FOUND_MESSAGE}`, `거래 2번째: ${NOT_FOUND_MESSAGE}`],
+          failedItems: [notFound('TRANSACTION', 0), notFound('TRANSACTION', 1)],
+        },
+      },
+    })
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+
+    expect(await screen.findByRole('heading', { name: '0건 등록, 2건 실패' })).toBeInTheDocument()
+    expect(screen.getByText('저장된 항목은 없습니다. 원인을 고친 뒤 다시 등록할 수 있습니다.')).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeEnabled()
+  })
+
+  it('실패 항목은 요청 순번으로 화면 행을 찾아 그 줄에 사유를 붙인다(포함을 끈 줄은 요청 순번에서 빠진다)', async () => {
+    const user = userEvent.setup()
+    const api = setup({
+      assetNodes: [{
+        id: 'f1000000-0000-4000-8000-000000000403', name: '투자', sortOrder: 0, children: [],
+        items: [{
+          id: 'a1', categoryId: 'f1000000-0000-4000-8000-000000000403', categoryName: '투자',
+          categoryPath: [{ id: 'f1000000-0000-4000-8000-000000000403', name: '투자', sortOrder: 0 }],
+          assetClass: 'EQUITY', market: 'GLOBAL', amount: 2350000, memo: '적립',
+        }],
+      }],
+      handlers: {
+        'POST /api/finance/bulk-register': {
+          assetSuccessCount: 0, transactionSuccessCount: 0,
+          failures: [`자산 1번째: ${NOT_FOUND_MESSAGE}`, `거래 1번째: ${NOT_FOUND_MESSAGE}`],
+          failedItems: [notFound('ASSET', 0), notFound('TRANSACTION', 0)],
+        },
+      },
+    })
+    renderForm()
+
+    // 첫 거래 줄(8월급)을 빼면 용돈이 요청 transactions의 0번째가 된다
+    await user.click(await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' }))
+    await user.click(submitButtons()[0])
+    await screen.findByRole('heading', { name: '0건 등록, 2건 실패' })
+    expect((submitRequest(api)!.body as { transactions: { memo: string }[] }).transactions.map((t) => t.memo)).toEqual(['용돈'])
+
+    expect(screen.getByRole('textbox', { name: '기본급 용돈 100,000원 금액' })).toHaveAccessibleDescription(new RegExp(`등록 실패 · ${failureReason}`))
+    expect(screen.getByRole('textbox', { name: '투자 적립 2,350,000원 금액' })).toHaveAccessibleDescription(new RegExp(`등록 실패 · ${failureReason}`))
+    expect(screen.getByRole('textbox', { name: '기본급 8월급 3,650,000원 금액' })).not.toHaveAccessibleDescription(/등록 실패/)
+    // 목록은 화면 행 순서(자산 → 수입)로 행 이름을 붙인다
+    const listItems = within(screen.getByRole('list', { name: '실패한 항목' })).getAllByRole('listitem').map((li) => li.textContent)
+    expect(listItems).toEqual([`투자 적립 2,350,000원: ${failureReason}`, `기본급 용돈 100,000원: ${failureReason}`])
+  })
+
+  it('요청 순번으로 행을 찾지 못한 실패는 종류·순번 문구로 목록에만 보인다', async () => {
+    const user = userEvent.setup()
+    setup({
+      handlers: {
+        'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 2, failures: [`거래 3번째: ${NOT_FOUND_MESSAGE}`], failedItems: [notFound('TRANSACTION', 2)] },
+      },
+    })
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    await user.click(submitButtons()[0])
+
+    expect(await screen.findByRole('list', { name: '실패한 항목' })).toHaveTextContent(`${testLabelOf('financeBulkItemKinds', 'TRANSACTION')} 3번째: ${failureReason}`)
+    expect(screen.queryByText(/^등록 실패 ·/)).not.toBeInTheDocument()
+  })
+
+  it('failedItems가 없는 응답(이전 서버)이면 failures 문구를 그대로 보인다', async () => {
     const user = userEvent.setup()
     setup({
       handlers: {
@@ -167,8 +317,37 @@ describe('BulkRegisterForm', () => {
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
     await user.click(submitButtons()[0])
 
-    await waitFor(() => expect(toast.warning).toHaveBeenCalledWith(expect.stringContaining('1건 실패'), expect.objectContaining({ description: expect.any(String) })))
-    expect(toast.success).not.toHaveBeenCalled()
+    expect(await screen.findByRole('heading', { name: '1건 등록, 1건 실패' })).toBeInTheDocument()
+    expect(screen.getByRole('list', { name: '실패한 항목' })).toHaveTextContent('거래(용돈): 카테고리 없음')
+  })
+
+  it('소스월과 대상월이 같으면 확정을 막고 안내한다', async () => {
+    setup()
+    renderApp(<BulkRegisterForm defaultSourceMonth="2026-08" defaultTargetMonth="2026-08" />)
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    expect(screen.getByText(/소스월과 대상월이 같습니다/)).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeDisabled()
+  })
+
+  it('포함한 줄의 금액 칸을 비우면 0원으로 보내지 않고 확정을 막는다', async () => {
+    const user = userEvent.setup()
+    const api = setup()
+    renderForm()
+
+    const amount = await screen.findByRole('textbox', { name: '기본급 8월급 3,650,000원 금액' })
+    await user.clear(amount)
+
+    expect(amount).toHaveValue('')
+    expect(amount).toHaveAttribute('aria-invalid', 'true')
+    expect(screen.getByText(/금액이 빈 줄 1건/)).toBeInTheDocument()
+    expect(submitButtons()[0]).toBeDisabled()
+
+    // 그 줄을 빼면 확정할 수 있고, 빈 줄은 요청에 없다
+    await user.click(screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' }))
+    await user.click(submitButtons()[0])
+    await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    expect((submitRequest(api)!.body as { transactions: { amount: number }[] }).transactions).toEqual([expect.objectContaining({ amount: 100000 })])
   })
 
   it('전부 성공하면 성공 토스트를 띄우고 /finance로 이동한다', async () => {

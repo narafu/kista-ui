@@ -44,6 +44,7 @@ function renderWidget(props: {
   isLoading?: boolean
   isError?: boolean
   onCategorySelect?: (categoryId: string) => void
+  isKnownCategory?: (categoryId: string) => boolean
 }) {
   return renderApp(
     <FinanceBudgetProgress
@@ -52,6 +53,7 @@ function renderWidget(props: {
       isLoading={props.isLoading ?? false}
       isError={props.isError ?? false}
       onCategorySelect={props.onCategorySelect ?? vi.fn()}
+      isKnownCategory={props.isKnownCategory ?? (() => true)}
     />,
   )
 }
@@ -137,6 +139,7 @@ describe('FinanceBudgetProgress 예산 초과 표현', () => {
         isLoading={false}
         isError={false}
         onCategorySelect={vi.fn()}
+        isKnownCategory={() => true}
       />,
     )
     const over = await screen.findByText('초과 달성 50원')
@@ -207,5 +210,23 @@ describe('FinanceBudgetProgress 행 클릭', () => {
     fireEvent.click(screen.getByRole('button', { name: '식비 내역 보기' }))
 
     expect(onCategorySelect.mock.calls).toEqual([['house'], ['fee'], ['food']])
+  })
+})
+
+describe('FinanceBudgetProgress 삭제된 카테고리', () => {
+  it('목록에 없는 카테고리의 예산·실적은 이름에 (삭제됨)을 붙여 합계에 남기고, 내역 보기·예산 추가는 두지 않는다', async () => {
+    const onCategorySelect = vi.fn()
+    mockProgress(
+      [node('gone-budget', '외식', 100, 40)],
+      [{ categoryId: 'food', categoryName: '식비', amount: 30 }, { categoryId: 'gone', categoryName: '간식', amount: 20 }],
+    )
+    renderWidget({ onCategorySelect, isKnownCategory: (id) => id === 'food' })
+
+    expect(await screen.findByText('외식 (삭제됨)')).toBeInTheDocument()
+    expect(screen.getByText('간식 (삭제됨)')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /외식/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /간식/ })).not.toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '식비 예산 추가' })).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '식비 내역 보기' })).toBeInTheDocument()
   })
 })

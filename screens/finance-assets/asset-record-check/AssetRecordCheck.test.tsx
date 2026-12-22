@@ -150,7 +150,7 @@ describe('AssetRecordCheck', () => {
   })
 
   it('마감 행에 groupId가 있어도 월로 완료를 판정한다', async () => {
-    // 서버가 쓰기 가드와 같은 범위만 주므로 UI는 groupId와 무관하게 월로만 판정한다.
+    // 서버가 내 개인 행 ∪ 현재 그룹 행을 월마다 한 행으로 합쳐 주므로 UI는 groupId와 무관하게 월로만 판정한다.
     setup({ closings: [{ month: '2026-08', completed: true, groupId: 'g1' }] })
     renderApp(<AssetRecordCheck month="2026-08" />)
 

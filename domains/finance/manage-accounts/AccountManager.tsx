@@ -2,7 +2,6 @@
 
 import { Fragment, useMemo, useState } from 'react'
 import { Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { $api } from '@shared/api/client'
@@ -16,6 +15,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import type { FinanceAccount, FinanceAccountType } from '@domains/finance/model/types'
 import { AccountFormDialog } from './AccountFormDialog'
 
@@ -66,9 +66,9 @@ export function AccountManager() {
   const [sortKey, setSortKey] = useState<SortKey>('createdAt')
 
   const canShare = useCanShareToGroup()
-  const shareMutation = $api.useMutation('patch', '/api/finance/accounts/{id}/share')
-  const unshareMutation = $api.useMutation('patch', '/api/finance/accounts/{id}/unshare')
+  const shareToggle = useShareToggle('accounts')
   const deleteMutation = $api.useMutation('delete', '/api/finance/accounts/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/accounts/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/accounts/{id}/restore')
 
   // 필터 후 유형별로 묶는다 — 자산 등록 폼(AssetForm)의 계좌 Select와 동일하게 accountType별로
@@ -153,15 +153,14 @@ export function AccountManager() {
                       <AccountDetails account={account} />
                     </div>
                     <ShareableRowActions
+                      itemLabel={account.name}
                       canShare={canShare}
                       hasGroupId={!!account.groupId}
-                      onShare={() => shareMutation.mutate({ params: { path: { id: account.id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })}
-                      onUnshare={() => unshareMutation.mutate({ params: { path: { id: account.id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })}
-                      sharePending={shareMutation.isPending}
-                      unsharePending={unshareMutation.isPending}
+                      onToggleShare={() => shareToggle.toggle(account.id, !!account.groupId)}
+                      sharePending={shareToggle.isPending(account.id)}
                       onEdit={() => setFormTarget(account)}
                       onDelete={() => deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id: account.id } } }, '계좌를 삭제했습니다')}
-                      deletePending={deleteMutation.isPending}
+                      deletePending={deletingIds.has(account.id)}
                     />
                   </li>
                 ))}

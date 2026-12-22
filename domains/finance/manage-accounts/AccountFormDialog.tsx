@@ -13,6 +13,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import type { FinanceAccount, FinanceAccountRequest, FinanceAccountType } from '@domains/finance/model/types'
+import { FINANCE_MEMO_MAX_LENGTH, FINANCE_NAME_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 const schema = z.object({
   accountType: z.string(),
@@ -101,23 +102,23 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
       </FormField>
 
       <FormField control={form.control} name="name" id="accountName" label="계좌 이름" required>
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={50} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="institution" id="accountInstitution" label="기관">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={50} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="accountNo" label="계좌번호">
-        {(f) => <Input {...f} onChange={(e) => f.onChange(digitsOnly(e.target.value))} inputMode="numeric" disabled={form.isPending} maxLength={50} className="h-11" />}
+        {(f) => <Input {...f} onChange={(e) => f.onChange(digitsOnly(e.target.value))} inputMode="numeric" disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="owner" id="accountOwner" label="소유자">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={50} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="memo" id="accountMemo" label="메모">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={100} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} className="h-11" />}
       </FormField>
 
       {!account && canShareToGroup && (

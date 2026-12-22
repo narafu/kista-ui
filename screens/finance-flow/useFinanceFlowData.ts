@@ -1,24 +1,21 @@
 'use client'
 
 import { useMemo, useState } from 'react'
-import { autoAdjustedMonth, monthEndDate, monthStartDate, registerWindowUpperBound, shiftMonth } from '@domains/finance/lib/period'
+import { autoAdjustedMonth } from '@domains/finance/lib/period'
 import { buildCategoryIndex } from '@domains/finance/lib/categoryIndex'
 import { useLatestTransactionDateQuery } from '@domains/finance/hooks/useFinanceQueries'
 import type { Period } from '@domains/finance/lib/period'
+import type { FlowType } from '@domains/finance/model/types'
 import { $api } from '@shared/api/client'
 import { todayKst } from '@shared/lib/format'
 import { useFinancePeriod } from '@domains/finance/ui/FinancePeriodProvider'
 
-// 수입/소비/저축 카테고리만 다룬다 — ASSET 인덱싱은 이 탭들과 무관해 좁은 타입으로 선언한다
-// (구 FinanceDashboard의 FLOW_TYPE 주석과 동일한 이유).
-export type FlowCategoryType = 'INCOME' | 'EXPENSE' | 'SAVING'
-
 // 수입/소비/저축 3개 서브라우트가 공유하는 조회 상태 — 월/모드(Period)는 FinancePeriodProvider가
-// (dashboard)/layout.tsx 레벨에서 들고 있어 탭(라우트) 전환 후에도 유지되고 새로고침엔 초기화된다.
+// finance/layout.tsx 레벨에서 들고 있어 탭(라우트) 전환·등록 화면 왕복 후에도 유지되고 새로고침엔 초기화된다.
 // React Query 캐시가 전역이라 쿼리 결과는 동일 키로 자동 공유되므로 이어줘야 할 건 이 period뿐이다.
 // 요약·추이·예산 대비 집계와 내역 리스트(커서 페이지)는 각 카드가 서버 쿼리로 직접 받는다 — 여기는
 // 카테고리 트리(색·이름·필터)와 기간 상태만 소유한다.
-export function useFinanceFlowData(flowType: FlowCategoryType) {
+export function useFinanceFlowData(flowType: FlowType) {
   const { userMonth, mode, setPeriod, trendMonths, trendYears, setTrendMonths, setTrendYears } = useFinancePeriod()
   const today = todayKst()
 
@@ -32,12 +29,6 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
     [userMonth, autoMonth, mode, today],
   )
 
-  // FinanceRecordList에 넘기는 registerWindow(내역 등록)는 "오늘 기준" 독립 창이다 —
-  // flowWindow(조회 중인 기간)에 묶으면 과거 달을 보는 중엔 오늘 날짜조차 등록할 수
-  // 없어진다. 상한 계산은 FinanceHeader.tsx(등록 버튼)와 동일해 domains/finance의
-  // registerWindowUpperBound로 공유한다.
-  const registerWindow = useMemo(() => ({ from: undefined, to: registerWindowUpperBound(today) }), [today])
-
   // 자산탭(최근 기록월 기본값)과의 일관성 — 사용자가 월을 직접 안 골랐고(userMonth === null)
   // 현재 선택월에 거래가 없으면, 오늘 기준 12개월 안의 가장 최근 거래 월로 옮긴다(autoMonth 로컬 상태로만).
   // 조회 범위를 period.month가 아닌 오늘 기준으로 잡는다 — autoMonth 반영 뒤 키가 바뀌어 재조회되는 일이 없다
@@ -48,11 +39,7 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
   const todayMonth = today.slice(0, 7)
   // autoMonth가 한 번 정해지면 재평가하지 않는다 — 보는 중에 새 거래가 등록돼 latest가 바뀌어도 화면이 다른 달로 튀지 않는다.
   const autoAdjustEnabled = userMonth === null && mode === 'monthly' && autoMonth === null
-  const latestQuery = useLatestTransactionDateQuery({
-    from: monthStartDate(shiftMonth(todayMonth, -11)),
-    to: monthEndDate(todayMonth),
-    enabled: autoAdjustEnabled,
-  })
+  const latestQuery = useLatestTransactionDateQuery({ todayMonth, enabled: autoAdjustEnabled })
   const adjustedMonth =
     autoAdjustEnabled && !latestQuery.isLoading
       ? autoAdjustedMonth(period.month, latestQuery.data ? [latestQuery.data] : [])
@@ -79,8 +66,6 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
   const isCategoriesError = categoryQueries.some(loadFailed)
   const isCategoriesLoading = categoryQueries.some((query) => query.isLoading)
   // 거래 목록의 로딩·실패는 FinanceRecordList가 직접 조회해 판정한다 — 여기는 카테고리만 본다.
-  const isFlowError = isCategoriesError
-  const isFlowLoading = isCategoriesLoading
   // 자동 월 보정 판정 전(사용자 미선택 월간 모드에서 최신 거래 조회 중)엔 기간이 확정되지 않았다 — 집계 카드가
   // 오늘 달로 먼저 조회했다가 보정된 달로 다시 조회하며 "내역 없음"을 잠깐 그리지 않도록 로딩으로 묶는다.
   // 로딩이 끝난 렌더에서 보정이 필요하면 위의 렌더 중 setAutoMonth가 자식 렌더 전에 다시 그리므로 여기선 로딩만 본다.
@@ -90,7 +75,7 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
     () => buildCategoryIndex({ INCOME: incomeCategories, EXPENSE: expenseCategories, SAVING: savingCategories }),
     [incomeCategories, expenseCategories, savingCategories],
   )
-  const categoryTreeByType: Record<FlowCategoryType, typeof incomeCategories> = {
+  const categoryTreeByType: Record<FlowType, typeof incomeCategories> = {
     INCOME: incomeCategories,
     EXPENSE: expenseCategories,
     SAVING: savingCategories,
@@ -107,8 +92,5 @@ export function useFinanceFlowData(flowType: FlowCategoryType) {
     isCategoriesLoading,
     isCategoriesError,
     isPeriodPending,
-    isFlowLoading,
-    isFlowError,
-    registerWindow,
   }
 }

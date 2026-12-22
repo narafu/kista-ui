@@ -46,6 +46,34 @@ describe('GroupManager', () => {
     expect(screen.queryByRole('button', { name: '그룹 탈퇴' })).not.toBeInTheDocument()
   })
 
+  it('무그룹 사용자가 처음 발급한 초대 코드는 그룹이 생겨도 다이얼로그를 닫을 때까지 보인다', async () => {
+    const user = userEvent.setup()
+    // 발급 전엔 무그룹, 발급 뒤엔 서버가 만든 그룹 하나를 돌려준다
+    let issued = false
+    setup({
+      members: [{ userId: me.id, role: 'OWNER' }],
+      handlers: {
+        'GET /api/finance/groups': () => ({ items: issued ? [sharedGroup] : [] }),
+        'POST /api/finance/groups/{id}/invitations': () => {
+          issued = true
+          return { code: 'ABCD-1234', expiresAt: '2026-12-22T00:00:00Z' }
+        },
+      },
+    })
+    renderApp(<GroupManager />)
+
+    await user.click(await screen.findByRole('button', { name: '초대 코드 발급' }))
+    await user.click(await screen.findByRole('button', { name: '발급하기' }))
+
+    expect(await screen.findByText('ABCD-1234')).toBeInTheDocument()
+    // 발급 직후 무효화로 뒤쪽 화면이 그룹 화면으로 바뀌어도 코드가 남는다
+    await screen.findByRole('button', { name: '그룹 탈퇴', hidden: true })
+    expect(screen.getByText('ABCD-1234')).toBeInTheDocument()
+
+    await user.keyboard('{Escape}')
+    expect(await screen.findByRole('button', { name: '그룹 탈퇴' })).toBeInTheDocument()
+  })
+
   it('멤버 목록에 nickname 미제공 시 userId 앞 8자와 role, 나 배지를 보여준다', async () => {
     setup({ members: [{ userId: me.id, role: 'OWNER' }, { userId: 'user-other-uuid', role: 'MEMBER' }] })
     renderApp(<GroupManager />)

@@ -6,10 +6,11 @@ import { FinanceSummary } from '@screens/finance-flow/finance-summary/FinanceSum
 import { FinanceBudgetProgress } from '@screens/finance-flow/finance-budget-progress/FinanceBudgetProgress'
 import { FinanceTrend } from '@screens/finance-flow/finance-trend/FinanceTrend'
 import { FinanceRecordList } from '@screens/finance-flow/finance-record-list/FinanceRecordList'
-import { useFinanceFlowData, type FlowCategoryType } from '@screens/finance-flow/useFinanceFlowData'
+import { useFinanceFlowData } from '@screens/finance-flow/useFinanceFlowData'
+import type { FlowType } from '@domains/finance/model/types'
 
 // income/expense/saving 3개 라우트가 type만 다르고 완전히 동일한 카드 조합을 쓴다 — 이 컴포넌트 하나를 공유한다.
-export function FlowPageView({ type }: { type: FlowCategoryType }) {
+export function FlowPageView({ type }: { type: FlowType }) {
   const {
     period,
     setPeriod,
@@ -21,9 +22,6 @@ export function FlowPageView({ type }: { type: FlowCategoryType }) {
     isCategoriesLoading,
     isCategoriesError,
     isPeriodPending,
-    isFlowLoading,
-    isFlowError,
-    registerWindow,
   } = useFinanceFlowData(type)
 
   // 예산 대비 카드 행 클릭 → 거래내역 카테고리 필터. 두 카드가 공유하는 상태라 공통 부모인 여기가 소유한다.
@@ -50,6 +48,7 @@ export function FlowPageView({ type }: { type: FlowCategoryType }) {
         isLoading={isPeriodPending || isCategoriesLoading}
         isError={isCategoriesError}
         onCategorySelect={handleCategorySelect}
+        isKnownCategory={(categoryId) => categoryIndex.has(categoryId)}
       />
       <FinanceTrend
         type={type}
@@ -66,11 +65,9 @@ export function FlowPageView({ type }: { type: FlowCategoryType }) {
           categoryTree={categoryTree}
           index={categoryIndex}
           period={period}
-          isLoading={isPeriodPending || isFlowLoading}
+          isLoading={isPeriodPending || isCategoriesLoading}
           today={today}
-          isError={isFlowError}
-          registerWindowFrom={registerWindow.from}
-          registerWindowTo={registerWindow.to}
+          isError={isCategoriesError}
           categoryPath={categoryPath}
           onCategoryPathChange={setCategoryPath}
         />

@@ -1990,7 +1990,7 @@ export interface paths {
         };
         /**
          * 거래내역 CSV 내보내기
-         * @description 목록과 같은 필터·정렬(range·from·to·type·categoryId·memo·userId·sort)의 전 건을 text/csv(UTF-8 BOM)로 내려줍니다. 열: 거래일, 유형, 카테고리, 금액(원 정수 절대값, 금액 숨김과 무관한 원값), 메모, 공유(개인·그룹).
+         * @description 목록과 같은 필터·정렬(range·from·to·type·categoryId·memo·userId·sort)의 전 건을 text/csv(UTF-8 BOM)로 내려줍니다. 열: 거래일, 유형, 카테고리, 금액(원 정수 절대값, 금액 숨김과 무관한 원값), 메모, 공유(개인·그룹). 파일명: finance-transactions[-유형 소문자][-시작일~종료일].csv(예: finance-transactions-expense-2026-01-01~2026-08-31.csv, 기간 경계가 없는 쪽은 비움, range는 시작일로 풀린다).
          */
         get: operations["export"];
         put?: never;
@@ -2170,7 +2170,7 @@ export interface paths {
         };
         /**
          * 자산 구성비
-         * @description basis=CATEGORY(대출 포함 L1) 또는 ASSET_CLASS(대출 제외 자산군)
+         * @description basis=CATEGORY(대출 포함 루트 카테고리 — 고정 L1 4개 뒤에 사용자가 만든 루트) 또는 ASSET_CLASS(대출 제외 자산군)
          */
         get: operations["composition"];
         put?: never;
@@ -2190,7 +2190,7 @@ export interface paths {
         };
         /**
          * 월별 기록 점검
-         * @description 누락 L1 카테고리·전월 대비 누락 계좌·기준일별 건수를 반환합니다.
+         * @description 누락 루트 카테고리(고정 L1 4개와 사용자가 만든 활성 루트)·전월 대비 누락 계좌·기준일별 건수를 반환합니다.
          */
         get: operations["check"];
         put?: never;
@@ -3215,13 +3215,13 @@ export interface components {
             categoryId: string;
             /**
              * Format: date
-             * @description 거래 날짜
+             * @description 거래 날짜 (1900-01-01 ~ 2100-12-31)
              * @example 2026-08-01
              */
             transactionDate: string;
             /**
              * Format: int64
-             * @description 금액 (원화 정수 절대값, 0 이상)
+             * @description 금액 (원화 정수 절대값, 0 이상 1조 미만)
              * @example 344000
              */
             amount: number;
@@ -3272,7 +3272,7 @@ export interface components {
              */
             type?: "INCOME" | "EXPENSE" | "SAVING" | "ASSET" | null;
             /**
-             * @description 카테고리명
+             * @description 카테고리명 (50자 이내, 앞뒤 공백 제거)
              * @example 식비
              */
             name: string;
@@ -3329,19 +3329,19 @@ export interface components {
             categoryId: string;
             /**
              * Format: date
-             * @description 적용 시작일
+             * @description 적용 시작일 (월 1일만, 1900-01-01 ~ 2100-12-31)
              * @example 2026-01-01
              */
             applyStartDate: string;
             /**
              * Format: date
-             * @description 적용 종료일 (null이면 무기한)
+             * @description 적용 종료일 (월 말일만, null이면 무기한, 2100-12-31까지)
              * @example 2026-12-31
              */
             applyEndDate?: string | null;
             /**
              * Format: int64
-             * @description 월 할당 예산 (원화 정수, 0 초과)
+             * @description 월 할당 예산 (원화 정수, 0 초과 1조 미만)
              * @example 350000
              */
             amount: number;
@@ -3394,7 +3394,7 @@ export interface components {
             accountId?: string | null;
             /**
              * Format: date
-             * @description 기준 날짜
+             * @description 기준 날짜 (1900-01-01 ~ 2100-12-31)
              * @example 2026-08-01
              */
             entryDate: string;
@@ -3411,15 +3411,15 @@ export interface components {
              */
             market: "DOMESTIC" | "GLOBAL";
             /**
-             * @description 운용전략 (자유 입력, 선택 — 실제 자동매매 전략과 무관한 개인 메모)
+             * @description 운용전략 (자유 입력, 선택, 50자 이내 — 실제 자동매매 전략과 무관한 개인 메모)
              * @example VR
              */
             strategy?: string | null;
-            /** @description 메모 (선택) */
+            /** @description 메모 (선택, 255자 이내) */
             memo?: string | null;
             /**
              * Format: int64
-             * @description 금액 (원화 정수, 0 이상)
+             * @description 금액 (원화 정수, 0 이상 1조 미만)
              * @example 1000000
              */
             amount: number;
@@ -3498,13 +3498,13 @@ export interface components {
              */
             accountType: "SECURITIES" | "BANK" | "INSURANCE" | "EXCHANGE";
             /**
-             * @description 계좌명
+             * @description 계좌명 (50자 이내, 앞뒤 공백 제거)
              * @example 토스증권 일반계좌
              */
             name: string;
-            /** @description 계좌번호 (선택, 숫자만) */
+            /** @description 계좌번호 (선택, 숫자만, 50자 이내) */
             accountNo?: string | null;
-            /** @description 메모 (선택) */
+            /** @description 메모 (선택, 255자 이내) */
             memo?: string | null;
             /**
              * @description 기관 (선택, 자유 입력)
@@ -3940,7 +3940,7 @@ export interface components {
         FinanceGroupInvitationRequest: {
             /**
              * Format: int64
-             * @description 초대 유효 시간 (시간 단위)
+             * @description 초대 유효 시간 (시간 단위, 1~720)
              * @example 72
              */
             expiresInHours: number;
@@ -3954,41 +3954,45 @@ export interface components {
              */
             expiresAt: string;
         };
-        AssetItem: {
-            /** Format: uuid */
-            categoryId: string;
-            /** Format: uuid */
-            accountId?: string | null;
-            /** Format: date */
-            entryDate: string;
-            /** @enum {string} */
-            assetClass: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE";
-            /** @enum {string} */
-            market: "DOMESTIC" | "GLOBAL";
-            strategy?: string | null;
-            memo?: string | null;
-            /** Format: int64 */
-            amount: number;
-        };
         BulkFinanceRegisterRequest: {
-            assets?: components["schemas"]["AssetItem"][] | null;
-            transactions?: components["schemas"]["TransactionItem"][] | null;
-        };
-        TransactionItem: {
-            /** Format: uuid */
-            categoryId: string;
-            /** Format: date */
-            transactionDate: string;
-            /** Format: int64 */
-            amount: number;
-            memo?: string | null;
+            assets?: components["schemas"]["AssetSnapshotRequest"][] | null;
+            transactions?: components["schemas"]["FinanceTransactionRequest"][] | null;
         };
         BulkFinanceRegisterResponse: {
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description 등록된 자산 기록 수
+             */
             assetSuccessCount: number;
-            /** Format: int32 */
+            /**
+             * Format: int32
+             * @description 등록된 거래 수
+             */
             transactionSuccessCount: number;
+            /** @description 실패 문구 목록(하위 호환 — failedItems의 "자산 1번째: 문구" 형태). 새 클라이언트는 failedItems를 쓴다 */
             failures: string[];
+            /** @description 실패한 항목 — 종류·요청 배열 안 0부터 순번·사유 코드(메타 financeBulkFailureCodes)·사용자용 문구 */
+            failedItems: components["schemas"]["BulkFailedItem"][];
+        };
+        BulkFailedItem: {
+            /**
+             * @description 실패 사유 코드 — MONTH_CLOSED·ACCESS_DENIED·INVALID는 문구가 도메인 사유, NOT_FOUND·FAILED는 고정 문구
+             * @enum {string}
+             */
+            code: "MONTH_CLOSED" | "ACCESS_DENIED" | "INVALID" | "NOT_FOUND" | "FAILED";
+            /**
+             * Format: int32
+             * @description 요청 배열 안 순번(0부터)
+             * @example 0
+             */
+            index: number;
+            /**
+             * @description 항목 종류(메타 financeBulkItemKinds) — ASSET이면 요청 assets, TRANSACTION이면 transactions
+             * @enum {string}
+             */
+            kind: "ASSET" | "TRANSACTION";
+            /** @description 사용자에게 보일 문구(내부 정보 없음) */
+            message: string;
         };
         FcmTokenRequest: {
             /** @description FCM 디바이스 토큰 */
@@ -5088,6 +5092,10 @@ export interface components {
             etfBenchmarkSymbols: components["schemas"]["EnumMeta"][];
             /** @description 재무 계좌 유형 목록 */
             financeAccountTypes: components["schemas"]["EnumMeta"][];
+            /** @description 가계부 일괄 등록 실패 사유 코드 목록 (일괄 등록 응답 failedItems[].code 코드값) */
+            financeBulkFailureCodes: components["schemas"]["EnumMeta"][];
+            /** @description 가계부 일괄 등록 항목 종류 목록 (일괄 등록 응답 failedItems[].kind 코드값) */
+            financeBulkItemKinds: components["schemas"]["EnumMeta"][];
             /** @description 재무 카테고리 유형 목록 */
             financeCategoryTypes: components["schemas"]["EnumMeta"][];
             /** @description 가계부 그룹 멤버 역할 목록 */
@@ -6090,7 +6098,7 @@ export interface components {
             credentialFailedCount: number;
         };
         /** @enum {string} */
-        ErrorCode: "BROKER_UNAVAILABLE" | "BROKER_CREDENTIAL_INVALID" | "BROKER_PERMISSION_DENIED" | "BROKER_RATE_LIMITED" | "DUPLICATE_ACCOUNT" | "ALREADY_ORDERED_TODAY" | "DCA_MANUAL_EXECUTION_UNSUPPORTED" | "ORDER_NOT_CANCELLABLE" | "MONTH_CLOSED" | "ACCESS_DENIED" | "COOLDOWN_ACTIVE" | "TRADING_CORE_UNAVAILABLE" | "WRONG_ROLE" | "ENGINE_RESTARTING" | "BROKER_CALL_FAILED";
+        ErrorCode: "BROKER_UNAVAILABLE" | "BROKER_CREDENTIAL_INVALID" | "BROKER_PERMISSION_DENIED" | "BROKER_RATE_LIMITED" | "DUPLICATE_ACCOUNT" | "ALREADY_ORDERED_TODAY" | "DCA_MANUAL_EXECUTION_UNSUPPORTED" | "ORDER_NOT_CANCELLABLE" | "MONTH_CLOSED" | "RESTORE_BLOCKED" | "ACCESS_DENIED" | "COOLDOWN_ACTIVE" | "TRADING_CORE_UNAVAILABLE" | "WRONG_ROLE" | "ENGINE_RESTARTING" | "BROKER_CALL_FAILED";
     };
     responses: never;
     parameters: never;
@@ -6314,7 +6322,16 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceTransactionResponse"];
                 };
             };
-            /** @description 접근 권한 없음 */
+            /** @description 잘못된 요청(검증 실패, 그룹 기록에 쓸 수 없는 카테고리) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
+            /** @description 접근 권한 없음(내 장부의 기록·카테고리가 아님) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6323,8 +6340,17 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceTransactionResponse"];
                 };
             };
-            /** @description 거래내역을 찾을 수 없음 */
+            /** @description 거래내역 또는 카테고리를 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6367,6 +6393,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     update_2: {
@@ -6387,6 +6420,15 @@ export interface operations {
         responses: {
             /** @description 수정 성공 */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceCategoryResponse"];
+                };
+            };
+            /** @description 잘못된 요청(검증 실패) */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6456,6 +6498,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 하위에 다른 장부 카테고리가 섞여 있음 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     update_3: {
@@ -6483,6 +6532,15 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceBudgetResponse"];
                 };
             };
+            /** @description 잘못된 요청(검증 실패, 월 단위가 아닌 기간, 그룹 기록에 쓸 수 없는 카테고리) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceBudgetResponse"];
+                };
+            };
             /** @description 접근 권한 없음 */
             403: {
                 headers: {
@@ -6492,7 +6550,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceBudgetResponse"];
                 };
             };
-            /** @description 예산을 찾을 수 없음 */
+            /** @description 예산 또는 카테고리를 찾을 수 없음 */
             404: {
                 headers: {
                     [name: string]: unknown;
@@ -6572,7 +6630,16 @@ export interface operations {
                     "*/*": components["schemas"]["AssetSnapshotResponse"];
                 };
             };
-            /** @description 접근 권한 없음 */
+            /** @description 잘못된 요청(검증 실패, 그룹 기록에 쓸 수 없는 카테고리·계좌) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
+            /** @description 접근 권한 없음(내 장부의 기록·카테고리·계좌가 아님) */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -6581,8 +6648,17 @@ export interface operations {
                     "*/*": components["schemas"]["AssetSnapshotResponse"];
                 };
             };
-            /** @description 자산 기록을 찾을 수 없음 */
+            /** @description 자산 기록·카테고리·계좌를 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6625,6 +6701,13 @@ export interface operations {
                 };
                 content?: never;
             };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
         };
     };
     update_5: {
@@ -6652,6 +6735,15 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceAccountResponse"];
                 };
             };
+            /** @description 잘못된 요청(검증 실패) */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
             /** @description 접근 권한 없음 */
             403: {
                 headers: {
@@ -6663,6 +6755,15 @@ export interface operations {
             };
             /** @description 계좌를 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
+            /** @description 같은 장부에 같은 계좌번호가 있음 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -6700,6 +6801,13 @@ export interface operations {
             };
             /** @description 계좌를 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 내가 볼 수 있는 자산 기록이 연결돼 있음 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7178,11 +7286,11 @@ export interface operations {
                 from?: string | null;
                 /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
                 to?: string | null;
-                type?: "INCOME" | "EXPENSE" | "SAVING" | "ASSET";
-                categoryId?: string;
-                memo?: string;
-                userId?: string;
-                sort?: string;
+                type?: "INCOME" | "EXPENSE" | "SAVING" | "ASSET" | null;
+                categoryId?: string | null;
+                memo?: string | null;
+                userId?: string | null;
+                sort?: string | null;
                 cursor?: string;
                 size?: number;
             };
@@ -7236,8 +7344,35 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceTransactionResponse"];
                 };
             };
-            /** @description 잘못된 요청 */
+            /** @description 잘못된 요청(검증 실패, 그룹 기록에 쓸 수 없는 카테고리, 소속 그룹 없음) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
+            /** @description 쓸 수 없는 카테고리(내 장부 것이 아님) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
+            /** @description 카테고리를 찾을 수 없음(삭제 포함) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7280,7 +7415,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) 또는 입력자가 탈퇴함(RESTORE_BLOCKED) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7314,7 +7449,16 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceGroupInvitationResponse"];
                 };
             };
-            /** @description 그룹 OWNER가 아님 */
+            /** @description 유효 시간이 1~720시간 밖 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceGroupInvitationResponse"];
+                };
+            };
+            /** @description 내 그룹이 아니거나 그룹 OWNER가 아님 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -7371,7 +7515,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceCategoryResponse"];
                 };
             };
-            /** @description 잘못된 요청 */
+            /** @description 잘못된 요청(검증 실패, 하위는 부모와 같은 장부만, 소속 그룹 없음) */
             400: {
                 headers: {
                     [name: string]: unknown;
@@ -7380,8 +7524,17 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceCategoryResponse"];
                 };
             };
-            /** @description 그룹 접근 권한 없음 */
+            /** @description 쓸 수 없는 상위 카테고리(내 장부 것이 아님) */
             403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceCategoryResponse"];
+                };
+            };
+            /** @description 상위 카테고리를 찾을 수 없음(삭제 포함) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7419,13 +7572,6 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 상위 카테고리가 삭제돼 있음 */
-            400: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
             /** @description 시스템 카테고리이거나 접근 권한 없음 */
             403: {
                 headers: {
@@ -7440,7 +7586,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 삭제 뒤 같은 이름의 카테고리가 새로 생김 */
+            /** @description 삭제 뒤 같은 이름의 카테고리가 새로 생김 또는 상위 카테고리가 삭제됨·공유 상태가 바뀜·입력자가 탈퇴함(RESTORE_BLOCKED) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7465,8 +7611,17 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 등록 처리 완료 (항목별 성공/실패는 응답 본문 참고) */
+            /** @description 등록 처리 완료 (항목별 성공/실패는 응답 본문 failedItems 참고) */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkFinanceRegisterResponse"];
+                };
+            };
+            /** @description 요청 검증 실패(항목의 길이·금액·날짜·null 항목, 500건 초과) 또는 그룹 공유인데 소속 그룹 없음 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7524,8 +7679,26 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceBudgetResponse"];
                 };
             };
-            /** @description 잘못된 요청 */
+            /** @description 잘못된 요청(검증 실패, 월 단위가 아닌 기간, 그룹 기록에 쓸 수 없는 카테고리, 소속 그룹 없음) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceBudgetResponse"];
+                };
+            };
+            /** @description 쓸 수 없는 카테고리(내 장부 것이 아님) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceBudgetResponse"];
+                };
+            };
+            /** @description 카테고리를 찾을 수 없음(삭제 포함) */
+            404: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7548,10 +7721,10 @@ export interface operations {
         parameters: {
             query: {
                 month: string;
-                categoryId?: string;
-                assetClass?: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE";
-                market?: "DOMESTIC" | "GLOBAL";
-                userId?: string;
+                categoryId?: string | null;
+                assetClass?: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE" | null;
+                market?: "DOMESTIC" | "GLOBAL" | null;
+                userId?: string | null;
             };
             header?: never;
             path?: never;
@@ -7603,8 +7776,35 @@ export interface operations {
                     "*/*": components["schemas"]["AssetSnapshotResponse"];
                 };
             };
-            /** @description 잘못된 요청 */
+            /** @description 잘못된 요청(검증 실패, 그룹 기록에 쓸 수 없는 카테고리·계좌, 자산 카테고리 아님, 소속 그룹 없음) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
+            /** @description 쓸 수 없는 카테고리·계좌(내 장부 것이 아님) */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
+            /** @description 카테고리 또는 계좌를 찾을 수 없음(삭제 포함) */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7647,7 +7847,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) 또는 연결된 계좌가 삭제됨·입력자가 탈퇴함(RESTORE_BLOCKED) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -7700,8 +7900,17 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceAccountResponse"];
                 };
             };
-            /** @description 잘못된 요청 */
+            /** @description 잘못된 요청(검증 실패, 소속 그룹 없음) */
             400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
+            /** @description 같은 장부에 같은 계좌번호가 있음 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -7744,7 +7953,7 @@ export interface operations {
                 };
                 content?: never;
             };
-            /** @description 삭제 뒤 같은 계좌번호가 새로 등록됨 */
+            /** @description 삭제 뒤 같은 장부에 같은 계좌번호가 새로 등록됨 또는 입력자가 탈퇴함(RESTORE_BLOCKED) */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8639,6 +8848,15 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceTransactionResponse"];
                 };
             };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
         };
     };
     share: {
@@ -8662,7 +8880,16 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceTransactionResponse"];
                 };
             };
-            /** @description 접근 권한 없음 */
+            /** @description 소속 그룹 없음 또는 그룹에 쓸 수 없는 카테고리 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
+            /** @description 본인 소유가 아니거나 내 장부의 기록이 아님 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8673,6 +8900,15 @@ export interface operations {
             };
             /** @description 거래내역을 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceTransactionResponse"];
+                };
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8746,6 +8982,24 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceGroupResponse"];
                 };
             };
+            /** @description 수락·거절이 아닌 상태 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceGroupResponse"];
+                };
+            };
+            /** @description 본인이 발급한 초대 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceGroupResponse"];
+                };
+            };
             /** @description 초대를 찾을 수 없음 */
             404: {
                 headers: {
@@ -8755,7 +9009,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceGroupResponse"];
                 };
             };
-            /** @description 만료되었거나 이미 처리된 초대 */
+            /** @description 만료·처리된 초대, 해체된 그룹·떠난 발급자의 초대, 또는 이미 다른 그룹 소속 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -8805,6 +9059,15 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceCategoryResponse"];
                 };
             };
+            /** @description 개인 장부의 같은 부모 아래 같은 이름이 있거나 다른 사람이 만든 하위가 있음 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceCategoryResponse"];
+                };
+            };
         };
     };
     share_1: {
@@ -8828,7 +9091,16 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceCategoryResponse"];
                 };
             };
-            /** @description 시스템 카테고리이거나 접근 권한 없음 */
+            /** @description 소속 그룹 없음 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceCategoryResponse"];
+                };
+            };
+            /** @description 시스템 카테고리이거나 본인 소유가 아님 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8839,6 +9111,15 @@ export interface operations {
             };
             /** @description 카테고리를 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceCategoryResponse"];
+                };
+            };
+            /** @description 그룹 장부의 같은 부모 아래 같은 이름(하위 포함)이 있음 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8919,7 +9200,16 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceBudgetResponse"];
                 };
             };
-            /** @description 접근 권한 없음 */
+            /** @description 소속 그룹 없음 또는 그룹에 쓸 수 없는 카테고리 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceBudgetResponse"];
+                };
+            };
+            /** @description 본인 소유가 아니거나 내 장부의 예산이 아님 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -8930,6 +9220,15 @@ export interface operations {
             };
             /** @description 예산을 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceBudgetResponse"];
+                };
+            };
+            /** @description 같은 카테고리에 적용 기간이 겹치는 그룹 예산 존재 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -8978,6 +9277,15 @@ export interface operations {
                     "*/*": components["schemas"]["AssetSnapshotResponse"];
                 };
             };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
         };
     };
     share_3: {
@@ -9001,7 +9309,16 @@ export interface operations {
                     "*/*": components["schemas"]["AssetSnapshotResponse"];
                 };
             };
-            /** @description 접근 권한 없음 */
+            /** @description 소속 그룹 없음 또는 그룹에 쓸 수 없는 카테고리·계좌 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
+            /** @description 본인 소유가 아니거나 내 장부의 기록이 아님 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9010,8 +9327,17 @@ export interface operations {
                     "*/*": components["schemas"]["AssetSnapshotResponse"];
                 };
             };
-            /** @description 자산 기록을 찾을 수 없음 */
+            /** @description 자산 기록 또는 연결 계좌를 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AssetSnapshotResponse"];
+                };
+            };
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9060,6 +9386,15 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceAccountResponse"];
                 };
             };
+            /** @description 소유자 개인 장부에 같은 계좌번호가 있음 */
+            409: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
         };
     };
     share_4: {
@@ -9083,7 +9418,16 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceAccountResponse"];
                 };
             };
-            /** @description 접근 권한 없음 */
+            /** @description 소속 그룹 없음 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
+            /** @description 본인 소유가 아니거나 내 장부의 계좌가 아님 */
             403: {
                 headers: {
                     [name: string]: unknown;
@@ -9094,6 +9438,15 @@ export interface operations {
             };
             /** @description 계좌를 찾을 수 없음 */
             404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
+            /** @description 그룹 장부에 같은 계좌번호가 있음 */
+            409: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -9843,11 +10196,11 @@ export interface operations {
                 from?: string | null;
                 /** @description 종료일(KST, 포함). range와 함께 쓰면 400 */
                 to?: string | null;
-                type?: "INCOME" | "EXPENSE" | "SAVING" | "ASSET";
-                categoryId?: string;
-                memo?: string;
-                userId?: string;
-                sort?: string;
+                type?: "INCOME" | "EXPENSE" | "SAVING" | "ASSET" | null;
+                categoryId?: string | null;
+                memo?: string | null;
+                userId?: string | null;
+                sort?: string | null;
             };
             header?: never;
             path?: never;
@@ -10004,6 +10357,15 @@ export interface operations {
                     "*/*": components["schemas"]["BulkRegisterPreviewResponse"];
                 };
             };
+            /** @description sourceMonth 형식 오류 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["BulkRegisterPreviewResponse"];
+                };
+            };
         };
     };
     trend_1: {
@@ -10064,10 +10426,10 @@ export interface operations {
         parameters: {
             query: {
                 month: string;
-                categoryId?: string;
-                assetClass?: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE";
-                market?: "DOMESTIC" | "GLOBAL";
-                userId?: string;
+                categoryId?: string | null;
+                assetClass?: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE" | null;
+                market?: "DOMESTIC" | "GLOBAL" | null;
+                userId?: string | null;
                 memo?: string;
             };
             header?: never;

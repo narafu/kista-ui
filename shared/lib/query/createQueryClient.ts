@@ -1,6 +1,6 @@
 import { MutationCache, QueryClient } from '@tanstack/react-query'
-import { apiMsg } from '@shared/api/errors'
-import { apiMutationKey, invalidationPrefixes, isDeletedItemQuery, matchesPrefixes, STALE_TIMES } from '@shared/api/cachePolicy'
+import { apiErrorCode, apiMsg } from '@shared/api/errors'
+import { apiMutationKey, errorInvalidationPrefixes, invalidationPrefixes, isDeletedItemQuery, matchesPrefixes, STALE_TIMES } from '@shared/api/cachePolicy'
 
 const QUERY_DEFAULT_STALE_TIME = 30_000
 const QUERY_DEFAULT_GC_TIME = 10 * 60_000
@@ -26,8 +26,12 @@ export function createQueryClient(): QueryClient {
       return queryClient.invalidateQueries({ predicate: (query) => matchesPrefixes(query, prefixes) })
     },
     // 실패 토스트는 서버 detail 그대로, fieldErrors가 있어도 띄운다(필드 표시는 폼이 더한다 — 04 "서버 오류의 분담")
+    // 낡은 캐시를 뜻하는 오류 코드(MONTH_CLOSED 등)면 그 GET을 다시 받는다(silent여도)
     onError: (error, _variables, _context, mutation) => {
-      if (!apiMutationKey(mutation) || mutation.meta?.silent) return
+      if (!apiMutationKey(mutation)) return
+      const stale = errorInvalidationPrefixes(apiErrorCode(error))
+      if (stale.length > 0) void queryClient.invalidateQueries({ predicate: (query) => matchesPrefixes(query, stale) })
+      if (mutation.meta?.silent) return
       toastError(apiMsg(error, MUTATION_FALLBACK_MESSAGE))
     },
   })

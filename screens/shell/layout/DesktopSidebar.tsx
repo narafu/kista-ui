@@ -1,7 +1,7 @@
 'use client'
 
 import Link from 'next/link'
-import { usePathname, useSearchParams } from 'next/navigation'
+import { usePathname } from 'next/navigation'
 import Image from 'next/image'
 import { LogOut, LogIn, ShieldCheck } from 'lucide-react'
 import { ThemeToggle } from '@shared/ui/theme-toggle/ThemeToggle'
@@ -31,10 +31,6 @@ const SUB_NAV: Record<string, typeof STATS_SUB_ITEMS> = {
   '/finance': FINANCE_SUB_ITEMS,
 }
 
-// 수입/소비/저축 3탭은 조회 기간(?month=&mode=)을 URL로 공유한다(useFinanceFlowData 참고) —
-// 사이드바 서브메뉴로 탭을 옮길 때도 현재 쿼리스트링을 이어받아야 보던 기간이 유지된다.
-const FINANCE_FLOW_HREFS = new Set(['/finance/income', '/finance/expense', '/finance/saving'])
-
 interface Props {
   isAdmin?: boolean
   isAuthenticated: boolean
@@ -42,8 +38,6 @@ interface Props {
 
 export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
   const pathname = usePathname()
-  const searchParams = useSearchParams()
-  const flowQuery = FINANCE_FLOW_HREFS.has(pathname) ? searchParams.toString() : ''
 
   return (
     <aside
@@ -78,11 +72,10 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
                 <div className="flex flex-col gap-0.5 mt-0.5 ml-[15px] pl-4 border-l border-border">
                   {subItems.map((sub) => {
                     const subActive = isSectionTabActive(pathname, sub.href, href)
-                    const subLinkHref = flowQuery && FINANCE_FLOW_HREFS.has(sub.href) ? `${sub.href}?${flowQuery}` : sub.href
                     return (
                       <Link
                         key={sub.href}
-                        href={subLinkHref}
+                        href={sub.href}
                         aria-current={subActive ? 'page' : undefined}
                         className={cn(
                           'rounded-lg px-3 py-1.5 text-sm transition-colors',

@@ -25,9 +25,10 @@ describe('csvExportHref', () => {
 })
 
 describe('CsvExportLink', () => {
+  // 파일 이름은 kista-api가 유형·기간을 담아 정한다(finance-transactions[-유형][-시작~종료].csv)
   it('성공하면 받은 파일을 서버 파일 이름으로 저장한다', async () => {
     const click = vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(() => {})
-    fetchMock.mockResolvedValueOnce(new Response('a,b', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="finance-transactions.csv"' } }))
+    fetchMock.mockResolvedValueOnce(new Response('a,b', { status: 200, headers: { 'Content-Disposition': 'attachment; filename="finance-transactions-expense-2026-01-01~2026-08-31.csv"' } }))
     render(<CsvExportLink href={HREF} />)
 
     await userEvent.click(screen.getByRole('link', { name: /CSV 내보내기/ }))
@@ -35,7 +36,7 @@ describe('CsvExportLink', () => {
     await waitFor(() => expect(createObjectURL).toHaveBeenCalledTimes(1))
     expect(fetchMock).toHaveBeenCalledWith(HREF)
     const saved = click.mock.contexts.at(-1) as HTMLAnchorElement
-    expect(saved.download).toBe('finance-transactions.csv')
+    expect(saved.download).toBe('finance-transactions-expense-2026-01-01~2026-08-31.csv')
     expect(toast.error).not.toHaveBeenCalled()
     click.mockRestore()
   })

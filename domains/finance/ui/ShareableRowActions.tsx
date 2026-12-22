@@ -18,12 +18,14 @@ type EditAction =
   | { onEdit?: never; editHref: string }
 
 type Props = {
+  // 행 이름 — 버튼 접근 이름에 붙인다("점심 식대 삭제"). 아이콘 버튼만 늘어선 목록에서 스크린리더가 어느 행인지 알 수 있게
+  itemLabel: string
   canShare: boolean
   hasGroupId: boolean
-  onShare: () => void
-  onUnshare: () => void
-  sharePending: boolean
-  unsharePending: boolean
+  // 공유(개인 → 그룹)·귀속(그룹 → 개인) 전환 — hasGroupId로 방향이 정해진다(useShareToggle.toggle)
+  onToggleShare: () => void
+  // 이 행의 공유·귀속 요청 중(행별 — 다른 행 버튼은 막지 않는다)
+  sharePending?: boolean
   onDelete: () => void
   // 확인 없이 바로 지우는 목록(실행 취소 토스트)에서 요청 중 연타로 두 번째 DELETE가 나가지 않게 막는다
   deletePending?: boolean
@@ -41,18 +43,19 @@ type Props = {
 // disabled 버튼이라 클릭은 이미 막힌다 — opacity만 낮추고 pointer-events는 남겨 hover 시 title(tooltip)이 뜨게 한다.
 const DIMMED = 'opacity-40'
 
-type ShareProps = Pick<Props, 'canShare' | 'hasGroupId' | 'onShare' | 'onUnshare' | 'sharePending' | 'unsharePending'> & {
+type ShareProps = Pick<Props, 'itemLabel' | 'canShare' | 'hasGroupId' | 'onToggleShare'> & {
+  sharePending: boolean
   shareDisabled: boolean
   lockTitle?: string
 }
 
-function ShareButton({ canShare, hasGroupId, onShare, onUnshare, sharePending, unsharePending, shareDisabled, lockTitle }: ShareProps) {
+function ShareButton({ itemLabel, canShare, hasGroupId, onToggleShare, sharePending, shareDisabled, lockTitle }: ShareProps) {
   if (!canShare) return null
   return (
     <IconButton
-      aria-label={hasGroupId ? '귀속' : '공유'}
-      onClick={hasGroupId ? onUnshare : onShare}
-      disabled={(hasGroupId ? unsharePending : sharePending) || shareDisabled}
+      aria-label={`${itemLabel} ${hasGroupId ? '귀속' : '공유'}`}
+      onClick={onToggleShare}
+      disabled={sharePending || shareDisabled}
       // 되돌리기 화살표만으로는 뜻이 불분명하다 — 마우스를 올리면 무엇을 하는지 문장으로 알린다
       title={shareDisabled ? lockTitle : hasGroupId ? '개인 소유로 되돌리기' : '그룹에 공유하기'}
       className={cn(shareDisabled && DIMMED)}
@@ -62,41 +65,42 @@ function ShareButton({ canShare, hasGroupId, onShare, onUnshare, sharePending, u
   )
 }
 
-function DuplicateButton({ duplicateHref, onDuplicate }: { duplicateHref?: string; onDuplicate?: () => void }) {
+function DuplicateButton({ itemLabel, duplicateHref, onDuplicate }: { itemLabel: string; duplicateHref?: string; onDuplicate?: () => void }) {
   if (duplicateHref) {
     return (
-      <Link href={duplicateHref} aria-label="복제" title="복제" className={ICON_LINK_GHOST_CLASS}>
+      <Link href={duplicateHref} aria-label={`${itemLabel} 복제`} title="복제" className={ICON_LINK_GHOST_CLASS}>
         <Copy className="size-4" />
       </Link>
     )
   }
   if (!onDuplicate) return null
   return (
-    <IconButton aria-label="복제" onClick={onDuplicate}>
+    <IconButton aria-label={`${itemLabel} 복제`} title="복제" onClick={onDuplicate}>
       <Copy className="size-4" />
     </IconButton>
   )
 }
 
-type EditProps = { editHref?: string; onEdit?: () => void; editDisabled: boolean; lockTitle?: string }
+type EditProps = { itemLabel: string; editHref?: string; onEdit?: () => void; editDisabled: boolean; lockTitle?: string }
 
-function EditButton({ editHref, onEdit, editDisabled, lockTitle }: EditProps) {
+function EditButton({ itemLabel, editHref, onEdit, editDisabled, lockTitle }: EditProps) {
+  const label = `${itemLabel} 수정`
   if (editHref && !editDisabled) {
     return (
-      <Link href={editHref} aria-label="수정" title="수정" className={ICON_LINK_GHOST_CLASS}>
+      <Link href={editHref} aria-label={label} title="수정" className={ICON_LINK_GHOST_CLASS}>
         <Pencil className="size-4" />
       </Link>
     )
   }
   if (editHref) {
     return (
-      <IconButton aria-label="수정" disabled title={lockTitle} className={DIMMED}>
+      <IconButton aria-label={label} disabled title={lockTitle} className={DIMMED}>
         <Pencil className="size-4" />
       </IconButton>
     )
   }
   return (
-    <IconButton aria-label="수정" onClick={onEdit} disabled={editDisabled} title={editDisabled ? lockTitle : undefined} className={cn(editDisabled && DIMMED)}>
+    <IconButton aria-label={label} onClick={onEdit} disabled={editDisabled} title={editDisabled ? lockTitle : '수정'} className={cn(editDisabled && DIMMED)}>
       <Pencil className="size-4" />
     </IconButton>
   )
@@ -109,7 +113,7 @@ function EditButton({ editHref, onEdit, editDisabled, lockTitle }: EditProps) {
  * IconButton과 동일한 ICON_LINK_GHOST_CLASS를 공유해 onClick 버전과 구분되지 않는다.
  */
 export function ShareableRowActions({
-  canShare, hasGroupId, onShare, onUnshare, sharePending, unsharePending,
+  itemLabel, canShare, hasGroupId, onToggleShare, sharePending = false,
   onDuplicate, duplicateHref, onEdit, editHref, onDelete, deletePending = false,
   locked = false, lockShare = false, lockTitle,
 }: Props) {
@@ -117,16 +121,17 @@ export function ShareableRowActions({
   return (
     <div className="flex shrink-0 items-center gap-1">
       <ShareButton
-        canShare={canShare} hasGroupId={hasGroupId} onShare={onShare} onUnshare={onUnshare}
-        sharePending={sharePending} unsharePending={unsharePending} shareDisabled={lockShare} lockTitle={lockTitle}
+        itemLabel={itemLabel} canShare={canShare} hasGroupId={hasGroupId} onToggleShare={onToggleShare}
+        sharePending={sharePending} shareDisabled={lockShare} lockTitle={lockTitle}
       />
-      <DuplicateButton duplicateHref={duplicateHref} onDuplicate={onDuplicate} />
-      <EditButton editHref={editHref} onEdit={onEdit} editDisabled={editDisabled} lockTitle={lockTitle} />
+      <DuplicateButton itemLabel={itemLabel} duplicateHref={duplicateHref} onDuplicate={onDuplicate} />
+      <EditButton itemLabel={itemLabel} editHref={editHref} onEdit={onEdit} editDisabled={editDisabled} lockTitle={lockTitle} />
       <IconButton
-        aria-label="삭제"
+        aria-label={`${itemLabel} 삭제`}
         onClick={onDelete}
         disabled={editDisabled || deletePending}
-        title={editDisabled ? lockTitle : undefined}
+        // 접근 이름에는 행 이름이 붙지만 마우스 툴팁은 동작만 보인다
+        title={editDisabled ? lockTitle : '삭제'}
         className={cn('text-destructive hover:text-destructive', editDisabled && DIMMED)}
       >
         <Trash2 className="size-4" />

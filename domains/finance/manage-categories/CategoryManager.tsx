@@ -2,7 +2,6 @@
 
 import { useState } from 'react'
 import { Plus } from 'lucide-react'
-import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { $api } from '@shared/api/client'
 import { EmptyState } from '@shared/ui/EmptyState'
@@ -13,6 +12,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { categoryTypeOptions } from '@domains/finance/lib/categoryTypeOptions'
 import { collectSubtreeIds, sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
+import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
 import { CategoryFormDialog } from './CategoryFormDialog'
 import { CategoryRow } from './CategoryRow'
@@ -33,23 +33,15 @@ export function CategoryManager() {
   const [formTarget, setFormTarget] = useState<FinanceCategory | 'new' | null>(null)
 
   const deleteMutation = $api.useMutation('delete', '/api/finance/categories/{id}')
+  const deletingIds = usePendingIds('delete', '/api/finance/categories/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/categories/{id}/restore')
   const canShare = useCanShareToGroup()
-  const shareMutation = $api.useMutation('patch', '/api/finance/categories/{id}/share')
-  const unshareMutation = $api.useMutation('patch', '/api/finance/categories/{id}/unshare')
+  const shareToggle = useShareToggle('categories')
 
   function handleDelete(category: FinanceCategory) {
     const childCount = collectSubtreeIds(l1Categories, category.id).length - 1
     const message = childCount > 0 ? `카테고리와 하위 ${childCount}개를 삭제했습니다` : '카테고리를 삭제했습니다'
     deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id: category.id } } }, message)
-  }
-
-  function handleShare(category: FinanceCategory) {
-    shareMutation.mutate({ params: { path: { id: category.id } } }, { onSuccess: () => toast.success('그룹에 공유했습니다') })
-  }
-
-  function handleUnshare(category: FinanceCategory) {
-    unshareMutation.mutate({ params: { path: { id: category.id } } }, { onSuccess: () => toast.success('개인 소유로 되돌렸습니다') })
   }
 
   return (
@@ -85,12 +77,10 @@ export function CategoryManager() {
               depth={0}
               onEdit={setFormTarget}
               onDelete={handleDelete}
-              deletePending={deleteMutation.isPending}
+              isDeletePending={(id) => deletingIds.has(id)}
               canShare={canShare}
-              onShare={handleShare}
-              onUnshare={handleUnshare}
-              shareMutationPending={shareMutation.isPending}
-              unshareMutationPending={unshareMutation.isPending}
+              onToggleShare={(c) => shareToggle.toggle(c.id, !!c.groupId)}
+              isSharePending={shareToggle.isPending}
             />
           ))}
         </ul>

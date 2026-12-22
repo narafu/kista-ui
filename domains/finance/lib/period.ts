@@ -49,9 +49,8 @@ export function autoAdjustedMonth(selectedMonth: string, transactionDates: strin
   return latestMonth && latestMonth !== selectedMonth ? latestMonth : null
 }
 
-// 가계부 내역 등록의 "오늘 기준" 독립 창(하한 없음) 상한 — 이번 달 말일까지만 허용해 미래
-// 날짜 등록을 막는다. FinanceHeader.tsx(등록 버튼)·useFinanceFlowData.ts(FinanceRecordList로
-// 전달) 두 곳이 동일한 계산을 썼던 것을 여기로 모았다.
+// 가계부 거래 등록·복제의 날짜 상한(하한 없음) — 이번 달 말일까지만 허용해 미래 날짜 등록을 막는다.
+// "오늘 기준"이라 조회 중인 기간과 무관하다. TransactionFormDialog가 등록·복제 모드에서 직접 쓴다.
 export function registerWindowUpperBound(today: string): string {
   return monthEndDate(today.slice(0, 7))
 }
