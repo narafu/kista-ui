@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, krwAxisScale, dateAxisTickFormatter, monthStartTicks } from './index'
+import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlRatioTextClass, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, krwAxisScale, dateAxisTickFormatter, monthStartTicks } from './index'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -23,7 +23,8 @@ describe('fmtUsd', () => {
 describe('fmtSignedUsd', () => {
   it.each([
     ['양수는 + 접두사를 붙인다', 1234.5, '+1,234.50'],
-    ['0은 +0.00을 반환한다', 0, '+0.00'],
+    ['0에는 부호를 붙이지 않는다', 0, '0.00'],
+    ['반올림하면 0이 되는 음수에도 붙이지 않는다', -0.001, '0.00'],
     ['음수는 - 부호를 그대로 유지한다', -1234.5, '-1,234.50'],
   ])('%s', (_title, value, expected) => {
     expect(fmtSignedUsd(value)).toBe(expected)
@@ -94,7 +95,8 @@ describe('fmtSignedPercent', () => {
     ['0~1 비율을 부호 포함 %로 변환한다', 0.123, '+12.3%'],
     ['양수는 + 접두사를 붙인다', 0.456, '+45.6%'],
     ['음수는 - 부호를 유지한다', -0.123, '-12.3%'],
-    ['0은 +0.0%를 반환한다', 0, '+0.0%'],
+    ['0에는 부호를 붙이지 않는다', 0, '0.0%'],
+    ['반올림하면 0이 되는 값에도 붙이지 않는다', -0.0004, '0.0%'],
     ['기본 소수 자릿수는 1자리다', 0.1234, '+12.3%'],
   ])('%s', (_title, value, expected) => {
     expect(fmtSignedPercent(value)).toBe(expected)
@@ -111,12 +113,27 @@ describe('fmtSignedPercent', () => {
   })
 })
 
+describe('pnlRatioTextClass', () => {
+  it.each([
+    [0.123, 1, 'text-pos'],
+    [-0.123, 1, 'text-neg'],
+    // "0.0%"로 보이는 값은 어느 쪽이든 중립색이다
+    [0.0004, 1, 'text-muted-foreground'],
+    [-0.0004, 1, 'text-muted-foreground'],
+    // 소수 2자리로 적으면 "-0.04%"라 색이 붙는다
+    [-0.0004, 2, 'text-neg'],
+    [null, 1, 'text-muted-foreground'],
+  ])('%s(소수 %s자리) → %s', (ratio, digits, expected) => {
+    expect(pnlRatioTextClass(ratio, digits)).toBe(expected)
+  })
+})
+
 describe('fmtSignedPercentPoint', () => {
   it.each([
     ['0~1 비율을 부호 포함 %p로 변환한다', 0.123, '+12.3%p'],
     ['양수는 + 접두사를 붙인다', 0.456, '+45.6%p'],
     ['음수는 - 부호를 유지한다', -0.123, '-12.3%p'],
-    ['0은 +0.0%p를 반환한다', 0, '+0.0%p'],
+    ['0에는 부호를 붙이지 않는다', 0, '0.0%p'],
   ])('%s', (_title, value, expected) => {
     expect(fmtSignedPercentPoint(value)).toBe(expected)
   })
@@ -214,7 +231,7 @@ describe('fmtMoney', () => {
   it('KRW 소수는 원 단위로 반올림하고 0이 되는 음수에 -를 붙이지 않는다', () => {
     expect(fmtMoney(49089.71, 'KRW')).toBe('49,090원')
     expect(fmtMoney(-0.22, 'KRW')).toBe('0원')
-    expect(fmtSignedMoney(-0.22, 'KRW')).toBe('+0원')
+    expect(fmtSignedMoney(-0.22, 'KRW')).toBe('0원')
     expect(fmtSignedMoney(-1.5, 'USD')).toBe('-$1.50')
   })
 })
@@ -223,7 +240,7 @@ describe('fmtSignedMoney', () => {
   it('부호를 통화 단위 앞에 둔다', () => {
     expect(fmtSignedMoney(1.5, 'USD')).toBe('+$1.50')
     expect(fmtSignedMoney(-1000, 'KRW')).toBe('-1,000원')
-    expect(fmtSignedMoney(0, 'USD')).toBe('+$0.00')
+    expect(fmtSignedMoney(0, 'USD')).toBe('$0.00')
   })
 })
 

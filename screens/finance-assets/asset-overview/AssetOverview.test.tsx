@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
@@ -180,7 +180,9 @@ describe('AssetOverview', () => {
     mockSummary(monthSummary('2026-08', { invest: 1_000_000 }), monthSummary('2026-07', { invest: 1_000_000 }))
     renderOverview()
 
-    const zeroDelta = (await screen.findAllByText('+0원'))[0]
+    // 증감 0은 금액 0과 같은 글자("0원")라 투자 행 안에서 찾는다
+    const investRow = await screen.findByRole('button', { name: /투자.*내역 보기/ })
+    const zeroDelta = within(investRow).getByText('0원')
     expect(zeroDelta).toHaveClass('text-muted-foreground')
     expect(zeroDelta).not.toHaveClass('text-pos')
     for (const kpiDelta of screen.getAllByText(/^전월대비/)) {

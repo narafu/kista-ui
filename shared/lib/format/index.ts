@@ -1,12 +1,19 @@
 import { CURRENCY_SCALE, type Currency } from '@shared/lib/api-schema'
+import { pnlTextClass } from './pnl'
 
 export function fmtUsd(n: number, digits = 2): string {
   return n.toLocaleString('en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits })
 }
 
-/** 부호 포함 금액 — 양수는 +, 음수는 toLocaleString의 - 그대로. symbol을 주면 부호와 숫자 사이에 통화 기호를 삽입한다(예: "+$1,234.50"). */
+// 부호는 표시할 자릿수로 반올림한 값으로 정한다 — 0으로 보이는 값에는 붙이지 않는다("+0.0%"·"-$0.00" 방지)
+function signOf(value: number, digits: number): '+' | '-' | '' {
+  const shown = Number(value.toFixed(digits))
+  return shown > 0 ? '+' : shown < 0 ? '-' : ''
+}
+
+/** 부호 포함 금액. symbol을 주면 부호와 숫자 사이에 통화 기호를 삽입한다(예: "+$1,234.50"). */
 export function fmtSignedUsd(n: number, digits = 2, symbol = ''): string {
-  return n >= 0 ? `+${symbol}${fmtUsd(n, digits)}` : `-${symbol}${fmtUsd(Math.abs(n), digits)}`
+  return `${signOf(n, digits)}${symbol}${fmtUsd(Math.abs(n), digits)}`
 }
 
 const compactUsdFormat = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', notation: 'compact', minimumFractionDigits: 0, maximumFractionDigits: 1 })
@@ -28,15 +35,18 @@ export function fmtCompactMoneyNarrow(n: number, currency: Currency): string {
 /** 0~1 비율을 부호 포함 %로. null/undefined는 '-' */
 export function fmtSignedPercent(ratio: number | null | undefined, digits = 1): string {
   if (ratio == null) return '-'
-  const percent = Math.abs(ratio * 100).toFixed(digits)
-  return `${ratio >= 0 ? '+' : '-'}${percent}%`
+  const percent = ratio * 100
+  return `${signOf(percent, digits)}${Math.abs(percent).toFixed(digits)}%`
+}
+
+/** 부호 포함 % 옆에 쓰는 손익 색 — fmtSignedPercent와 같은 자릿수로 반올림해, "0.0%"로 보이는 값은 중립색이다 */
+export function pnlRatioTextClass(ratio: number | null | undefined, digits = 1): string {
+  return pnlTextClass(ratio == null ? 0 : Number((ratio * 100).toFixed(digits)))
 }
 
 /** 0~1 비율을 부호 포함 %p로. null/undefined는 '-' */
 export function fmtSignedPercentPoint(ratio: number | null | undefined, digits = 1): string {
-  if (ratio == null) return '-'
-  const percent = Math.abs(ratio * 100).toFixed(digits)
-  return `${ratio >= 0 ? '+' : '-'}${percent}%p`
+  return ratio == null ? '-' : `${fmtSignedPercent(ratio, digits)}p`
 }
 
 /**
@@ -224,8 +234,8 @@ export function currencyUnit(currency: Currency): string {
 
 /** 부호 포함 계좌 통화 금액 — 예: "+$1.50", "-1,000원" */
 export function fmtSignedMoney(n: number, currency: Currency): string {
-  const r = roundMoney(n, currency) // 반올림 뒤 0이 되는 음수를 "-0원"으로 쓰지 않는다
-  return `${r >= 0 ? '+' : '-'}${fmtMoney(Math.abs(r), currency)}`
+  const r = roundMoney(n, currency)
+  return `${signOf(r, CURRENCY_SCALE[currency])}${fmtMoney(Math.abs(r), currency)}`
 }
 
 /** 계좌 통화 표시 단위로 반올림 — 소수 수량 × 가격의 단위 미만을 버린다 */
@@ -279,7 +289,7 @@ export function percentToRatio(percent: number): number {
   return percent / 100
 }
 
-export { pnlTextClass } from './pnl'
+export { pnlTextClass }
 
 // 고정 소수 자릿수 표기
 export function fmtDecimal(n: number, digits: number): string {

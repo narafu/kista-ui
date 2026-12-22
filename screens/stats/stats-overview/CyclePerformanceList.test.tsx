@@ -135,7 +135,7 @@ describe('CyclePerformanceList', () => {
     expect(cycleQueries(requests).filter((q) => q.cursor === 'next-1')).toHaveLength(1)
   })
 
-  it('반올림하면 0이 되는 손실은 음수 색 없이 "+$0.00"으로 보여준다', async () => {
+  it('반올림하면 0이 되는 손실은 음수 색 없이 "$0.00"으로 보여준다', async () => {
     listsApi({
       accounts: [account({ id: 'a1', nickname: '주식계좌' })],
       cycles: { items: [cycle({ pnl: -0.004, returnRate: 0 })], hasMore: false },
@@ -144,7 +144,7 @@ describe('CyclePerformanceList', () => {
     renderApp(<CyclePerformanceList />)
 
     // 데스크톱 표 + 모바일 행 각각 1개
-    const zeros = await screen.findAllByText('+$0.00')
+    const zeros = await screen.findAllByText('$0.00')
     expect(zeros).toHaveLength(2)
     for (const el of zeros) expect(el.closest('.text-neg')).toBeNull()
   })

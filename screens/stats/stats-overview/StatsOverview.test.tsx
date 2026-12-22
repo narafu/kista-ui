@@ -230,7 +230,7 @@ describe('StatsOverview', () => {
     await waitFor(() => expect(requests.some((r) => r.path === '/api/stats/summary' && r.query.get('currency') === 'KRW')).toBe(true))
   })
 
-  it('반올림하면 0이 되는 KRW 손실은 음수 색 없이 "+0원"으로 보여준다', async () => {
+  it('반올림하면 0이 되는 KRW 손실은 음수 색 없이 "0원"으로 보여준다', async () => {
     statsApi({
       'GET /api/stats/summary': {
         ...SUMMARY, totalRealizedPnl: -0.22, availableCurrencies: ['KRW'],
@@ -240,7 +240,7 @@ describe('StatsOverview', () => {
 
     renderWithClient(<StatsOverview />)
 
-    const zeros = await screen.findAllByText('+0원')
+    const zeros = await screen.findAllByText('0원')
     expect(zeros.length).toBeGreaterThanOrEqual(3) // KPI + 비교 표 + 비교 모바일 행
     for (const el of zeros) expect(el.closest('.text-neg')).toBeNull()
   })
