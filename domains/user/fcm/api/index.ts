@@ -21,10 +21,11 @@ const SW_READY_TIMEOUT_MS = 10_000
 // 이번 방문에 등록한 FID — 끌 때 권한·구독을 다시 확인하지 않고 지운다
 let registeredFid: string | null = null
 let fidUpload: Promise<unknown> = Promise.resolve()
-let stopFidSync: (() => void) | undefined
+let pendingUpload: Promise<unknown> | null = null
 let registering: Promise<PushRegistration> | null = null
-// 끌 때마다 올린다 — 그 전에 시작해 아직 준비 중인 등록을 멈춘다
+// 끌 때마다 올린다 — 그 전에 시작한 등록은 서버에 보내지 않는다
 let unregisterCount = 0
+let unregistering: Promise<void> = Promise.resolve()
 // localStorage에 쓰지 못한 값
 const unsaved = new Map<string, string>()
 
@@ -109,27 +110,36 @@ async function uploadFid(fid: string): Promise<void> {
 }
 
 // SDK가 register를 부를 때마다, 그리고 FID가 바뀔 때 부른다
-function handleFid(fid: string) {
+function handleFid(fid: string, startedAt: number) {
   const lastFid = readStored(FID_KEY)
   if (lastFid && lastFid !== fid) store(PREVIOUS_FIDS_KEY, [...readPreviousFids(), lastFid].filter((f) => f !== fid).join(','))
   registeredFid = fid
   store(FID_KEY, fid)
-  fidUpload = uploadFid(fid)
+  if (startedAt !== unregisterCount) return
+  const upload = uploadFid(fid)
+  fidUpload = pendingUpload = upload
   // FID 변경으로 불리면 기다리는 곳이 없다 — 실패는 다음 방문의 등록이 다시 보낸다
-  fidUpload.catch(() => {})
+  upload.catch(() => {}).finally(() => {
+    if (pendingUpload === upload) pendingUpload = null
+  })
 }
 
-async function registerFid(messaging: Messaging, registration: ServiceWorkerRegistration): Promise<PushRegistration> {
+async function registerFid(messaging: Messaging, registration: ServiceWorkerRegistration, startedAt: number): Promise<PushRegistration> {
+  // 끄자마자 다시 켜면 늦은 삭제가 새 등록을 지울 수 있어 끄기가 끝나기를 기다린다
+  await unregistering
   // 못 읽어도 FID 등록은 진행한다
   await saveLegacyToken(messaging, registration).catch(() => {})
+  // SDK의 handler는 하나뿐이라, 그사이 껐다 켠 새 등록의 handler를 덮으면 안 된다
+  if (startedAt !== unregisterCount) return 'token-failed'
   try {
     // onRegistered를 먼저 걸지 않으면 register가 예외를 던진다
-    stopFidSync = onRegistered(messaging, handleFid)
+    onRegistered(messaging, (fid) => handleFid(fid, startedAt))
     await register(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
   } catch (error) {
     console.error('FCM 기기 등록 실패:', error)
     return 'token-failed'
   }
+  if (startedAt !== unregisterCount) return 'token-failed'
 
   try {
     await fidUpload
@@ -172,10 +182,12 @@ export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Pro
   if (startedAt !== unregisterCount) return 'token-failed'
 
   // 자동 등록과 설정 화면이 겹치면 하나를 함께 기다린다 — 나란히 돌면 앞의 register가 만든 구독을 보고 뒤가 getToken으로 새 토큰을 만든다
-  registering ??= registerFid(messaging, registration).finally(() => {
-    registering = null
+  if (registering) return registering
+  const current = registerFid(messaging, registration, startedAt).finally(() => {
+    if (registering === current) registering = null
   })
-  return registering
+  registering = current
+  return current
 }
 
 // iPadOS 13+는 UA가 Macintosh라 터치 지원으로 가른다
@@ -208,13 +220,23 @@ export function pushFailureMessage(result: Exclude<PushRegistration, 'registered
 
 // 알림 끄기·로그아웃 때 서버에서 이 기기를 지운다 — best-effort(예외 삼킴).
 // 권한이 허용되고 구독이 있는 기기가 아니면 아무것도 하지 않는다(새 권한 요청·새 구독 금지).
-export async function unregisterPush(): Promise<void> {
+export function unregisterPush(): Promise<void> {
   unregisterCount++
-  // 진행 중인 등록보다 먼저 지우면 뒤늦은 등록이 서버에 남는다
-  await registering
-  await fidUpload.catch(() => {})
-  // 끈 뒤에 FID가 바뀌어도 다시 등록되지 않게 한다
-  stopFidSync?.()
+  registering = null
+  unregistering = deleteAroundUpload()
+  return unregistering
+}
+
+async function deleteAroundUpload(): Promise<void> {
+  // 아는 값은 바로 지운다 — 로그아웃은 오래 기다려 주지 않는다. 이미 보낸 등록 요청은 삭제보다 늦게 반영될 수 있어 끝난 뒤 한 번 더 지운다
+  const uploadInFlight = pendingUpload
+  await deleteThisDevice()
+  if (!uploadInFlight) return
+  await uploadInFlight.catch(() => {})
+  await deleteThisDevice()
+}
+
+async function deleteThisDevice(): Promise<void> {
   try {
     if (!registeredFid) {
       if (!isPushSupported() || !hasPushPermission()) return

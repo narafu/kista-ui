@@ -329,18 +329,61 @@ describe('unregisterPush', () => {
     expect(deletedPaths()).toEqual(['/api/fcm/installations/fid-1'])
   })
 
-  it('등록 요청이 진행 중이면 끝난 뒤에 지운다(먼저 지우면 뒤늦은 등록이 남는다)', async () => {
+  it('등록 요청이 진행 중이면 바로 지우고, 요청이 끝난 뒤 한 번 더 지운다(뒤늦은 등록이 남지 않게)', async () => {
     stubBrowser('granted')
     let release = () => {}
     holdPost = new Promise((resolve) => { release = resolve })
     const registered = ensurePushRegistered({ prompt: false })
     await vi.waitFor(() => expect(requests).toHaveLength(1))
     const unregistered = unregisterPush()
-    await new Promise((resolve) => setTimeout(resolve, 20))
-    expect(deletedPaths()).toEqual([])
+    await vi.waitFor(() => expect(deletedPaths()).toHaveLength(1))
     release()
     await Promise.all([registered, unregistered])
+    expect(deletedPaths()).toEqual(['/api/fcm/installations/fid-1', '/api/fcm/installations/fid-1'])
+  })
+
+  // 로그아웃은 정리를 3초만 기다린다
+  it('FCM 등록이 끝나지 않아도 아는 FID를 바로 지우고, 늦게 받은 FID는 서버에 보내지 않는다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    getSubscription.mockResolvedValue({})
+    await reloadPage()
+    let finish = () => {}
+    sdkRegisterMock.mockImplementation(() => new Promise<void>((resolve) => { finish = () => { onFid?.('fid-1'); resolve() } }))
+    const registered = ensurePushRegistered({ prompt: false })
+    await vi.waitFor(() => expect(sdkRegisterMock).toHaveBeenCalledTimes(2))
+    await unregisterPush()
     expect(deletedPaths()).toEqual(['/api/fcm/installations/fid-1'])
+    finish()
+    expect(await registered).toBe('token-failed')
+    expect(requests.map((q) => q.method)).toEqual(['DELETE'])
+  })
+
+  it('끄기가 끝나기 전에 다시 켜면 끄기를 마친 뒤 등록한다(늦은 삭제가 새 등록을 지우지 않게)', async () => {
+    stubBrowser('granted')
+    let release = () => {}
+    holdPost = new Promise((resolve) => { release = resolve })
+    const first = ensurePushRegistered({ prompt: false })
+    await vi.waitFor(() => expect(requests).toHaveLength(1))
+    const unregistered = unregisterPush()
+    const second = ensurePushRegistered({ prompt: true })
+    await vi.waitFor(() => expect(deletedPaths()).toHaveLength(1))
+    release()
+    await Promise.all([first, unregistered])
+    expect(await second).toBe('registered')
+    expect(requests.map((q) => q.method)).toEqual(['POST', 'DELETE', 'DELETE', 'POST'])
+  })
+
+  it('옛 토큰을 읽는 사이에 끄면 SDK 등록을 시작하지 않는다', async () => {
+    stubBrowser('granted')
+    let answer = (_subscription: null) => {}
+    getSubscription.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
+    const registered = ensurePushRegistered({ prompt: false })
+    await vi.waitFor(() => expect(getSubscription).toHaveBeenCalledTimes(1))
+    await unregisterPush()
+    answer(null)
+    expect(await registered).toBe('token-failed')
+    expect(sdkRegisterMock).not.toHaveBeenCalled()
   })
 
   it('등록이 시작되기 전에 지우면 그 등록은 진행하지 않는다', async () => {
@@ -385,7 +428,10 @@ describe('unregisterPush', () => {
     stubBrowser('granted')
     await ensurePushRegistered({ prompt: false })
     await unregisterPush()
-    expect(onFid).toBeNull()
+    requests.length = 0
+    onFid?.('fid-2')
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(requests).toHaveLength(0)
   })
 
   it('이 기기에 구독이 없으면 새 토큰을 만들지 않고 끝난다', async () => {
