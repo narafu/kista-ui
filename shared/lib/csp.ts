@@ -1,0 +1,33 @@
+// CSP(허용하지 않은 스크립트·요청을 브라우저가 막는 정책). 화면 응답에 두 정책을 함께 보낸다.
+// - ENFORCED_CSP: 막는다. Next.js 인라인 스크립트에 nonce가 없어도 되도록 'unsafe-inline'이 남아 주입된 인라인 스크립트는 막지 못한다
+// - nonceCsp: 기록만 한다(Report-Only). 관리자 오류 로그에 위반이 없으면 화면 응답은 이 정책으로 막는다
+//   proxy.ts matcher가 점이 든 주소를 건너뛰어 `/no.such` 같은 404 화면에는 붙지 않는다 — 막는 정책으로 바꾸기 전에 matcher를 좁힌다
+
+function buildCsp(scriptSources: string): string {
+  return [
+    "default-src 'self'",
+    `script-src ${scriptSources}`,
+    // recharts·Base UI가 style 속성을 쓴다 — nonce는 속성에 붙일 수 없다
+    "style-src 'self' 'unsafe-inline'",
+    "img-src 'self' data: blob:",
+    "font-src 'self' data:",
+    // FCM 토큰 발급(firebaseinstallations·fcmregistrations)
+    "connect-src 'self' https://*.googleapis.com",
+    "worker-src 'self'",
+    "manifest-src 'self'",
+    "object-src 'none'",
+    "base-uri 'self'",
+    "form-action 'self'",
+    "frame-ancestors 'none'",
+  ].join('; ')
+}
+
+// gstatic은 서비스 워커(app/firebase-messaging-sw.js)가 importScripts로 받는 Firebase 스크립트다 — 워커는 자기 응답의 정책을 따른다
+export const ENFORCED_CSP = buildCsp("'self' 'unsafe-inline' https://www.gstatic.com")
+
+export function nonceCsp(nonce: string): string {
+  return buildCsp(`'self' 'nonce-${nonce}'`)
+}
+
+/** proxy.ts가 만든 nonce를 루트 레이아웃에 넘기는 요청 헤더 */
+export const NONCE_HEADER = 'x-nonce'
