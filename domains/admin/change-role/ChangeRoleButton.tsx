@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -24,6 +24,8 @@ const TRIGGER_CLASS = cn(buttonVariants({ variant: 'outline', size: 'xs' }))
 
 export function ChangeRoleButton({ userId, nickname, currentRole, disabledReason }: Props) {
   const [open, setOpen] = useState(false)
+  // PC 표와 모바일 카드가 함께 그려져 사용자 id로는 겹친다
+  const reasonId = useId()
   const mutation = $api.useMutation('patch', '/api/admin/users/{userId}/role', { meta: { invalidates: ['/api/admin/dashboard/stats'] } })
   const newRole: UserRole = currentRole === 'ADMIN' ? 'USER' : 'ADMIN'
   const { labelOf } = useMeta()
@@ -32,10 +34,10 @@ export function ChangeRoleButton({ userId, nickname, currentRole, disabledReason
   if (disabledReason) {
     return (
       <>
-        <Button variant="outline" size="xs" disabled aria-describedby={`role-disabled-${userId}`}>
-          → {newRoleLabel}
+        <Button variant="outline" size="xs" disabled aria-describedby={reasonId}>
+          {newRoleLabel}로 변경
         </Button>
-        <span id={`role-disabled-${userId}`} className="sr-only">{disabledReason}</span>
+        <span id={reasonId} className="sr-only">{disabledReason}</span>
       </>
     )
   }
@@ -48,7 +50,7 @@ export function ChangeRoleButton({ userId, nickname, currentRole, disabledReason
           <button type="button" aria-disabled={mutation.isPending} onClick={blockTriggerWhile(mutation.isPending)} className={TRIGGER_CLASS}>
             {mutation.isPending ? (
               <><Spinner size={11} />변경 중…</>
-            ) : `→ ${newRoleLabel}`}
+            ) : `${newRoleLabel}로 변경`}
           </button>
         }
         open={open}

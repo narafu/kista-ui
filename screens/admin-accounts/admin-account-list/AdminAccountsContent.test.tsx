@@ -27,7 +27,7 @@ describe('AdminAccountsContent', () => {
     const { requests } = setup()
     renderApp(<AdminAccountsContent period={{}} />)
 
-    await screen.findByText('메인')
+    await screen.findAllByText('메인')
     expect(lastAccountsQuery(requests)).toMatchObject({ userId: OWNER, broker: 'TOSS' })
     expect(lastAccountsQuery(requests)).not.toHaveProperty('strategyType')
   })
@@ -37,7 +37,7 @@ describe('AdminAccountsContent', () => {
     const { requests } = setup()
     renderApp(<AdminAccountsContent period={{}} />)
 
-    await screen.findByText('메인')
+    await screen.findAllByText('메인')
     expect(lastAccountsQuery(requests)).not.toHaveProperty('userId')
   })
 
@@ -45,7 +45,7 @@ describe('AdminAccountsContent', () => {
     const user = userEvent.setup()
     const { requests } = setup()
     renderApp(<AdminAccountsContent period={{}} />)
-    await screen.findByText('메인')
+    await screen.findAllByText('메인')
 
     await user.click(screen.getByRole('combobox', { name: '소유자 필터' }))
     await user.click(await screen.findByRole('option', { name: '홍길동' }))

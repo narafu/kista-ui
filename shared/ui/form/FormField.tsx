@@ -34,9 +34,10 @@ export function FormField<TValues extends FieldValues, TName extends FieldPath<T
   const describedBy = [hintId, errorId].filter(Boolean).join(' ') || undefined
   return (
     <div className={className}>
-      <div className="flex items-center gap-1">
+      {/* 필수 표시(*)의 줄 높이가 라벨보다 커서, 최소 높이를 같게 두지 않으면 두 칸 폼에서 입력칸이 어긋난다 */}
+      <div className="flex min-h-5 items-center gap-1">
         <Label htmlFor={id}>{label}</Label>
-        {required && <span aria-hidden="true" className="text-sm text-destructive">*</span>}
+        {required && <span aria-hidden="true" className="text-sm leading-5 text-destructive">*</span>}
       </div>
       {children({ ...field, id, 'aria-invalid': !!fieldState.error, 'aria-describedby': describedBy, 'aria-required': required || undefined })}
       {hint && <p id={hintId} className="text-xs text-muted-foreground">{hint}</p>}

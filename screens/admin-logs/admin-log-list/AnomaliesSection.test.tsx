@@ -40,7 +40,7 @@ describe('AnomaliesSection', () => {
     const anomalies: AdminAnomalies = { pausedAccounts: [pausedAccount], inactiveAccounts: [] }
     render(<AnomaliesSection anomalies={anomalies} inactiveDays={7} />)
 
-    expect(screen.getByText('홍길동')).toBeInTheDocument()
+    expect(screen.getAllByText('홍길동')[0]).toBeInTheDocument()
     expect(screen.queryByText('일시중지된 계좌가 없습니다.')).not.toBeInTheDocument()
     // 이상 징후 헤딩 옆에 총 개수(1) 배지가 표시된다
     const heading = screen.getByRole('heading', { name: /이상 징후/ })
@@ -51,7 +51,7 @@ describe('AnomaliesSection', () => {
     const anomalies: AdminAnomalies = { pausedAccounts: [], inactiveAccounts: [inactiveAccount] }
     render(<AnomaliesSection anomalies={anomalies} inactiveDays={7} />)
 
-    expect(screen.getByText('김영희')).toBeInTheDocument()
+    expect(screen.getAllByText('김영희')[0]).toBeInTheDocument()
     expect(screen.getByText('일시중지된 계좌가 없습니다.')).toBeInTheDocument()
     expect(screen.queryByText('비활성 계좌가 없습니다.')).not.toBeInTheDocument()
   })
@@ -62,8 +62,8 @@ describe('AnomaliesSection', () => {
     render(<AnomaliesSection anomalies={anomalies} inactiveDays={7} />)
 
     expect(screen.getAllByRole('columnheader', { name: '계좌명' })).toHaveLength(2)
-    expect(screen.getByText('키움 메인')).toBeInTheDocument()
-    const row = screen.getByText('메리츠 계좌').closest('tr')!
+    expect(screen.getAllByText('키움 메인')[0]).toBeInTheDocument()
+    const row = screen.getAllByText('메리츠 계좌').find((el) => el.closest('tr'))!.closest('tr')!
     expect(row).toHaveTextContent('-')
   })
 
@@ -92,7 +92,7 @@ describe('AnomaliesSection', () => {
   it('계좌번호는 마스킹된 값만 보인다', () => {
     render(<AnomaliesSection anomalies={{ pausedAccounts: [pausedAccount], inactiveAccounts: [] }} inactiveDays={7} />)
 
-    expect(screen.getByText('123-45****')).toBeInTheDocument()
+    expect(screen.getAllByText('123-45****')[0]).toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /보기|표시/ })).not.toBeInTheDocument()
   })
 })

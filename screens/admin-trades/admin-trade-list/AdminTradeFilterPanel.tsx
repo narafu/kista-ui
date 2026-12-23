@@ -9,6 +9,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toSelectValue } from '@shared/lib/utils'
 import { SectionTitle } from '@shared/ui/SectionTitle'
+import { Surface } from '@shared/ui/Surface'
 
 export interface AdminTradeFilters {
   userId: string
@@ -55,10 +56,10 @@ export function AdminTradeFilterPanel({ users, accounts, strategies, filters, on
   const helperMessage = getHelperMessage({ accounts, strategies, filters })
 
   return (
-    <section className="rounded-xl border border-border bg-background p-4" aria-label="거래 내역 필터">
+    <Surface as="section" size="compact" aria-label="거래 내역 필터">
       <SectionTitle>거래 내역 필터</SectionTitle>
 
-      <div className="mt-4 grid gap-3 md:grid-cols-2 xl:grid-cols-4">
+      <div className="mt-4 grid gap-3 md:grid-cols-3 xl:grid-cols-5">
         <FilterSelect id="user" label="사용자" items={userItems} value={toSelectValue(userItems, filters.userId)} onValueChange={(userId) => onChange({ userId })} />
         <FilterSelect id="account" label="계좌" items={accountItems} value={toSelectValue(accountItems, filters.accountId)}
           onValueChange={(accountId) => onChange({ accountId })} disabled={!filters.userId} />
@@ -77,7 +78,7 @@ export function AdminTradeFilterPanel({ users, accounts, strategies, filters, on
       ) : null}
 
       {children}
-    </section>
+    </Surface>
   )
 }
 

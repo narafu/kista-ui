@@ -263,7 +263,7 @@ describe('AdminTradesWorkbench', () => {
     renderWorkbench({ period: { range: 'LAST_30_DAYS' } })
 
     await waitFor(() => expect(lastTradeQuery()).toEqual({ range: 'LAST_30_DAYS', size: '10' }))
-    expect(await screen.findByText('TSLA')).toBeInTheDocument()
+    expect((await screen.findAllByText('TSLA'))[0]).toBeInTheDocument()
 
     await pick(user, '사용자 선택', '홍길동')
     await waitFor(() => expect(lastTradeQuery()).toMatchObject({ userId: USER_1 }))
@@ -285,10 +285,10 @@ describe('AdminTradesWorkbench', () => {
 
     renderWorkbench()
 
-    await screen.findByText('TSLA')
+    await screen.findAllByText('TSLA')
     await user.click(screen.getByRole('button', { name: '더 보기' }))
 
-    expect(await screen.findByText('NVDA')).toBeInTheDocument()
+    expect((await screen.findAllByText('NVDA'))[0]).toBeInTheDocument()
     expect(pathsOf(requests, 'GET', '/api/admin/trades').at(-1)!.query.get('cursor')).toBe('c1')
     expect(screen.queryByRole('button', { name: '더 보기' })).not.toBeInTheDocument()
   })
@@ -300,7 +300,7 @@ describe('AdminTradesWorkbench', () => {
     const labelOf = (category: 'orderDirections' | 'orderStatuses', code: string) => testMeta[category].find((i) => i.code === code)!.label
 
     renderWorkbench()
-    await screen.findByText('TSLA')
+    await screen.findAllByText('TSLA')
 
     await pick(user, '방향 선택', labelOf('orderDirections', 'SELL'))
     await pick(user, '상태 선택', labelOf('orderStatuses', 'FILLED'))
@@ -315,7 +315,7 @@ describe('AdminTradesWorkbench', () => {
     // 사용자 필터가 걸린 조회만 빈 결과다
     setup({ 'GET /api/admin/trades': (req) => page(req.query.get('userId') ? [] : trades) as never })
     renderWorkbench()
-    await screen.findByText('TSLA')
+    await screen.findAllByText('TSLA')
 
     await pick(user, '사용자 선택', '홍길동')
 
@@ -380,7 +380,7 @@ describe('AdminTradesWorkbench', () => {
 
     renderWorkbench()
 
-    await screen.findByText('TSLA')
+    await screen.findAllByText('TSLA')
     const queries = pathsOf(requests, 'GET', '/api/admin/trades').map((r) => Object.fromEntries(r.query))
     expect(queries.length).toBeGreaterThan(0)
     for (const query of queries) expect(query).toEqual({ size: '10' })

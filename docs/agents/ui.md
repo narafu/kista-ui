@@ -105,6 +105,7 @@
 - **외부에 바로 영향을 주는 버튼은 `ConfirmDialog`를 거친다**: 증권사 주문 취소, 전략 일시중지·재개처럼 누르는 즉시 증권사·서버 상태가 바뀌는 버튼. 확인 문구에 대상과 건수(예: "매수 2건")를 적는다.
 - **disabled 버튼 툴팁**: wrapper `div` + `group-hover`.
 - **선택형 카드는 `SelectionCard`**(전략 등록·수정, 알림 수단, 테마, 백테스트 폼): 선택은 테두리로만 표시한다. 체크 배지는 시각적으로 과하다는 사용자 피드백으로 없앴다.
+- **`<details>`의 여닫는 줄은 `DisclosureSummary`**(전략 폼 "고급 설정", 오류 로그 "스택트레이스"): 화살표·포커스 링·모바일 40px 높이가 들어 있다. `<details>`에 `group`을 준다.
 - **세그먼트 셋은 의미로 고른다**: 값 선택 `SegmentedToggle`, 같은 화면 안 내용 전환 `SegmentedTabs`, 라우트 이동 `SectionTabBar`. 균등 분할은 `className="grid grid-cols-N"`, 버튼 크기는 `itemClassName`. 시각은 `segmentedStyles.ts` 상수를 공유하고 활성 클래스를 손으로 다시 쓰지 않는다. 화면마다 `ModeButton`류를 다시 만들지 않는다. "선택 없음"은 센티널 값으로 매핑한다(`StrategyTypeFilterToggle`). `SectionTabBar`는 페이지가 바뀌는 링크라 WAI-ARIA tabs가 아니다.
 - **구역**: 카드 셸은 `Surface`(`default` 설정·폼 / `compact` 목록·차트·요약 / `flush` 가장자리까지), 구역 제목은 `SectionTitle`(className에 크기·굵기·색을 덮지 않는다 — 손수 두는 예외는 상태색 "위험 구역", 계좌 등록 단계 제목, sr-only, ref·id로 포커스·연결하는 제목, 폼 안 하위 구역의 h3). 로딩·실패·빈 상태는 `AsyncSection`·`DataList`(카드 안에서 자리를 유지하려면 `AsyncSection`의 `fallbackClassName`에 높이를 준다).
 - **`SectionError` "다시 시도"는 마운트된 error 쿼리만 다시 받는다**: React Query 밖의 실패(서버 prop 등)에 쓰면 버튼이 아무것도 하지 않는다. mutation에는 쓰지 않는다.
@@ -118,7 +119,7 @@
 - **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.
 - **차트**: recharts는 `shared/ui/chart`만 import한다(`PrivacyBaseChartInner`·`FearGreedGauge` 제외). 차트 하나를 위한 prop을 `ChartFrame`에 넣지 않고 `xAxis`·`yAxis`·`tooltip` 덮어쓰기로 푼다 지연 로딩 차트는 `dynamic()` 안쪽 파일만 이 폴더를 import한다.
 - **목록 필터 상태는 URL에 둔다**: 키 하나는 `useUrlState`, 기간+커스텀 날짜는 `useUrlRange(prefix)`(한 화면에 목록이 여럿이면 prefix로 키를 나눈다). 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. JS 분기는 `shared/lib/breakpoints.ts` 상수(Tailwind `sm`·`lg`·`xl`과 같은 값)를 쓴다.
-- **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 필터·각주는 `DataList` 밖에 둔다.
+- **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 행을 펼쳐 하위 표를 보이는 목록(관리자 계좌 현황·P 매매표)만 `DataList`를 쓰지 않고 표와 카드를 직접 그린다. 필터·각주는 `DataList` 밖에 둔다.
 - **표**: `DataList`를 쓰는 표는 정렬·열 폭을 `DataList`가 한다. 아직 전환하지 않은 표는 `TableHeadCell`·`TableDataCell`을 짝으로 쓰고 다음을 따른다.
   - 헤더·셀은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮지 않는다. 이유: 사용자 결정 — 열 간격을 고르게 하려고 자릿수 어긋남은 감수한다.
   - 숫자 셀은 `tabular-nums whitespace-nowrap`. 열 폭은 `<table>`에 `evenColumnsClass(n)`으로 균등 분배한다(안 주면 남는 폭이 긴 한 열로 몰린다). 내용 폭만 쓸 열(아이콘·체크박스)은 헤더에 `w-px`를 주고 n에서 뺀다. 퍼센트로 고정한 `BenchmarkComparisonSummary`는 예외.
