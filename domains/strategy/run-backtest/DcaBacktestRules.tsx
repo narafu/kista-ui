@@ -1,22 +1,24 @@
 'use client'
 
 import { Label } from '@/components/ui/label'
-import type { DcaCashFlowMode } from '@domains/strategy/backtest/model/types'
 import { ChoiceButton } from '@domains/strategy/ui/VrFieldControls'
 import { DcaRuleList } from '@domains/strategy/ui/DcaRuleList'
 import type { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
-
-const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
+import { FIELD_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
-  form: UseBacktestFormResult
+  backtest: UseBacktestFormResult
   editing: ReturnType<typeof useDcaRuleEditor>
 }
 
-// DCA 백테스트 입력 — 현금 흐름 방식과 규칙 목록. 규칙 모양·검증은 운영 DCA 등록과 같다
-export function DcaBacktestRules({ form, editing }: Props) {
-  const modes = form.meta.dcaCashFlowModes ?? []
+// DCA 백테스트 입력 — 현금 흐름 방식과 규칙 목록(편집은 전략 등록과 같은 규칙 편집 화면)
+export function DcaBacktestRules({ backtest, editing }: Props) {
+  const { form, meta, options } = backtest
+  const modes = meta.dcaCashFlowModes ?? []
+  const selected = modes.find((m) => m.code === options.dcaCashFlowMode)
+  // 필드 배열 동작(추가·삭제) 뒤 재검증은 배열 전체 오류를 root에 둔다 — 제출 때 오류는 배열 자리에 붙는다
+  const rulesError = form.formState.errors.dcaRules?.message ?? form.formState.errors.dcaRules?.root?.message
   return (
     <>
       {modes.length > 0 && (
@@ -26,30 +28,28 @@ export function DcaBacktestRules({ form, editing }: Props) {
             {modes.map((m) => (
               <ChoiceButton
                 key={m.code}
-                selected={form.dcaCashFlowMode === m.code}
-                disabled={form.isLoading}
-                onClick={() => form.setDcaCashFlowMode(m.code as DcaCashFlowMode)}
+                selected={options.dcaCashFlowMode === m.code}
+                disabled={form.isPending}
+                onClick={() => form.setValue('dcaCashFlowMode', m.code as typeof options.dcaCashFlowMode)}
               >
                 {m.label}
               </ChoiceButton>
             ))}
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {form.dcaCashFlowMode === 'DEPOSIT_PER_ROUND'
-              ? '매수하는 날마다 금액 규칙의 합계를 새로 넣습니다. 예수금은 비워도 됩니다.'
-              : '예수금 안에서만 매수하고, 바닥나면 그 회차를 건너뜁니다.'}
-          </p>
+          {/* 방식 설명은 서버 meta가 정본 — 부족분 충전 같은 규칙이 바뀌어도 화면 문구가 따라간다 */}
+          {selected?.description && <p className="mt-2 text-sm text-muted-foreground">{selected.description}</p>}
         </div>
       )}
-      <fieldset ref={editing.listRef} disabled={form.isLoading} className="min-w-0">
+      <fieldset ref={editing.listRef} disabled={form.isPending} className="min-w-0">
         <DcaRuleList
-          rules={form.dcaRules}
-          onSelect={(i) => editing.open(i, form.dcaRules[i].direction)}
+          rules={backtest.values.dcaRules}
+          onSelect={(i) => editing.open(i, backtest.values.dcaRules[i].direction)}
           onAdd={(direction) => editing.open(null, direction)}
           registerRowRef={editing.registerRowRef}
+          error={rulesError}
         />
       </fieldset>
-      {form.dcaFearGreedUnavailable && (
+      {backtest.dcaFearGreedUnavailable && (
         <p className="text-sm text-status-error">공포탐욕 지수 이력이 없어 공포탐욕 조건은 쓸 수 없습니다.</p>
       )}
     </>

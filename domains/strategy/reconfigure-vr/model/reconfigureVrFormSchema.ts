@@ -1,6 +1,5 @@
 import { z } from 'zod'
-import { POOL_LIMIT_FLOOR_ZERO_MESSAGE } from '@domains/strategy/model/poolLimitRamp'
-import { addGMaxBelowInitialIssue, vrRampShape } from '@domains/strategy/model/vrRampSchema'
+import { addGMaxBelowInitialIssue, addPoolFloorIssues, vrRampShape } from '@domains/strategy/model/vrRampSchema'
 import { VR_INTEGER as INTEGER, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 
 // 서버는 빈 필드를 현재 값으로 이어받으므로 교차검증은 "입력값 ?? 현재값"(유효값)으로 계산한다
@@ -33,12 +32,7 @@ export function createReconfigureVrFormSchema(current?: CurrentVrRamp) {
     const pStepWeeks = data.pStepWeeks ?? current?.pStepWeeks
     const poolLimitFloor = data.poolLimitFloor ?? current?.poolLimitFloor
     addGMaxBelowInitialIssue(ctx, { initialGradient, gStepWeeks, gMax })
-    if (poolLimitFloor != null && initialPoolLimitRate != null && poolLimitFloor > initialPoolLimitRate) {
-      ctx.addIssue({ code: 'custom', path: ['poolLimitFloor'], message: 'Pool 한도 하한은 초기값 이하여야 합니다.' })
-    }
-    if (poolLimitFloor === 0 && pStepWeeks !== 0) {
-      ctx.addIssue({ code: 'custom', path: ['poolLimitFloor'], message: POOL_LIMIT_FLOOR_ZERO_MESSAGE })
-    }
+    addPoolFloorIssues(ctx, { initialPoolLimitRate, pStepWeeks, poolLimitFloor })
     if (data.recurringMode && data.recurringMode !== 'HOLD' && !data.recurringAmount) {
       ctx.addIssue({
         code: 'custom',
