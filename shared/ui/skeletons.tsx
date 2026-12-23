@@ -35,19 +35,21 @@ export function SplitDetailPageSkeleton() {
   )
 }
 
-export function KpiDetailPageSkeleton() {
+/** 전략 상세 — 요약 카드, 다음 주문·전략 정보, 이력 두 카드, 전략 운영 */
+export function StrategyDetailPageSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
-      <Skeleton className="h-8 w-48" />
-      <CardSkeleton className="h-20" />
-      <div className="grid grid-cols-2 lg:grid-cols-4 gap-3">
-        {Array.from({ length: 4 }).map((_, i) => (
-          <CardSkeleton key={i} className="h-24" />
-        ))}
+    <div className="animate-pulse space-y-4">
+      <Skeleton className="mb-8 h-14 w-48" />
+      <CardSkeleton className="h-52 xl:h-32" />
+      <div className="grid gap-4 xl:grid-cols-[3fr_2fr] xl:items-start">
+        <CardSkeleton className="h-80" />
+        <CardSkeleton className="h-72" />
       </div>
-      <CardSkeleton className="h-40" />
-      <CardSkeleton className="h-64" />
-      <CardSkeleton className="h-16" />
+      <div className="grid gap-4 xl:grid-cols-2">
+        <CardSkeleton className="h-64" />
+        <CardSkeleton className="h-64" />
+      </div>
+      <CardSkeleton className="h-32" />
     </div>
   )
 }

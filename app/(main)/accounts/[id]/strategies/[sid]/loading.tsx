@@ -1,1 +1,1 @@
-export { KpiDetailPageSkeleton as default } from '@shared/ui/skeletons'
+export { StrategyDetailPageSkeleton as default } from '@shared/ui/skeletons'

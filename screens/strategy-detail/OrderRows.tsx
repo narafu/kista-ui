@@ -33,6 +33,8 @@ interface Props {
   orders: OrderRowData[]
   /** 정렬 상태는 카드 머리의 모바일 정렬 컨트롤과 나눠 쓰므로 NextOrderCard가 갖는다 */
   sort: OrderSort
+  /** 방향별로 접은 묶음 안에서 쓴다 — 열 머리글을 화면에서 감추고 정렬을 두지 않는다 */
+  grouped?: boolean
   /** 주면 접수된 주문(id 있음)마다 취소 버튼을 그린다. 증권사 주문을 바로 취소하므로 확인 다이얼로그를 거친다 */
   cancelMutation?: ConfirmMutation<CancelOrderVars>
   cancellingId?: string | null
@@ -80,7 +82,7 @@ function CancelOrderButton({ order, mutation, cancellingId }: { order: OrderRowD
   )
 }
 
-export type SortKey = 'default' | 'direction' | 'orderType' | 'ticker' | 'price' | 'quantity'
+export type SortKey = 'default' | 'direction' | 'orderType' | 'price' | 'quantity'
 
 // 'default'는 헤더에 없는 키 — 전달받은 순서 유지
 export type OrderSort = ReturnType<typeof useTableSort<SortKey>>
@@ -88,66 +90,51 @@ export type OrderSort = ReturnType<typeof useTableSort<SortKey>>
 export const SORT_OPTIONS: { key: SortKey; label: string }[] = [
   { key: 'direction', label: '방향' },
   { key: 'orderType', label: '유형' },
-  { key: 'ticker', label: '종목' },
   { key: 'price', label: '주문가' },
   { key: 'quantity', label: '수량' },
 ]
 
-export function OrderRows({ orders, sort, cancelMutation, cancellingId }: Props) {
+// 한 전략의 주문은 모두 같은 종목이라(화면 제목) 종목 열을 두지 않는다
+export function OrderRows({ orders, sort, grouped = false, cancelMutation, cancellingId }: Props) {
   const { labelOf } = useMeta()
   const hasCancel = !!cancelMutation
   const { sortKey, sortDirection, handleSort } = sort
   const head = { activeKey: sortKey, direction: sortDirection, onSort: handleSort }
-  const sorted = sortKey === 'default' ? orders : [...orders].sort((a, b) => {
+  const sorted = grouped || sortKey === 'default' ? orders : [...orders].sort((a, b) => {
     const dir = sortDirection === 'asc' ? 1 : -1
     if (sortKey === 'direction') return dir * labelOf('orderDirections', a.direction).localeCompare(labelOf('orderDirections', b.direction), 'ko')
     if (sortKey === 'orderType') return dir * labelOf('orderTypes', a.orderType).localeCompare(labelOf('orderTypes', b.orderType), 'ko')
-    if (sortKey === 'ticker') return dir * a.ticker.localeCompare(b.ticker, 'ko')
     if (sortKey === 'quantity') return dir * (a.quantity - b.quantity)
     return dir * (a.price - b.price)
   })
 
   return (
     <>
-      {/* 모바일 카드 리스트 — 주문 내역과 같은 카드 패턴 */}
-      <ul className="space-y-2 p-4 lg:hidden">
+      {/* 모바일은 한 주문을 한 줄에 — 카드로 쌓으면 사다리 주문이 화면 몇 개를 차지한다 */}
+      <ul className="divide-y divide-border lg:hidden">
         {sorted.map((o, i) => (
           // id 없는 주문의 fallback 키(행 상태가 없는 읽기 전용 목록이라 정렬로 인덱스가 바뀌어도 무방)
-          <li key={o.id ?? `${o.ticker}-${o.direction}-${i}`} className="rounded-lg border border-border bg-card px-3 py-2.5 space-y-1.5">
-            <div className="flex items-center justify-between gap-2">
-              <div className="min-w-0">
-                <div className="flex flex-wrap items-center gap-1.5">
-                  <Badge tone="none" size="sm" className={directionBadgeClass(o.direction)}>
-                    {labelOf('orderDirections', o.direction)}
-                  </Badge>
-                  <Badge tone="neutral" size="sm">
-                    {labelOf('orderTypes', o.orderType)}
-                  </Badge>
-                </div>
-                <TimingNote orderType={o.orderType} timing={o.timing} />
-              </div>
-              <span className="shrink-0 font-semibold">{o.ticker}</span>
-            </div>
-            <div className="flex items-center justify-between gap-2 text-sm">
-              <span className="text-muted-foreground">
-                주문가 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">{fmtOrderPrice(o.orderType, o.price)}</span> · 수량 <span className="whitespace-nowrap tabular-nums font-semibold text-foreground">{fmtShares(o.quantity)}</span>
-              </span>
-              {cancelMutation && o.id && <CancelOrderButton order={{ ...o, id: o.id }} mutation={cancelMutation} cancellingId={cancellingId} />}
-            </div>
+          <li key={o.id ?? `${o.direction}-${i}`} className="flex min-h-11 items-center gap-2 px-4 py-2 text-sm tabular-nums">
+            <Badge tone="none" size="sm" className={directionBadgeClass(o.direction)}>{labelOf('orderDirections', o.direction)}</Badge>
+            <span className="min-w-0">
+              <Badge tone="neutral" size="sm">{labelOf('orderTypes', o.orderType)}</Badge>
+              <TimingNote orderType={o.orderType} timing={o.timing} />
+            </span>
+            <span className="ml-auto font-semibold whitespace-nowrap"><span className="sr-only">주문가 </span>{fmtOrderPrice(o.orderType, o.price)}</span>
+            <span className="min-w-12 text-right whitespace-nowrap text-muted-foreground"><span className="sr-only">수량 </span>{fmtShares(o.quantity)}</span>
+            {cancelMutation && o.id && <CancelOrderButton order={{ ...o, id: o.id }} mutation={cancelMutation} cancellingId={cancellingId} />}
           </li>
         ))}
       </ul>
 
       {/* PC 테이블 */}
-      <table className={cn('hidden lg:table w-full text-sm xl:[&_td]:px-1.5 xl:[&_th]:px-1.5 xl:[&_th]:tracking-normal', evenColumnsClass(5))}>
+      <table className={cn('hidden lg:table w-full text-sm xl:[&_td]:px-1.5 xl:[&_th]:px-1.5 xl:[&_th]:tracking-normal', evenColumnsClass(4))}>
         {/* PC 2단에서 카드 안 스크롤 시 열 이름을 고정한다 — 반투명 행 배경 아래에 카드 배경을 깔아 비침을 막는다 */}
-        <thead className="sticky top-0 z-10 bg-card">
+        <thead className={grouped ? 'sr-only' : 'sticky top-0 z-10 bg-card'}>
           <tr className="bg-muted/50">
-            <SortableHeadCell sortKey="direction" {...head}>방향</SortableHeadCell>
-            <SortableHeadCell sortKey="orderType" {...head}>유형</SortableHeadCell>
-            <SortableHeadCell sortKey="ticker" {...head}>종목</SortableHeadCell>
-            <SortableHeadCell sortKey="price" numeric {...head}>주문가</SortableHeadCell>
-            <SortableHeadCell sortKey="quantity" numeric {...head}>수량</SortableHeadCell>
+            {SORT_OPTIONS.map(({ key, label }) => grouped
+              ? <TableHeadCell key={key}>{label}</TableHeadCell>
+              : <SortableHeadCell key={key} sortKey={key} numeric={key === 'price' || key === 'quantity'} {...head}>{label}</SortableHeadCell>)}
             {hasCancel && (
               <TableHeadCell className="w-px">취소</TableHeadCell>
             )}
@@ -156,7 +143,7 @@ export function OrderRows({ orders, sort, cancelMutation, cancellingId }: Props)
         <tbody>
           {sorted.map((o, i) => (
             // id 없는 주문의 fallback 키(행 상태가 없는 읽기 전용 목록이라 정렬로 인덱스가 바뀌어도 무방)
-            <tr key={o.id ?? `${o.ticker}-${o.direction}-${i}`} className="border-t hover:bg-muted/30 transition-colors">
+            <tr key={o.id ?? `${o.direction}-${i}`} className="border-t hover:bg-muted/30 transition-colors">
               <TableDataCell>
                 <Badge tone="none" size="sm" className={cn('lg:h-[24px] lg:text-sm', directionBadgeClass(o.direction))}>
                   {labelOf('orderDirections', o.direction)}
@@ -168,7 +155,6 @@ export function OrderRows({ orders, sort, cancelMutation, cancellingId }: Props)
                 </Badge>
                 <TimingNote orderType={o.orderType} timing={o.timing} />
               </TableDataCell>
-              <TableDataCell className="font-semibold">{o.ticker}</TableDataCell>
               <TableDataCell className="tabular-nums whitespace-nowrap font-semibold">{fmtOrderPrice(o.orderType, o.price)}</TableDataCell>
               <TableDataCell className="tabular-nums whitespace-nowrap text-muted-foreground">{fmtShares(o.quantity)}</TableDataCell>
               {hasCancel && (

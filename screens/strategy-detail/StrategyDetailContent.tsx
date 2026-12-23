@@ -66,6 +66,7 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
         eyebrow={account.nickname}
         eyebrowHref={`/accounts/${accountId}`}
         title={strategy.ticker}
+        titleSuffix={<span className="text-sm text-muted-foreground">{labelOf('strategyTypes', strategy.type)}</span>}
         actions={
           <div className="flex flex-col gap-1 sm:items-end">
             <div className="flex flex-wrap items-center gap-2">
