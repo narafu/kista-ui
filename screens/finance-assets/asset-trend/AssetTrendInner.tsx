@@ -58,7 +58,7 @@ interface Props {
 
 export default function AssetTrendInner({ month, range = 12 }: Props) {
   // 서버가 점마다 순자산·총자산·루트 카테고리별·자산군별(0 포함) 금액을 모두 준다 — 모드 전환은 재조회 없이 고른다.
-  const { data, isLoading, isError, isPlaceholderData } = useAssetTrendQuery(range, month)
+  const { data, isLoading, isError, error, isPlaceholderData } = useAssetTrendQuery(range, month)
   const { labelOf } = useMeta()
   const categoryLabel = useAssetCategoryLabel()
   const [mode, setMode] = useState<TrendMode>('netWorth')
@@ -114,7 +114,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
     return <Skeleton data-testid="asset-trend-skeleton" className="min-h-[240px] sm:min-h-[280px]" />
   }
   if (isError && !data) {
-    return <SectionError message="자산 추이를 불러오지 못했습니다." />
+    return <SectionError message="자산 추이를 불러오지 못했습니다." error={error} />
   }
 
   const plottedValues = trend.flatMap(({ month: _month, ...amounts }) => Object.values<number>(amounts))

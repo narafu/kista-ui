@@ -24,7 +24,7 @@ import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
 export function SystemCategoryManager() {
   const { meta } = useMeta()
   const [type, setType] = useState<FinanceCategoryType>('ASSET')
-  const { data, isPending, isError } = $api.useQuery('get', '/api/admin/finance/categories', { params: { query: { type } } })
+  const { data, isPending, isError, error } = $api.useQuery('get', '/api/admin/finance/categories', { params: { query: { type } } })
   const categories = data?.items
   const l1Categories = categories ? sortCategoryTree(categories) : []
 
@@ -52,7 +52,7 @@ export function SystemCategoryManager() {
       </div>
 
       {isError && !categories ? (
-        <SectionError message="카테고리를 불러오지 못했습니다." />
+        <SectionError message="카테고리를 불러오지 못했습니다." error={error} />
       ) : isPending ? (
         <LoadingRow />
       ) : l1Categories.length === 0 ? (

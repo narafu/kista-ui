@@ -25,6 +25,7 @@ interface Props {
   isLoading: boolean
   // 부모 쪽 실패(카테고리 조회 실패)
   isError: boolean
+  error?: unknown
   // 카테고리 행 클릭 — 아래 거래내역 목록을 그 카테고리(하위 포함)로 필터한다. 상태는 FlowPageView(app)가 소유.
   onCategorySelect: (categoryId: string) => void
   // 카테고리 목록(활성)에 있는가 — 서버는 삭제된 카테고리의 예산·실적도 집계에 넣는다. 없는 것은 이름에 "(삭제됨)"을 붙이고
@@ -147,7 +148,7 @@ function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused
   )
 }
 
-export function FinanceBudgetProgress({ type, period, isLoading, isError, onCategorySelect, isKnownCategory }: Props) {
+export function FinanceBudgetProgress({ type, period, isLoading, isError, error, onCategorySelect, isKnownCategory }: Props) {
   const { labelOf } = useMeta()
   // 예산 미설정 카테고리 빠른 등록 대상 — 닫힘 애니메이션 동안 본문이 바뀌지 않게 닫혀도 남겨 둔다
   const [addCategoryId, setAddCategoryId] = useState<string>()
@@ -170,7 +171,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, onCate
         {isLoading || progressQuery.isLoading ? (
           <LoadingRow />
         ) : isError || !progressQuery.data ? (
-          <SectionError message="예산 대비 실적을 불러오지 못했습니다." />
+          <SectionError message="예산 대비 실적을 불러오지 못했습니다." error={isError ? error : progressQuery.error} />
         ) : (
           <div className="space-y-4">
             {budgetTree.length === 0 ? (

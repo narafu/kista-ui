@@ -95,7 +95,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
       )}
 
       {loadFailed ? (
-        <SectionError message="일괄 등록할 기록을 불러오지 못했습니다." />
+        <SectionError message="일괄 등록할 기록을 불러오지 못했습니다." error={previewQuery.error} />
       ) : loading ? (
         <LoadingRow />
       ) : (
