@@ -1,9 +1,21 @@
 'use client'
 
+import type { ReactNode } from 'react'
 import { Switch } from '@/components/ui/switch'
+import { ReadOnlyBox } from '@domains/strategy/ui/ReadOnlyBox'
 import type { RuntimeFieldSettings } from '../model/runtimeSettings'
 import { normalizeText } from '../model/normalizers'
 import { ValueListEditor } from './ValueListEditor'
+import { SettingFieldRow } from './SettingFieldRow'
+
+// 바꿀 수 없는 값 한 칸 — 옆의 추가 입력칸(Input compact)과 같은 높이
+function FixedValue({ children }: { children: ReactNode }) {
+  return (
+    <ReadOnlyBox className="flex h-10 items-center px-2.5 py-0 font-mono text-sm text-muted-foreground lg:h-9">
+      {children} <span className="ml-auto font-sans text-xs">고정</span>
+    </ReadOnlyBox>
+  )
+}
 
 export function FieldEditor<T extends string | number>({ id, label, field, error, fixed, suggestions, unit, inputType = 'text', normalize, invalidMessage, optionName, lockedValue, onChange, inputRef }: {
   id: string
@@ -28,20 +40,17 @@ export function FieldEditor<T extends string | number>({ id, label, field, error
 
   if (fixed) {
     return (
-      <div className="grid gap-2 py-3 sm:grid-cols-[minmax(140px,1fr)_minmax(220px,1.5fr)] sm:items-center">
-        <span className="text-sm font-medium">{label}</span>
-        <div className="flex h-8 items-center rounded-lg border border-border bg-muted/40 px-2.5 font-mono text-sm text-muted-foreground">
-          {display(field.defaultValue)} <span className="ml-auto text-xs font-sans">고정</span>
-        </div>
-      </div>
+      <SettingFieldRow label={label}>
+        <FixedValue>{display(field.defaultValue)}</FixedValue>
+      </SettingFieldRow>
     )
   }
   const lockTo = lockedValue ?? field.defaultValue
 
   return (
-    <div className="grid gap-2 py-3 sm:grid-cols-[minmax(140px,1fr)_minmax(220px,1.5fr)] sm:items-start">
-      <div className="flex min-h-8 items-center justify-between gap-3 sm:pr-4">
-        <span className="text-sm font-medium">{label}</span>
+    <SettingFieldRow
+      label={label}
+      action={
         <div className="flex items-center gap-2">
           <span className="text-xs text-muted-foreground">사용자 변경</span>
           <Switch
@@ -54,7 +63,8 @@ export function FieldEditor<T extends string | number>({ id, label, field, error
             size="sm"
           />
         </div>
-      </div>
+      }
+    >
       <div className="space-y-2">
         {field.customizable ? (
           <ValueListEditor
@@ -72,12 +82,10 @@ export function FieldEditor<T extends string | number>({ id, label, field, error
             onChange={(value) => onChange({ ...field, ...value })}
           />
         ) : (
-          <div className="flex h-8 items-center rounded-lg border border-border bg-muted/40 px-2.5 font-mono text-sm text-muted-foreground">
-            {display(field.defaultValue)} <span className="ml-auto text-xs font-sans">고정</span>
-          </div>
+          <FixedValue>{display(field.defaultValue)}</FixedValue>
         )}
         {!field.customizable && error && <p role="alert" className="text-xs text-status-error">{error}</p>}
       </div>
-    </div>
+    </SettingFieldRow>
   )
 }

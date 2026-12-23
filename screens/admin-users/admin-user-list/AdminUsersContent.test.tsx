@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
@@ -14,6 +14,9 @@ const pendingUser = { id: 'user-1', nickname: '홍길동', status: 'PENDING', ro
 const USERS = { 'GET /api/admin/users': { items: [pendingUser], hasMore: false } as never }
 const STATS = { totalUsers: 1, pendingCount: 1, activeCount: 0, rejectedCount: 0, totalAccounts: 0 }
 
+// PC 표와 모바일 카드가 함께 그려진다 — 표 안에서만 찾는다
+const table = () => within(screen.getByRole('table'))
+
 describe('AdminUsersContent', () => {
   beforeEach(() => visit('?status=PENDING'))
 
@@ -21,7 +24,7 @@ describe('AdminUsersContent', () => {
     const { requests } = mockApi({ ...USERS, 'GET /api/admin/dashboard/stats': STATS })
     renderApp(<AdminUsersContent currentUserId={null} range="all" rangeParams={{}} />)
 
-    expect(await screen.findByText('홍길동')).toBeInTheDocument()
+    expect((await screen.findAllByText('홍길동'))[0]).toBeInTheDocument()
     expect(requests.find((r) => r.path === '/api/admin/users')?.query.get('status')).toBe('PENDING')
     // 다른 관리자 목록과 같은 한 번에 받는 건수(서버 기본값 50이 아니라)
     expect(requests.find((r) => r.path === '/api/admin/users')?.query.get('size')).toBe('10')
@@ -31,7 +34,7 @@ describe('AdminUsersContent', () => {
   it('기간 프리셋은 range 코드로, custom은 from/to로 목록 조회에 싣는다', async () => {
     const { requests } = mockApi({ ...USERS, 'GET /api/admin/dashboard/stats': STATS })
     const { unmount } = renderApp(<AdminUsersContent currentUserId={null} range="30d" rangeParams={{ range: 'LAST_30_DAYS' }} />)
-    await screen.findByText('홍길동')
+    await screen.findAllByText('홍길동')
     const preset = requests.find((r) => r.path === '/api/admin/users')!.query
     expect(preset.get('range')).toBe('LAST_30_DAYS')
     expect(preset.has('from')).toBe(false)
@@ -40,7 +43,7 @@ describe('AdminUsersContent', () => {
 
     requests.length = 0
     renderApp(<AdminUsersContent currentUserId={null} range="custom" from="2026-01-01" to="2026-01-31" rangeParams={{ from: '2026-01-01', to: '2026-01-31' }} />)
-    await screen.findByText('홍길동')
+    await screen.findAllByText('홍길동')
     const custom = requests.find((r) => r.path === '/api/admin/users')!.query
     expect(custom.get('from')).toBe('2026-01-01')
     expect(custom.get('to')).toBe('2026-01-31')
@@ -51,7 +54,7 @@ describe('AdminUsersContent', () => {
     const user = userEvent.setup()
     const { requests } = mockApi({ ...USERS, 'GET /api/admin/dashboard/stats': STATS })
     renderApp(<AdminUsersContent currentUserId={null} range="all" rangeParams={{}} />)
-    await screen.findByText('홍길동')
+    await screen.findAllByText('홍길동')
 
     await user.click(screen.getByRole('button', { name: '반려' }))
     expect(window.location.search).toBe('?status=REJECTED')
@@ -68,10 +71,10 @@ describe('AdminUsersContent', () => {
       'PATCH /api/admin/users/{userId}/status': undefined,
     })
     renderApp(<AdminUsersContent currentUserId={null} range="all" rangeParams={{}} />)
-    await screen.findByText('홍길동')
+    await screen.findAllByText('홍길동')
 
-    await user.click(screen.getByRole('button', { name: '승인' }))
-    await user.click(screen.getByRole('button', { name: '승인' }))
+    await user.click(table().getByRole('button', { name: '승인' }))
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '승인' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'PATCH')).toBe(true))
     expect(requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/admin/users/user-1/status', body: { status: 'ACTIVE' } })
   })
@@ -81,12 +84,12 @@ describe('AdminUsersContent', () => {
     const activeOther = { ...pendingUser, id: 'user-2', nickname: '김철수', status: 'ACTIVE' }
     mockApi({ 'GET /api/admin/users': { items: [pendingUser, activeSelf, activeOther], hasMore: false } as never, 'GET /api/admin/dashboard/stats': STATS })
     renderApp(<AdminUsersContent currentUserId="me" range="all" rangeParams={{}} />)
-    await screen.findByText('김철수')
+    await screen.findAllByText('김철수')
 
-    const toAdmin = screen.getAllByRole('button', { name: '→ 관리자' })
+    const toAdmin = table().getAllByRole('button', { name: '관리자로 변경' })
     expect(toAdmin[0]).toHaveAccessibleDescription('승인된 사용자만 역할을 바꿀 수 있습니다')
     expect(toAdmin[0]).toBeDisabled()
     expect(toAdmin[1]).toBeEnabled()
-    expect(screen.getByRole('button', { name: '→ 일반 사용자' })).toHaveAccessibleDescription('자신의 역할은 변경할 수 없습니다')
+    expect(table().getByRole('button', { name: '일반 사용자로 변경' })).toHaveAccessibleDescription('자신의 역할은 변경할 수 없습니다')
   })
 })

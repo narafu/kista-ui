@@ -14,7 +14,7 @@ describe('ChangeRoleButton', () => {
 
     renderApp(<ChangeRoleButton nickname="홍길동" userId="user-1" currentRole="USER" />)
 
-    await user.click(screen.getByRole('button', { name: '→ 관리자' }))
+    await user.click(screen.getByRole('button', { name: '관리자로 변경' }))
 
     expect(screen.getByText('역할을 변경하시겠습니까?')).toBeInTheDocument()
     expect(screen.getByText(/관리자는 모든 관리자 기능에 접근할 수 있습니다/)).toBeInTheDocument()
@@ -27,7 +27,7 @@ describe('ChangeRoleButton', () => {
 
     renderApp(<ChangeRoleButton nickname="홍길동" userId="user-1" currentRole="USER" />)
 
-    await user.click(screen.getByRole('button', { name: '→ 관리자' }))
+    await user.click(screen.getByRole('button', { name: '관리자로 변경' }))
     await user.click(screen.getByRole('button', { name: '변경' }))
 
     await waitFor(() => expect(requests).toHaveLength(1))
@@ -40,7 +40,7 @@ describe('ChangeRoleButton', () => {
 
     renderApp(<ChangeRoleButton nickname="홍길동" userId="user-2" currentRole="ADMIN" />)
 
-    await user.click(screen.getByRole('button', { name: '→ 일반 사용자' }))
+    await user.click(screen.getByRole('button', { name: '일반 사용자로 변경' }))
     await user.click(screen.getByRole('button', { name: '변경' }))
 
     await waitFor(() => expect(requests).toHaveLength(1))
@@ -53,7 +53,7 @@ describe('ChangeRoleButton', () => {
 
     renderApp(<ChangeRoleButton nickname="홍길동" userId="user-3" currentRole="USER" />)
 
-    await user.click(screen.getByRole('button', { name: '→ 관리자' }))
+    await user.click(screen.getByRole('button', { name: '관리자로 변경' }))
     await user.click(screen.getByRole('button', { name: '취소' }))
 
     expect(requests).toHaveLength(0)
@@ -65,7 +65,7 @@ describe('ChangeRoleButton', () => {
 
     renderApp(<ChangeRoleButton nickname="홍길동" userId="admin-1" currentRole="ADMIN" disabledReason="자신의 역할은 변경할 수 없습니다" />)
 
-    const button = screen.getByRole('button', { name: '→ 일반 사용자' })
+    const button = screen.getByRole('button', { name: '일반 사용자로 변경' })
     expect(button).toBeDisabled()
     expect(button).toHaveAccessibleDescription('자신의 역할은 변경할 수 없습니다')
 

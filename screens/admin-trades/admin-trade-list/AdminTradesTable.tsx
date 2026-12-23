@@ -4,61 +4,55 @@ import { toCurrency } from '@shared/lib/api-schema'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
 import { orderStatusBadgeClass } from '@domains/strategy/order/model/status-badge'
 import { Badge } from '@shared/ui/Badge'
-import { TableDataCell } from '@shared/ui/TableDataCell'
-import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
-import { cn } from '@shared/lib/utils'
+import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
+import type { LoadMore } from '@shared/ui/data-list/LoadMoreButton'
 import type { AdminTrade } from '@domains/admin/model/types'
 
 interface Props {
   trades: AdminTrade[]
+  isLoading?: boolean
+  isError?: boolean
+  empty: string
+  loadMore?: LoadMore
 }
 
-export function AdminTradesTable({ trades }: Props) {
+export function AdminTradesTable({ trades, isLoading, isError, empty, loadMore }: Props) {
   const { labelOf } = useMeta()
+  const columns: DataListColumn<AdminTrade>[] = [
+    { key: 'owner', header: '소유자', className: 'font-medium whitespace-nowrap', cell: (t) => t.ownerNickname ?? '-' },
+    { key: 'strategy', header: '전략', className: 'whitespace-nowrap text-muted-foreground', cell: (t) => (t.strategyType ? labelOf('strategyTypes', t.strategyType) : '-') },
+    { key: 'ticker', header: '종목', mobile: 'title', className: 'whitespace-nowrap', cell: (t) => t.ticker },
+    {
+      key: 'direction',
+      header: '방향',
+      mobile: 'title',
+      className: 'whitespace-nowrap',
+      cell: (t) => <Badge tone="none" size="sm" className={directionBadgeClass(t.direction)}>{labelOf('orderDirections', t.direction)}</Badge>,
+    },
+    { key: 'orderType', header: '유형', className: 'whitespace-nowrap text-muted-foreground', cell: (t) => labelOf('orderTypes', t.orderType) },
+    { key: 'price', header: '가격', numeric: true, cell: (t) => fmtMoney(t.price, toCurrency(t.currency) ?? 'USD') },
+    { key: 'quantity', header: '수량', numeric: true, cell: (t) => fmtShares(t.quantity) },
+    {
+      key: 'status',
+      header: '상태',
+      mobile: 'badge',
+      className: 'whitespace-nowrap',
+      cell: (t) => <Badge tone="none" size="sm" className={orderStatusBadgeClass(t.status)}>{labelOf('orderStatuses', t.status)}</Badge>,
+    },
+  ]
 
   return (
-    <div className="rounded-xl border border-border overflow-x-auto scroll-cue-x" role="region" aria-label="거래 내역" tabIndex={0}>
-      <table className={cn('min-w-[960px] w-full text-sm', evenColumnsClass(9))}>
-        <thead className="bg-muted/50 border-b border-border">
-          <tr>
-            <TableHeadCell className="whitespace-nowrap">날짜</TableHeadCell>
-            <TableHeadCell className="whitespace-nowrap">소유자</TableHeadCell>
-            <TableHeadCell className="whitespace-nowrap">전략</TableHeadCell>
-            <TableHeadCell className="whitespace-nowrap">종목</TableHeadCell>
-            <TableHeadCell className="whitespace-nowrap">방향</TableHeadCell>
-            <TableHeadCell className="whitespace-nowrap">유형</TableHeadCell>
-            <TableHeadCell numeric className="whitespace-nowrap">가격</TableHeadCell>
-            <TableHeadCell numeric className="whitespace-nowrap">수량</TableHeadCell>
-            <TableHeadCell className="whitespace-nowrap">상태</TableHeadCell>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {trades.map((trade) => {
-            return (
-              <tr
-                key={trade.id}
-                className="hover:bg-muted/30 transition-colors"
-              >
-                <TableDataCell className="text-muted-foreground whitespace-nowrap">{fmtDate(trade.tradeDate)}</TableDataCell>
-                <TableDataCell className="font-medium whitespace-nowrap">{trade.ownerNickname ?? '-'}</TableDataCell>
-                <TableDataCell className="text-muted-foreground whitespace-nowrap">{trade.strategyType ? labelOf('strategyTypes', trade.strategyType) : '-'}</TableDataCell>
-                <TableDataCell className="whitespace-nowrap">{trade.ticker}</TableDataCell>
-                <TableDataCell className="whitespace-nowrap">
-                  <Badge tone="none" size="sm" className={directionBadgeClass(trade.direction)}>{labelOf('orderDirections', trade.direction)}</Badge>
-                </TableDataCell>
-                <TableDataCell className="text-muted-foreground whitespace-nowrap">{labelOf('orderTypes', trade.orderType)}</TableDataCell>
-                <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoney(trade.price, toCurrency(trade.currency) ?? 'USD')}</TableDataCell>
-                <TableDataCell className="tabular-nums whitespace-nowrap">{fmtShares(trade.quantity)}</TableDataCell>
-                <TableDataCell className="whitespace-nowrap">
-                  <Badge tone="none" className={orderStatusBadgeClass(trade.status)}>
-                    {labelOf('orderStatuses', trade.status)}
-                  </Badge>
-                </TableDataCell>
-              </tr>
-            )
-          })}
-        </tbody>
-      </table>
-    </div>
+    <DataList
+      label="거래 내역"
+      rows={trades}
+      columns={columns}
+      rowKey={(t) => t.id}
+      isLoading={isLoading}
+      isError={isError}
+      errorMessage="거래 내역을 불러오지 못했습니다."
+      empty={empty}
+      groupBy={{ header: '날짜', key: (t) => fmtDate(t.tradeDate) }}
+      loadMore={loadMore}
+    />
   )
 }

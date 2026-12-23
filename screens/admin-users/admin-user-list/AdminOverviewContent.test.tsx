@@ -1,4 +1,4 @@
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 
 import { mockApi } from '@testing/mockApi'
@@ -27,9 +27,8 @@ describe('AdminOverviewContent', () => {
 
     await waitFor(() => {
       expect(screen.queryByText('1명')).not.toBeInTheDocument()
-      const activeCard = screen.getByText('승인 완료').closest('div[class*="rounded-xl"]')
-      expect(activeCard).not.toBeNull()
-      expect(within(activeCard as HTMLElement).getByText('2')).toBeInTheDocument()
+      expect(screen.getByRole('link', { name: /승인 완료/ })).toHaveTextContent('2')
+      expect(screen.getByRole('link', { name: /승인 완료/ })).toHaveAttribute('href', '/admin/users?status=ACTIVE')
     })
   })
 })

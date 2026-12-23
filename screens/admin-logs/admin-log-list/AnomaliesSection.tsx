@@ -1,5 +1,4 @@
 import { Suspense } from 'react'
-import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Badge } from '@shared/ui/Badge'
@@ -39,11 +38,7 @@ export function AnomaliesSection({
                 </span>
               )}
             </h3>
-            {anomalies.pausedAccounts.length === 0 ? (
-              <EmptyState message="일시중지된 계좌가 없습니다." />
-            ) : (
-              <AccountTable accounts={anomalies.pausedAccounts} label="일시중지 계좌" />
-            )}
+            <AccountTable accounts={anomalies.pausedAccounts} label="일시중지 계좌" empty="일시중지된 계좌가 없습니다." />
           </div>
           <div>
             <h3 className="text-sm font-semibold text-muted-foreground mb-2">
@@ -60,11 +55,7 @@ export function AnomaliesSection({
                 <InactiveDaysFilter current={inactiveDays} />
               </Suspense>
             </div>
-            {anomalies.inactiveAccounts.length === 0 ? (
-              <EmptyState message="비활성 계좌가 없습니다." />
-            ) : (
-              <AccountTable accounts={anomalies.inactiveAccounts} label="비활성 계좌" />
-            )}
+            <AccountTable accounts={anomalies.inactiveAccounts} label="비활성 계좌" empty="비활성 계좌가 없습니다." />
           </div>
         </div>
       )}

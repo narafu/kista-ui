@@ -1,5 +1,6 @@
 'use client'
 
+import { DisclosureSummary } from '@shared/ui/DisclosureSummary'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { FormField } from '@shared/ui/form/FormField'
 import { amountFieldProps } from '@shared/ui/form/amountFieldProps'
@@ -72,10 +73,7 @@ export function VrBacktestSettings({ backtest }: Props) {
       </div>
 
       <details ref={detailsRef} className="mt-4 group">
-        <summary className="cursor-pointer select-none text-sm font-bold text-muted-foreground list-none flex items-center gap-1.5">
-          <span className="transition-transform group-open:rotate-90">▸</span>
-          고급 설정
-        </summary>
+        <DisclosureSummary>고급 설정</DisclosureSummary>
         <div className="grid grid-cols-1 gap-y-5 mt-4">
           <FormField control={control} name="vrInitialValue" id="backtestVrInitialValue" label="초기 V">
             {(f) => (

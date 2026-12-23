@@ -2,6 +2,8 @@
 
 import { CheckCircle, Clock, Users, XCircle } from 'lucide-react'
 import Link from 'next/link'
+import { cn } from '@shared/lib/utils'
+import { FOCUS_RING } from '@shared/ui/focusRing'
 
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -22,10 +24,10 @@ export function AdminOverviewContent() {
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">
-          <StatCard icon={<Users className="size-5 text-brand-fg-soft" />} label="전체" value={stats?.totalUsers ?? '-'} />
-          <StatCard icon={<Clock className="size-5 text-warn" />} label={labelOf('userStatuses', 'PENDING')} value={stats?.pendingCount ?? '-'} />
-          <StatCard icon={<CheckCircle className="size-5 text-status-ok" />} label={labelOf('userStatuses', 'ACTIVE')} value={stats?.activeCount ?? '-'} />
-          <StatCard icon={<XCircle className="size-5 text-status-error" />} label={labelOf('userStatuses', 'REJECTED')} value={stats?.rejectedCount ?? '-'} />
+          <StatCard icon={<Users className="size-5 text-brand-fg-soft" />} href="/admin/users" label="전체" value={stats?.totalUsers ?? '-'} />
+          <StatCard icon={<Clock className="size-5 text-warn" />} href="/admin/users?status=PENDING" label={labelOf('userStatuses', 'PENDING')} value={stats?.pendingCount ?? '-'} />
+          <StatCard icon={<CheckCircle className="size-5 text-status-ok" />} href="/admin/users?status=ACTIVE" label={labelOf('userStatuses', 'ACTIVE')} value={stats?.activeCount ?? '-'} />
+          <StatCard icon={<XCircle className="size-5 text-status-error" />} href="/admin/users?status=REJECTED" label={labelOf('userStatuses', 'REJECTED')} value={stats?.rejectedCount ?? '-'} />
         </div>
       )}
       <section>
@@ -34,7 +36,7 @@ export function AdminOverviewContent() {
             승인 대기
             {stats?.pendingCount ? <Badge tone="warn" size="sm" className="ml-2">{stats.pendingCount}명</Badge> : null}
           </SectionTitle>
-          <Link href="/admin/users?status=PENDING" className="inline-block py-2 -my-2 text-xs text-muted-foreground hover:text-foreground hover:underline transition-colors">전체 보기 →</Link>
+          <Link href="/admin/users?status=PENDING" className={cn('inline-flex min-h-10 items-center rounded-md text-sm font-semibold text-brand-fg-soft underline-offset-4 hover:underline lg:min-h-0', FOCUS_RING)}>전체 보기</Link>
         </div>
         <AdminPendingList max={5} />
       </section>
@@ -42,14 +44,15 @@ export function AdminOverviewContent() {
   )
 }
 
-function StatCard({ icon, label, value }: { icon: React.ReactNode; label: string; value: number | string }) {
+// 누르면 그 상태로 거른 사용자 목록을 연다
+function StatCard({ icon, label, value, href }: { icon: React.ReactNode; label: string; value: number | string; href: string }) {
   return (
-    <div className="rounded-xl border border-border p-4 bg-muted/40">
-      <div className="flex items-center gap-2 mb-3">
+    <Link href={href} className={cn('block rounded-xl border border-border bg-muted/40 p-4 transition-colors hover:bg-muted', FOCUS_RING)}>
+      <span className="mb-3 flex items-center gap-2">
         {icon}
-        <span className="text-sm text-muted-foreground font-medium">{label}</span>
-      </div>
-      <p className="text-3xl font-extrabold">{value}</p>
-    </div>
+        <span className="text-sm font-medium text-muted-foreground">{label}</span>
+      </span>
+      <span className="block text-3xl font-extrabold">{value}</span>
+    </Link>
   )
 }

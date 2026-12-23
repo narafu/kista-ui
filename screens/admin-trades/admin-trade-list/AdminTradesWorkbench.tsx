@@ -3,16 +3,13 @@
 import { $api } from '@shared/api/client'
 import { useAdminTradesQuery } from '@domains/admin/hooks/useAdminQueries'
 import { useAdminUserOptions } from '@domains/admin/hooks/useAdminUserOptions'
-import { SectionError } from '@shared/ui/SectionError'
-import { EmptyState } from '@shared/ui/EmptyState'
 import { PAGE_SIZE, type PeriodQuery } from '@shared/lib/date-range'
-import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
-import { LoadingRow } from '@shared/ui/LoadingRow'
 import { AdminTradeFilterPanel, adminAccountLabel, type AdminTradeFilters } from './AdminTradeFilterPanel'
 import { StrategyStatusControl } from './StrategyStatusControl'
 import { AdminTradesTable } from './AdminTradesTable'
 import { SectionTitle } from '@shared/ui/SectionTitle'
+import { Surface } from '@shared/ui/Surface'
 import type { OrderDirection, OrderStatus } from '@shared/lib/api-schema'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
@@ -106,20 +103,15 @@ export function AdminTradesWorkbench({ period }: Props) {
         </div>
       </div>
 
-      <div aria-busy={isPlaceholderData}>
-        {isError ? (
-          <SectionError message="거래 내역을 불러오지 못했습니다." />
-        ) : isLoading ? (
-          <LoadingRow />
-        ) : trades.length === 0 ? (
-          <EmptyState message={filtered ? '조건에 맞는 거래 내역이 없습니다.' : '거래 내역이 없습니다.'} />
-        ) : (
-          <>
-            <AdminTradesTable trades={trades} />
-            <LoadMoreButton hasMore={hasNextPage} isFetching={isFetchingNextPage} isError={isFetchNextPageError} onLoadMore={fetchNextPage} />
-          </>
-        )}
-      </div>
+      <Surface size="flush" className="overflow-hidden" aria-busy={isPlaceholderData}>
+        <AdminTradesTable
+          trades={trades}
+          isLoading={isLoading}
+          isError={isError}
+          empty={filtered ? '조건에 맞는 거래 내역이 없습니다.' : '거래 내역이 없습니다.'}
+          loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
+        />
+      </Surface>
     </div>
   )
 }

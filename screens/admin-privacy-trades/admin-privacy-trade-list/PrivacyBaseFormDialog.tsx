@@ -13,7 +13,7 @@ import { IconButton } from '@shared/ui/IconButton'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { $api } from '@shared/api/client'
 import { FormField } from '@shared/ui/form/FormField'
-import { todayKst } from '@shared/lib/format'
+import { fmtDate, todayKst } from '@shared/lib/format'
 import type { AdminPrivacyBase, AdminPrivacyBaseCreateRequest, AdminPrivacyBaseUpdateRequest } from '@domains/admin/privacy/model/types'
 import { PrivacyOrderFields } from './PrivacyOrderFields'
 import { isWholeAtLeast, newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
@@ -45,7 +45,7 @@ export function PrivacyBaseFormDialog({ base, open, onClose }: Props) {
     <FormDialog
       open={open}
       onClose={onClose}
-      title={base ? `${base.releaseDate} ${base.ticker} 수정` : 'P 매매표 등록'}
+      title={base ? `${fmtDate(base.releaseDate)} ${base.ticker} 수정` : 'P 매매표 등록'}
       description={base ? '사이클 시작금액, 평단가, 보유, 실현손익을 입력하세요.' : '날짜, 종목, 사이클 시작금액, 주문을 입력하세요.'}
     >
       {(close) => <PrivacyBaseForm base={base} onDone={close} />}
