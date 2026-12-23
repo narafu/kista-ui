@@ -44,7 +44,7 @@ export function StrategySuggestionManager() {
           disabled={mutation.isPending}
         />
       ) : isError ? (
-        <SectionError message="운용전략 목록을 불러오지 못했습니다." error={error} />
+        <SectionError frame="inset" message="운용전략 목록을 불러오지 못했습니다." error={error} />
       ) : (
         <LoadingRow />
       )}

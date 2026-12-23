@@ -40,7 +40,7 @@ export function ErrorLogsSectionContent({ range, from, to }: Props) {
       </div>
       {/* 조회 실패를 "기록된 오류가 없습니다."로 오인하지 않도록 상태를 먼저 구분한다 */}
       {isError ? (
-        <SectionError message="오류 로그를 불러오지 못했습니다." error={error} />
+        <SectionError frame="inset" message="오류 로그를 불러오지 못했습니다." error={error} />
       ) : isLoading ? (
         <LoadingRow />
       ) : logs.length === 0 ? (

@@ -39,7 +39,7 @@ export function AuditLogsSection({
         </div>
       </div>
       {isError ? (
-        <SectionError message="관리자 로그를 불러오지 못했습니다." error={error} />
+        <SectionError frame="inset" message="관리자 로그를 불러오지 못했습니다." error={error} />
       ) : isLoading ? (
         <LoadingRow />
       ) : logs.length === 0 ? (

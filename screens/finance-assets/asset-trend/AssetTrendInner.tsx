@@ -114,7 +114,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
     return <Skeleton data-testid="asset-trend-skeleton" className="min-h-[240px] sm:min-h-[280px]" />
   }
   if (isError && !data) {
-    return <SectionError message="자산 추이를 불러오지 못했습니다." error={error} />
+    return <SectionError frame="inset" message="자산 추이를 불러오지 못했습니다." error={error} />
   }
 
   const plottedValues = trend.flatMap(({ month: _month, ...amounts }) => Object.values<number>(amounts))

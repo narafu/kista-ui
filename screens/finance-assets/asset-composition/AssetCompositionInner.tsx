@@ -159,7 +159,7 @@ export default function AssetCompositionInner({ month, range = 12 }: Props) {
 
   const failedQuery = [categoryQuery, assetClassQuery].find((query) => query.isError && !query.data)
   if (failedQuery) {
-    return <SectionError message="구성비 데이터를 불러오지 못했습니다." error={failedQuery.error} />
+    return <SectionError frame="inset" message="구성비 데이터를 불러오지 못했습니다." error={failedQuery.error} />
   }
 
   const categoryColumns = categoryQuery.data?.columns ?? []

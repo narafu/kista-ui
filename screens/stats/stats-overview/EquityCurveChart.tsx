@@ -67,7 +67,7 @@ export function EquityCurveChart({
         />
       </div>
       {failed ? (
-        <div className="px-4 pb-4"><SectionError bare error={error} /></div>
+        <div className="px-4 pb-4"><SectionError frame="inset" error={error} /></div>
       ) : (
         <div aria-busy={stale} className="px-2 pb-4 sm:px-6 sm:pb-6">
           <EquityLineChart rows={rows} title="누적 자산 추이" height="lg" />
