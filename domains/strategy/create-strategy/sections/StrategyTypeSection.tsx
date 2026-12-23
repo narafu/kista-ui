@@ -3,6 +3,7 @@
 import { Zap, Activity } from 'lucide-react'
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
+import { ReadOnlyBox } from './ReadOnlyBox'
 import type { Strategy } from '@domains/strategy/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { StrategyTypeMeta } from '@domains/meta/model/types'
@@ -21,15 +22,11 @@ export function StrategyTypeSection({ initial, type, setType, loading, strategyT
     <div className="py-[18px] border-b border-border">
       <StrategyFieldLabel>매매 전략</StrategyFieldLabel>
       {initial ? (
-        <div className="flex items-center gap-2 px-[14px] py-3 rounded-sm border border-border bg-muted">
-          <span className="text-sm font-extrabold text-rose-600">
-            {labelOf('strategyTypes', initial.type)}
-          </span>
-        </div>
+        <ReadOnlyBox className="text-sm font-extrabold text-rose-600">{labelOf('strategyTypes', initial.type)}</ReadOnlyBox>
       ) : (
         <div className="grid grid-cols-2 gap-2.5">
           {strategyTypes.length === 0 && (
-            <p className="col-span-2 rounded-sm border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
+            <p className="col-span-2 rounded-lg border border-border bg-muted px-4 py-3 text-sm text-muted-foreground">
               현재 등록 가능한 전략이 없습니다.
             </p>
           )}

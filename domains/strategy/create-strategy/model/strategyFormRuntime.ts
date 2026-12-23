@@ -84,7 +84,11 @@ export function isInvalidSeed(input: { seedUsd: number | null; avgPrice: number 
 
 type ShownReason = (Omit<SubmitDisabled, 'field'> & { field: StrategyReasonField | null }) | null
 
-// 제출을 막는 사유와 지금 보일 사유. 서버 거절은 로컬 규칙이 모두 통과한 뒤에 보인다(로컬이 즉시·구체적).
+// 칸 아래에 붙일 사유 — 칸마다 하나
+export type FieldReasons = Partial<Record<StrategyReasonField, string>>
+
+// 제출을 막는 사유와 지금 보일 사유. 폼 하단에는 하나만 보이며, 서버 거절은 로컬 규칙이 모두 통과한 뒤에 나온다(로컬이 즉시·구체적).
+// 칸이 정해진 서버 거절(fieldReasons)은 다른 칸의 사유와 무관하게 늘 그 칸에 보인다 — 종목 중복 안내가 예수금 미달에 가려 사라지지 않게.
 // 지금 입력의 결과만 쓴다 — 검증 중·실패면 막지 않고 제출에서 서버가 다시 거른다.
 // DCA는 규칙이 없으면 보이지 않는다(종목 거절은 예외) — 서버가 빈 규칙을 거절해 손대기 전부터 오류가 뜬다(빈 목록은 zod가 제출 때 안내)
 // 종목 거절(중복 등)은 규칙과 무관해 규칙이 없어도 보인다
@@ -98,24 +102,27 @@ export function resolveSubmitReason(input: {
   preSubmitDisabled: SubmitDisabled | null
   // 입력 전이라 입력값 사유를 숨긴 로컬 판정 — revealed·DCA면 쓰지 않는다
   untouchedLocal: SubmitDisabled | null
-}): { submitDisabled: ShownReason; shownDisabled: ShownReason } {
+}): { submitDisabled: ShownReason; shownDisabled: ShownReason; fieldReasons: FieldReasons } {
   const { revealed, isDca, isVr, isEdit, dcaRuleCount, fieldErrors, preSubmitDisabled, untouchedLocal } = input
-  const firstServerError = fieldErrors?.[0]
-  const serverError = isDca && dcaRuleCount === 0 && firstServerError?.field !== 'ticker' ? undefined : firstServerError
-  const serverField = serverError?.field ?? ''
-  const serverDisabled: ShownReason = serverError
-    ? {
-        message: serverError.detail,
-        // 보유·시작예정일 입력칸은 등록에만 있다 — 수정은 하단에 둔다(안 보이는 칸에 붙여 사유가 사라지지 않게). 재투자 비율 칸은 수정에도 있다. DCA 규칙은 'dca…' 경로
-        field: isEdit && SERVER_FIELD_SLOT[serverField] !== 'reinvestPercent' ? null
-          : isDca && serverField.startsWith('dca') ? 'rules'
-          : SERVER_FIELD_SLOT[serverField] ?? null,
-      }
-    : null
-  const submitDisabled = preSubmitDisabled ?? serverDisabled
+  // 보유·시작예정일 입력칸은 등록에만 있다 — 수정은 하단에 둔다(안 보이는 칸에 붙여 사유가 사라지지 않게). 재투자 비율 칸은 수정에도 있다. DCA 규칙은 'dca…' 경로
+  const slotOf = (field: string): StrategyReasonField | null =>
+    isEdit && SERVER_FIELD_SLOT[field] !== 'reinvestPercent' ? null
+      : isDca && field.startsWith('dca') ? 'rules'
+      : SERVER_FIELD_SLOT[field] ?? null
+  const serverReasons = (fieldErrors ?? [])
+    .filter((e) => !(isDca && dcaRuleCount === 0 && e.field !== 'ticker'))
+    .map((e) => ({ message: e.detail, field: slotOf(e.field ?? ''), serverField: e.field ?? '' }))
   // VR 자산 거절은 서버가 필드를 주지 않아, 같은 로컬 사유를 숨기는 중인지로 가린다
-  const hidesServer = INPUT_VALUE_SERVER_FIELDS.includes(serverField)
-    || (isVr && !serverError?.field && preSubmitDisabled !== null)
-  const shownDisabled = revealed || isDca ? submitDisabled : untouchedLocal ?? (hidesServer ? null : serverDisabled)
-  return { submitDisabled, shownDisabled }
+  const visible = revealed || isDca
+    ? serverReasons
+    : serverReasons.filter((r) => !INPUT_VALUE_SERVER_FIELDS.includes(r.serverField) && !(isVr && !r.serverField && preSubmitDisabled !== null))
+
+  const submitDisabled = preSubmitDisabled ?? serverReasons[0] ?? null
+  const shownDisabled = (revealed || isDca ? preSubmitDisabled : untouchedLocal) ?? visible[0] ?? null
+  const fieldReasons: FieldReasons = {}
+  // 같은 칸이면 먼저 온 것이 남는다 — 로컬 사유가 서버 거절보다 앞선다
+  for (const r of [shownDisabled, ...visible]) {
+    if (r?.field && !fieldReasons[r.field]) fieldReasons[r.field] = r.message
+  }
+  return { submitDisabled, shownDisabled, fieldReasons }
 }

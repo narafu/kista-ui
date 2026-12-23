@@ -38,7 +38,7 @@
 - **차트에는 이름을 준다**: recharts 3의 `accessibilityLayer`(기본 켜짐)가 svg를 탭 순서에 넣는데, 이름이 없으면 이름 없는 포커스 지점이 된다. `ChartFrame`은 `title`이 필수 prop이고 svg `title`과 `figure`의 `aria-label`에 같이 쓴다.
 - **가린 금액**: `Amount`는 ● 글자를 `aria-hidden`으로 숨기고 sr 전용 문구("금액 보기" 버튼 이름, 버튼이 없으면 "숨긴 금액")를 둔다.
 - **모달을 여는 트리거에 `disabled`를 걸지 않는다**: 트랜지션 대기 중 `disabled`가 되면 포커스가 body로 빠져, 모달을 닫은 뒤 트리거로 돌아오지 못한다.
-  - 공용 `Button`은 `disabled` + `focusableWhenDisabled`를 쓴다 — Base UI가 native `disabled` 대신 `aria-disabled`를 걸고 클릭·키 입력을 막는다(`NewStrategyButton`). 흐림은 공용 버튼 variant에 내장돼 따로 붙이지 않는다.
+  - 공용 `Button`은 `disabled` + `focusableWhenDisabled`를 쓴다 — Base UI가 native `disabled` 대신 `aria-disabled`를 걸고 클릭·키 입력을 막는다(`NewAssetButton`). 흐림은 공용 버튼 variant에 내장돼 따로 붙이지 않는다.
   - 확인 다이얼로그(`ConfirmDialog`)의 열기 버튼은 `trigger` prop에 `<button aria-disabled={처리중} onClick={blockTriggerWhile(처리중)}>`로 넘긴다 — Base UI 트리거로 그려져 포커스 복귀와 `aria-haspopup`·`aria-expanded`를 얻고, `onClick`이 열기 핸들러를 막는다(`shared/ui/blockTriggerWhile`, `ChangeRoleButton`).
 - **링크·raw 버튼의 포커스 링은 `FOCUS_RING`**(`shared/ui/focusRing.ts`): 공용 `Button`을 못 쓰는 내비 링크·탭에도 키보드 포커스가 보이게 한다(사이드바·관리자 탭).
 - **모바일 터치 영역은 40px 이상**: `buttonVariants`의 size가 `max-lg:min-h-10`(xs는 9)을, `Input`·`SelectTrigger`는 두 크기 모두 모바일 40px 이상이다. 버튼은 보이는 크기를 줄이려고 `h-*`를 덮어도 모바일 최소 높이는 남는다 — `min-h`를 지우지 않는다.

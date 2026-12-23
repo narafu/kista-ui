@@ -25,10 +25,10 @@ export function AddStrategyButton() {
     <Popover open={open} onOpenChange={setOpen}>
       <PopoverTrigger className={cn(buttonVariants({ variant: 'brand', size: 'cta' }))}>
         <Plus className="size-3.5" />
-        전략 추가
+        전략 등록
       </PopoverTrigger>
       <PopoverContent align="end" className="w-60 gap-1 p-1.5">
-        <p className="px-2 py-1.5 text-xs text-muted-foreground">전략을 추가할 계좌 선택</p>
+        <p className="px-2 py-1.5 text-xs text-muted-foreground">전략을 등록할 계좌 선택</p>
         {accounts.map((account) => (
           <Link
             key={account.id}
