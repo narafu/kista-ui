@@ -69,9 +69,10 @@ export function noContent(): NextResponse {
 }
 
 // SSE 인증 실패 응답. EventSource는 4xx를 onerror로만 받아 상태 코드를 알 수 없으므로
-// 200 SSE 스트림으로 auth-error 이벤트를 보내 클라이언트가 재연결을 중단하게 한다.
-export function sseAuthErrorResponse(): Response {
-  const body = new TextEncoder().encode('event: auth-error\ndata: unauthorized\n\n')
+// 200 SSE 스트림으로 auth-error 이벤트를 보내 클라이언트가 세션을 갱신하거나 재연결을 중단하게 한다.
+// data는 이유다. TOKEN_STALE_ROLE이면 클라이언트가 갱신하지 않는다(TradeNotificationProvider)
+export function sseAuthErrorResponse(reason: 'unauthorized' | 'TOKEN_STALE_ROLE' = 'unauthorized'): Response {
+  const body = new TextEncoder().encode(`event: auth-error\ndata: ${reason}\n\n`)
   return new Response(body, {
     headers: {
       'Content-Type': 'text/event-stream',
