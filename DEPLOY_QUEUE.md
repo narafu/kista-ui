@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 11:53 KST (아이맥)
+- 마지막 갱신: 2026-12-23 11:54 KST (아이맥)
 - 운영(origin/main): 4251b883
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -36,6 +36,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 
 | # | 예정 | 상태 | 대상 브랜치 (SHA) | 먼저 나가야 하는 api | 배포 담당 |
 |---|---|---|---|---|---|
+| 0-1 | 미정(api 반영 뒤) | 요청. 브랜치가 원격에 없어 확인 전 | fix/finance-account-no-masked (1f9db83f) | fix/list-account-no-masking (71bab31a2), 사용자 승인 전 | 아이맥 |
 | 1 | 12-24(목) 10:17 api 뒤 | 검증됨, api 스펙 대조 남음 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (437afb5a, 로컬) | api #2 관리자 | 아이맥 |
 | 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
 | 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
