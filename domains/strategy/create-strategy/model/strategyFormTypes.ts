@@ -6,6 +6,7 @@ import type { StrategyFieldSettings } from '@domains/meta/model/types'
 import type { SeedCheck, SubmitReasonField } from './strategyFormGuards'
 import type { StrategySubmission } from './strategySubmission'
 import type { StrategyFormValues } from './strategyFormSchema'
+import type { FieldReasons } from './strategyFormRuntime'
 
 // 사유를 붙일 칸 — 비DCA 가드 칸 + DCA 규칙 목록
 export type StrategyReasonField = SubmitReasonField | 'rules'
@@ -44,8 +45,10 @@ export interface UseStrategyFormReturn {
   initializing: boolean
   cannotSubmit: boolean
   submitDisabledReason: string | null
-  // 사유를 붙일 칸(DCA는 서버 거절의 규칙·보유·시작예정일 칸). null이면 폼 하단
+  // submitDisabledReason의 칸(DCA는 서버 거절의 규칙·보유·시작예정일 칸). null이면 폼 하단
   submitDisabledField: StrategyReasonField | null
+  // 칸 아래에 붙일 사유 전부 — 여러 칸이 함께 틀리면 모두 있다. 예수금 미달(seed)은 예수금 칸이 직접 그린다(isBelowMinSeed)
+  fieldReasons: FieldReasons
   // PRIVACY 최소 시드 확인용 검증이 실패했을 때 다시 부른다
   seedCheck: SeedCheck
   retryValidation: () => void

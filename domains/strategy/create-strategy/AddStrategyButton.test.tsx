@@ -21,7 +21,7 @@ describe('AddStrategyButton', () => {
       'GET /api/accounts': { items: [account({ id: 'a1', nickname: '모의', broker: 'MOCK' }), account({ id: 'a2', nickname: '토스', broker: 'TOSS' })] },
     })
     renderApp(<AddStrategyButton />)
-    await userEvent.click(await screen.findByRole('button', { name: '전략 추가' }))
+    await userEvent.click(await screen.findByRole('button', { name: '전략 등록' }))
     expect(screen.getByRole('link', { name: /모의/ })).toHaveAttribute('href', '/accounts/a1/strategies/new')
     expect(screen.getByRole('link', { name: /토스/ })).toHaveAttribute('href', '/accounts/a2/strategies/new')
   })

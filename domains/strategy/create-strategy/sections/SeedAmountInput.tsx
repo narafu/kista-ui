@@ -33,7 +33,7 @@ function SeedStatusLines({ value, deposit, minSeed, belowMinSeed, cashWarning }:
     return (
       <>
         {below && (
-          <p className="mt-2 text-sm text-status-error tabular-nums">
+          <p role="alert" className="mt-2 text-sm text-status-error tabular-nums">
             <span className="font-bold">최소 투자금 미달</span> {minText}
           </p>
         )}

@@ -42,7 +42,7 @@ export function ConfirmStep({ headingRef, form, error, onBack, onEdit }: Props) 
   return (
     <div className="flex flex-col gap-6">
       <StepHeading headingRef={headingRef} title="입력 확인">
-        아래 정보로 계좌를 등록합니다. 고칠 항목은 오른쪽 수정을 누르세요. 등록 후 전략을 추가할 수 있습니다.
+        아래 정보로 계좌를 등록합니다. 고칠 항목은 오른쪽 수정을 누르세요. 이어서 전략을 등록할 수 있습니다.
       </StepHeading>
 
       <Surface size="flush" className="divide-y divide-border">
