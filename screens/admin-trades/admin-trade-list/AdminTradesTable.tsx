@@ -12,11 +12,12 @@ interface Props {
   trades: AdminTrade[]
   isLoading?: boolean
   isError?: boolean
+  error?: unknown
   empty: string
   loadMore?: LoadMore
 }
 
-export function AdminTradesTable({ trades, isLoading, isError, empty, loadMore }: Props) {
+export function AdminTradesTable({ trades, isLoading, isError, error, empty, loadMore }: Props) {
   const { labelOf } = useMeta()
   const columns: DataListColumn<AdminTrade>[] = [
     { key: 'owner', header: '소유자', className: 'font-medium whitespace-nowrap', cell: (t) => t.ownerNickname ?? '-' },
@@ -49,6 +50,7 @@ export function AdminTradesTable({ trades, isLoading, isError, empty, loadMore }
       rowKey={(t) => t.id}
       isLoading={isLoading}
       isError={isError}
+      error={error}
       errorMessage="거래 내역을 불러오지 못했습니다."
       empty={empty}
       groupBy={{ header: '날짜', key: (t) => fmtDate(t.tradeDate) }}

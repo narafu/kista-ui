@@ -29,7 +29,7 @@ function roleChangeBlockedReason(user: { id: string; status: string }, currentUs
 }
 
 export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props) {
-  const { items: users, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+  const { items: users, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
     useAdminUsersQuery({ range: queryParams?.range, from: queryParams?.from, to: queryParams?.to, status: queryParams?.status, size: PAGE_SIZE })
   const { labelOf } = useMeta()
 
@@ -86,6 +86,7 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
           rowKey={(user) => user.id}
           isLoading={isLoading}
           isError={isError}
+          error={error}
           errorMessage="사용자 목록을 불러오지 못했습니다."
           empty={filtered ? '조건에 맞는 사용자가 없습니다.' : '등록된 사용자가 없습니다.'}
           loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
