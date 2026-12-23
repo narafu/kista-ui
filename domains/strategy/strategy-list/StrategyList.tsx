@@ -12,9 +12,10 @@ interface Props {
   /** undefined면 아직 조회 전(또는 실패) — 빈 목록 안내와 구분한다 */
   strategies: Strategy[] | undefined
   isError?: boolean
+  error?: unknown
 }
 
-export function StrategyList({ accountId, strategies, isError = false }: Props) {
+export function StrategyList({ accountId, strategies, isError = false, error }: Props) {
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
       <div className="px-4 pb-3">
@@ -25,7 +26,7 @@ export function StrategyList({ accountId, strategies, isError = false }: Props) 
       </div>
       <div className="px-4">
         {!strategies && isError ? (
-          <SectionError message="전략 목록을 불러오지 못했습니다." />
+          <SectionError message="전략 목록을 불러오지 못했습니다." error={error} />
         ) : !strategies ? (
           <LoadingRow />
         ) : strategies.length === 0 ? (

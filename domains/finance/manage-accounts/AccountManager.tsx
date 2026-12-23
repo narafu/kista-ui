@@ -52,7 +52,7 @@ const SORT_ITEMS: { value: SortKey; label: string }[] = [
 ]
 
 export function AccountManager() {
-  const { data, isError } = $api.useQuery('get', '/api/finance/accounts')
+  const { data, isError, error } = $api.useQuery('get', '/api/finance/accounts')
   const accounts = data?.items ?? EMPTY_ACCOUNTS
   const { meta } = useMeta()
   const [formTarget, setFormTarget] = useState<{ accountId?: string } | null>(null)
@@ -123,7 +123,7 @@ export function AccountManager() {
       )}
 
       {!data && isError ? (
-        <SectionError message="계좌 목록을 불러오지 못했습니다." />
+        <SectionError message="계좌 목록을 불러오지 못했습니다." error={error} />
       ) : !data ? (
         <LoadingRow />
       ) : accounts.length === 0 ? (

@@ -85,7 +85,7 @@ function GroupSection({ groupId, myUserId, onInvite }: GroupSectionProps) {
 }
 
 export function GroupManager() {
-  const { data, isError } = $api.useQuery('get', '/api/finance/groups')
+  const { data, isError, error } = $api.useQuery('get', '/api/finance/groups')
   const groups = data?.items
   const { data: me } = $api.useQuery('get', '/api/auth/me')
   // 1인 1그룹 정책 — groups는 0개(개인) 또는 1개(그룹 소속)뿐이다.
@@ -99,7 +99,7 @@ export function GroupManager() {
     return (
       <Surface as="section" aria-labelledby="financeGroupTitle" className="space-y-4">
         <SectionTitle id="financeGroupTitle">그룹</SectionTitle>
-        {isError ? <SectionError message="그룹 정보를 불러오지 못했습니다." /> : <LoadingRow />}
+        {isError ? <SectionError message="그룹 정보를 불러오지 못했습니다." error={error} /> : <LoadingRow />}
       </Surface>
     )
   }

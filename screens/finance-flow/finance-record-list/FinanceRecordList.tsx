@@ -35,6 +35,7 @@ interface Props {
   // 카테고리 트리 로딩·실패(+자동 월 보정 대기) — 거래 목록의 로딩·실패는 이 컴포넌트가 직접 조회해 판정한다.
   isLoading: boolean
   isError: boolean
+  error?: unknown
   // 카테고리 필터 경로 — 예산 대비 카드의 행 클릭으로도 바뀌어 FlowPageView(app)가 소유한다.
   categoryPath: string[]
   onCategoryPathChange: (path: string[]) => void
@@ -43,7 +44,7 @@ interface Props {
   onMemoQueryChange: (query: string) => void
 }
 
-export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, categoryPath, onCategoryPathChange, memoQuery, onMemoQueryChange }: Props) {
+export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, error, categoryPath, onCategoryPathChange, memoQuery, onMemoQueryChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
   const deletingIds = usePendingIds('delete', '/api/finance/transactions/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/transactions/{id}/restore')
@@ -73,6 +74,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
     transactions,
     isLoading: isTransactionsLoading,
     isError: isTransactionsError,
+    error: transactionsError,
     isPlaceholderData,
     hasNextPage,
     isFetchingNextPage,
@@ -106,7 +108,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
     return <LoadingRow />
   }
   if (isError || isTransactionsError) {
-    return <SectionError message="거래내역을 불러오지 못했습니다." />
+    return <SectionError message="거래내역을 불러오지 못했습니다." error={isError ? error : transactionsError} />
   }
 
   return (

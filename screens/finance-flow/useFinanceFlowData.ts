@@ -63,7 +63,8 @@ export function useFinanceFlowData(flowType: FlowType) {
   const categoryQueries = [incomeCategoriesQuery, expenseCategoriesQuery, savingCategoriesQuery]
   // 카테고리 조회가 실패하면 거래가 카테고리 인덱스에 매칭되지 않아 "내역 없음"으로 보인다 — 실패로 묶어 오류를 띄운다.
   // 예산 대비·추이 카드도 카테고리 트리로 색·이름을 그리므로 카테고리 로딩·실패를 함께 받는다.
-  const isCategoriesError = categoryQueries.some(loadFailed)
+  const failedCategoryQuery = categoryQueries.find(loadFailed)
+  const isCategoriesError = failedCategoryQuery !== undefined
   const isCategoriesLoading = categoryQueries.some((query) => query.isLoading)
   // 거래 목록의 로딩·실패는 FinanceRecordList가 직접 조회해 판정한다 — 여기는 카테고리만 본다.
   // 자동 월 보정 판정 전(사용자 미선택 월간 모드에서 최신 거래 조회 중)엔 기간이 확정되지 않았다 — 집계 카드가
@@ -91,6 +92,7 @@ export function useFinanceFlowData(flowType: FlowType) {
     categoryTree: categoryTreeByType[flowType],
     isCategoriesLoading,
     isCategoriesError,
+    categoriesError: failedCategoryQuery?.error,
     isPeriodPending,
   }
 }

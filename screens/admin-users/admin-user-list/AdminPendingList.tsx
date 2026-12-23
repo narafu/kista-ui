@@ -15,10 +15,10 @@ interface Props {
 }
 
 export function AdminPendingList({ max }: Props) {
-  const { items: users, isLoading, isError, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+  const { items: users, isLoading, isError, error, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
     useAdminUsersQuery({ status: 'PENDING', size: max })
 
-  if (isError) return <SectionError message="가입 신청 목록을 불러오지 못했습니다." />
+  if (isError) return <SectionError message="가입 신청 목록을 불러오지 못했습니다." error={error} />
   if (isLoading) return <LoadingRow />
 
   if (users.length === 0) {

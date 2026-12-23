@@ -22,7 +22,7 @@ export function AuditLogsSection({
   from?: string
   to?: string
 }) {
-  const { items: logs, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+  const { items: logs, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
     useAdminAuditLogsQuery({ ...resolveRange(range, from, to), size: PAGE_SIZE })
 
   return (
@@ -39,7 +39,7 @@ export function AuditLogsSection({
         </div>
       </div>
       {isError ? (
-        <SectionError message="관리자 로그를 불러오지 못했습니다." />
+        <SectionError message="관리자 로그를 불러오지 못했습니다." error={error} />
       ) : isLoading ? (
         <LoadingRow />
       ) : logs.length === 0 ? (

@@ -24,7 +24,7 @@ import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 export function CategoryManager() {
   const { meta } = useMeta()
   const [type, setType] = useState<FinanceCategoryType>('ASSET')
-  const { data, isError, isPending } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
+  const { data, isError, error, isPending } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
   const categories = data?.items
   const l1Categories = categories ? sortCategoryTree(categories) : []
 
@@ -63,7 +63,7 @@ export function CategoryManager() {
       </div>
 
       {isError && !categories ? (
-        <SectionError message="카테고리를 불러오지 못했습니다." />
+        <SectionError message="카테고리를 불러오지 못했습니다." error={error} />
       ) : isPending ? (
         <LoadingRow />
       ) : l1Categories.length === 0 ? (

@@ -27,9 +27,9 @@ import { StrategyBlock } from './StrategyBlock'
 import { createAdminSettingsSchema } from '../model/adminSettingsSchema'
 
 export function AdminSettingsForm() {
-  const { data, isError } = $api.useQuery('get', '/api/admin/settings')
+  const { data, isError, error } = $api.useQuery('get', '/api/admin/settings')
 
-  if (!data) return isError ? <SectionError message="운영 설정을 불러오지 못했습니다." /> : <LoadingRow />
+  if (!data) return isError ? <SectionError message="운영 설정을 불러오지 못했습니다." error={error} /> : <LoadingRow />
 
   // ponytail: 생성 스키마의 필드 설정은 느슨한 타입(allowedValues unknown[])이라 편집 타입으로 한 번 좁힌다 — 서버가 필드 설정을 enum·제네릭으로 내리면 제거
   return <AdminSettingsFormContent settings={data as RuntimeConfig} />

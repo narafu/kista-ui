@@ -14,13 +14,13 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 
 export function AdminOverviewContent() {
   const { labelOf } = useMeta()
-  const { data: stats, isError } = $api.useQuery('get', '/api/admin/dashboard/stats')
+  const { data: stats, isError, error } = $api.useQuery('get', '/api/admin/dashboard/stats')
 
   return (
     <>
       {!stats && isError ? (
         <div className="mb-10">
-          <SectionError message="사용자 현황을 불러오지 못했습니다." />
+          <SectionError message="사용자 현황을 불러오지 못했습니다." error={error} />
         </div>
       ) : (
         <div className="grid grid-cols-2 lg:grid-cols-4 gap-4 mb-10">

@@ -15,7 +15,7 @@ import { STRATEGY_SUGGESTION_MAX_COUNT, STRATEGY_SUGGESTION_MAX_LENGTH } from '@
 // 유저에게 노출한다. /finance 설정 탭(계좌관리 아래) 위치는 유지 — 자산 등록 폼 전용 값이라
 // 일반 계정 설정(/settings)보다 finance 도메인에 두는 게 더 자연스럽다.
 export function StrategySuggestionManager() {
-  const { data: user, isError } = $api.useQuery('get', '/api/auth/me')
+  const { data: user, isError, error } = $api.useQuery('get', '/api/auth/me')
   const mutation = $api.useMutation('put', '/api/settings/strategy-suggestions', {
     meta: { invalidates: ['/api/auth/me'] },
     // 연속 편집·이탈 중에도 저장마다 한 번 — mutate별 콜백은 마지막 호출·마운트 중에만 돈다
@@ -44,7 +44,7 @@ export function StrategySuggestionManager() {
           disabled={mutation.isPending}
         />
       ) : isError ? (
-        <SectionError message="운용전략 목록을 불러오지 못했습니다." />
+        <SectionError message="운용전략 목록을 불러오지 못했습니다." error={error} />
       ) : (
         <LoadingRow />
       )}

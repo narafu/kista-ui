@@ -19,6 +19,7 @@ export type RangeKey = (typeof EQUITY_CURVE_RANGES)[number]
 interface Props {
   // 곡선 조회 실패 — 제목·토글은 남겨 사이클 성과 타입 필터를 계속 쓸 수 있게 하고 본문만 오류로 바꾼다
   failed: boolean
+  error?: unknown
   rows: NormalizedRow[]
   // 기간·타입 변경 직후 새 데이터 도착 전까지 이전 차트를 보여주는 중(placeholderData)
   stale: boolean
@@ -31,6 +32,7 @@ interface Props {
 
 export function EquityCurveChart({
   failed,
+  error,
   rows,
   stale,
   range,
@@ -65,7 +67,7 @@ export function EquityCurveChart({
         />
       </div>
       {failed ? (
-        <div className="px-4 pb-4"><SectionError bare /></div>
+        <div className="px-4 pb-4"><SectionError bare error={error} /></div>
       ) : (
         <div aria-busy={stale} className="px-2 pb-4 sm:px-6 sm:pb-6">
           <EquityLineChart rows={rows} title="누적 자산 추이" height="lg" />
