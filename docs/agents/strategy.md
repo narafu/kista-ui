@@ -180,7 +180,7 @@
   - 폼은 `useAppForm`·`createBacktestFormSchema`(`backtestFormSchema.ts` — 형식, 전략별 필수 칸, 수량 없는 평단가, VR 램프 교차 규칙)이고, meta 기본값 파생(`resolveBacktestOptions`)·요청 모양(`buildBacktestParams`)·공포탐욕 이력 조회는 `useBacktestForm.ts` 한 파일에 둔다(다른 곳에서 쓰지 않아 나누지 않는다). DCA 규칙 목록은 `useFieldArray`라 추가·삭제 뒤 제출한 폼이면 "규칙 0개" 오류가 다시 붙는다. 시드 전략 요청 타입(`BacktestParams`)은 생성 스펙의 `GET /api/backtest` 쿼리에서 파생한다
   - 지난 실행 오류 문구는 새 제출을 시작하거나(검증에서 막혀도) 전략을 바꾸면 숨긴다 — 결과·낡음 표시는 남긴다(`mutation.reset()`을 쓰지 않는다). 실행 버튼은 진행 중일 때만 잠그고, 빈 칸·형식 오류는 제출할 때 zod가 칸에 붙인다. VR 램프 교차 규칙(G값 상한 ≥ 초기 G, Pool 하한 ≤ 초기값, 단계 주기≠0이면 하한>0)은 등록·재설정 폼처럼 유효값(입력값 ?? 적립 모드 자동 값)으로 클라이언트가 본다 — 규칙·문구는 `poolLimitRamp.ts`(`poolLimitFloorReason`·`vrRampInvalidReason`, 등록 사유)와 `vrRampSchema.ts`(`addGMaxBelowInitialIssue`·`addPoolFloorIssues`, 재설정·백테스트 칸 오류) 한 벌이다. 예수금·보유 요건, 평단가·수량 짝, 기간 순서는 서버 400이 판정한다
   - 종료일 기본값·`max`는 확정 일봉이 있는 마지막 뉴욕 날짜(`usLastSettledDate`, 뉴욕 16:16 — api `DailyBarSettlement`와 같은 규칙)다. 그보다 늦은 종료일은 서버가 잘라 경고로 알린다
-  - VR 입력 컨트롤(`RecurringModeField`·`OptionChoiceGroup`·`VrRampFields`)은 등록 폼과 공유하려고 `domains/strategy/ui/VrFieldControls.tsx`에 있다
+  - VR 입력 컨트롤(`RecurringModeField`·`OptionChoiceGroup`·`VrRampFields`)은 등록 폼과 공유하려고 `domains/strategy/ui/VrFieldControls.tsx`에 있다. 유형 카드(`StrategyTypeCards`)·사이클 연속(`CycleSeedSection`)·읽기 전용 상자(`ReadOnlyBox`)·라벨(`StrategyFieldLabel`)도 같은 폴더에서 함께 쓴다. 백테스트에는 직접 재개가 없어 자동 시작을 끄면 비율 칸을 감춘다(`hidePercentWhenOff`)
   - 등록 폼도 메타 `vrRampDefaults[적립 방향]`을 "자동" 값으로 쓰고 그대로 전송한다(메타에 램프표가 없으면 "자동" placeholder만 보이고 4필드는 바디에서 생략, gMax 교차 검증도 건너뛴다 — UI 고정표는 없다)
 - **전송 규칙**: 램프 8필드는 미입력이면 `vr*` 파라미터를 생략해 서버(`VrRampParams.withDefaults()`)가 운영과 같은 기본값을 채운다. 초기 V도 선택(비우면 서버가 첫 거래일 종가×보유수량으로 산출)
   - 전략 유형 `enabled`는 백테스트에서 보지 않는다(비활성 전략도 실험 가능)
@@ -192,7 +192,7 @@
   - 현금 흐름(`meta.dcaCashFlowModes`)은 사용자가 고르기 전까지 `meta.dcaCashFlowModeDefault`(서버가 `cashFlowMode` 생략 시 쓰는 값)로 파생한다. 방식 설명은 meta `description`을 그대로 보인다(부족분 충전 같은 서버 규칙을 화면이 따라간다)
   - 공포탐욕 조건이 있을 때만 `GET /api/backtest/dca/coverage`(`useBacktestForm` 안의 `$api.useQuery`)로 이력 시작일을 읽어 시작일 입력의 `min`으로만 둔다. 직접 입력한 이른 날짜는 서버 400이 거부한다. 응답이 null(이력 없음)이면 공포탐욕 조건을 쓸 수 없다는 고정 안내를 규칙 목록 아래에 보인다
   - 결과는 원금 대비 수익률(`dca.principalReturnRate`)과 입금 효과를 뺀 시간가중 수익률·낙폭(`summary`)을 나란히 보이고, 건너뛴 사유(`meta.dcaSkipReasons`)·규칙별 집계를 아래에 둔다. 규칙별 집계는 서버 `ruleNumber`(요청 순번) 옆에 결과를 낸 실행 입력(`resultParams`)의 규칙을 규칙 목록과 같은 요약 문구(`formatDcaRuleWhen`·`formatDcaSizing`)로 함께 보인다. 요약 카드는 `BacktestSummaryCards`의 `backtestSummaryCard`를 함께 쓰고, 최종 자산 아래에 남은 현금(`dca.endingCash`)을 보인다
-- **결과**: 마지막 실행 입력(`mutation.variables`)과 현재 입력이 다르면 결과를 지우지 않고 `isResultStale` 안내만 띄운다. `summary.cagr`는 365일 미만 구간이면 null이다
+- **결과**: 마지막 실행 입력(`mutation.variables`)과 현재 입력이 다르면 결과를 지우지 않고 `isResultStale` 안내만 띄운다. `summary.cagr`는 365일 미만 구간이면 null이다. 사이클 시작 세로선은 12개를 넘으면 숨긴다(추이를 덮는다)
 
 ## 화면·카드
 

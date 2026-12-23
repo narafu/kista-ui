@@ -16,11 +16,24 @@ function renderSection(over: Partial<Parameters<typeof CycleSeedSection>[0]> = {
 }
 
 describe('CycleSeedSection', () => {
+  it('hidePercentWhenOff면 자동 시작을 끌 때 비율 칸을 감춘다', () => {
+    renderSection({ cycleAutoStart: false, hidePercentWhenOff: true })
+
+    expect(screen.queryByLabelText('수익 재투자 비율')).not.toBeInTheDocument()
+  })
+
   it('자동 시작이면 재투자 비율 칸에 현재 값을 보인다', () => {
     renderSection({ cycleReinvestPercent: 50 })
 
     expect(screen.getByLabelText('수익 재투자 비율')).toHaveValue('50')
     expect(screen.getByText(/입력한 비율만 더하고/)).toBeInTheDocument()
+  })
+
+  it('비우면 100%로 처리되므로 전액 재투자로 안내한다', () => {
+    renderSection({ cycleReinvestPercent: null })
+
+    expect(screen.getByText(/전액으로 다음 사이클을 시작합니다/)).toBeInTheDocument()
+    expect(screen.getByLabelText('수익 재투자 비율')).toHaveAttribute('placeholder', '100')
   })
 
   it('비율 입력을 숫자로 넘긴다', () => {

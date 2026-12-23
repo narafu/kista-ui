@@ -44,7 +44,7 @@ export function DcaSettingsSection({ form, orderTypes, frequencies }: Props) {
           {orderTypes.map((code) => (
             <SelectionCard key={code} selected={orderType === code} onClick={() => setValue('orderType', code as DcaRuleFormValues['orderType'])}
               className="flex-1 px-3 py-2 text-center">
-              <div className="text-sm font-[800]">{labelOf('orderTypes', code)}</div>
+              <div className="text-sm font-extrabold">{labelOf('orderTypes', code)}</div>
               {orderTypeHint(code) && <div className="text-xs text-muted-foreground">{orderTypeHint(code)}</div>}
             </SelectionCard>
           ))}
@@ -56,7 +56,7 @@ export function DcaSettingsSection({ form, orderTypes, frequencies }: Props) {
         <div className="flex gap-2">
           {frequencies.map((code) => (
             <SelectionCard key={code} selected={frequency === code} onClick={() => setValue('frequency', code as DcaRuleFormValues['frequency'])}
-              className="flex-1 px-3 py-2 text-center text-sm font-[800]">
+              className="flex-1 px-3 py-2 text-center text-sm font-extrabold">
               {labelOf('dcaFrequencies', code)}
             </SelectionCard>
           ))}
@@ -125,11 +125,11 @@ export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'>
         {direction === 'SELL' && (
           <div className="mb-3 flex gap-2">
             <SelectionCard selected={sizingType === 'AMOUNT'} onClick={() => setValue('sizingType', 'AMOUNT')}
-              className="flex-1 px-3 py-2 text-center text-sm font-[800]">
+              className="flex-1 px-3 py-2 text-center text-sm font-extrabold">
               금액
             </SelectionCard>
             <SelectionCard selected={sizingType === 'HOLDING_PERCENT'} onClick={() => setValue('sizingType', 'HOLDING_PERCENT')}
-              className="flex-1 px-3 py-2 text-center text-sm font-[800]">
+              className="flex-1 px-3 py-2 text-center text-sm font-extrabold">
               보유 비율 %
             </SelectionCard>
           </div>
@@ -161,7 +161,7 @@ export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'>
         <div className="flex gap-2">
           {SHORTFALLS.map((code) => (
             <SelectionCard key={code} selected={shortfall === code} onClick={() => setValue('shortfall', code)}
-              className="flex-1 px-3 py-2 text-center text-sm font-[800]">
+              className="flex-1 px-3 py-2 text-center text-sm font-extrabold">
               {SHORTFALL_CARD[direction][code]}
             </SelectionCard>
           ))}

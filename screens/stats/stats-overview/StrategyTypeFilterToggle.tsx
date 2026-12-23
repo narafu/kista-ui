@@ -21,7 +21,7 @@ export function StrategyTypeFilterToggle({ types, strategyTypeFilter, onStrategy
       options={[{ value: ALL, label: '전체' }, ...types.map((type) => ({ value: type, label: labelOf('strategyTypes', type) }))]}
       value={strategyTypeFilter ?? ALL}
       onChange={(type) => onStrategyTypeFilterChange(type === ALL ? undefined : type)}
-      className="-mx-1 flex max-w-full items-center gap-0.5 overflow-x-auto"
+      className="flex max-w-full items-center gap-0.5 overflow-x-auto"
     />
   )
 }
