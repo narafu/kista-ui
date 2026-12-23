@@ -11,6 +11,7 @@ import { FormServerError } from '@shared/ui/form/FormServerError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { SectionTitle } from '@shared/ui/SectionTitle'
+import { Surface } from '@shared/ui/Surface'
 import { useAppForm } from '@shared/ui/form/useAppForm'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
@@ -20,6 +21,7 @@ import type { RuntimeBenchmarkFieldSettings, RuntimeConfig } from '../model/runt
 import { ToggleRow } from './ToggleRow'
 import { ValueListEditor } from './ValueListEditor'
 import { FieldEditor } from './FieldEditor'
+import { SettingFieldRow } from './SettingFieldRow'
 import { normalizePositiveInteger, normalizePositiveNumber, normalizeSymbol } from '../model/normalizers'
 import { StrategyBlock } from './StrategyBlock'
 import { createAdminSettingsSchema } from '../model/adminSettingsSchema'
@@ -113,7 +115,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
     <form onSubmit={submit} className="space-y-5">
       {/* 저장이 끝나면 저장 응답으로 폼 전체를 다시 채운다 — 저장 중 편집이 말없이 지워지지 않게 잠근다.
           Base UI 스위치·체크박스·라디오는 span이라 fieldset disabled로는 잠기지 않는다(Chromium 확인) */}
-      <div inert={form.isPending} className="overflow-hidden rounded-lg border border-border bg-card">
+      <Surface size="flush" inert={form.isPending} className="overflow-hidden">
         <section className="border-b border-border px-4 py-4 sm:px-5">
           <SectionTitle>가입 승인</SectionTitle>
           <Controller control={control} name="auth.approvalRequired" render={({ field }) => (
@@ -126,7 +128,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
             />
           )} />
           {settings.auth.approvalRequired && !draft.auth.approvalRequired && (
-            <div className="flex gap-2 rounded-md border border-warn bg-warn-bg px-3 py-2 text-xs text-warn">
+            <div className="flex gap-2 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-warn">
               <AlertTriangle className="mt-0.5 size-4 shrink-0" /> 저장 즉시 가입 승인 대기 상태가 해제됩니다.
             </div>
           )}
@@ -224,10 +226,7 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
 
         <section className="px-4 py-4 sm:px-5">
           <SectionTitle>벤치마크 비교</SectionTitle>
-          <div className="grid gap-2 py-3 sm:grid-cols-[minmax(140px,1fr)_minmax(220px,1.5fr)] sm:items-start">
-            <div className="flex min-h-8 items-center sm:pr-4">
-              <span className="text-sm font-medium">ETF 벤치마크 자산</span>
-            </div>
+          <SettingFieldRow label="ETF 벤치마크 자산">
             <Controller control={control} name="benchmarks.etf" render={({ field, fieldState }) => (
               <ValueListEditor
                 id="benchmark-etf"
@@ -239,12 +238,12 @@ function AdminSettingsFormContent({ settings }: { settings: RuntimeConfig }) {
                 onChange={(value) => field.onChange(value as RuntimeBenchmarkFieldSettings<string>)}
               />
             )} />
-          </div>
+          </SettingFieldRow>
         </section>
-      </div>
+      </Surface>
 
       <FormServerError form={form} />
-      <div className="sticky bottom-3 flex justify-end gap-2 rounded-lg border border-border bg-background/95 p-3 shadow-sm backdrop-blur">
+      <div className="sticky bottom-3 flex justify-end gap-2 rounded-xl border border-border bg-background/95 p-3 shadow-card backdrop-blur">
         {!isDirty && <p className="mr-auto self-center text-xs text-muted-foreground">변경 사항이 없습니다.</p>}
         <Button type="button" variant="outline" onClick={discard} disabled={!isDirty || form.isPending}>
           <RotateCcw /> 변경 취소

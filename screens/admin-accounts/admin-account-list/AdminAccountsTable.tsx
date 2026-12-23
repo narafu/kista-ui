@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, type ReactNode } from 'react'
 import Link from 'next/link'
 import { ChevronDown, ChevronRight } from 'lucide-react'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -8,6 +8,7 @@ import { strategyTypeShort } from '@domains/strategy/model/badges'
 import type { AdminAccount, AdminStrategy } from '@domains/admin/model/types'
 import { Badge } from '@shared/ui/Badge'
 import { IconButton } from '@shared/ui/IconButton'
+import { Surface } from '@shared/ui/Surface'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
 import { cn } from '@shared/lib/utils'
@@ -44,7 +45,7 @@ function StrategyTradesLink({ account, strategy }: { account: AdminAccount; stra
   return (
     <Link
       href={tradesHref(account, strategy)}
-      className="group inline-flex items-center gap-1.5 whitespace-nowrap rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="group inline-flex min-h-10 items-center gap-1.5 whitespace-nowrap lg:min-h-0 rounded-md outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       <StrategyNameBadge strategy={strategy} />{' '}
       <span className="text-xs font-medium text-brand-fg-soft underline underline-offset-4 transition-colors group-hover:text-foreground">
@@ -69,6 +70,11 @@ function sortByStatus(strategies: AdminStrategy[]): AdminStrategy[] {
   return [...strategies].sort((a, b) => statusRank(a.status) - statusRank(b.status))
 }
 
+// 종료 전략은 계좌 합계에 들지 않아 원장 값이 있어도 금액을 보이지 않는다
+function shownLedger(strategy: AdminStrategy): AdminStrategy['ledger'] {
+  return strategy.status === 'ARCHIVED' ? null : strategy.ledger
+}
+
 export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
   // 펼침은 그 순간만 의미 있는 상태라 URL에 두지 않는다
   const [expanded, setExpanded] = useState<Set<string>>(new Set())
@@ -83,41 +89,131 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
   }
 
   return (
-    <div className="rounded-xl border border-border overflow-x-auto scroll-cue-x" role="region" aria-label="계좌 목록" tabIndex={0}>
-      <table className={cn('min-w-[880px] w-full text-sm', evenColumnsClass(7))}>
-        <thead className="bg-muted/50 border-b border-border">
-          <tr>
-            <TableHeadCell className="w-px px-2"><span className="sr-only">펼치기</span></TableHeadCell>
-            <TableHeadCell className={HEAD_CLASS}>소유자</TableHeadCell>
-            <TableHeadCell className={HEAD_CLASS}>계좌명</TableHeadCell>
-            <TableHeadCell className={HEAD_CLASS}>증권사</TableHeadCell>
-            <TableHeadCell className={HEAD_CLASS}>계좌번호</TableHeadCell>
-            {/* 합계는 종료 전략을 뺀 원장 기준 — 사용자 계좌 상세 "전략 기준"과 같은 값 */}
-            <TableHeadCell className={HEAD_CLASS} numeric>예수금</TableHeadCell>
-            <TableHeadCell className={HEAD_CLASS} numeric>평가금</TableHeadCell>
-            <TableHeadCell className={HEAD_CLASS}>전략</TableHeadCell>
-          </tr>
-        </thead>
-        <tbody className="divide-y divide-border">
-          {accounts.map((acc) => (
-            <AccountRow key={acc.id} account={acc} open={expanded.has(acc.id)} onToggle={() => toggle(acc.id)} />
-          ))}
-        </tbody>
-      </table>
+    <Surface size="flush" className="overflow-hidden">
+      <ul aria-label="계좌 목록" className="m-0 list-none divide-y p-0 lg:hidden">
+        {accounts.map((acc) => (
+          <AccountCard key={acc.id} account={acc} open={expanded.has(acc.id)} onToggle={() => toggle(acc.id)} />
+        ))}
+      </ul>
+      <div className="hidden overflow-x-auto lg:block scroll-cue-x" role="region" aria-label="계좌 목록 표" tabIndex={0}>
+        <table className={cn('min-w-[880px] w-full text-sm', evenColumnsClass(7))}>
+          <thead className="bg-muted/50 border-b border-border">
+            <tr>
+              <TableHeadCell className="w-px px-2"><span className="sr-only">펼치기</span></TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS}>소유자</TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS}>계좌명</TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS}>증권사</TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS}>계좌번호</TableHeadCell>
+              {/* 합계는 종료 전략을 뺀 원장 기준 — 사용자 계좌 상세 "전략 기준"과 같은 값 */}
+              <TableHeadCell className={HEAD_CLASS} numeric>예수금</TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS} numeric>평가금</TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS}>전략</TableHeadCell>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-border">
+            {accounts.map((acc) => (
+              <AccountRow key={acc.id} account={acc} open={expanded.has(acc.id)} onToggle={() => toggle(acc.id)} />
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </Surface>
+  )
+}
+
+interface AccountItemProps {
+  account: AdminAccount
+  open: boolean
+  onToggle: () => void
+}
+
+function accountNameOf(account: AdminAccount): string {
+  return [account.ownerNickname, account.nickname, account.accountNoMasked].filter(Boolean).join(' ')
+}
+
+// 접힌 상태의 전략 요약. 종료 전략은 계좌 합계에서 빠지므로 배지 없이 개수로만 보인다.
+// 배지는 링크가 아니다 — 펼치기와 겹치지 않게 링크는 펼친 영역에만 둔다
+// 일시중지 배지는 이름 앞에 붙여 한 묶음(gap-1)으로 두고, 전략 사이 간격(gap-x-3)은 그보다 넓혀 어느 상태가 어느 전략의 것인지 갈리게 한다
+function StrategyBadges({ strategies, className }: { strategies: AdminStrategy[]; className?: string }) {
+  const live = strategies.filter((s) => s.status !== 'ARCHIVED')
+  const archivedCount = strategies.length - live.length
+  return (
+    <div className={cn('flex flex-wrap items-center gap-x-3 gap-y-1', className)}>
+      {live.map((s) => (
+        <span key={s.id} className="inline-flex items-center gap-1 whitespace-nowrap">
+          {s.status !== 'ACTIVE' && <StrategyStatus strategy={s} />}
+          <StrategyNameBadge strategy={s} />
+        </span>
+      ))}
+      {archivedCount > 0 && <span className="text-xs text-muted-foreground whitespace-nowrap">종료 {archivedCount}개</span>}
     </div>
   )
 }
 
-function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; open: boolean; onToggle: () => void }) {
+function CardField({ label, children }: { label: string; children: ReactNode }) {
+  return (
+    <div className="min-w-0">
+      <dt className="text-xs text-muted-foreground">{label}</dt>{' '}
+      <dd className="mt-0.5 break-words tabular-nums">{children}</dd>
+    </div>
+  )
+}
+
+// 모바일 카드 — 펼친 내용(전략별 금액)이 있어 DataList 대신 직접 그린다. 생김새는 DataList 카드와 맞춘다
+function AccountCard({ account: acc, open, onToggle }: AccountItemProps) {
   const { labelOf } = useMeta()
   const strategies = sortByStatus(acc.strategies)
-  // 접힌 행에서 종료 전략은 계좌 합계에서 빠지므로 배지 없이 개수로만 보인다
-  const live = strategies.filter((s) => s.status !== 'ARCHIVED')
-  const archivedCount = strategies.length - live.length
+  const expandable = strategies.length > 0
+  const detailsId = `admin-account-${acc.id}-strategies-mobile`
+  const currency = currencyOf(acc)
+  return (
+    <li className="space-y-3 p-4 text-sm">
+      <div className="flex items-center justify-between gap-2">
+        <p className="min-w-0 break-words font-semibold">{acc.ownerNickname ?? '-'} <span className="font-normal text-muted-foreground">{acc.nickname || '-'}</span></p>
+        {expandable && (
+          <IconButton className="-my-2 -mr-2" onClick={onToggle} aria-expanded={open} aria-controls={open ? detailsId : undefined} aria-label={`${accountNameOf(acc)} 전략별 금액`}>
+            {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+          </IconButton>
+        )}
+      </div>
+      <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
+        <CardField label="증권사">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</CardField>
+        <CardField label="계좌번호"><span className="font-mono text-muted-foreground">{acc.accountNoMasked || '-'}</span></CardField>
+        <CardField label="예수금">{fmtMoneyOrDash(acc.ledger?.deposit, currency)}</CardField>
+        <CardField label="평가금">{fmtMoneyOrDash(acc.ledger?.evaluation, currency)}</CardField>
+      </dl>
+      {expandable && <StrategyBadges strategies={strategies} />}
+      {open && expandable && (
+        <ul id={detailsId} aria-label="전략별 금액" className="m-0 list-none divide-y rounded-lg border border-border bg-muted/10 p-0">
+          {strategies.map((s) => {
+            const ledger = shownLedger(s)
+            return (
+              <li key={s.id} className="space-y-2 px-3 py-2.5">
+                <div className="flex items-center justify-between gap-2">
+                  <StrategyTradesLink account={acc} strategy={s} />
+                  <StrategyStatus strategy={s} />
+                </div>
+                <dl className="grid grid-cols-2 gap-x-4 gap-y-2">
+                  <CardField label="보유">{ledger ? fmtShares(ledger.holdings) : '-'}</CardField>
+                  <CardField label="평단가">{fmtMoneyOrDash(ledger?.avgPrice, currency)}</CardField>
+                  <CardField label="예수금">{fmtMoneyOrDash(ledger?.deposit, currency)}</CardField>
+                  <CardField label="평가금">{fmtMoneyOrDash(ledger?.evaluation, currency)}</CardField>
+                </dl>
+              </li>
+            )
+          })}
+        </ul>
+      )}
+    </li>
+  )
+}
+
+function AccountRow({ account: acc, open, onToggle }: AccountItemProps) {
+  const { labelOf } = useMeta()
+  const strategies = sortByStatus(acc.strategies)
   // 전략이 없으면 펼칠 내용이 없어 버튼도 행 클릭도 두지 않는다
   const expandable = acc.strategies.length > 0
   const detailsId = `admin-account-${acc.id}-strategies`
-  const accountName = [acc.ownerNickname, acc.nickname, acc.accountNoMasked].filter(Boolean).join(' ')
 
   return (
     <>
@@ -130,7 +226,7 @@ function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; o
               onClick={(e) => { e.stopPropagation(); onToggle() }}
               aria-expanded={open}
               aria-controls={open ? detailsId : undefined}
-              aria-label={`${accountName} 전략별 금액`}
+              aria-label={`${accountNameOf(acc)} 전략별 금액`}
             >
               {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
             </IconButton>
@@ -145,17 +241,7 @@ function AccountRow({ account: acc, open, onToggle }: { account: AdminAccount; o
         <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.evaluation, currencyOf(acc))}</TableDataCell>
         <TableDataCell>
           {expandable ? (
-            // 접힌 행의 배지는 링크가 아니다 — 행 클릭(펼치기)과 겹치지 않게 링크는 펼친 영역에만 둔다
-            // 일시중지 배지는 이름 앞에 붙여 한 묶음(gap-1)으로 두고, 전략 사이 간격(gap-x-3)은 그보다 넓혀 어느 상태가 어느 전략의 것인지 갈리게 한다
-            <div className="flex flex-wrap items-center justify-center gap-x-3 gap-y-1">
-              {live.map((s) => (
-                <span key={s.id} className="inline-flex items-center gap-1 whitespace-nowrap">
-                  {s.status !== 'ACTIVE' && <StrategyStatus strategy={s} />}
-                  <StrategyNameBadge strategy={s} />
-                </span>
-              ))}
-              {archivedCount > 0 && <span className="text-xs text-muted-foreground whitespace-nowrap">종료 {archivedCount}개</span>}
-            </div>
+            <StrategyBadges strategies={strategies} className="justify-center" />
           ) : (
             <span className="text-muted-foreground">-</span>
           )}
@@ -190,8 +276,7 @@ function StrategyLedgerTable({ account, strategies }: { account: AdminAccount; s
       </thead>
       <tbody>
         {strategies.map((s) => {
-          // 종료 전략은 계좌 합계에 들지 않아 원장 값이 있어도 금액을 보이지 않는다
-          const ledger = s.status === 'ARCHIVED' ? null : s.ledger
+          const ledger = shownLedger(s)
           return (
             <tr key={s.id}>
               <TableDataCell className={DETAILS_CELL_CLASS}>

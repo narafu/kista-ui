@@ -3,7 +3,7 @@
 import { ChevronRight, ChevronDown, Pencil, Plus, Trash2 } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { IconButton } from '@shared/ui/IconButton'
-import { fmtShares, fmtUsd, fmtSignedUsd, pnlTextClass } from '@shared/lib/format'
+import { fmtDate, fmtShares, fmtUsd, fmtSignedUsd, pnlTextClass, roundMoney } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -43,7 +43,7 @@ export function MobileBaseCard({
         <h3 className="min-w-0 flex-1">
           <button
             type="button"
-            className="flex w-full items-center justify-between gap-3 text-left"
+            className="flex min-h-10 w-full items-center justify-between gap-3 text-left"
             onClick={onToggle}
             aria-expanded={open}
             aria-controls={open ? `privacy-base-${b.id}-mobile` : undefined}
@@ -51,7 +51,7 @@ export function MobileBaseCard({
             {/* 날짜·종목을 한 줄로 — 카드 높이를 줄여 목록을 한눈에 훑게 한다 */}
             <span className="flex min-w-0 items-baseline gap-2">
               <span className="text-base font-extrabold tracking-tight">{b.ticker}</span>
-              <span className="text-xs font-medium text-muted-foreground">{b.releaseDate}</span>
+              <span className="text-xs font-medium text-muted-foreground">{fmtDate(b.releaseDate)}</span>
             </span>
             <span className="flex items-center gap-2 text-sm text-muted-foreground">
               <span>{b.orders.length}건</span>
@@ -59,7 +59,7 @@ export function MobileBaseCard({
             </span>
           </button>
         </h3>
-        <IconButton onClick={onEditBase} aria-label={`${b.releaseDate} ${b.ticker} 매매표 수정`}>
+        <IconButton onClick={onEditBase} aria-label={`${fmtDate(b.releaseDate)} ${b.ticker} 매매표 수정`}>
           <Pencil className="size-4" />
         </IconButton>
       </div>
@@ -70,7 +70,7 @@ export function MobileBaseCard({
         <Metric
           label="실현손익"
           value={fmtSignedUsd(b.currentCycleRealizedPnl)}
-          valueClassName={`tabular-nums ${pnlTextClass(b.currentCycleRealizedPnl)}`}
+          valueClassName={`tabular-nums ${pnlTextClass(roundMoney(b.currentCycleRealizedPnl, 'USD'))}`}
         />
         <Metric label="평단가" value={b.avgPrice == null ? '-' : `$${fmtUsd(b.avgPrice)}`} valueClassName="tabular-nums" />
         <Metric label="보유" value={fmtShares(b.holdings)} />
@@ -201,24 +201,24 @@ export function FragmentRow({
             onClick={(e) => { e.stopPropagation(); onToggle() }}
             aria-expanded={open}
             aria-controls={open ? `privacy-base-${b.id}-details` : undefined}
-            aria-label={`${b.releaseDate} ${b.ticker} 주문 명세`}
+            aria-label={`${fmtDate(b.releaseDate)} ${b.ticker} 주문 명세`}
           >
             {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
           </IconButton>
         </TableDataCell>
-        <TableDataCell className="text-muted-foreground whitespace-nowrap">{b.releaseDate}</TableDataCell>
+        <TableDataCell className="text-muted-foreground whitespace-nowrap">{fmtDate(b.releaseDate)}</TableDataCell>
         <TableDataCell className="whitespace-nowrap">{b.ticker}</TableDataCell>
         <TableDataCell className="tabular-nums whitespace-nowrap">${fmtUsd(b.currentCycleStart)}</TableDataCell>
         <TableDataCell className="tabular-nums whitespace-nowrap">{b.avgPrice == null ? '-' : `$${fmtUsd(b.avgPrice)}`}</TableDataCell>
         <TableDataCell className="tabular-nums whitespace-nowrap">{fmtShares(b.holdings)}</TableDataCell>
-        <TableDataCell className={`tabular-nums whitespace-nowrap ${pnlTextClass(b.currentCycleRealizedPnl)}`}>
+        <TableDataCell className={`tabular-nums whitespace-nowrap ${pnlTextClass(roundMoney(b.currentCycleRealizedPnl, 'USD'))}`}>
           {fmtSignedUsd(b.currentCycleRealizedPnl)}
         </TableDataCell>
         <TableDataCell className="tabular-nums text-muted-foreground whitespace-nowrap">{b.orders.length}건</TableDataCell>
         <TableDataCell className="whitespace-nowrap">
           <IconButton
             onClick={(e) => { e.stopPropagation(); onEditBase() }}
-            aria-label={`${b.releaseDate} ${b.ticker} 매매표 수정`}
+            aria-label={`${fmtDate(b.releaseDate)} ${b.ticker} 매매표 수정`}
           >
             <Pencil className="size-4" />
           </IconButton>

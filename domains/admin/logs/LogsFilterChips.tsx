@@ -3,6 +3,7 @@
 import Link from 'next/link'
 import { useSearchParams } from 'next/navigation'
 import { cn } from '@shared/lib/utils'
+import { FOCUS_RING } from '@shared/ui/focusRing'
 
 const FILTERS = [
   { type: 'all',     label: '전체' },
@@ -40,7 +41,8 @@ export function LogsFilterChips() {
           href={buildHref(type)}
           aria-current={active === type ? 'page' : undefined}
           className={cn(
-            'px-2.5 sm:px-3 py-1.5 rounded-full text-sm font-medium transition-colors',
+            'inline-flex min-h-10 items-center rounded-full px-2.5 text-sm font-medium transition-colors sm:px-3 lg:min-h-9',
+            FOCUS_RING,
             active === type
               ? 'border border-rose-200 bg-rose-50 text-brand-fg-soft'
               : 'border border-transparent bg-muted text-muted-foreground hover:bg-muted/80 hover:text-foreground',

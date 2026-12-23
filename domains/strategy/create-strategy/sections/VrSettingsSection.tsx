@@ -1,5 +1,6 @@
 'use client'
 
+import { DisclosureSummary } from '@shared/ui/DisclosureSummary'
 import { useId, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
@@ -47,10 +48,7 @@ function VrAdvancedSettings({
   const initialValueErrorId = errors?.initialValue ? `${id}-initialValue-error` : undefined
   return (
     <details ref={detailsRef} className="mt-4 group">
-      <summary className="cursor-pointer select-none text-sm font-bold text-muted-foreground list-none [&::-webkit-details-marker]:hidden flex items-center gap-1.5">
-        <span className="transition-transform group-open:rotate-90">▸</span>
-        고급 설정
-      </summary>
+      <DisclosureSummary>고급 설정</DisclosureSummary>
       <div className="grid grid-cols-1 gap-y-5 mt-4">
         <div>
           <Label htmlFor={`${id}-initialValue`} className={VR_FIELD_LABEL_CLASS}>초기 V</Label>

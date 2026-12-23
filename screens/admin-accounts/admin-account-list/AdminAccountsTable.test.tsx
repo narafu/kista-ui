@@ -20,23 +20,25 @@ const archived = (id: string, ticker: string): AdminStrategy => ({
   ...soxl, id, ticker, status: 'ARCHIVED', ledger: { holdings: 3, avgPrice: 50, deposit: 999, evaluation: 150 },
 })
 
-const toggleOf = (name = 'tester 메리츠 메인 ****7801 전략별 금액') => screen.getByRole('button', { name })
+// PC 표와 모바일 카드가 함께 그려진다 — 표 안에서만 찾는다
+const pc = () => within(screen.getByRole('region', { name: '계좌 목록 표' }))
+const toggleOf = (name = 'tester 메리츠 메인 ****7801 전략별 금액') => pc().getByRole('button', { name })
 
 describe('AdminAccountsTable', () => {
   it('처음에는 접혀 있고 계좌 합계와 전략 배지만 보인다', () => {
     renderApp(<AdminAccountsTable accounts={[account]} />)
-    expect(screen.getByRole('columnheader', { name: '예수금' })).toBeInTheDocument()
-    expect(screen.getAllByText('$1,200.50')).toHaveLength(1)
-    expect(screen.getByText('I-SOXL')).toBeInTheDocument()
+    expect(pc().getByRole('columnheader', { name: '예수금' })).toBeInTheDocument()
+    expect(pc().getAllByText('$1,200.50')).toHaveLength(1)
+    expect(pc().getByText('I-SOXL')).toBeInTheDocument()
     expect(toggleOf()).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('columnheader', { name: '평단가' })).not.toBeInTheDocument()
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(pc().queryByRole('columnheader', { name: '평단가' })).not.toBeInTheDocument()
+    expect(pc().queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('펼치면 전략별 보유·평단가·예수금·평가금이 보인다', async () => {
     const user = userEvent.setup()
     renderApp(<AdminAccountsTable accounts={[account]} />)
-    expect(screen.queryByText('거래 내역')).not.toBeInTheDocument()
+    expect(pc().queryByText('거래 내역')).not.toBeInTheDocument()
 
     await user.click(toggleOf())
 
@@ -54,7 +56,7 @@ describe('AdminAccountsTable', () => {
 
     await user.click(toggleOf())
     expect(toggleOf()).toHaveAttribute('aria-expanded', 'false')
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(pc().queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('행을 눌러도 펼쳐지고, 여러 계좌를 함께 펼칠 수 있다', async () => {
@@ -62,12 +64,12 @@ describe('AdminAccountsTable', () => {
     const other = { ...account, id: 'a2', nickname: '토스 메인', accountNoMasked: '****0001', strategies: [{ ...soxl, id: 's9', ticker: 'TQQQ' }] }
     renderApp(<AdminAccountsTable accounts={[account, other]} />)
 
-    await user.click(screen.getByText('메리츠 메인'))
+    await user.click(pc().getByText('메리츠 메인'))
     await user.click(toggleOf('tester 토스 메인 ****0001 전략별 금액'))
 
     expect(toggleOf()).toHaveAttribute('aria-expanded', 'true')
     expect(toggleOf('tester 토스 메인 ****0001 전략별 금액')).toHaveAttribute('aria-expanded', 'true')
-    expect(screen.getAllByRole('link')).toHaveLength(2)
+    expect(pc().getAllByRole('link')).toHaveLength(2)
   })
 
   it('시세를 못 받아 평가금이 없으면 대시로 보여준다', async () => {
@@ -79,10 +81,10 @@ describe('AdminAccountsTable', () => {
     }]} />)
     await user.click(toggleOf())
 
-    const row = screen.getByRole('link', { name: 'I-SOXL 거래 내역' }).closest('tr')!
+    const row = pc().getByRole('link', { name: 'I-SOXL 거래 내역' }).closest('tr')!
     expect(within(row).getByText('0주')).toBeInTheDocument()
     expect(within(row).getAllByText('-')).toHaveLength(2)
-    expect(screen.getAllByRole('cell', { name: '-' }).length).toBeGreaterThan(2)
+    expect(pc().getAllByRole('cell', { name: '-' }).length).toBeGreaterThan(2)
   })
 
   it('종료 전략은 접힌 행에 개수로만 보이고, 펼치면 한 줄씩 금액 없이 보인다', async () => {
@@ -90,20 +92,20 @@ describe('AdminAccountsTable', () => {
     renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [soxl, archived('s2', 'TQQQ'), archived('s3', 'NVDL')] }]} />)
 
     // 접힌 행에는 종료 전략 배지 대신 개수만
-    expect(screen.getByText('종료 2개')).toBeInTheDocument()
-    expect(screen.queryByText(/TQQQ/)).not.toBeInTheDocument()
+    expect(pc().getByText('종료 2개')).toBeInTheDocument()
+    expect(pc().queryByText(/TQQQ/)).not.toBeInTheDocument()
 
     await user.click(toggleOf())
 
     // 펼친 표에는 종료 묶음 없이 한 줄씩 — 원장 값(3주·$999.00)이 있어도 계좌 합계에 들지 않아 대시로 보인다
-    expect(screen.getAllByText('종료 2개')).toHaveLength(1)
+    expect(pc().getAllByText('종료 2개')).toHaveLength(1)
     for (const ticker of ['TQQQ', 'NVDL']) {
-      const row = screen.getByRole('link', { name: `I-${ticker} 거래 내역` }).closest('tr')!
+      const row = pc().getByRole('link', { name: `I-${ticker} 거래 내역` }).closest('tr')!
       expect(within(row).getByText('종료')).toBeInTheDocument()
       expect(within(row).getAllByText('-')).toHaveLength(4)
     }
-    expect(screen.queryByText('$999.00')).not.toBeInTheDocument()
-    expect(screen.queryByText('3주')).not.toBeInTheDocument()
+    expect(pc().queryByText('$999.00')).not.toBeInTheDocument()
+    expect(pc().queryByText('3주')).not.toBeInTheDocument()
   })
 
   it('종료 전략만 있는 계좌도 같은 표로 보인다', async () => {
@@ -112,9 +114,9 @@ describe('AdminAccountsTable', () => {
 
     await user.click(toggleOf())
 
-    expect(screen.getByRole('columnheader', { name: '상태' })).toBeInTheDocument()
-    expect(screen.getByRole('columnheader', { name: '평단가' })).toBeInTheDocument()
-    const row = screen.getByRole('link', { name: 'I-TQQQ 거래 내역' }).closest('tr')!
+    expect(pc().getByRole('columnheader', { name: '상태' })).toBeInTheDocument()
+    expect(pc().getByRole('columnheader', { name: '평단가' })).toBeInTheDocument()
+    const row = pc().getByRole('link', { name: 'I-TQQQ 거래 내역' }).closest('tr')!
     expect(within(row).getByText('종료')).toBeInTheDocument()
   })
 
@@ -124,7 +126,7 @@ describe('AdminAccountsTable', () => {
     const upro = { ...soxl, id: 's4', ticker: 'UPRO' }
     renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [archived('s5', 'NVDL'), paused, soxl, upro] }]} />)
 
-    const badgeTexts = () => screen.getAllByText(/^I-(SOXL|UPRO|TQQQ)$/).map((el) => el.textContent)
+    const badgeTexts = () => pc().getAllByText(/^I-(SOXL|UPRO|TQQQ)$/).map((el) => el.textContent)
     expect(badgeTexts()).toEqual(['I-SOXL', 'I-UPRO', 'I-TQQQ'])
 
     await user.click(toggleOf())
@@ -141,20 +143,20 @@ describe('AdminAccountsTable', () => {
     renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [soxl, paused] }]} />)
 
     // 접힌 행: 상태 배지와 이름 배지는 각자의 요소이고 상태가 앞에 온다. 운영중에는 상태 표시가 없다
-    const status = screen.getByText('일시중지')
-    const name = screen.getByText('I-TQQQ')
+    const status = pc().getByText('일시중지')
+    const name = pc().getByText('I-TQQQ')
     expect(status).not.toBe(name)
     expect(status.compareDocumentPosition(name) & Node.DOCUMENT_POSITION_FOLLOWING).toBeTruthy()
-    expect(screen.queryByText('운영중')).not.toBeInTheDocument()
+    expect(pc().queryByText('운영중')).not.toBeInTheDocument()
 
     await user.click(toggleOf())
 
     // 펼친 표: 상태는 링크 밖이라 링크 이름에 들지 않는다
-    const pausedLink = screen.getByRole('link', { name: 'I-TQQQ 거래 내역' })
+    const pausedLink = pc().getByRole('link', { name: 'I-TQQQ 거래 내역' })
     const pausedRow = pausedLink.closest('tr')!
     expect(within(pausedRow).getByText('일시중지')).toBeInTheDocument()
     expect(within(pausedLink).queryByText('일시중지')).not.toBeInTheDocument()
-    const activeRow = screen.getByRole('link', { name: 'I-SOXL 거래 내역' }).closest('tr')!
+    const activeRow = pc().getByRole('link', { name: 'I-SOXL 거래 내역' }).closest('tr')!
     expect(within(activeRow).getByText('운영중')).toBeInTheDocument()
   })
 
@@ -164,7 +166,7 @@ describe('AdminAccountsTable', () => {
 
     await user.click(toggleOf())
 
-    const href = screen.getByRole('link', { name: 'I-SOXL 거래 내역' }).getAttribute('href')!
+    const href = pc().getByRole('link', { name: 'I-SOXL 거래 내역' }).getAttribute('href')!
     const [path, query] = href.split('?')
     expect(path).toBe('/admin/trades')
     expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ user: 'u1', account: 'a1', strategy: 's1' })
@@ -174,9 +176,9 @@ describe('AdminAccountsTable', () => {
     const user = userEvent.setup()
     renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [] }]} />)
 
-    expect(screen.queryByRole('button')).not.toBeInTheDocument()
-    await user.click(screen.getByText('메리츠 메인'))
-    expect(screen.queryByRole('link')).not.toBeInTheDocument()
+    expect(pc().queryByRole('button')).not.toBeInTheDocument()
+    await user.click(pc().getByText('메리츠 메인'))
+    expect(pc().queryByRole('link')).not.toBeInTheDocument()
   })
 
   it('원장이 없는 응답이면 펼친 표의 금액을 대시로 보인다', async () => {
@@ -185,7 +187,21 @@ describe('AdminAccountsTable', () => {
 
     await user.click(toggleOf())
 
-    const row = screen.getByRole('link', { name: 'I-SOXL 거래 내역' }).closest('tr')!
+    const row = pc().getByRole('link', { name: 'I-SOXL 거래 내역' }).closest('tr')!
     expect(within(row).getAllByText('-')).toHaveLength(4)
+  })
+
+  it('모바일 카드는 합계를 바로 보이고, 펼치면 전략별 금액과 거래 링크를 보인다', async () => {
+    const user = userEvent.setup()
+    renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [soxl, archived('s2', 'TQQQ')] }]} />)
+    const cards = within(screen.getByRole('list', { name: '계좌 목록' }))
+    expect(cards.getByText('$1,200.50')).toBeInTheDocument()
+
+    await user.click(cards.getByRole('button', { name: 'tester 메리츠 메인 ****7801 전략별 금액' }))
+
+    const [live, closed] = within(cards.getByRole('list', { name: '전략별 금액' })).getAllByRole('listitem')
+    expect(within(live).getByText('10주')).toBeInTheDocument()
+    expect(within(live).getByRole('link', { name: 'I-SOXL 거래 내역' })).toBeInTheDocument()
+    expect(within(closed).getAllByText('-')).toHaveLength(4)
   })
 })
