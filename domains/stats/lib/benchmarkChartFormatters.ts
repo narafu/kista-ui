@@ -53,22 +53,6 @@ export function formatBenchmarkDate(value: string) {
   return parsed ? `${parsed.year}년 ${parsed.month}월 ${parsed.day}일` : value
 }
 
-export function formatBenchmarkAxisDate(value: string) {
-  const parsed = parseDate(value)
-  return parsed
-    ? `${String(parsed.month).padStart(2, '0')}.${String(parsed.day).padStart(2, '0')}`
-    : value
-}
-
-// 아파트(주간) 축 전용 — 기본 조회 기간이 1~5년이라 연도 없는 MM.DD만으로는 축만 훑을 때
-// 어느 해 데이터인지 구분이 안 된다. ETF(3M~1Y 기본)는 formatHousingBenchmarkAxisDate로 충분.
-export function formatBenchmarkAxisWeek(value: string) {
-  const parsed = parseDate(value)
-  return parsed
-    ? `${parsed.year.slice(2)}.${String(parsed.month).padStart(2, '0')}.${String(parsed.day).padStart(2, '0')}`
-    : value
-}
-
 // 원본 시세 배지 — 조회 기간이 1년 이상이면 연평균(서버 cagr), 그보다 짧으면 기간 상승률(서버 periodReturn).
 // value는 배지 색(손익) 기준, text는 표시 문구
 export function growthBadge(cagr: number | null | undefined, periodReturn: number | null | undefined): { value: number | null; text: string } {

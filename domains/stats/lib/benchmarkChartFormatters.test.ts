@@ -2,9 +2,7 @@ import { describe, expect, it } from 'vitest'
 import type { BenchmarkPoint } from '@domains/stats/model/types'
 import {
   growthBadge,
-  formatBenchmarkAxisDate,
   formatBenchmarkAxisMonth,
-  formatBenchmarkAxisWeek,
   formatBenchmarkDate,
   formatBenchmarkMonth,
   formatBenchmarkSeriesLabel,
@@ -28,11 +26,6 @@ describe('benchmark chart formatters', () => {
 
   it('YYYY-MM-DD를 로컬 시간대와 무관한 연월일로 표시한다', () => {
     expect(formatBenchmarkDate('2026-07-05')).toBe('2026년 7월 5일')
-    expect(formatBenchmarkAxisDate('2026-07-05')).toBe('07.05')
-  })
-
-  it('아파트(주간) 축은 1~5년 기본 조회 기간을 고려해 연도까지 표시한다', () => {
-    expect(formatBenchmarkAxisWeek('2026-07-05')).toBe('26.07.05')
   })
 
   it('주별 포인트는 두 서버 지수와 각 주간수익률을 별도로 표시한다', () => {

@@ -134,6 +134,22 @@ describe('HousingBenchmarkQuintileTrendChart', () => {
     expect(await screen.findByLabelText(/전국 아파트 5분위 월별 매매평균가격 선 차트/)).toBeInTheDocument()
   })
 
+  it('지역을 바꾸면 새 시세가 올 때까지 이전 지역의 차트와 상승률을 보이지 않는다', async () => {
+    const user = userEvent.setup()
+    setup({
+      'GET /api/stats/housing-benchmark/series': (req) => (req.query.get('regionCode') === '1100000000'
+        ? { ...SERIES, quintilePeriodReturn: { fifthQuintile: 0.002 } }
+        : pending()),
+    })
+    renderApp(<HousingBenchmarkQuintileTrendChart enabled />)
+    expect(await screen.findByText('+0.2% (기간)')).toBeInTheDocument()
+
+    await pick(user, '5분위 지역', '전국')
+
+    expect(screen.queryByText('+0.2% (기간)')).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: '차트 불러오는 중' })).toBeInTheDocument()
+  })
+
   it('5분위 지역 옵션을 서울/수도권/전국 순서로만 표시하고, 그 외 지역(부산 등)은 제외한다', async () => {
     const user = userEvent.setup()
     setup()

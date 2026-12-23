@@ -26,7 +26,7 @@ export function EtfPriceChart({ enabled, period, symbol }: Props) {
     'get',
     '/api/stats/housing-benchmark/etf-series',
     { params: { query: { ...period, symbol: symbol as EtfRequestSymbol } } },
-    { enabled, placeholderData: (prev) => prev },
+    { enabled },
   )
   const data = query.data
   const points = useMemo(() => data?.points ?? [], [data])
@@ -38,9 +38,7 @@ export function EtfPriceChart({ enabled, period, symbol }: Props) {
       <div className="px-4 pb-3">
         <SectionTitle className="flex flex-wrap items-center gap-1.5">
           {label} 가격 추이
-          <span className={cn('text-xs', pnlRatioTextClass(badge.value))}>
-            {badge.text}
-          </span>
+          {data ? <span className={cn('text-xs', pnlRatioTextClass(badge.value))}>{badge.text}</span> : null}
         </SectionTitle>
         <p className="mt-1 text-xs text-muted-foreground">
           일별 종가(날짜는 미국 거래일) · 투자 기록과 비교하지 않는 원본 시세입니다. {GROWTH_BADGE_NOTE}

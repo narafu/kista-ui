@@ -5,7 +5,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { useBenchmarkComparisonQuery } from '@domains/stats/hooks/useStatsQueries'
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
-import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
+import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { HousingQuintileTrend } from '@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
@@ -28,13 +28,18 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
   const { etfSymbols, defaultEtfSymbol, etfBenchmarks } = useEtfBenchmarkOptions()
   // 전략 드롭다운은 두 자산 탭 모두 항상 노출되므로 조건 없이 로드한다
   const strategyChoices = useBenchmarkStrategyOptions(enabled)
-  const filters = useBenchmarkFilters(defaultTo, { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol }, strategyChoices.knownIds)
-  const { asset, periodQuery } = filters
-
   const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions', undefined, { enabled })
   const regions = regionsQuery.data?.regions ?? []
+  const filters = useBenchmarkFilters(defaultTo, {
+    etf: { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol },
+    knownStrategyIds: strategyChoices.knownIds,
+    knownRegionCodes: regionsQuery.data?.regions?.flatMap((region) => region.code ?? []),
+  })
+  const { asset, periodQuery } = filters
+
+  // 목록이 아직 없거나 실패하면 이름을 모른다 — 다른 지역 이름을 붙이지 않게 비워 둔다
   const selectedRegionName = regions.find((region) => region.code === filters.regionCode)?.name
-    ?? DEFAULT_HOUSING_REGION_NAME
+    ?? (filters.regionCode === DEFAULT_HOUSING_REGION_CODE ? DEFAULT_HOUSING_REGION_NAME : undefined)
 
   const compares = filters.strategy.kind !== 'NONE'
   // 합산 통화는 전체 포트폴리오에만 적용된다 — 개별 전략은 서버가 그 전략 계좌 통화를 쓴다
@@ -62,7 +67,7 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
 
       {compares ? (
         <BenchmarkResult
-          query={{ isLoading: query.isLoading, isError: query.isError, data }}
+          query={{ isLoading: query.isLoading, isError: query.isError, error: query.error, data }}
           investmentLabel={investmentLabel}
         />
       ) : asset === 'HOUSING' ? (

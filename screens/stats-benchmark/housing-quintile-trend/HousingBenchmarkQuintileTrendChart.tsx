@@ -58,7 +58,7 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
     'get',
     '/api/stats/housing-benchmark/series',
     { params: { query: { ...period, regionCode } } },
-    { enabled, placeholderData: (prev) => prev },
+    { enabled },
   )
   const data = query.data
   const points = useMemo(() => data?.points ?? [], [data])
@@ -106,9 +106,7 @@ export function HousingBenchmarkQuintileTrendChart({ enabled, period, onRegionCh
                     style={{ backgroundColor: series.color }}
                   />
                   {series.label}
-                  <span className={cn('text-xs', pnlRatioTextClass(badge.value))}>
-                    {badge.text}
-                  </span>
+                  {data ? <span className={cn('text-xs', pnlRatioTextClass(badge.value))}>{badge.text}</span> : null}
                 </span>
               )
             })}

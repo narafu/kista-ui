@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import {
+  customRangeError,
   fromMonthInput,
   toMonthEnd,
   subtractMonths,
@@ -50,5 +51,16 @@ describe('toMonthEnd', () => {
 
   it('진행 중인 달은 max(오늘)를 넘기지 않는다', () => {
     expect(toMonthEnd('2026-07', '2026-07-17')).toBe('2026-07-17')
+  })
+})
+
+describe('customRangeError', () => {
+  it.each([
+    [{ from: '2026-01-02', to: '2026-01-02' }, null],
+    [{ from: '', to: '2026-01-02' }, '시작일과 종료일을 모두 입력하세요.'],
+    [{ from: '2026-01-03', to: '2026-01-02' }, '시작일은 종료일보다 늦을 수 없습니다.'],
+    [{ from: '2026-01-03', to: '2026-07-18' }, '종료일은 오늘보다 늦을 수 없습니다.'],
+  ])('%o → %s', (range, message) => {
+    expect(customRangeError(range, '2026-07-17')).toBe(message)
   })
 })

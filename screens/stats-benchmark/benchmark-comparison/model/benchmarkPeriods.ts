@@ -22,6 +22,14 @@ export function toMonthEnd(month: string, max: string) {
   return end > max ? max : end
 }
 
+// 직접 입력 기간을 조회에 쓸 수 없는 이유 — 쓸 수 있으면 null. max는 오늘(월 단위 입력이면 이번 달)
+export function customRangeError({ from, to }: { from: string; to: string }, max: string): string | null {
+  if (!from || !to) return '시작일과 종료일을 모두 입력하세요.'
+  if (from > to) return '시작일은 종료일보다 늦을 수 없습니다.'
+  if (to > max) return '종료일은 오늘보다 늦을 수 없습니다.'
+  return null
+}
+
 export function subtractMonths(date: string, months: number) {
   const [year, month, day] = date.split('-').map(Number)
   const totalMonths = year * 12 + (month - 1) - months

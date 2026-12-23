@@ -1,9 +1,10 @@
 import type { ReactElement, ReactNode } from 'react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
-import { act, screen, waitFor, within } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { QueryClient } from '@tanstack/react-query'
 import { $api } from '@shared/api/client'
+import { SERVER_RESTART_MESSAGE } from '@shared/api/errors'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -36,7 +37,7 @@ vi.mock('recharts', async (importOriginal) => ({
   Line: ({ dataKey, name }: { dataKey: string; name: string }) => (
     <span>{name}: {dataKey}</span>
   ),
-  XAxis: () => null,
+  XAxis: ({ tickFormatter }: { tickFormatter?: (value: string) => string }) => <span data-testid="x-axis">{tickFormatter?.('2026-07-01')}</span>,
   YAxis: () => null,
   Tooltip: () => null,
   CartesianGrid: () => null,
@@ -148,13 +149,17 @@ const net: {
   benchmark: (query: URLSearchParams) => Reply<BenchmarkComparisonData>
   strategies: Reply<unknown[]>
   accounts: Reply<unknown[]>
+  etfSeries: (query: URLSearchParams) => Reply<unknown>
+  indexSeries: (query: URLSearchParams) => Reply<unknown>
   currencies: string[]
-} = { benchmark: () => COMPARISON, strategies: STRATEGIES, accounts: ACCOUNTS, currencies: ['USD'] }
+} = { benchmark: () => COMPARISON, strategies: STRATEGIES, accounts: ACCOUNTS, etfSeries: () => PENDING, indexSeries: () => PENDING, currencies: ['USD'] }
 
 function resetNet() {
   net.benchmark = (query) => (query.get('scope') === 'STRATEGY' ? STRATEGY_COMPARISON : COMPARISON)
   net.strategies = STRATEGIES
   net.accounts = ACCOUNTS
+  net.etfSeries = () => PENDING
+  net.indexSeries = () => PENDING
   net.currencies = ['USD']
 }
 
@@ -202,13 +207,14 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
 describe('BenchmarkComparison', () => {
   beforeEach(() => {
     vi.clearAllMocks()
+    window.history.replaceState(null, '', '/stats/benchmark') // 필터가 주소에 남아 다음 테스트로 새지 않게
     resetNet()
     // 캐시에 채우지 않은 요청은 응답이 오지 않는 상태로 둔다(옛 mock의 "데이터 없음·로딩 끝" 대신 pending)
     const pending = () => new Promise<never>(() => {})
     ;({ requests } = mockApi({
       'GET /api/stats/housing-benchmark/regions': pending,
-      'GET /api/stats/housing-benchmark/index-series': pending,
-      'GET /api/stats/housing-benchmark/etf-series': pending,
+      'GET /api/stats/housing-benchmark/index-series': (req) => respond(net.indexSeries(req.query)) as never,
+      'GET /api/stats/housing-benchmark/etf-series': (req) => respond(net.etfSeries(req.query)) as never,
       'GET /api/stats/housing-benchmark': (req) => respond(net.benchmark(req.query)) as never,
       'GET /api/trading-cycles': () => respond(net.strategies === PENDING || net.strategies === 'error' ? net.strategies : { items: net.strategies }) as never,
       'GET /api/accounts': () => respond(net.accounts === PENDING || net.accounts === 'error' ? net.accounts : { items: net.accounts }) as never,
@@ -727,5 +733,106 @@ describe('BenchmarkComparison', () => {
     const group = await screen.findByRole('group', { name: '통화' })
     await userEvent.setup().click(within(group).getByRole('button', { name: 'KRW' }))
     await expectBenchmarkContaining({ scope: 'PORTFOLIO', currency: 'KRW' })
+  })
+
+  it("'없음'에서 자산을 바꾸면 새 시세가 올 때까지 이전 자산의 차트와 수익률을 보이지 않는다", async () => {
+    const user = userEvent.setup()
+    net.etfSeries = (query) => (query.get('symbol') === 'SPY'
+      ? { points: [{ tradeDate: '2026-07-06', close: 440.2 }], periodReturn: -0.05 }
+      : PENDING)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+    await pick(user, '전략', '없음 (벤치마크만 보기)')
+    expect(await screen.findByText('-5.0% (기간)')).toBeInTheDocument()
+
+    await pick(user, '벤치마크 자산', 'QQQ')
+
+    expect(screen.getByText('QQQ 가격 추이')).toBeInTheDocument()
+    expect(screen.queryByText('-5.0% (기간)')).not.toBeInTheDocument()
+    expect(screen.getByRole('status', { name: '차트 불러오는 중' })).toBeInTheDocument()
+  })
+
+  it("'없음'에서 지역을 바꾸면 새 지수가 올 때까지 이전 지역의 차트와 수익률을 보이지 않는다", async () => {
+    const user = userEvent.setup()
+    net.indexSeries = (query) => (query.get('regionCode') === '1100000000'
+      ? { points: [{ baseDate: '2026-07-06', indexValue: 108.2 }], periodReturn: 0.02 }
+      : PENDING)
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+    await user.click(screen.getByRole('button', { name: '아파트' }))
+    await pick(user, '전략', '없음 (벤치마크만 보기)')
+    expect(await screen.findByText('+2.0% (기간)')).toBeInTheDocument()
+
+    await pick(user, '벤치마크 자산', '강남구')
+
+    expect(screen.getByText('강남구 아파트 매매가격지수')).toBeInTheDocument()
+    expect(screen.queryByText('+2.0% (기간)')).not.toBeInTheDocument()
+  })
+
+  it('직접 입력의 시작일이 종료일보다 늦으면 요청하지 않고 이유를 보이며, 고치면 요청한다', async () => {
+    const user = userEvent.setup()
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+    await user.click(screen.getByRole('button', { name: '직접 입력' }))
+    await expectBenchmarkContaining({ from: '2026-04-17', to: '2026-07-17' })
+    const sent = benchmarkRequests().length
+
+    const from = screen.getByLabelText('시작일')
+    fireEvent.change(from, { target: { value: '2027-05-01' } })
+
+    expect(from).toHaveValue('2027-05-01')
+    expect(from).toHaveAccessibleDescription('시작일은 종료일보다 늦을 수 없습니다.')
+    expect(from).toBeInvalid()
+    expect(benchmarkRequests()).toHaveLength(sent)
+
+    fireEvent.change(from, { target: { value: '2026-05-01' } })
+
+    await expectBenchmarkContaining({ from: '2026-05-01', to: '2026-07-17' })
+    expect(from).toBeValid()
+  })
+
+  it('비교 조회가 서버 재시작으로 실패하면 재시작 안내를 보인다', async () => {
+    net.benchmark = () => apiError(503) as never
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+
+    expect(await screen.findByRole('alert')).toHaveTextContent(SERVER_RESTART_MESSAGE)
+  })
+
+  it('비교 기간이 1년을 넘으면 차트 날짜축에 연도를 붙인다', async () => {
+    mockQuery({ ...QLD_STRATEGY_COMPARISON, points: COMPARISON.points })
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+
+    expect(await screen.findByTestId('x-axis')).toHaveTextContent('26.07')
+  })
+
+  it('고른 자산·전략·기간을 주소에 남겨 다시 열어도 유지하고, 탭마다 따로 기억한다', async () => {
+    const user = userEvent.setup()
+    const { unmount } = render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+    await pick(user, '벤치마크 자산', 'QLD')
+    await user.click(screen.getByRole('button', { name: '1년' }))
+    await user.click(screen.getByRole('button', { name: '아파트' }))
+    await pick(user, '벤치마크 자산', '강남구')
+    await pick(user, '전략', '[메인계좌] VR · TQQQ')
+    unmount()
+
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+
+    await expectBenchmark({
+      scope: 'STRATEGY', strategyId: 'strategy-2', benchmarkType: 'HOUSING', regionCode: '11680', range: 'LAST_1_YEAR',
+    })
+    await user.click(screen.getByRole('button', { name: 'ETF' }))
+    await expectBenchmark({ scope: 'PORTFOLIO', currency: 'USD', benchmarkType: 'ETF', symbol: 'QLD', range: 'LAST_1_YEAR' })
+  })
+
+  it('주소의 지역이 목록에 없으면 기본 지역으로 조회한다', async () => {
+    window.history.replaceState(null, '', '?asset=HOUSING&region=gone')
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />)
+
+    expect(screen.getByRole('combobox', { name: '벤치마크 자산' })).toHaveTextContent('서울')
+    await expectBenchmarkContaining({ regionCode: '1100000000' })
+  })
+
+  it('주소로 연 지역의 이름을 아직 모르면 다른 지역 이름을 붙이지 않는다', async () => {
+    window.history.replaceState(null, '', '?asset=HOUSING&region=11680&aptStrategy=NONE')
+    render(<BenchmarkComparison enabled defaultTo="2026-07-17" />, undefined, { regions: false })
+
+    expect(screen.getByRole('heading', { name: '아파트 매매가격지수' })).toBeInTheDocument()
   })
 })

@@ -3,12 +3,11 @@
 import type { Currency } from '@shared/lib/api-schema'
 import { ChartFrame } from '@shared/ui/chart/ChartFrame'
 import { Line } from 'recharts'
+import { dateAxisTickFormatter, monthStartTicks } from '@shared/lib/format'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import type { BenchmarkDefinition, BenchmarkPoint } from '@domains/stats/model/types'
 import {
-  formatBenchmarkAxisDate,
-  formatBenchmarkAxisWeek,
   formatBenchmarkDate,
   formatBenchmarkSeriesLabel,
   formatBenchmarkTooltipValue,
@@ -26,12 +25,9 @@ interface Props {
 }
 
 export function BenchmarkComparisonChart({ points, investmentLabel, investmentCurrency, benchmark, benchmarkLabel, benchmarkCurrency }: Props) {
-  // ETF는 거래일별, 아파트는 KB Land 주간 조사일별 — 두 경우 모두 point.baseDate가 실제 일자라
-  // 툴팁은 항상 연도 포함 전체 일자 포맷터를 쓴다. 축은 아파트 기본 조회 기간이 1~5년이라
-  // 연도 없는 MM.DD만으로는 어느 해인지 구분이 안 돼 별도로 연도를 포함한 포맷터를 쓴다.
+  // ETF는 거래일별, 아파트는 KB Land 주간 조사일별 — 두 경우 모두 point.baseDate가 실제 일자다
   const isDaily = benchmark.assetType === 'ETF'
-  const formatAxisLabel = isDaily ? formatBenchmarkAxisDate : formatBenchmarkAxisWeek
-  const formatTooltipLabel = formatBenchmarkDate
+  const dates = points.map((point) => point.baseDate)
 
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
@@ -61,10 +57,11 @@ export function BenchmarkComparisonChart({ points, investmentLabel, investmentCu
           x="baseDate"
           title={`투자와 ${benchmarkLabel} ${isDaily ? '일별' : '주별'} 누적 성과 선 차트`}
           height="lg"
-          xFormat={formatAxisLabel}
+          xFormat={dateAxisTickFormatter(dates)}
+          xAxis={{ ticks: monthStartTicks(dates) }}
           yWidth={40}
           tooltip={{
-            labelFormatter: (label) => formatTooltipLabel(String(label)),
+            labelFormatter: (label) => formatBenchmarkDate(String(label)),
             formatter: (value, name, item) => {
               const point = item.payload as BenchmarkPoint
               return [
@@ -95,7 +92,7 @@ export function BenchmarkComparisonChart({ points, investmentLabel, investmentCu
         </ChartFrame>
         <p className="mt-2 text-xs text-muted-foreground">
           {benchmarkChartNotice(isDaily)}
-          {points[0]?.baseDate ? ` 비교 시작일은 ${formatTooltipLabel(points[0].baseDate)}입니다.` : ''}
+          {points[0]?.baseDate ? ` 비교 시작일은 ${formatBenchmarkDate(points[0].baseDate)}입니다.` : ''}
         </p>
       </div>
     </Surface>
