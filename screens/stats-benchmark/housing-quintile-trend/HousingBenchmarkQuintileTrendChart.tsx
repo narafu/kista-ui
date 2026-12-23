@@ -56,7 +56,7 @@ export function HousingBenchmarkQuintileTrendChart({ period, regions, region, on
                 value={region.code}
                 onValueChange={(code) => { if (code) onRegionChange(code) }}
               >
-                <SelectTrigger aria-label="5분위 지역" className="h-8 px-2 text-base font-semibold text-foreground lg:text-lg">
+                <SelectTrigger size="compact" aria-label="5분위 지역" className="px-2 text-base font-semibold text-foreground lg:text-lg">
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>

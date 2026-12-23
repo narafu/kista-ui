@@ -135,7 +135,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
             value={effectiveSelector}
             onValueChange={(value) => { if (value) setPickedSelector(value) }}
           >
-            <SelectTrigger aria-label={mode === 'category' ? '카테고리' : '자산군'} className="w-full sm:w-40">
+            <SelectTrigger size="compact" aria-label={mode === 'category' ? '카테고리' : '자산군'} className="w-full sm:w-40">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

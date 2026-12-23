@@ -53,7 +53,7 @@ export function CycleSeedSection({
 
       {/* 수익 재투자 비율 — 자동 시작이 꺼져도 저장되고, 전략을 직접 재개할 때 새 사이클 시작 금액에 쓰인다(서버 규칙) */}
       <div>
-        <label htmlFor={inputId} className="block text-sm font-bold text-muted-foreground mb-1.5 tracking-[0.04em]">
+        <label htmlFor={inputId} className="mb-2 block text-sm font-medium text-foreground">
           수익 재투자 비율
         </label>
         <AmountInput

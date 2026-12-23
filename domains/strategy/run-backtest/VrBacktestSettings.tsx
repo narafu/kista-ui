@@ -8,9 +8,9 @@ import { useFieldRef } from '@shared/ui/form/useFieldRef'
 import { useOpenOnNewError } from '@shared/ui/form/useOpenOnNewError'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { VrRampValues } from '@domains/strategy/model/vrRamp'
-import { OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
+import { OptionChoiceGroup, RecurringModeField, VrRampFields } from '@domains/strategy/ui/VrFieldControls'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
-import { FIELD_LABEL_CLASS } from './fieldLabelClasses'
+import { GROUP_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult
@@ -53,7 +53,7 @@ export function VrBacktestSettings({ backtest }: Props) {
 
   return (
     <div className="py-[18px] border-t border-border">
-      <Label className={FIELD_LABEL_CLASS}>밸류 리밸런싱 설정</Label>
+      <Label className={GROUP_LABEL_CLASS}>밸류 리밸런싱 설정</Label>
 
       <div className="grid grid-cols-1 gap-y-5">
         <div>
@@ -78,8 +78,7 @@ export function VrBacktestSettings({ backtest }: Props) {
           고급 설정
         </summary>
         <div className="grid grid-cols-1 gap-y-5 mt-4">
-          {/* 고급 설정 안 칸들(VrFieldControls)과 같은 라벨 모양 */}
-          <FormField control={control} name="vrInitialValue" id="backtestVrInitialValue" label="초기 V" labelClassName={VR_FIELD_LABEL_CLASS} className="">
+          <FormField control={control} name="vrInitialValue" id="backtestVrInitialValue" label="초기 V">
             {(f) => (
               <AmountInput {...amountFieldProps(f)}
                 unit="USD" currency="USD" disabled={disabled} />

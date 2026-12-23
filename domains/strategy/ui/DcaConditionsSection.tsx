@@ -83,7 +83,7 @@ export function DcaConditionsSection({ form, indicators, direction }: Props) {
                     form.setValue(`conditions.${i}.smaPeriod`, null)
                     form.clearErrors([`conditions.${i}.threshold`, `conditions.${i}.smaPeriod`])
                   }}>
-                    <SelectTrigger aria-label={`조건 ${i + 1} 지표`} className="h-11 min-w-0 flex-1"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={`조건 ${i + 1} 지표`} className="min-w-0 flex-1"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {indicators.map((code) => <SelectItem key={code} value={code}>{indicatorLabel(code)}</SelectItem>)}
                     </SelectContent>
@@ -94,7 +94,7 @@ export function DcaConditionsSection({ form, indicators, direction }: Props) {
                   <Controller control={form.control} name={`conditions.${i}.smaPeriod`} render={({ field }) => (
                     <Select items={smaPeriods.map((p) => ({ value: String(p), label: `${p}일` }))}
                       value={field.value != null ? String(field.value) : ''} onValueChange={(v) => field.onChange(Number(v))}>
-                      <SelectTrigger aria-label={`조건 ${i + 1} 이동평균 기간`} aria-invalid={!!rowError?.smaPeriod} aria-describedby={errorId} className="h-11 w-24"><SelectValue placeholder="기간" /></SelectTrigger>
+                      <SelectTrigger aria-label={`조건 ${i + 1} 이동평균 기간`} aria-invalid={!!rowError?.smaPeriod} aria-describedby={errorId} className="w-24"><SelectValue placeholder="기간" /></SelectTrigger>
                       <SelectContent>
                         {smaPeriods.map((p) => <SelectItem key={p} value={String(p)}>{p}일</SelectItem>)}
                       </SelectContent>
@@ -104,7 +104,7 @@ export function DcaConditionsSection({ form, indicators, direction }: Props) {
                   <div className="flex items-center gap-1">
                     <Input type="number" step="any" aria-label={`조건 ${i + 1} 기준값`} aria-invalid={!!rowError?.threshold} aria-describedby={errorId}
                       {...form.register(`conditions.${i}.threshold`, { setValueAs: (v) => (v === '' || v == null ? null : Number(v)) })}
-                      className="h-11 w-20 rounded-sm px-2" />
+                      className="w-20 px-2" />
                     {indicator && THRESHOLD_SUFFIX[indicator] && <span className="text-sm">{THRESHOLD_SUFFIX[indicator]}</span>}
                   </div>
                 )}
@@ -112,7 +112,7 @@ export function DcaConditionsSection({ form, indicators, direction }: Props) {
                 <Controller control={form.control} name={`conditions.${i}.operator`} render={({ field }) => (
                   <Select items={(meta.dcaOperators ?? []).map((o) => ({ value: o.code, label: o.label }))}
                     value={field.value} onValueChange={(v) => field.onChange(v as DcaOperator)}>
-                    <SelectTrigger aria-label={`조건 ${i + 1} 비교`} className="h-11 w-20"><SelectValue /></SelectTrigger>
+                    <SelectTrigger aria-label={`조건 ${i + 1} 비교`} className="w-20"><SelectValue /></SelectTrigger>
                     <SelectContent>
                       {(meta.dcaOperators ?? []).map((o) => <SelectItem key={o.code} value={o.code}>{o.label}</SelectItem>)}
                     </SelectContent>

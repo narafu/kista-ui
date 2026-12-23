@@ -55,6 +55,7 @@ function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAU
       {current === 'custom' && (
         <div className="flex items-center gap-2 flex-wrap">
           <Input
+            size="compact"
             type="date"
             aria-label="시작 날짜"
             value={customFrom}
@@ -63,6 +64,7 @@ function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAU
           />
           <span className="text-xs text-muted-foreground">~</span>
           <Input
+            size="compact"
             type="date"
             aria-label="종료 날짜"
             value={customTo}
@@ -72,14 +74,14 @@ function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAU
           />
           <Button
             variant="brand-soft"
-            size="sm"
+            size="lg"
             onClick={() => navigate('custom', customFrom, customTo)}
             disabled={!customFrom || !customTo || invalidRange}
           >
             적용
           </Button>
           {invalidRange && (
-            <p role="alert" className="w-full text-xs text-destructive">시작 날짜가 종료 날짜보다 늦습니다.</p>
+            <p role="alert" className="w-full text-xs text-status-error">시작 날짜가 종료 날짜보다 늦습니다.</p>
           )}
         </div>
       )}

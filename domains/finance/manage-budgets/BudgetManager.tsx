@@ -125,7 +125,7 @@ export function BudgetManager({ type }: Props) {
   return (
     <div className="space-y-4">
       <div className="flex flex-wrap items-center gap-2">
-        <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={setCategoryPath} className="min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-36 sm:grow-0 sm:basis-auto" />
+        <CascadingCategorySelect size="compact" levels={cascadeLevels} path={categoryPath} onPathChange={setCategoryPath} className="min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-36 sm:grow-0 sm:basis-auto" />
         <Select
           items={[
             { value: 'ALL', label: '전체 상태' },
@@ -136,7 +136,7 @@ export function BudgetManager({ type }: Props) {
           value={statusFilter}
           onValueChange={(value) => { if (value) setStatusFilter(value as StatusFilter) }}
         >
-          <SelectTrigger aria-label="적용 상태" className="min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-28 sm:grow-0 sm:basis-auto"><SelectValue /></SelectTrigger>
+          <SelectTrigger size="compact" aria-label="적용 상태" className="min-w-0 grow basis-[calc(50%-0.25rem)] sm:w-28 sm:grow-0 sm:basis-auto"><SelectValue /></SelectTrigger>
           <SelectContent>
             <SelectItem value="ALL">전체 상태</SelectItem>
             <SelectItem value="UPCOMING">예정</SelectItem>

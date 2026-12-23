@@ -38,7 +38,7 @@ export function AdminAccountsFilterBar({ owners, owner: ownerParam, broker: brok
         value={owner}
         onValueChange={(v) => { if (v) setParam('owner', v) }}
       >
-        <SelectTrigger aria-label="소유자 필터" className="h-9 text-sm min-w-28 max-w-48">
+        <SelectTrigger size="compact" aria-label="소유자 필터" className="min-w-28 max-w-48">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -52,7 +52,7 @@ export function AdminAccountsFilterBar({ owners, owner: ownerParam, broker: brok
         value={broker}
         onValueChange={(v) => { if (v) setParam('broker', v) }}
       >
-        <SelectTrigger aria-label="증권사 필터" className="h-9 text-sm min-w-28">
+        <SelectTrigger size="compact" aria-label="증권사 필터" className="min-w-28">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>
@@ -66,7 +66,7 @@ export function AdminAccountsFilterBar({ owners, owner: ownerParam, broker: brok
         value={strategyType}
         onValueChange={(v) => { if (v) setParam('strategyType', v) }}
       >
-        <SelectTrigger aria-label="전략 유형 필터" className="h-9 text-sm min-w-24">
+        <SelectTrigger size="compact" aria-label="전략 유형 필터" className="min-w-24">
           <SelectValue />
         </SelectTrigger>
         <SelectContent>

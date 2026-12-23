@@ -17,8 +17,8 @@ interface ChoiceSetting<T> {
   allowedValues: T[]
 }
 
-// <Label>(leading-none)과 그룹 제목 <span>에 함께 쓰여 leading-5로 줄 높이를 고정한다
-export const VR_FIELD_LABEL_CLASS = 'block mb-2.5 text-sm leading-5 font-bold text-muted-foreground'
+// VR 묶음(제목은 바깥에서 굵게) 안의 칸 라벨 — <Label>(leading-none)과 선택 카드 <span>에 함께 쓰여 leading-5로 줄 높이를 고정한다
+export const VR_FIELD_LABEL_CLASS = 'block mb-2 text-sm leading-5 font-medium'
 
 export function ChoiceButton({
   children,
@@ -107,7 +107,6 @@ export function RecurringModeField({
         ariaLabel="적립금(+)/인출금(-)"
         placeholder="0"
         wrapperClassName="mt-2.5"
-        unitClassName="ml-2"
         errorId={errorId}
         ref={inputRef}
       />

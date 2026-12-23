@@ -26,13 +26,13 @@ export function DcaExecutionFilters({ rules, direction, ruleKey, onDirectionChan
   return (
     <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center">
       <Select items={directionOptions} value={direction} onValueChange={(value) => { if (value) onDirectionChange(value) }}>
-        <SelectTrigger aria-label="방향" className="w-full lg:w-28"><SelectValue /></SelectTrigger>
+        <SelectTrigger size="compact" aria-label="방향" className="w-full lg:w-28"><SelectValue /></SelectTrigger>
         <SelectContent>
           {directionOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
         </SelectContent>
       </Select>
       <Select items={ruleOptions} value={ruleKey} onValueChange={(value) => { if (value) onRuleKeyChange(value) }}>
-        <SelectTrigger aria-label="규칙" className="w-full lg:w-40"><SelectValue /></SelectTrigger>
+        <SelectTrigger size="compact" aria-label="규칙" className="w-full lg:w-40"><SelectValue /></SelectTrigger>
         <SelectContent>
           {ruleOptions.map((o) => <SelectItem key={o.value} value={o.value}>{o.label}</SelectItem>)}
         </SelectContent>

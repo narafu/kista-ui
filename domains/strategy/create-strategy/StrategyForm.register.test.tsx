@@ -62,7 +62,10 @@ describe('전략 등록 화면의 입력값 경고', () => {
     expect(submit()).toBeEnabled()
 
     fireEvent.click(submit())
-    await waitFor(() => expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toHaveFocus())
+    // 오류가 있는 칸으로 간다 — 사유는 칸의 설명(aria-describedby)으로도 읽힌다
+    await waitFor(() => expect(seed()).toHaveFocus())
+    expect(seed()).toHaveAccessibleDescription(/최소 투자금 미달/)
+    expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toBeInTheDocument()
     expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()
     expect(created()).toBeUndefined()
 

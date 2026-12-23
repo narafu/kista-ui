@@ -1,6 +1,7 @@
 'use client'
 
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import type { ControlSize } from '@/components/ui/control-size'
 import type { FinanceCategory } from '@domains/finance/model/types'
 
 export const ALL_FILTER_VALUE = 'ALL'
@@ -14,6 +15,8 @@ interface Props {
   // false면 "전체" 없이 선택이 필수다 — 예산/자산 등록 폼처럼 카테고리 지정이 필수인 곳에서 쓴다.
   allowClear?: boolean
   levelAriaLabel?: (levelIndex: number) => string
+  // 폼 칸이면 form(기본), 목록 필터면 compact
+  size?: ControlSize
   className?: string
   disabled?: boolean
   // 최상단(levelIndex===0) SelectTrigger에만 부여 — 등록 폼의 <Label htmlFor> 연결용.
@@ -29,7 +32,7 @@ interface Props {
  * 임의 depth 계단식 카테고리 Select — 거래내역/예산/자산 기록 필터, 예산·거래내역·자산 등록
  * 폼(카테고리 필수 선택)이 동일한 getCascadeLevels 기반 UI를 재사용한다.
  */
-export function CascadingCategorySelect({ levels, path, onPathChange, allowClear = true, levelAriaLabel, className, disabled, id, triggerRef, 'aria-invalid': ariaInvalid, 'aria-describedby': ariaDescribedBy, 'aria-required': ariaRequired }: Props) {
+export function CascadingCategorySelect({ levels, path, onPathChange, allowClear = true, levelAriaLabel, size, className, disabled, id, triggerRef, 'aria-invalid': ariaInvalid, 'aria-describedby': ariaDescribedBy, 'aria-required': ariaRequired }: Props) {
   return (
     <>
       {levels.map((level, levelIndex) => {
@@ -60,6 +63,7 @@ export function CascadingCategorySelect({ levels, path, onPathChange, allowClear
               aria-describedby={levelIndex === 0 ? ariaDescribedBy : undefined}
               aria-required={levelIndex === 0 ? ariaRequired : undefined}
               aria-label={levelAriaLabel?.(levelIndex) ?? (levelIndex === 0 ? '카테고리' : `하위 카테고리 ${levelIndex}`)}
+              size={size}
               className={className}
               disabled={disabled}
             >

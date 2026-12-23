@@ -110,7 +110,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
       <div className="max-w-xl">
         <Surface className="space-y-4">
           <FormField control={form.control} name="entryDate" label="기준일" required>
-            {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={FINANCE_DATE_MAX} disabled={isPending} className="h-11" />}
+            {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={FINANCE_DATE_MAX} disabled={isPending} />}
           </FormField>
 
           <FormField control={form.control} name="categoryId" label="카테고리" required id="category">
@@ -134,16 +134,16 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
                 aria-invalid={f['aria-invalid']}
                 aria-describedby={f['aria-describedby']}
                 aria-required={f['aria-required']}
-                className="w-full h-11"
+                className="w-full"
                 disabled={isPending}
               />
             )}
           </FormField>
           {excluded ? <GroupLedgerCategoryNotice /> : categoryUnresolved && categoriesQuery.isSuccess && (
-            <p className="text-xs text-destructive">선택한 카테고리를 찾을 수 없습니다. 카테고리를 다시 선택하세요.</p>
+            <p className="text-xs text-status-error">선택한 카테고리를 찾을 수 없습니다. 카테고리를 다시 선택하세요.</p>
           )}
           {categoriesFailed && (
-            <p className="text-xs text-destructive">카테고리 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
+            <p className="text-xs text-status-error">카테고리 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
           )}
 
           {!fixedAssetMeta && <MarketAssetClassFields control={form.control} meta={meta} disabled={isPending} />}
@@ -154,7 +154,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
           )}
 
           <FormField control={form.control} name="memo" label="메모">
-            {(f) => <Input {...f} placeholder="자유롭게 메모를 남겨보세요" disabled={isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} className="h-11" />}
+            {(f) => <Input {...f} placeholder="자유롭게 메모를 남겨보세요" disabled={isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} />}
           </FormField>
 
           {showStrategy && <ComboField control={form.control} placeholder="예: VR, 자유 메모" suggestions={strategySuggestions} disabled={isPending} />}

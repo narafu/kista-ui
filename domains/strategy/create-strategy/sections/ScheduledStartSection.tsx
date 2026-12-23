@@ -36,7 +36,7 @@ export function ScheduledStartSection({ loading, error: reason }: Props) {
             }}
             aria-invalid={invalid || !!shownReason}
             aria-describedby={[describedBy, shownReason ? REASON_ID : undefined].filter(Boolean).join(' ') || undefined}
-            className="h-11 w-auto rounded-sm px-3"
+            className="w-auto px-3"
           />
           {shownReason && <p id={REASON_ID} role="alert" className="text-sm text-status-error">{shownReason}</p>}
         </>
