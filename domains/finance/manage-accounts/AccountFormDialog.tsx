@@ -3,6 +3,7 @@
 import { z } from 'zod'
 import { Input } from '@/components/ui/input'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
+import { AsyncSection } from '@shared/ui/AsyncSection'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
@@ -28,14 +29,25 @@ const schema = z.object({
 interface Props {
   open: boolean
   onClose: () => void
-  account?: FinanceAccount // undefined = 생성 모드
+  accountId?: string // undefined = 생성 모드
 }
 
-export function AccountFormDialog({ open, onClose, account }: Props) {
+export function AccountFormDialog({ open, onClose, accountId }: Props) {
   return (
-    <FormDialog open={open} onClose={onClose} title={account ? '계좌 수정' : '계좌 추가'} description="계좌 유형, 계좌 이름을 입력하세요.">
-      {(close) => <AccountForm account={account} onDone={close} />}
+    <FormDialog open={open} onClose={onClose} title={accountId ? '계좌 수정' : '계좌 추가'} description="계좌 유형, 계좌 이름을 입력하세요.">
+      {(close) => (accountId ? <EditAccountForm id={accountId} onDone={close} /> : <AccountForm onDone={close} />)}
     </FormDialog>
+  )
+}
+
+// 목록에는 가린 번호만 있어 전체 계좌번호는 여기서 단건으로 받는다. 계좌번호를 생략한 PUT은 저장된 번호를 지우므로
+// 받기 전에는 폼을 열지 않는다. gcTime 0이라 열 때마다 새 값으로 시작한다
+function EditAccountForm({ id, onDone }: { id: string; onDone: () => void }) {
+  const { data, isError, error } = $api.useQuery('get', '/api/finance/accounts/{id}', { params: { path: { id } } }, { gcTime: 0 })
+  return (
+    <AsyncSection data={data} isError={isError} error={error} errorMessage="계좌 정보를 불러오지 못했습니다." fallbackClassName="min-h-40">
+      {(account) => <AccountForm account={account} onDone={onDone} />}
+    </AsyncSection>
   )
 }
 
@@ -44,8 +56,9 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
   // 생성 모드에서만 노출, 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) —
   // 수정 모드는 groupId가 이미 고정돼 있어 대상 아님(BudgetForm와 동일 패턴).
   const canShareToGroup = useCanShareToGroup()
-  const createMutation = $api.useMutation('post', '/api/finance/accounts')
-  const updateMutation = $api.useMutation('put', '/api/finance/accounts/{id}')
+  // 요청·응답에 전체 계좌번호가 있어 닫은 뒤 캐시에 남기지 않는다(gcTime 0)
+  const createMutation = $api.useMutation('post', '/api/finance/accounts', { gcTime: 0 })
+  const updateMutation = $api.useMutation('put', '/api/finance/accounts/{id}', { gcTime: 0 })
   const mutation = eitherMutation(
     !!account,
     createMutation, ({ body, shareToGroup }: { body: FinanceAccountRequest; shareToGroup: boolean }) => ({ body, params: { query: shareToGroup ? { shareToGroup: true } : undefined } }),

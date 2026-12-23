@@ -9,7 +9,7 @@ import type { FinanceAccount } from '@domains/finance/model/types'
 
 const accounts: FinanceAccount[] = [
   { id: 'acc-3', accountType: 'SECURITIES', name: '삼성증권' },
-  { id: 'acc-1', accountType: 'SECURITIES', name: '미래에셋증권', institution: '미래에셋', accountNo: '1234567890', owner: '홍길동', memo: '주 계좌' },
+  { id: 'acc-1', accountType: 'SECURITIES', name: '미래에셋증권', institution: '미래에셋', accountNoMasked: '****7890', owner: '홍길동', memo: '주 계좌' },
   { id: 'acc-2', accountType: 'BANK', name: '국민은행', groupId: 'group-1' },
 ]
 
@@ -53,20 +53,19 @@ describe('AccountManager', () => {
     expect(within(screen.getByText('삼성증권').closest('li') as HTMLElement).queryByText('공유')).not.toBeInTheDocument()
   })
 
-  it('계좌번호를 뒷자리만 남기고 마스킹해 보여준다', async () => {
+  it('서버가 가린 계좌번호를 보여준다', async () => {
     setup()
     await renderManager()
 
-    expect(screen.getByText('••••7890')).toBeInTheDocument()
-    expect(screen.queryByText('1234567890')).not.toBeInTheDocument()
+    expect(screen.getByText('****7890')).toBeInTheDocument()
   })
 
   it('기관·소유자를 계좌번호·메모와 함께 부가정보 줄에 보여준다', async () => {
     setup()
     await renderManager()
 
-    const details = screen.getByText('••••7890').parentElement as HTMLElement
-    expect(details).toHaveTextContent('미래에셋 · ••••7890 · 홍길동 · 주 계좌')
+    const details = screen.getByText('****7890').parentElement as HTMLElement
+    expect(details).toHaveTextContent('미래에셋 · ****7890 · 홍길동 · 주 계좌')
   })
 
   it('삭제 버튼을 누르면 확인 없이 바로 DELETE를 보내고, 토스트의 실행 취소가 restore를 부른다', async () => {

@@ -1,8 +1,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { describe, expect, it } from 'vitest'
-import { mockApi } from '@testing/mockApi'
+import { describe, expect, it, vi } from 'vitest'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FINANCE_MEMO_MAX_LENGTH, FINANCE_NAME_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 import { AccountFormDialog } from './AccountFormDialog'
@@ -13,6 +13,8 @@ const saved: FinanceAccount = { id: 'acc-1', accountType: 'SECURITIES', name: '�
 function setup(handlers: Parameters<typeof mockApi>[0] = {}, groups = true) {
   return mockApi({ 'GET /api/finance/accounts': { items: [] }, 'GET /api/finance/groups': { items: groups ? [{ id: 'g1', name: '우리집' }] : [] }, ...handlers })
 }
+
+const detail: FinanceAccount = { id: 'acc-9', accountType: 'BANK', name: '신한은행', institution: '신한', owner: '홍길동', accountNo: '123-456-789', accountNoMasked: '****6789' }
 
 describe('AccountFormDialog 제출 요청', () => {
   it('생성은 POST로 보내고 그룹 소속이면 shareToGroup=true 쿼리를 붙인다', async () => {
@@ -72,11 +74,10 @@ describe('AccountFormDialog 제출 요청', () => {
 
   it('수정은 PUT — legacy accountNo는 숫자만 정규화하고 비운 필드는 생략한다', async () => {
     const user = userEvent.setup()
-    const account: FinanceAccount = { id: 'acc-9', accountType: 'BANK', name: '신한은행', institution: '신한', owner: '홍길동', accountNo: '123-456-789' }
-    const { requests } = setup({ 'PUT /api/finance/accounts/{id}': account as never })
-    renderApp(<AccountFormDialog open onClose={() => {}} account={account} />)
+    const { requests } = setup({ 'GET /api/finance/accounts/{id}': detail, 'PUT /api/finance/accounts/{id}': detail })
+    renderApp(<AccountFormDialog open onClose={() => {}} accountId="acc-9" />)
 
-    await user.clear(screen.getByLabelText('소유자', { exact: false }))
+    await user.clear(await screen.findByLabelText('소유자', { exact: false }))
     await user.click(screen.getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 수정했습니다'))
@@ -85,5 +86,36 @@ describe('AccountFormDialog 제출 요청', () => {
     expect(puts[0].path).toBe('/api/finance/accounts/acc-9')
     expect(puts[0].query.has('shareToGroup')).toBe(false)
     expect(puts[0].body).toEqual({ accountType: 'BANK', name: '신한은행', institution: '신한', accountNo: '123456789' })
+  })
+
+  // 계좌번호를 생략한 PUT은 저장된 번호를 지운다 — 전체 번호를 받기 전에는 저장할 수 없어야 한다
+  it('수정은 단건을 받아야 폼이 열리고, 실패하면 저장할 수 없으며 다시 시도로 이어진다', async () => {
+    const user = userEvent.setup()
+    let fail = true
+    const { requests } = setup({ 'GET /api/finance/accounts/{id}': () => (fail ? apiError(500, {}) : detail) as never })
+    renderApp(<AccountFormDialog open onClose={() => {}} accountId="acc-9" />)
+
+    expect(await screen.findByText('계좌 정보를 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '저장' })).not.toBeInTheDocument()
+
+    fail = false
+    await user.click(screen.getByRole('button', { name: '다시 시도' }))
+    expect(await screen.findByLabelText('계좌번호', { exact: false })).toHaveValue('123456789')
+    expect(requests.filter((r) => r.method === 'PUT')).toHaveLength(0)
+  })
+
+  it('저장하고 닫으면 전체 계좌번호를 조회·저장 캐시에 남기지 않는다', async () => {
+    const user = userEvent.setup()
+    setup({ 'GET /api/finance/accounts/{id}': detail, 'PUT /api/finance/accounts/{id}': detail })
+    const { unmount, queryClient } = renderApp(<AccountFormDialog open onClose={() => {}} accountId="acc-9" />)
+    await screen.findByLabelText('계좌번호', { exact: false })
+    vi.mocked(toast.success).mockClear()
+    await user.click(screen.getByRole('button', { name: '저장' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('계좌를 수정했습니다'))
+    unmount()
+    await waitFor(() => {
+      const cached = JSON.stringify([...queryClient.getQueryCache().getAll(), ...queryClient.getMutationCache().getAll()].map((entry) => entry.state))
+      expect(cached).not.toMatch(/123-?456-?789/)
+    })
   })
 })

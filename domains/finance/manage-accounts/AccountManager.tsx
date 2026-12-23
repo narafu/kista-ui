@@ -26,7 +26,7 @@ const EMPTY_ACCOUNTS: FinanceAccount[] = []
 function AccountDetails({ account }: { account: FinanceAccount }) {
   const parts = [
     account.institution,
-    account.accountNo && maskAccountNo(account.accountNo),
+    account.accountNoMasked,
     account.owner,
     account.memo,
   ].filter((part): part is string => !!part)
@@ -44,12 +44,6 @@ function AccountDetails({ account }: { account: FinanceAccount }) {
   )
 }
 
-// accountNo는 kista-api가 복호화한 평문으로 내려온다 — 목록 화면에는 뒷자리만 남기고 마스킹한다.
-function maskAccountNo(accountNo: string) {
-  const last4 = accountNo.slice(-4)
-  return accountNo.length <= 4 ? '•'.repeat(accountNo.length) : `••••${last4}`
-}
-
 type SortKey = 'createdAt' | 'name'
 
 const SORT_ITEMS: { value: SortKey; label: string }[] = [
@@ -61,7 +55,7 @@ export function AccountManager() {
   const { data, isError } = $api.useQuery('get', '/api/finance/accounts')
   const accounts = data?.items ?? EMPTY_ACCOUNTS
   const { meta } = useMeta()
-  const [formTarget, setFormTarget] = useState<FinanceAccount | 'new' | null>(null)
+  const [formTarget, setFormTarget] = useState<{ accountId?: string } | null>(null)
   const [typeFilter, setTypeFilter] = useState<FinanceAccountType | 'ALL'>('ALL')
   const [sortKey, setSortKey] = useState<SortKey>('createdAt')
 
@@ -92,7 +86,7 @@ export function AccountManager() {
       <div className="flex items-center justify-between">
         {/* 증권 계좌 메뉴("계좌")와 헷갈리지 않게 가계부 계좌임을 제목에 밝힌다 */}
         <SectionTitle>가계부 계좌</SectionTitle>
-        <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setFormTarget('new')}>
+        <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setFormTarget({})}>
           <Plus className="size-3.5" />
           계좌 추가
         </Button>
@@ -158,7 +152,7 @@ export function AccountManager() {
                       hasGroupId={!!account.groupId}
                       onToggleShare={() => shareToggle.toggle(account.id, !!account.groupId)}
                       sharePending={shareToggle.isPending(account.id)}
-                      onEdit={() => setFormTarget(account)}
+                      onEdit={() => setFormTarget({ accountId: account.id })}
                       onDelete={() => deleteWithUndo(deleteMutation, restoreMutation, { params: { path: { id: account.id } } }, '계좌를 삭제했습니다')}
                       deletePending={deletingIds.has(account.id)}
                     />
@@ -174,7 +168,7 @@ export function AccountManager() {
         <AccountFormDialog
           open
           onClose={() => setFormTarget(null)}
-          account={formTarget === 'new' ? undefined : formTarget}
+          accountId={formTarget.accountId}
         />
       )}
     </Surface>

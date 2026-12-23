@@ -23,7 +23,9 @@ async function synchronizeAccountList(queryClient: QueryClient, update: (account
 
 async function writeSavedAccount(queryClient: QueryClient, saved: Account) {
   queryClient.setQueryData(accountDetailKey(saved.id), saved)
-  await synchronizeAccountList(queryClient, (accounts) => upsertById(accounts, saved))
+  // 목록에는 서버처럼 가린 번호만 둔다 — 저장 응답의 전체 계좌번호는 단건 캐시에만 남긴다
+  const { accountNo: _accountNo, ...listItem } = saved
+  await synchronizeAccountList(queryClient, (accounts) => upsertById(accounts, listItem))
 }
 
 export function useUpdateAccountMutation() {
