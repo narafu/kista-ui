@@ -1,0 +1,61 @@
+# kista-ui 배포 일정
+
+- 마지막 갱신: 2026-12-23 09:55 KST
+- 운영(origin/main): 4251b883
+- 이 문서는 ui-deploy 세션만 고친다. 다른 작업자는 읽기만 하고, 고칠 것은 ui-deploy에 알린다.
+- 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
+
+읽는 방법: `git fetch origin && git show origin/docs/deploy-queue:DEPLOY_QUEUE.md`
+
+api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/deploy-queue:DEPLOY_QUEUE.md`. 이 문서의 "api #번호"는 그 문서 3절의 번호다.
+
+모든 시각은 KST다.
+
+## 1. 규칙
+
+- main 병합과 push(운영 배포)는 ui-deploy가 맡는다. 다른 세션은 main에 push하기 전에 ui-deploy에 알린다.
+- 짝 api가 있는 ui는 예정 시각이 아니라 api-deploy의 반영 완료 알림을 받은 뒤에 나간다. api가 밀리면 ui도 밀린다.
+- 배포 직전에 최신 origin/main과 합친 상태로 typecheck, lint, knip, 전체 테스트, build를 다시 돌린다. 앞선 통과 기록으로 대신하지 않는다.
+- 아래 표의 브랜치에 커밋 추가, rebase, force push, 삭제를 하지 않는다. 바꿔야 하면 ui-deploy에 먼저 알린다. SHA가 바뀌면 다시 확인한다.
+- 배포가 끝난 브랜치는 ui-deploy가 지운다. 원격에서 사라졌으면 다시 push하지 않는다.
+- 새 브랜치는 자동으로 일정에 들어가지 않는다. 사용자가 승인하면 추가된다.
+
+## 2. 배포 일정
+
+| # | 예정 | 상태 | 대상 브랜치 (SHA) | 먼저 나가야 하는 api |
+|---|---|---|---|---|
+| 1 | 12-24(목) 10:17 api 뒤 | 검증됨, api 스펙 대조 남음 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (437afb5a, 로컬) | api #2 관리자 |
+| 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 |
+| 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 |
+| 4 | 12-30(수) 10:17 api 뒤 | 예정 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 |
+| 5 | 12-30(수) #4 직후 | 예정 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1, #2. api #1이 나가지 않았으면 KB Land 경로 제거만 뺀다 |
+| 6 | 12-30(수) 11:47 api 뒤 | 예정 | feat/notification-groups (80e76812, 로컬) | api #8-0 알림 묶음 |
+| 7 | 12-31(목) 14:17 api 뒤 | 예정 | fix/next-order-unplaced-copy (87733205), duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 |
+
+- #1과 #7은 각각 두 브랜치를 합쳐 push 한 번으로 배포한다.
+- #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다.
+- #5가 11:47 전에 끝나지 않으면 #6 뒤로 미룬다. 12-30에는 11:47과 14:17의 api 재기동 시각을 피한다.
+- fix/dca-shortfall-copy는 api #12를 기다리지 않는다.
+
+## 3. 따로 배포하지 않는 브랜치
+
+- **#1에 포함(배포 뒤 삭제):** duet/fix/admin-ui-logic, duet/fix/admin-ui-api-sync, duet/refactor/admin-ui-simplify, duet/refactor/admin-ui-structure
+- **일정 없음:** dependabot 브랜치 4개
+
+## 4. 알려진 충돌
+
+- **openapi.json:** #2, #4, #5가 main과 충돌한다. 파일이 한 줄이라 생기는 충돌이다. 한쪽을 통째로 고르지 않고 JSON 구조로 3-way 병합한 뒤, `npm run gen:types` 결과가 병합된 `shared/lib/api-types.ts`와 같은지 확인한다.
+- 그 밖의 충돌은 없다. 2026-12-23에 #1, #2, #3, #4, #7을 순서대로 쌓아 전체 검증을 통과했다. #5는 다시 만들 것이고 #6은 그 뒤에 추가돼 빠졌다.
+
+## 5. 새 작업을 시작할 때
+
+- origin/main에서 시작한다. 예약된 브랜치 위에 쌓으면 그 브랜치보다 먼저 배포할 수 없다.
+- #5가 나가면 openapi.json이 여러 줄 형식으로 바뀐다. 그 전에 openapi.json을 고친 브랜치는 그때 충돌하므로 12-30 전후에는 스펙 변경을 ui-deploy에 먼저 알린다.
+- 배포를 요청할 때는 브랜치, HEAD SHA, 짝 api 브랜치와 SHA, 스펙 변경 여부, 돌린 검증, 리뷰 여부, 확인하지 않은 것을 적는다.
+
+## 6. 배포 기록
+
+| 일시 | 내용 | 운영 SHA |
+|---|---|---|
+| 12-22 14:31 | 가계부 화면 정리와 일괄 등록 계약 변경 | 4f7c977e |
+| 12-23 08:59 | UI 품질 리팩토링 단위 1~6 | 4251b883 |
