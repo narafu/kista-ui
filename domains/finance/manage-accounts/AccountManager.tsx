@@ -99,7 +99,7 @@ export function AccountManager() {
             value={typeFilter}
             onValueChange={(value) => { if (value) setTypeFilter(value as FinanceAccountType | 'ALL') }}
           >
-            <SelectTrigger aria-label="계좌 유형 필터" className="h-9 text-sm w-28">
+            <SelectTrigger size="compact" aria-label="계좌 유형 필터" className="w-28">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -112,7 +112,7 @@ export function AccountManager() {
             value={sortKey}
             onValueChange={(value) => { if (value) setSortKey(value as SortKey) }}
           >
-            <SelectTrigger aria-label="정렬 기준" className="h-9 text-sm w-24">
+            <SelectTrigger size="compact" aria-label="정렬 기준" className="w-24">
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

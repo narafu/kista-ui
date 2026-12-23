@@ -53,7 +53,7 @@ export function ConnectionTest({ keyLabel, secretLabel, isPending, isSuccess, er
         </p>
       )}
       {!error && requiredMessage && (
-        <p role="alert" className="text-sm text-destructive">{requiredMessage}</p>
+        <p role="alert" className="text-sm text-status-error">{requiredMessage}</p>
       )}
     </div>
   )

@@ -18,7 +18,7 @@ import type { UseBacktestFormResult } from './model/useBacktestForm'
 import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import { DcaBacktestRules } from './DcaBacktestRules'
 import { VrBacktestSettings } from './VrBacktestSettings'
-import { FIELD_LABEL_CLASS, FORM_FIELD_LABEL_CLASS } from './fieldLabelClasses'
+import { GROUP_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult
@@ -55,7 +55,7 @@ export function BacktestForm({ backtest }: Props) {
     <Surface size="flush" className="flex flex-col gap-4 overflow-clip pt-4 text-sm">
       <form ref={backtest.formRef} onSubmit={form.submit} noValidate className="flex flex-col gap-5 px-4 pt-6">
         <div>
-          <Label id="backtestTypeLabel" className={FIELD_LABEL_CLASS}>매매 전략</Label>
+          <Label id="backtestTypeLabel" className={GROUP_LABEL_CLASS}>매매 전략</Label>
           <div role="group" aria-labelledby="backtestTypeLabel" className="grid grid-cols-2 gap-2.5">
             {meta.strategyTypes.map((t) => {
               const selected = values.type === t.code
@@ -79,7 +79,7 @@ export function BacktestForm({ backtest }: Props) {
         </div>
 
         <div>
-          <Label className={FIELD_LABEL_CLASS}>종목</Label>
+          <Label className="mb-2">종목</Label>
           <Select
             items={options.availableTickers.map((code) => ({ value: code, label: code }))}
             value={options.ticker}
@@ -99,11 +99,11 @@ export function BacktestForm({ backtest }: Props) {
         {/* 모바일은 날짜 입력 두 개를 한 줄에 두면 iOS 달력 값이 겹친다(벤치마크 화면과 같은 이유) — sm부터 나란히.
             확정일 안내는 두 칸 아래에 걸쳐 둔다 — 한 칸 폭에서는 줄이 바뀌어 두 칸 높이가 어긋난다 */}
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField control={form.control} name="from" id="backtestFrom" label="시작일" labelClassName={FORM_FIELD_LABEL_CLASS} required>
+          <FormField control={form.control} name="from" id="backtestFrom" label="시작일" required>
             {/* 공포탐욕 조건이 있으면 지수 이력 시작일보다 앞을 고를 수 없다 — 직접 입력한 이른 날짜는 서버 400이 거부한다 */}
             {(f) => <Input {...f} type="date" min={backtest.dcaMinFrom ?? undefined} max={backtest.maxTo} disabled={disabled} />}
           </FormField>
-          <FormField control={form.control} name="to" id="backtestTo" label="종료일" labelClassName={FORM_FIELD_LABEL_CLASS} required>
+          <FormField control={form.control} name="to" id="backtestTo" label="종료일" required>
             {(f) => (
               <Input {...f} aria-describedby={[TO_HINT_ID, f['aria-describedby']].filter(Boolean).join(' ')}
                 type="date" max={backtest.maxTo} disabled={disabled} />
@@ -113,31 +113,31 @@ export function BacktestForm({ backtest }: Props) {
           <p id={TO_HINT_ID} className="-mt-1 text-xs text-muted-foreground sm:col-span-2">확정된 일봉은 {backtest.maxTo}까지입니다.</p>
         </div>
 
-        <FormField control={form.control} name="seed" id="backtestSeed" label="예수금" labelClassName={FORM_FIELD_LABEL_CLASS}>
+        <FormField control={form.control} name="seed" id="backtestSeed" label="예수금">
           {(f) => (
             <AmountInput {...amountFieldProps(f)}
-              unit="USD" unitClassName="ml-1.5" currency="USD" disabled={disabled} />
+              unit="USD" currency="USD" disabled={disabled} />
           )}
         </FormField>
 
         <div className="grid grid-cols-2 gap-3">
-          <FormField control={form.control} name="initialAvgPrice" id="backtestAvgPrice" label="평단가" labelClassName={FORM_FIELD_LABEL_CLASS}>
+          <FormField control={form.control} name="initialAvgPrice" id="backtestAvgPrice" label="평단가">
             {(f) => (
               <AmountInput {...amountFieldProps(f)}
-                unit="USD" unitClassName="ml-1.5" currency="USD" disabled={disabled} />
+                unit="USD" currency="USD" disabled={disabled} />
             )}
           </FormField>
-          <FormField control={form.control} name="initialHoldings" id="backtestQuantity" label="수량" labelClassName={FORM_FIELD_LABEL_CLASS}>
+          <FormField control={form.control} name="initialHoldings" id="backtestQuantity" label="수량">
             {(f) => (
               <AmountInput {...amountFieldProps(f)} onChange={(v) => f.onChange(v !== null ? Math.round(v) : null)}
-                unit="주" unitClassName="ml-1.5" disabled={disabled} />
+                unit="주" disabled={disabled} />
             )}
           </FormField>
         </div>
 
         {values.type === 'INFINITE' && options.divisionCountOptions.length > 0 && (
           <div>
-            <Label id="backtestDivisionLabel" className={FIELD_LABEL_CLASS}>분할 수</Label>
+            <Label id="backtestDivisionLabel" className={GROUP_LABEL_CLASS}>분할 수</Label>
             <div role="group" aria-labelledby="backtestDivisionLabel" className="flex gap-2">
               {options.divisionCountOptions.map((n) => (
                 <SelectionCard
@@ -158,7 +158,7 @@ export function BacktestForm({ backtest }: Props) {
 
         {(values.type === 'INFINITE' || values.type === 'PRIVACY') && (
           <div>
-            <Label id="backtestCycleSeedLabel" className={FIELD_LABEL_CLASS}>사이클 연속</Label>
+            <Label id="backtestCycleSeedLabel" className={GROUP_LABEL_CLASS}>사이클 연속</Label>
             <div role="group" aria-labelledby="backtestCycleSeedLabel" className="grid grid-cols-2 gap-2">
               <ChoiceButton selected={values.cycleAutoStart} disabled={disabled} onClick={() => form.setValue('cycleAutoStart', true)}>
                 다음 사이클 이어가기
@@ -173,7 +173,7 @@ export function BacktestForm({ backtest }: Props) {
                 name="cycleReinvestPercent"
                 id="backtestReinvestPercent"
                 label="수익 재투자 비율"
-                labelClassName={FORM_FIELD_LABEL_CLASS}
+               
                 className="mt-3 space-y-2"
                 // 비율 안내는 이어가기를 고른 때만 — 연속 안 함이면 다음 사이클이 없다
                 hint="익절로 사이클이 끝난 뒤 다음 사이클에 넣을 수익 비율(0~100%) — 손실이면 비율과 무관하게 남은 금액으로 이어갑니다"

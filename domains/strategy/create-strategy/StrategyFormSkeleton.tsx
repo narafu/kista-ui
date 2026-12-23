@@ -28,15 +28,15 @@ export function StrategyFormSkeleton({ hasCancel = true }: { hasCancel?: boolean
       {/* 시작금액 / 시드 영역 공용 스켈레톤 */}
       <div className="py-[18px] border-b border-border">
         <Skeleton className="h-4 w-24 mb-3 rounded" />
-        <Skeleton className="h-12 w-full rounded-sm" />
+        <Skeleton className="h-11 w-full rounded-lg" />
       </div>
 
       {/* 사이클 연속여부 — 자동 시작 토글 + 수익 재투자 비율 칸 */}
       <div className="py-[18px] border-b border-border">
         <Skeleton className="h-3.5 w-24 mb-3 rounded" />
         <Skeleton className="h-[66px] rounded mb-[14px]" />
-        <Skeleton className="h-3.5 w-24 mb-1.5 rounded" />
-        <Skeleton className="h-12 w-full rounded-sm" />
+        <Skeleton className="h-3.5 w-24 mb-2 rounded" />
+        <Skeleton className="h-11 w-full rounded-lg" />
       </div>
 
       {/* 버튼 */}

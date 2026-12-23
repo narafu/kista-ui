@@ -119,8 +119,9 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
         <>
           <div className="flex flex-col gap-3 lg:flex-row lg:items-center lg:justify-between">
             <div className="grid grid-cols-2 gap-2 lg:flex lg:flex-wrap">
-              <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
+              <CascadingCategorySelect size="compact" levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
               <Input
+                size="compact"
                 type="search"
                 value={memoQuery}
                 onChange={(e) => onMemoQueryChange(e.target.value)}

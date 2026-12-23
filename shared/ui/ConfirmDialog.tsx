@@ -140,7 +140,7 @@ function ConfirmBody({
         <AlertDialogDescription>{description}</AlertDialogDescription>
       </AlertDialogHeader>
       {typeToConfirm !== undefined && (
-        <Input placeholder={typeToConfirm} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={`${typeToConfirm} 입력`} autoComplete="off" disabled={pending} className="h-11" />
+        <Input placeholder={typeToConfirm} value={typed} onChange={(e) => setTyped(e.target.value)} aria-label={`${typeToConfirm} 입력`} autoComplete="off" disabled={pending} />
       )}
       <AlertDialogFooter>
         <AlertDialogCancel disabled={pending}>{cancelLabel}</AlertDialogCancel>

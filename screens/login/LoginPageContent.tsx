@@ -85,7 +85,7 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
 
       {/* 에러 메시지 */}
       {errorMessage && (
-        <p role="alert" className={cn('text-sm text-center mb-3', urlError === 'cancelled' ? 'text-muted-foreground' : 'text-destructive')}>
+        <p role="alert" className={cn('text-sm text-center mb-3', urlError === 'cancelled' ? 'text-muted-foreground' : 'text-status-error')}>
           {errorMessage}
         </p>
       )}

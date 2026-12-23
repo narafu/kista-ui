@@ -45,6 +45,7 @@ export function RangeFilterControls({
       {rangeType === 'custom' && (
         <div className="flex items-center gap-2 flex-wrap">
           <Input
+            size="compact"
             type="date"
             aria-label="시작 날짜"
             value={customFrom}
@@ -53,6 +54,7 @@ export function RangeFilterControls({
           />
           <span className="text-sm text-muted-foreground">~</span>
           <Input
+            size="compact"
             type="date"
             aria-label="종료 날짜"
             value={customTo}

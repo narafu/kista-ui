@@ -46,6 +46,7 @@ export function BulkRegisterRow({ item, state, showAssetColumns, failureReason, 
           )
         )}
         <KrwAmountField
+          size="compact"
           value={state.amount === null ? '' : String(state.amount)}
           // 칸을 비우면 null — 0원으로 보내지 않는다(확정은 폼이 막는다)
           onValueChange={(digits) => onChange({ amount: digits === '' ? null : Number(digits) })}
@@ -57,7 +58,7 @@ export function BulkRegisterRow({ item, state, showAssetColumns, failureReason, 
           aria-invalid={isAmountMissing(state) || undefined}
           aria-describedby={failureReason ? failureId : undefined}
           // 입력 상한(999,999,999,999)이 모바일 글자 크기(16px)에서도 잘리지 않는 폭
-          className="h-9 w-44 data-[changed]:border-brand-fg-soft"
+          className="w-44 data-[changed]:border-brand-fg-soft"
           aria-label={`${rowLabel} 금액`}
         />
         <Switch
@@ -66,7 +67,7 @@ export function BulkRegisterRow({ item, state, showAssetColumns, failureReason, 
           aria-label={`${rowLabel} 포함`}
         />
         {failureReason && (
-          <p id={failureId} className="basis-full text-xs text-destructive">등록 실패 · {failureReason}</p>
+          <p id={failureId} className="basis-full text-xs text-status-error">등록 실패 · {failureReason}</p>
         )}
       </div>
     </div>

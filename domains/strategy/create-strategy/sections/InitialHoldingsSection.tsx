@@ -48,7 +48,6 @@ export function InitialHoldingsSection({ loading, caption, error, validateOnChan
             onBlur={avgPrice.field.onBlur}
             unit="USD"
             disabled={loading}
-            unitClassName="ml-1.5"
             currency="USD"
             errorId={avgPriceError ? `${id}-avgPrice-error` : pairErrorId}
           />
@@ -64,7 +63,6 @@ export function InitialHoldingsSection({ loading, caption, error, validateOnChan
             onBlur={quantity.field.onBlur}
             unit="주"
             disabled={loading}
-            unitClassName="ml-1.5"
             errorId={quantityError ? `${id}-quantity-error` : pairErrorId}
           />
           {quantityError && <p id={`${id}-quantity-error`} role="alert" className="mt-1 text-sm text-status-error">{quantityError}</p>}

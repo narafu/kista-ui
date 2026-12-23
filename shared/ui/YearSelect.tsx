@@ -2,6 +2,7 @@
 
 import { useState } from 'react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { CONTROL_SIZE_CLASS } from '@/components/ui/control-size'
 import { cn } from '@shared/lib/utils'
 
 interface Props {
@@ -36,7 +37,8 @@ export function YearSelect({ value, onValueChange, today, label = '기준 연도
       <PopoverTrigger
         aria-label={`${label} ${value}년`}
         className={cn(
-          'flex h-9 max-lg:min-h-10 items-center gap-1.5 rounded-lg border border-border-input bg-transparent px-3 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+          'flex items-center gap-1.5 rounded-lg border border-border-input bg-transparent px-3 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50',
+          CONTROL_SIZE_CLASS.compact,
           className,
         )}
       >

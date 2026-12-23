@@ -123,8 +123,8 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           {/* 낭독은 건수만 — 금액을 고칠 때마다 문장 전체가 읽히지 않게 한다 */}
           <span aria-live="polite" className="font-semibold tabular-nums">{rows.includedCount}건</span> 등록
           {rows.changedCount > 0 && <span className="text-muted-foreground"> · 금액 바꾼 줄 {rows.changedCount}건</span>}
-          {rows.missingAmountCount > 0 && <span className="text-destructive"> · 금액이 빈 줄 {rows.missingAmountCount}건</span>}
-          {rows.overLimit && <span className="text-destructive"> · 자산과 거래는 각각 {BULK_REGISTER_MAX_ITEMS}건까지 한 번에 등록할 수 있습니다</span>}
+          {rows.missingAmountCount > 0 && <span className="text-status-error"> · 금액이 빈 줄 {rows.missingAmountCount}건</span>}
+          {rows.overLimit && <span className="text-status-error"> · 자산과 거래는 각각 {BULK_REGISTER_MAX_ITEMS}건까지 한 번에 등록할 수 있습니다</span>}
         </p>
         <Button onClick={submission.submit} disabled={submitDisabled}>
           일괄 등록하기

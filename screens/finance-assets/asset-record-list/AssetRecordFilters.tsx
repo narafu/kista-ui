@@ -49,21 +49,22 @@ export function AssetRecordFilters({
 
   return (
     <div className="grid grid-cols-2 gap-2 lg:flex lg:items-center lg:flex-wrap">
-      <CascadingCategorySelect levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
+      <CascadingCategorySelect size="compact" levels={cascadeLevels} path={categoryPath} onPathChange={onCategoryPathChange} className="w-full lg:w-36" />
       <Select items={assetClassOptions.map(([value, label]) => ({ value, label }))} value={assetClass} onValueChange={(value) => { if (value) onAssetClassChange(value) }}>
-        <SelectTrigger aria-label="자산군" className="w-full lg:w-32"><SelectValue /></SelectTrigger>
+        <SelectTrigger size="compact" aria-label="자산군" className="w-full lg:w-32"><SelectValue /></SelectTrigger>
         <SelectContent>
           {assetClassOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
         </SelectContent>
       </Select>
       <Select items={marketOptions.map(([value, label]) => ({ value, label }))} value={market} onValueChange={(value) => { if (value) onMarketChange(value) }}>
-        <SelectTrigger aria-label="시장" className="w-full lg:w-32"><SelectValue /></SelectTrigger>
+        <SelectTrigger size="compact" aria-label="시장" className="w-full lg:w-32"><SelectValue /></SelectTrigger>
         <SelectContent>
           {marketOptions.map(([value, label]) => <SelectItem key={value} value={value}>{label}</SelectItem>)}
         </SelectContent>
       </Select>
       {/* 메모 검색은 서버 파라미터가 없어 클라이언트에서 거른다(한 달 전량을 받아 둔 상태). 마크업은 거래 목록과 같다 */}
       <Input
+        size="compact"
         type="search"
         value={memoQuery}
         onChange={(e) => onMemoQueryChange(e.target.value)}

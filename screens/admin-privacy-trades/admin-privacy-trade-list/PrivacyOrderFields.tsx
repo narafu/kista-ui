@@ -26,15 +26,14 @@ export function PrivacyOrderFields({ control, prefix = '', showKind = true, comp
   const quantityRequired = orderRequiresQuantity(direction)
   const cls = compact ? 'space-y-1' : 'space-y-2'
   const label = (text: string) => (compact ? <span className="text-xs">{text}</span> : text)
-  const triggerCls = compact ? 'h-10 w-full' : 'h-11'
-  const inputCls = compact ? 'h-10' : 'h-11'
+  const size = compact ? 'compact' : 'form'
 
   const kind = (
     <>
       <FormField control={control} name={`${prefix}direction`} id={`${prefix}direction`} label={label('방향')} className={cls}>
         {(f) => (
           <Select items={directionItems} value={f.value} onValueChange={(v) => { if (v) f.onChange(v) }}>
-            <SelectTrigger id={f.id} className={triggerCls} disabled={disabled}><SelectValue /></SelectTrigger>
+            <SelectTrigger id={f.id} size={size} className={compact ? 'w-full' : undefined} disabled={disabled}><SelectValue /></SelectTrigger>
             <SelectContent>
               {directionItems.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}
             </SelectContent>
@@ -44,7 +43,7 @@ export function PrivacyOrderFields({ control, prefix = '', showKind = true, comp
       <FormField control={control} name={`${prefix}orderType`} id={`${prefix}orderType`} label={label('유형')} className={cls}>
         {(f) => (
           <Select items={orderTypeItems} value={f.value} onValueChange={(v) => { if (v) f.onChange(v) }}>
-            <SelectTrigger id={f.id} className={triggerCls} disabled={disabled}><SelectValue /></SelectTrigger>
+            <SelectTrigger id={f.id} size={size} className={compact ? 'w-full' : undefined} disabled={disabled}><SelectValue /></SelectTrigger>
             <SelectContent>
               {orderTypeItems.map((i) => <SelectItem key={i.value} value={i.value}>{i.label}</SelectItem>)}
             </SelectContent>
@@ -58,10 +57,10 @@ export function PrivacyOrderFields({ control, prefix = '', showKind = true, comp
     <>
       {showKind && (compact ? kind : <div className="grid grid-cols-2 gap-3">{kind}</div>)}
       <FormField control={control} name={`${prefix}price`} id={`${prefix}price`} label={label('가격')} required className={cls}>
-        {(f) => <Input {...f} type="number" step="0.01" min="0.01" disabled={disabled} className={inputCls} />}
+        {(f) => <Input {...f} type="number" step="0.01" min="0.01" disabled={disabled} size={size} />}
       </FormField>
       <FormField control={control} name={`${prefix}quantity`} id={`${prefix}quantity`} label={label(quantityRequired ? '수량' : '수량 (없으면 비움)')} required={quantityRequired} className={cls}>
-        {(f) => <Input {...f} type="number" step="1" min="1" disabled={disabled} className={inputCls} />}
+        {(f) => <Input {...f} type="number" step="1" min="1" disabled={disabled} size={size} />}
       </FormField>
     </>
   )

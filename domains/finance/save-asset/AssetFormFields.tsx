@@ -29,14 +29,14 @@ export function ComboField({ control, placeholder, suggestions, disabled }: Comb
             items={suggestions.map((s) => ({ value: s, label: s }))}
             onValueChange={(next: string | null) => { if (next) f.onChange(next) }}
           >
-            <SelectTrigger aria-label="운용전략 목록에서 선택" className="w-32 h-11 shrink-0" disabled={disabled}>
+            <SelectTrigger aria-label="운용전략 목록에서 선택" className="w-32 shrink-0" disabled={disabled}>
               <SelectValue>목록</SelectValue>
             </SelectTrigger>
             <SelectContent>
               {suggestions.map((s) => <SelectItem key={s} value={s}>{s}</SelectItem>)}
             </SelectContent>
           </Select>
-          <Input {...f} placeholder={placeholder} disabled={disabled} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11 flex-1" />
+          <Input {...f} placeholder={placeholder} disabled={disabled} maxLength={FINANCE_NAME_MAX_LENGTH} className="flex-1" />
         </div>
       )}
     </FormField>
@@ -53,7 +53,7 @@ export function MarketAssetClassFields({ control, meta, disabled }: { control: C
             value={f.value}
             onValueChange={(value) => { if (value) f.onChange(value) }}
           >
-            <SelectTrigger id={f.id} className="w-full h-11" disabled={disabled}>
+            <SelectTrigger id={f.id} className="w-full" disabled={disabled}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -70,7 +70,7 @@ export function MarketAssetClassFields({ control, meta, disabled }: { control: C
             value={f.value}
             onValueChange={(value) => { if (value) f.onChange(value) }}
           >
-            <SelectTrigger id={f.id} className="w-full h-11" disabled={disabled}>
+            <SelectTrigger id={f.id} className="w-full" disabled={disabled}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -105,7 +105,7 @@ export function AccountField({ control, accounts, accountsByType, keptAccount, d
             value={f.value}
             onValueChange={(next) => { if (next) f.onChange(next) }}
           >
-            <SelectTrigger id={f.id} className="w-full h-11" disabled={disabled}>
+            <SelectTrigger id={f.id} className="w-full" disabled={disabled}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -124,7 +124,7 @@ export function AccountField({ control, accounts, accountsByType, keptAccount, d
               )}
             </SelectContent>
           </Select>
-          {loadFailed && <p className="text-xs text-destructive">계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>}
+          {loadFailed && <p className="text-xs text-status-error">계좌 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>}
         </>
       )}
     </FormField>

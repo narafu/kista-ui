@@ -26,7 +26,9 @@ const tokenSelectors = [
   { selector: 'Literal[value=/-\\[var\\(--|-\\(--/], TemplateElement[value.raw=/-\\[var\\(--|-\\(--/]', message: '디자인 토큰은 이름 유틸리티로 쓴다(text-status-error, rounded-xl 등). 없으면 app/globals.css @theme에 별칭을 더한다.' },
 ]
 const fontWeightSelector = { selector: 'Literal[value=/font-\\[\\d+\\]/], TemplateElement[value.raw=/font-\\[\\d+\\]/]', message: '글자 굵기는 이름 유틸리티로 쓴다(font-extrabold 등).' }
-const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors] })
+// 입력칸 높이는 size로만 고른다 — 화면마다 h-*를 적어 32·36·40·44·48px가 섞인 적이 있다
+const controlHeightSelector = { selector: "JSXOpeningElement[name.name=/^(Input|SecretInput|SelectTrigger|YearMonthSelect|YearSelect|KrwAmountField|CascadingCategorySelect)$/] > JSXAttribute[name.name='className'] Literal[value=/(^|\\s)h-\\d/]", message: '입력칸·선택 상자 높이는 size(form·compact)로 고른다(components/ui/control-size.ts).' }
+const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors, controlHeightSelector] })
 const restrict = (...selectors) => restrictExact(...selectors, fontWeightSelector)
 
 // 범위 경계(03): app → screens → domains → shared. 도메인은 아래 표의 앞쪽 도메인만 import한다(순환 방지).

@@ -136,7 +136,7 @@ export function PrivacyBaseChart({ range, from, to }: Props) {
           {/* 현재 PRIVACY는 SOXL 한 종목뿐이라 고를 게 있을 때만 보인다 — 종목명은 가격 패널 제목에 나온다 */}
           {tickers.length > 1 && (
             <Select value={ticker} onValueChange={pickTicker}>
-              <SelectTrigger aria-label="종목" className="w-28"><SelectValue /></SelectTrigger>
+              <SelectTrigger size="compact" aria-label="종목" className="w-28"><SelectValue /></SelectTrigger>
               <SelectContent>
                 {tickers.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
               </SelectContent>
