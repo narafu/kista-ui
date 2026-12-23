@@ -16,6 +16,7 @@ interface HistoryQueryResult {
   cycleHistory: CycleHistoryItem[]
   isLoading: boolean
   isError?: boolean
+  error?: unknown
   isFetchNextPageError?: boolean
   fetchNextPage: () => void
   hasNextPage?: boolean
@@ -57,7 +58,7 @@ export function CycleHistoryTable({ title, id, useHistoryQuery, emptyIdMessage }
   const { rangeType, customFrom, customTo, setRangeType, setCustomFrom, setCustomTo } = useUrlRange('cyc')
   const baseParams = resolveRangeStrict(rangeType, customFrom, customTo)
   const params = baseParams !== null ? { ...baseParams, size: PAGE_SIZE } : null
-  const { cycleHistory, isLoading, isError, isFetchNextPageError, fetchNextPage, hasNextPage, isFetchingNextPage } = useHistoryQuery(id, params)
+  const { cycleHistory, isLoading, isError, error, isFetchNextPageError, fetchNextPage, hasNextPage, isFetchingNextPage } = useHistoryQuery(id, params)
 
   if (!id && emptyIdMessage) {
     return (
@@ -93,6 +94,7 @@ export function CycleHistoryTable({ title, id, useHistoryQuery, emptyIdMessage }
           rowKey={entryKey}
           isLoading={isLoading}
           isError={isError}
+          error={error}
           errorMessage="잔고 이력을 불러오지 못했습니다."
           empty="잔고 이력이 없습니다."
           groupBy={{ header: '날짜', key: (item) => fmtDate(item.createdAt) }}
