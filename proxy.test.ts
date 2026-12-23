@@ -292,4 +292,49 @@ describe('proxy', () => {
     expect(stay.headers.get('location')).toBeNull()
     expect(fetchMock).not.toHaveBeenCalled()
   })
+
+  describe('CSP nonce', () => {
+    const REPORT_ONLY = 'content-security-policy-report-only'
+    const nonceOf = (policy: string | null) => policy?.match(/'nonce-([^']+)'/)?.[1]
+
+    it('운영에서는 요청마다 다른 nonce를 응답 정책과 렌더링에 같은 값으로 넘긴다', async () => {
+      vi.stubEnv('NODE_ENV', 'production')
+      const first = await proxy(makeRequest('/login'))
+      const second = await proxy(makeRequest('/login'))
+
+      const nonce = nonceOf(first.headers.get(REPORT_ONLY))
+      expect(nonce).toBeTruthy()
+      expect(nonceOf(second.headers.get(REPORT_ONLY))).not.toBe(nonce)
+      // NextResponse.next({ request })가 덮어쓴 요청 헤더는 x-middleware-request-*로 실린다
+      expect(first.headers.get('x-middleware-request-x-nonce')).toBe(nonce)
+      expect(nonceOf(first.headers.get('x-middleware-request-content-security-policy'))).toBe(nonce)
+    })
+
+    it('nonce 정책의 script-src는 인라인 전체 허용을 두지 않는다', async () => {
+      vi.stubEnv('NODE_ENV', 'production')
+      const policy = (await proxy(makeRequest('/login'))).headers.get(REPORT_ONLY)!
+      expect(policy.split('; ').find((d) => d.startsWith('script-src'))).not.toContain('unsafe-inline')
+    })
+
+    it('요청이 보낸 nonce·정책 헤더는 쓰지 않는다', async () => {
+      vi.stubEnv('NODE_ENV', 'production')
+      const res = await proxy(makeRequest('/login', {}, { 'x-nonce': 'evil', 'content-security-policy': "script-src 'nonce-evil'" }))
+      expect(res.headers.get('x-middleware-request-x-nonce')).not.toBe('evil')
+      expect(res.headers.get('x-middleware-request-content-security-policy')).not.toContain('evil')
+    })
+
+    it('AT를 갱신한 요청에도 nonce가 렌더링까지 간다', async () => {
+      vi.stubEnv('NODE_ENV', 'production')
+      vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+      stubFetch({ refresh: () => refreshOk(VALID_AT) })
+      const res = await proxy(makeRequest('/settings', { 'kista-token': EXPIRED_AT, refresh_token: 'rt' }))
+      expect(res.headers.get('x-middleware-request-x-nonce')).toBe(nonceOf(res.headers.get(REPORT_ONLY)))
+      expect(res.headers.getSetCookie().some((c) => c.startsWith('kista-token='))).toBe(true)
+    })
+
+    it('개발 서버에는 붙이지 않는다', async () => {
+      const res = await proxy(makeRequest('/login'))
+      expect(res.headers.get(REPORT_ONLY)).toBeNull()
+    })
+  })
 })

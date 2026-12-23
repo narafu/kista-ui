@@ -29,7 +29,7 @@ function report(input: ReturnType<typeof toClientErrorInput>, filename?: string)
 // CSP 위반 보고에 실을 주소는 쿼리·해시를 뗀다 — 토큰·검색어 같은 값이 오류 로그에 남지 않게 한다
 const withoutQuery = (uri: string) => uri.split(/[?#]/)[0]
 
-// CSP Report-Only 위반을 오류 로그로 모은다 — 콘솔에만 남으면 강제 전환 시점을 판단할 수 없다.
+// CSP 위반(차단·Report-Only 둘 다)을 오류 로그로 모은다 — 콘솔에만 남으면 막힌 기능과 nonce 정책의 전환 시점을 알 수 없다.
 // 확장이 주입한 리소스·스크립트의 위반은 앱 정책과 무관해 보내지 않는다
 function reportCspViolation(directive: string, blockedUrl: string, sourceFile: string) {
   if (EXTENSION_URL.test(blockedUrl) || EXTENSION_URL.test(sourceFile)) return

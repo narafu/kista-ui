@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 // 스모크(playwright.smoke.config.ts) 중 서버 쪽 api 호출이 없는 경로 — 대역 api 응답에 기대지 않는다.
 // 빌드·proxy 인증 가드·로그인 화면이 깨지면 여기서 잡는다. 서버가 api를 부르는 화면의 골격은 fake-api.spec.ts가 본다
 
-// CSP(운영은 Report-Only)가 막았을 리소스를 모은다 — 위반이 있으면 강제 전환 때 화면이 깨진다
+// CSP가 막은 리소스(차단 정책)와 막았을 리소스(nonce Report-Only 정책)를 함께 모은다
 async function watchCspViolations(page: Page) {
   const found: string[] = []
   // 화면이 이동해도 모은 값이 남게 테스트 쪽 배열에 쌓는다
@@ -43,6 +43,16 @@ test.describe('api 없는 스모크', () => {
     expect(violations).toEqual([])
   })
 
+  test('차단하는 CSP와 요청마다 바뀌는 nonce 정책을 함께 보낸다', async ({ request }) => {
+    const headersOf = async (path: string) => (await request.get(path)).headers()
+    const [first, second, worker] = [await headersOf('/login'), await headersOf('/login'), await headersOf('/firebase-messaging-sw.js')]
+    expect(first['content-security-policy']).toContain("default-src 'self'")
+    expect(first['content-security-policy-report-only']).toMatch(/script-src 'self' 'nonce-[^']+'/)
+    expect(second['content-security-policy-report-only']).not.toBe(first['content-security-policy-report-only'])
+    // 서비스 워커는 자기 응답의 정책을 따른다 — Firebase 스크립트를 받지 못하면 푸시 알림이 끊긴다
+    expect(worker['content-security-policy']).toContain('https://www.gstatic.com')
+  })
+
   // 이 화면은 zod를 싣는다 — zod의 eval 시험이 꺼져 있는지(instrumentation-client.ts)도 함께 본다
   test('승인 대기 화면은 CSP 위반 없이 그려진다', async ({ page }) => {
     const violations = await watchCspViolations(page)
@@ -57,7 +67,7 @@ test.describe('api 없는 스모크', () => {
     expect(res.status()).toBe(404)
   })
 
-  // 404 HTML은 빌드 때 한 번 만들어져 주소를 모른다 — 주소를 첫 렌더에 그리면 hydration이 깨진다(React #418)
+  // 서버의 404 렌더는 주소를 모른다 — 주소를 첫 렌더에 그리면 hydration이 깨진다(React #418)
   test('404 화면은 hydration 오류 없이 요청한 주소를 보여준다', async ({ page }) => {
     const errors: string[] = []
     page.on('pageerror', (e) => { errors.push(e.message) })

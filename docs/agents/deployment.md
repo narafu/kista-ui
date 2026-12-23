@@ -28,5 +28,5 @@ kista-ui는 OCI(Oracle Cloud, arm64) 단일 인스턴스 `kista-api-server`에�
 - 배포 파일·롤백 runbook: `deploy/server/README.md`가 SSOT, 워크플로는 `.github/workflows/server-deploy.yml`
 - 도메인: apex `kista-app.com` (kista-api `api.kista-app.com`, fida `fida.kista-app.com`와 구분)
 - 헬스체크 대상: `app/api/health/route.ts` — 인증 불필요, Caddy·Docker healthcheck 공용
-- 보안 헤더: 공용 헤더(HSTS 등)는 kista-infra Caddyfile `(site)` snippet 소유. 앱은 `next.config.ts`에서 운영 빌드에만 `Content-Security-Policy-Report-Only`를 붙이고 `X-Powered-By`를 끈다. `instrumentation-client.ts`가 zod의 eval 시험을 꺼 `script-src eval` 위반을 막는다. 관리자 오류 로그(`CspViolation`)와 운영 콘솔에 CSP 위반이 없으면 Report-Only를 `Content-Security-Policy`로 바꾼다(Caddy가 CSP를 따로 붙이면 둘 다 적용되니 한 곳만 둔다)
+- 보안 헤더: 공용 헤더(HSTS 등)는 kista-infra Caddyfile `(site)` snippet 소유. 앱은 운영 빌드에만 CSP를 두 벌 보내고(정책은 `shared/lib/csp.ts`) `X-Powered-By`를 끈다. 막는 정책(`Content-Security-Policy`, 인라인 스크립트 허용)은 `next.config.ts`가 모든 응답에, 요청마다 바뀌는 nonce 정책(`Content-Security-Policy-Report-Only`)은 `proxy.ts`가 화면 응답에 붙인다. 인라인 스크립트를 새로 넣으면 루트 레이아웃이 받는 nonce를 단다. `instrumentation-client.ts`가 zod의 eval 시험을 꺼 `script-src eval` 위반을 막는다. 관리자 오류 로그(`CspViolation`)와 운영 콘솔에 위반이 없으면 nonce 정책도 `Content-Security-Policy`로 바꾼다(Caddy가 CSP를 따로 붙이면 함께 적용되니 거기에는 두지 않는다). 되돌릴 때는 헤더 이름을 `-Report-Only`로 바꿔 배포한다
 - 세부 절차는 `deploy/server/README.md`가 SSOT — 이 문서에는 요약만 유지
