@@ -154,6 +154,21 @@ describe('BacktestForm DCA', () => {
   })
 })
 
+describe('BacktestForm 평단가·수량 짝', () => {
+  it('평단가만 넣고 실행하면 수량 칸으로 가고, 평단가를 지우면 오류도 사라진다', async () => {
+    const { requests, user } = setup()
+
+    await user.type(screen.getByLabelText('평단가'), '87.5')
+    await user.click(screen.getByRole('button', { name: '실행' }))
+    await waitFor(() => expect(screen.getByLabelText('수량')).toHaveFocus())
+    expect(screen.getByLabelText('수량')).toBeInvalid()
+    expect(requests).toHaveLength(0)
+
+    await user.clear(screen.getByLabelText('평단가'))
+    await waitFor(() => expect(screen.getByLabelText('수량')).toBeValid())
+  })
+})
+
 describe('BacktestForm 지난 실행 오류', () => {
   const detail = '예수금 또는 기존 보유(수량·평균단가) 중 하나는 있어야 합니다.'
 

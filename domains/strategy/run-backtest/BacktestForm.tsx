@@ -124,6 +124,11 @@ export function BacktestForm({ backtest }: Props) {
           <FormField control={form.control} name="initialAvgPrice" id="backtestAvgPrice" label="평단가" labelClassName={FORM_FIELD_LABEL_CLASS}>
             {(f) => (
               <AmountInput {...amountFieldProps(f)}
+                onChange={(v) => {
+                  f.onChange(v)
+                  // 수량 칸 오류는 평단가와의 짝으로 정해진다 — 평단가를 지우면 함께 사라지게 다시 본다
+                  if (form.getFieldState('initialHoldings').error) void form.trigger('initialHoldings')
+                }}
                 unit="USD" unitClassName="ml-1.5" currency="USD" disabled={disabled} />
             )}
           </FormField>
