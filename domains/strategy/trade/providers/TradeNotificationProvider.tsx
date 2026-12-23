@@ -2,6 +2,7 @@
 
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
+import { refreshSession } from '@shared/lib/auth/browserSession'
 import { TradeToast } from './TradeToast'
 import type { TradeEvent } from '@domains/strategy/trade/model/types'
 
@@ -36,8 +37,12 @@ export function TradeNotificationProvider({ onTrade, onResync }: Props) {
     let hiddenClose: ReturnType<typeof setTimeout> | undefined
     let attempt = 0
     let connectedOnce = false
-    // auth-error — 다시 보일 때까지 열지 않는다(무한 401 루프 방지). 가려진 사이 토큰이 갱신됐을 수 있어 다시 보이면 한 번 더 시도한다
+    // 갱신이 거절됐거나 갱신해도 auth-error거나 상태·역할이 바뀌었다 — 다시 보일 때까지 열지 않는다(무한 401 루프 방지). 가려진 사이 토큰이 갱신됐을 수 있어 다시 보이면 한 번 더 시도한다
     let stopped = false
+    let refreshing = false
+    // 갱신한 뒤 연결이 아직 안정되지 않았다 — 이때 온 auth-error는 갱신으로 풀리지 않는다
+    let refreshed = false
+    let unmounted = false
 
     function close() {
       source?.close()
@@ -49,12 +54,15 @@ export function TradeNotificationProvider({ onTrade, onResync }: Props) {
 
     function connect() {
       close()
-      if (stopped || document.visibilityState === 'hidden') return
+      if (stopped || refreshing || document.visibilityState === 'hidden') return
       const es = new EventSource('/api/trades/stream')
       source = es
 
       es.onopen = () => {
-        stable = setTimeout(() => { attempt = 0 }, STABLE_MS)
+        stable = setTimeout(() => {
+          attempt = 0
+          refreshed = false
+        }, STABLE_MS)
         if (connectedOnce) resync = setTimeout(handleResync, RESYNC_DELAY_MS)
         connectedOnce = true
       }
@@ -73,16 +81,37 @@ export function TradeNotificationProvider({ onTrade, onResync }: Props) {
         }
       })
 
-      es.addEventListener('auth-error', () => {
-        stopped = true
+      es.addEventListener('auth-error', (e: MessageEvent) => {
         close()
+        // 상태·역할이 바뀌었다 — 여기서 갱신하면 다음 $api 조회가 401을 받지 않아 화면을 다시 부르지 않는다(fetchWithSession의 reloadOnStale).
+        // 갱신과 새로고침을 $api에 맡기고 멈춘다
+        if (refreshed || e.data === 'TOKEN_STALE_ROLE') stopped = true
+        else void refreshThenConnect()
       })
 
-      es.onerror = () => {
-        close()
-        const delay = Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS)
-        attempt += 1
-        retry = setTimeout(connect, delay)
+      es.onerror = reconnectLater
+    }
+
+    function reconnectLater() {
+      close()
+      const delay = Math.min(RECONNECT_BASE_MS * 2 ** attempt, RECONNECT_MAX_MS)
+      attempt += 1
+      retry = setTimeout(connect, delay)
+    }
+
+    // 스트림은 $api를 거치지 않아 401 갱신을 여기서 한다. 거절돼도 로그아웃하지 않는다(다음 $api 요청이 맡는다)
+    async function refreshThenConnect() {
+      refreshing = true
+      const outcome = await refreshSession()
+      refreshing = false
+      if (unmounted) return
+      if (outcome === 'ok') {
+        refreshed = true
+        connect()
+      } else if (outcome === 'unavailable') {
+        reconnectLater()
+      } else {
+        stopped = true
       }
     }
 
@@ -93,6 +122,7 @@ export function TradeNotificationProvider({ onTrade, onResync }: Props) {
         return
       }
       stopped = false
+      refreshed = false
       if (!source) connect()
     }
 
@@ -100,6 +130,7 @@ export function TradeNotificationProvider({ onTrade, onResync }: Props) {
     document.addEventListener('visibilitychange', onVisibilityChange)
 
     return () => {
+      unmounted = true
       document.removeEventListener('visibilitychange', onVisibilityChange)
       clearTimeout(hiddenClose)
       close()

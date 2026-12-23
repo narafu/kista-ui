@@ -3,8 +3,11 @@ import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { TradeNotificationProvider } from './TradeNotificationProvider'
 import type { TradeEvent } from '@domains/strategy/trade/model/types'
 import { TradeToast } from './TradeToast'
+import type { RefreshOutcome } from '@shared/lib/auth/browserSession'
 
-const { refreshMock, toastCustomMock } = vi.hoisted(() => ({ refreshMock: vi.fn(), toastCustomMock: vi.fn() }))
+const { refreshMock, toastCustomMock, refreshSessionMock } = vi.hoisted(() => ({
+  refreshMock: vi.fn(), toastCustomMock: vi.fn(), refreshSessionMock: vi.fn<() => Promise<RefreshOutcome>>(),
+}))
 
 // 체결 시 서버 렌더 재요청(router.refresh)을 하지 않는다는 회귀 방지용
 vi.mock('next/navigation', () => ({
@@ -14,6 +17,8 @@ vi.mock('next/navigation', () => ({
 vi.mock('sonner', () => ({
   toast: { custom: toastCustomMock },
 }))
+
+vi.mock('@shared/lib/auth/browserSession', () => ({ refreshSession: refreshSessionMock }))
 
 // vitest.setup.ts의 MockEventSource 참조
 declare const EventSource: {
@@ -35,6 +40,7 @@ describe('TradeNotificationProvider', () => {
   beforeEach(() => {
     refreshMock.mockClear()
     toastCustomMock.mockClear()
+    refreshSessionMock.mockReset().mockResolvedValue('rejected')
     EventSource.instances = []
   })
 
@@ -174,16 +180,124 @@ describe('TradeNotificationProvider', () => {
       expect(EventSource.instances).toHaveLength(3)
     })
 
-    it('auth-error 뒤에는 멈추고, 다시 보이면 한 번 더 시도한다(가려진 사이 토큰이 갱신됐을 수 있다)', () => {
-      render(<TradeNotificationProvider />)
-      EventSource.instances[0].emit('auth-error', '')
-      vi.advanceTimersByTime(60_000)
-      expect(EventSource.instances).toHaveLength(1)
+    describe('auth-error', () => {
+      const authError = async (index: number) => {
+        EventSource.instances[index].onopen?.(new Event('open'))
+        EventSource.instances[index].emit('auth-error', '')
+        await vi.advanceTimersByTimeAsync(0) // 갱신 결과까지
+      }
 
-      setVisibility('hidden')
-      setVisibility('visible')
+      it('세션을 갱신하고 바로 다시 연결한다', async () => {
+        refreshSessionMock.mockResolvedValue('ok')
+        render(<TradeNotificationProvider />)
+        await authError(0)
 
-      expect(EventSource.instances).toHaveLength(2)
+        expect(refreshSessionMock).toHaveBeenCalledTimes(1)
+        expect(EventSource.instances).toHaveLength(2)
+      })
+
+      it('갱신한 뒤 안정되기 전에 또 오면 갱신하지 않고 멈춘다', async () => {
+        refreshSessionMock.mockResolvedValue('ok')
+        render(<TradeNotificationProvider />)
+        await authError(0)
+        await authError(1)
+        await vi.advanceTimersByTimeAsync(60_000)
+
+        expect(refreshSessionMock).toHaveBeenCalledTimes(1)
+        expect(EventSource.instances).toHaveLength(2)
+      })
+
+      it('갱신한 연결이 안정된 뒤 다시 만료되면 또 갱신한다', async () => {
+        refreshSessionMock.mockResolvedValue('ok')
+        render(<TradeNotificationProvider />)
+        await authError(0)
+        EventSource.instances[1].onopen?.(new Event('open'))
+        await vi.advanceTimersByTimeAsync(10_000)
+        await authError(1)
+
+        expect(refreshSessionMock).toHaveBeenCalledTimes(2)
+        expect(EventSource.instances).toHaveLength(3)
+      })
+
+      it('갱신 결과를 모르면 재연결 간격을 늘려 가며 다시 시도한다', async () => {
+        refreshSessionMock.mockResolvedValue('unavailable')
+        render(<TradeNotificationProvider />)
+        await authError(0)
+        await vi.advanceTimersByTimeAsync(999)
+        expect(EventSource.instances).toHaveLength(1)
+        await vi.advanceTimersByTimeAsync(1)
+        expect(EventSource.instances).toHaveLength(2)
+
+        await authError(1)
+        expect(refreshSessionMock).toHaveBeenCalledTimes(2)
+        await vi.advanceTimersByTimeAsync(1999)
+        expect(EventSource.instances).toHaveLength(2)
+        await vi.advanceTimersByTimeAsync(1)
+        expect(EventSource.instances).toHaveLength(3)
+      })
+
+      it('갱신이 거절되면 멈추고, 다시 보이면 한 번 더 시도한다(가려진 사이 토큰이 갱신됐을 수 있다)', async () => {
+        render(<TradeNotificationProvider />)
+        await authError(0)
+        await vi.advanceTimersByTimeAsync(60_000)
+        expect(EventSource.instances).toHaveLength(1)
+
+        setVisibility('hidden')
+        setVisibility('visible')
+
+        expect(EventSource.instances).toHaveLength(2)
+      })
+
+      it('상태·역할이 바뀐 거절이면 갱신하지 않고 멈춘다 — $api가 갱신하고 화면을 다시 부르게 둔다', async () => {
+        refreshSessionMock.mockResolvedValue('ok')
+        render(<TradeNotificationProvider />)
+        EventSource.instances[0].emit('auth-error', 'TOKEN_STALE_ROLE')
+        await vi.advanceTimersByTimeAsync(60_000)
+
+        expect(refreshSessionMock).not.toHaveBeenCalled()
+        expect(EventSource.instances).toHaveLength(1)
+      })
+
+      describe('갱신을 기다리는 동안', () => {
+        let finish: (outcome: RefreshOutcome) => void
+        beforeEach(() => {
+          refreshSessionMock.mockReturnValue(new Promise((resolve) => { finish = resolve }))
+        })
+
+        it.each(['ok', 'unavailable'] as const)('언마운트되면 연결하지 않는다 (%s)', async (outcome) => {
+          const { unmount } = render(<TradeNotificationProvider />)
+          await authError(0)
+          unmount()
+          finish(outcome)
+          await vi.advanceTimersByTimeAsync(60_000)
+
+          expect(EventSource.instances).toHaveLength(1)
+        })
+
+        it('가려지면 연결하지 않고, 다시 보이면 연결한다', async () => {
+          render(<TradeNotificationProvider />)
+          await authError(0)
+          setVisibility('hidden')
+          finish('ok')
+          await vi.advanceTimersByTimeAsync(60_000)
+          expect(EventSource.instances).toHaveLength(1)
+
+          setVisibility('visible')
+          expect(EventSource.instances).toHaveLength(2)
+        })
+
+        it('가려졌다 다시 보여도 갱신이 끝난 뒤 한 번만 연결한다', async () => {
+          render(<TradeNotificationProvider />)
+          await authError(0)
+          setVisibility('hidden')
+          setVisibility('visible')
+          expect(EventSource.instances).toHaveLength(1)
+
+          finish('ok')
+          await vi.advanceTimersByTimeAsync(0)
+          expect(EventSource.instances).toHaveLength(2)
+        })
+      })
     })
   })
 })

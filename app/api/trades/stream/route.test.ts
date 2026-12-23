@@ -51,4 +51,18 @@ describe('/api/trades/stream GET', () => {
     expect(res.headers.get('Content-Type')).toBe('text/event-stream')
     expect(await res.text()).toBe('data: hi\n\n')
   })
+
+  it.each([
+    [401, { error: 'TOKEN_STALE_ROLE' }, 'TOKEN_STALE_ROLE'],
+    [401, { error: 'TOKEN_BLACKLISTED' }, 'unauthorized'],
+    [403, null, 'unauthorized'],
+  ])('업스트림 %i %j는 auth-error(%s)로 알린다', async (status, body, reason) => {
+    undiciFetchMock.mockResolvedValue(new Response(body && JSON.stringify(body), { status }))
+
+    const { GET } = await import('./route')
+    const res = await GET(request())
+
+    expect(res.status).toBe(200)
+    expect(await res.text()).toBe(`event: auth-error\ndata: ${reason}\n\n`)
+  })
 })
