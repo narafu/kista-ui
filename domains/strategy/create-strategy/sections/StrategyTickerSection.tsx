@@ -2,6 +2,7 @@
 
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
+import { ReadOnlyBox } from './ReadOnlyBox'
 import { fmtUsd } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import type { Strategy } from '@domains/strategy/model/types'
@@ -62,16 +63,14 @@ export function StrategyTickerSection({
           })}
         </div>
       ) : fixedCode ? (
-        <div className="flex items-center justify-between px-[14px] py-3 rounded-sm border border-border bg-muted">
-          <div className="flex items-center gap-2.5">
-            <span className="text-sm font-extrabold">{fixedCode}</span>
-          </div>
+        <ReadOnlyBox className="flex items-center justify-between">
+          <span className="text-sm font-extrabold">{fixedCode}</span>
           {fixedPrice !== null && (
             <span className="text-sm text-muted-foreground tabular-nums">
               ${fmtUsd(fixedPrice)}
             </span>
           )}
-        </div>
+        </ReadOnlyBox>
       ) : (
         <p className="text-sm text-muted-foreground">
           선택 가능한 종목이 없습니다.

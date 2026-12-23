@@ -1,5 +1,6 @@
 import { Amount } from '@shared/ui/Amount'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
+import { ReadOnlyBox } from './ReadOnlyBox'
 
 interface Props {
   type: string
@@ -18,12 +19,12 @@ export function ReadOnlySeedSection({ type, initialDeposit, ledgerDeposit }: Pro
         예수금
       </StrategyFieldLabel>
 
-      <div className="rounded-sm border border-border bg-card px-[14px] py-3">
+      <ReadOnlyBox>
         <div className="text-sm text-muted-foreground">{isDca ? '현재 장부 예수금' : '시작 예수금'}</div>
         <div className="text-base font-bold text-foreground mt-1">
           {amount != null ? <Amount value={amount} currency="USD" /> : '미설정'}
         </div>
-      </div>
+      </ReadOnlyBox>
     </div>
   )
 }

@@ -10,7 +10,7 @@ import { StrategyValidationWarnings, cashWarningOf, withoutCashWarning } from '@
 import { type Strategy } from '@domains/strategy/model/types'
 import type { BrokerCode } from '@domains/account/model/types'
 import { useStrategyForm } from './model/useStrategyForm'
-import type { StrategyReasonField, UseStrategyFormReturn } from './model/strategyFormTypes'
+import type { UseStrategyFormReturn } from './model/strategyFormTypes'
 import type { StrategyFormValues } from './model/strategyFormSchema'
 import type { VrFields } from './model/vrFields'
 import { StrategyTypeSection } from './sections/StrategyTypeSection'
@@ -200,7 +200,7 @@ export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }
   // SeedSection·DcaSection이 예수금 입력 칸을 그리는 조건과 같다
   const seedInputShown = !initial || (type !== 'DCA' && model.canEditSeed)
   const footer = <Footer model={model} onCancel={onCancel} initial={initial} seedInputShown={seedInputShown} />
-  const fieldError = (f: StrategyReasonField) => (model.submitDisabledField === f ? model.submitDisabledReason ?? undefined : undefined)
+  const reasons = model.fieldReasons
 
   return (
     <FormProvider {...form}>
@@ -230,17 +230,17 @@ export function StrategyForm({ accountId, broker, initial, onSuccess, onCancel }
               loading={form.isPending}
               onTickerChange={(code) => form.setValue('ticker', code)}
               customizable={model.tickerCustomizable}
-              error={fieldError('ticker')}
+              error={reasons.ticker}
             />
 
-            {!initial && <InitialHoldingsSection loading={form.isPending} error={form.formState.errors.initialAvgPrice || form.formState.errors.initialHoldings ? undefined : fieldError('holdings')} />}
-            {!initial && <ScheduledStartSection loading={form.isPending} error={fieldError('scheduledStart')} />}
+            {!initial && <InitialHoldingsSection loading={form.isPending} error={form.formState.errors.initialAvgPrice || form.formState.errors.initialHoldings ? undefined : reasons.holdings} />}
+            {!initial && <ScheduledStartSection loading={form.isPending} error={reasons.scheduledStart} />}
 
-            <VrSection model={model} recurringError={fieldError('recurring')} />
+            <VrSection model={model} recurringError={reasons.recurring} />
 
             <SeedSection model={model} initial={initial} />
 
-            <InfiniteSettings model={model} reinvestPercentError={fieldError('reinvestPercent')} />
+            <InfiniteSettings model={model} reinvestPercentError={reasons.reinvestPercent} />
 
             {footer}
           </form>

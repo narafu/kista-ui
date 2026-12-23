@@ -88,14 +88,14 @@ describe('InitialHoldingsSection', () => {
   it('평단가·수량 오류를 각 입력칸 아래에 함께 보여 주고 입력칸에 연결한다', () => {
     render(<Harness errors={{ initialAvgPrice: '평단가 오류', initialHoldings: '수량 오류' }} />)
     expect(getInputByLabelText('평단가')).toHaveAttribute('aria-invalid', 'true')
-    expect(getInputByLabelText('평단가')).toHaveAccessibleDescription('USD 평단가 오류')
+    expect(getInputByLabelText('평단가')).toHaveAccessibleDescription('USD 평단가 오류 이미 보유한 종목이 있을 때만 입력하세요.')
     expect(getInputByLabelText('수량')).toHaveAttribute('aria-invalid', 'true')
-    expect(getInputByLabelText('수량')).toHaveAccessibleDescription('주 수량 오류')
+    expect(getInputByLabelText('수량')).toHaveAccessibleDescription('주 수량 오류 이미 보유한 종목이 있을 때만 입력하세요.')
   })
 
   it('오류가 없으면 aria-invalid를 달지 않는다', () => {
     render(<Harness errors={{ initialHoldings: '수량 오류' }} />)
     expect(getInputByLabelText('평단가')).not.toHaveAttribute('aria-invalid')
-    expect(getInputByLabelText('평단가')).toHaveAccessibleDescription('USD')
+    expect(getInputByLabelText('평단가')).toHaveAccessibleDescription('USD 이미 보유한 종목이 있을 때만 입력하세요.')
   })
 })

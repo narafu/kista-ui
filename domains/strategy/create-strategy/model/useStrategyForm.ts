@@ -226,7 +226,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const preSubmitDisabled = isDca ? null : computeSubmitDisabled(guardInput)
 
   const untouchedLocal = revealed || isDca ? null : computeSubmitDisabled({ ...guardInput, revealInputReasons: false })
-  const { submitDisabled, shownDisabled } = resolveSubmitReason({
+  const { submitDisabled, shownDisabled, fieldReasons } = resolveSubmitReason({
     revealed, isDca, isVr, isEdit: !!initial, dcaRuleCount,
     fieldErrors: validation.current?.fieldErrors, preSubmitDisabled, untouchedLocal,
   })
@@ -290,6 +290,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     cannotSubmit,
     submitDisabledReason,
     submitDisabledField,
+    fieldReasons,
     seedCheck,
     retryValidation: () => { void validation.refetch() },
     warnings: validation.current?.warnings ?? [],

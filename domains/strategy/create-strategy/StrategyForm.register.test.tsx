@@ -9,6 +9,7 @@ import { StrategyForm } from './StrategyForm'
 
 // 실제 useStrategyForm·섹션을 함께 렌더해 등록 화면의 경고 표시 시점과 가용 예수금을 본다 — 네트워크 경계만 대역한다
 const cash = { value: 1000.5 as number | null }
+let fieldErrors: { field: string; detail: string }[]
 let requests: ApiRequest[]
 const created = () => requests.find((r) => r.method === 'POST' && r.path === '/api/accounts/a1/trading-cycles')
 
@@ -42,11 +43,12 @@ const selectType = (code: string) => fireEvent.click(screen.getByRole('button', 
 describe('전략 등록 화면의 입력값 경고', () => {
   beforeEach(() => {
     cash.value = 1000.5
+    fieldErrors = []
     ;({ requests } = mockApi({
       'GET /api/accounts/{accountId}/prices': { prices: [] },
       'POST /api/accounts/{accountId}/trading-cycle-validations': (req) => {
         const sent = req.body as { type: string } | null
-        return { fieldErrors: [], warnings: [], derived: { basePrice: 100, minSeed: sent?.type === 'VR' ? null : 500, skipReason: null, availableCash: cash.value } }
+        return { fieldErrors, warnings: [], derived: { basePrice: 100, minSeed: sent?.type === 'VR' ? null : 500, skipReason: null, availableCash: cash.value } }
       },
       'POST /api/accounts/{accountId}/trading-cycles': strategy(),
       'GET /api/trading-cycles': { items: [] },
@@ -65,8 +67,9 @@ describe('전략 등록 화면의 입력값 경고', () => {
     // 오류가 있는 칸으로 간다 — 사유는 칸의 설명(aria-describedby)으로도 읽힌다
     await waitFor(() => expect(seed()).toHaveFocus())
     expect(seed()).toHaveAccessibleDescription(/최소 투자금 미달/)
-    expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toBeInTheDocument()
     expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()
+    // 사유는 칸 아래 한 번만 — 버튼 위에 되풀이하지 않는다
+    expect(screen.queryByText(/이상이 필요합니다/)).not.toBeInTheDocument()
     expect(created()).toBeUndefined()
 
     selectType('VR')
@@ -78,12 +81,24 @@ describe('전략 등록 화면의 입력값 경고', () => {
     expect(screen.queryByText('최소 투자금 미달')).not.toBeInTheDocument()
   })
 
+  it('종목 거절은 예수금 미달로 제출이 막혀도 함께 보이고, 먼저 나오는 종목 사유로 포커스한다', async () => {
+    const detail = '같은 계좌에 이미 해당 종목 전략이 있습니다.'
+    fieldErrors = [{ field: 'ticker', detail }]
+    await renderForm()
+    expect(await screen.findByText(detail, {}, { timeout: 3000 })).toBeInTheDocument()
+
+    fireEvent.click(submit())
+    await waitFor(() => expect(screen.getByText(detail)).toHaveFocus())
+    expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()
+  })
+
   it('미달 금액을 입력하면 바로 보인다', async () => {
     await renderForm()
     await screen.findByText('최소 $500.00 (보유 평가금액 포함)', {}, { timeout: 3000 })
     fireEvent.change(seed(), { target: { value: '100' } })
-    expect(screen.getByText('최소 투자금 $500.00 이상이 필요합니다.')).toBeInTheDocument()
     expect(screen.getByText('최소 투자금 미달')).toBeInTheDocument()
+    // 사유는 칸 아래 한 번만 — 버튼 위에 되풀이하지 않는다
+    expect(screen.queryByText(/이상이 필요합니다/)).not.toBeInTheDocument()
   })
 
   it('VR 적립 금액을 입력하면 경고를 보인다 — 방식 선택만으로는 보이지 않는다', async () => {
@@ -105,7 +120,7 @@ describe('전략 등록 화면의 입력값 경고', () => {
     fireEvent.change(screen.getByLabelText('평단가'), { target: { value: '100' } })
     fireEvent.change(screen.getByLabelText('수량'), { target: { value: '1' } })
     selectType('INFINITE')
-    expect(await screen.findByText('최소 투자금 $500.00 이상이 필요합니다.', {}, { timeout: 3000 })).toBeInTheDocument()
+    expect(await screen.findByText('최소 투자금 미달', {}, { timeout: 3000 })).toBeInTheDocument()
   })
 
   it.each([

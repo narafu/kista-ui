@@ -1,37 +1,13 @@
-'use client'
+import Link from 'next/link'
+import { buttonVariants } from '@/components/ui/button-variants'
+import { LinkPendingIcon } from '@shared/ui/LinkPendingIcon'
 
-import { useTransition } from 'react'
-import { useRouter } from 'next/navigation'
-import { Plus } from 'lucide-react'
-import { Spinner } from '@shared/ui/Spinner'
-import { Button } from '@/components/ui/button'
-
-interface Props {
-  accountId: string
-  className?: string
-}
-
-export function NewStrategyButton({ accountId, className }: Props) {
-  const router = useRouter()
-  const [isPending, startTransition] = useTransition()
-
-  function handleClick() {
-    startTransition(() => router.push(`/accounts/${accountId}/strategies/new`))
-  }
-
+// 모양은 버튼이지만 이동이라 링크다 — 새 탭 열기·주소 복사가 된다(NewAccountButton과 같다)
+export function NewStrategyButton({ accountId }: { accountId: string }) {
   return (
-    <Button
-      variant="brand"
-      size="cta"
-      onClick={handleClick}
-      // native disabled면 포커스가 body로 빠져 이동 대기 중·모달을 닫은 뒤 이 버튼으로 복귀하지 못한다 —
-      // focusableWhenDisabled는 aria-disabled만 걸고 클릭·키 입력을 막는다
-      disabled={isPending}
-      focusableWhenDisabled
-      className={className}
-    >
-      {isPending ? <Spinner size={14} /> : <Plus className="size-3.5" />}
-      전략 추가
-    </Button>
+    <Link href={`/accounts/${accountId}/strategies/new`} className={buttonVariants({ variant: 'brand', size: 'cta' })}>
+      <LinkPendingIcon />
+      전략 등록
+    </Link>
   )
 }
