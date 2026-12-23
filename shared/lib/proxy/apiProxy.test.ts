@@ -49,6 +49,8 @@ const ROUTED: [Method, string, string, boolean][] = [
   ['GET', '/api/backtest/dca/coverage', API, true],
   ['POST', '/api/client-errors', API, false],
   ['GET', '/api/daily-trades?from=2026-07-13&to=2026-07-14', API, true],
+  ['POST', '/api/fcm/installations', API, true],
+  ['DELETE', '/api/fcm/installations/f1', API, true],
   ['POST', '/api/fcm/tokens', API, true],
   ['GET', '/api/finance/transactions?cursor=abc', API, true],
   ['PATCH', '/api/finance/transactions/t1/share', API, true],
@@ -113,6 +115,8 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     ['GET', '/api/client-errors'],
     ['GET', '/api/fcm/tokens'],
     ['DELETE', '/api/fcm/tokens'],
+    ['DELETE', '/api/fcm/installations'],
+    ['POST', '/api/fcm/installations/f1'],
     ['POST', '/api/fcm/tokens/t1'],
   ] as const)('허용하지 않은 메서드 %s %s는 업스트림으로 보내지 않고 405', async (method, path) => {
     const response = await dispatch(method, path, method === 'GET' || method === 'DELETE' ? undefined : '{}')

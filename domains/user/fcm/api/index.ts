@@ -1,4 +1,4 @@
-import { getToken } from 'firebase/messaging'
+import { getToken, onRegistered, register, type Messaging } from 'firebase/messaging'
 import { getFirebaseMessaging } from '@shared/lib/firebase'
 import { api } from '@shared/api/client'
 import { FIREBASE_VAPID_KEY } from '@shared/lib/env'
@@ -8,8 +8,46 @@ const SW_PATH = '/firebase-messaging-sw.js'
 // needs-prompt: prompt=false인데 아직 권한을 묻지 않은(default) 기기 — 사용자 제스처로 다시 호출해야 한다
 export type PushRegistration = 'registered' | 'denied' | 'needs-prompt' | 'unsupported' | 'token-failed' | 'register-failed'
 
-// 등록에 성공한 토큰 — 끄기 때 새 권한 요청 없이 서버 토큰을 지우는 데 쓴다
-let cachedToken: string | null = null
+// 이 기기가 등록한 FID. 값이 있으면 토큰에서 FID로 전환을 마친 기기다
+const FID_KEY = 'kista-push-fid'
+// FID로 바꾸기 전에 서버에 등록했던 토큰
+const LEGACY_TOKEN_KEY = 'kista-push-legacy-token'
+// FID가 바뀐 뒤 서버에서 아직 지우지 못한 이전 FID들(쉼표로 잇는다). 남으면 로그아웃·끄기 뒤에도 이 기기로 알림이 올 수 있다
+const PREVIOUS_FIDS_KEY = 'kista-push-previous-fids'
+
+// 서비스 워커가 끝내 활성화되지 않으면 ready가 끝나지 않는다
+const SW_READY_TIMEOUT_MS = 10_000
+
+// 이번 방문에 등록한 FID — 끌 때 권한·구독을 다시 확인하지 않고 지운다
+let registeredFid: string | null = null
+let fidUpload: Promise<unknown> = Promise.resolve()
+let stopFidSync: (() => void) | undefined
+let registering: Promise<PushRegistration> | null = null
+// 끌 때마다 올린다 — 그 전에 시작해 아직 준비 중인 등록을 멈춘다
+let unregisterCount = 0
+// localStorage에 쓰지 못한 값
+const unsaved = new Map<string, string>()
+
+function readStored(key: string): string | null {
+  const value = unsaved.get(key)
+  if (value !== undefined) return value
+  try {
+    return localStorage.getItem(key)
+  } catch {
+    return null
+  }
+}
+
+function store(key: string, value: string) {
+  try {
+    localStorage.setItem(key, value)
+    unsaved.delete(key)
+  } catch {
+    unsaved.set(key, value)
+  }
+}
+
+const readPreviousFids = () => (readStored(PREVIOUS_FIDS_KEY) ?? '').split(',').filter(Boolean)
 
 function isPushSupported(): boolean {
   return typeof window !== 'undefined' && 'Notification' in window && 'PushManager' in window && 'serviceWorker' in navigator
@@ -20,17 +58,107 @@ export function hasPushPermission(): boolean {
   return typeof Notification !== 'undefined' && Notification.permission === 'granted'
 }
 
-// 권한 확인 → 서비스 워커 등록 → 토큰 발급 → 서버 등록.
+// SDK 저장소의 토큰을 읽는다. 전환한 기기에 있으면 되돌린 옛 ui가 만든 것이고, 값이 전과 다르다.
+// getToken은 없을 때 새로 만들어 물어볼 수 없다. SDK가 이름을 바꾸면 null이 된다
+const SDK_DB = 'firebase-messaging-database'
+const SDK_TOKEN_STORE = 'firebase-messaging-store'
+
+function readSdkToken(): Promise<string | null> {
+  return new Promise((resolve) => {
+    const open = indexedDB.open(SDK_DB)
+    // DB가 없으면 만들지 않는다 — 빈 DB가 있으면 SDK가 자기 저장소를 만들지 못한다
+    open.onupgradeneeded = () => open.transaction?.abort()
+    open.onerror = () => resolve(null)
+    open.onsuccess = () => {
+      const db = open.result
+      try {
+        const rows = db.transaction(SDK_TOKEN_STORE).objectStore(SDK_TOKEN_STORE).getAll()
+        rows.onsuccess = () => resolve(rows.result[0]?.token ?? null)
+        rows.onerror = () => resolve(null)
+      } catch {
+        resolve(null)
+      }
+      db.close() // 진행 중인 조회는 끝까지 돈다
+    }
+  })
+}
+
+// 이 기기의 옛 토큰을 읽어 저장해 둔다. SDK의 register가 자기 저장소의 토큰을 지우므로 그 전에 불러야 한다.
+// 옛 토큰이 없는 기기(전환을 마쳤거나 구독이 없는 새 기기)에서 getToken을 부르면 필요 없는 토큰이 새로 생긴다
+async function saveLegacyToken(messaging: Messaging, registration: ServiceWorkerRegistration): Promise<void> {
+  const sdkToken = await readSdkToken().catch(() => null)
+  if (readStored(FID_KEY) && !sdkToken) return
+  if (!(await registration.pushManager.getSubscription())) return
+  // 서버에 등록된 것은 저장소의 토큰이다. getToken은 오래된 토큰을 갱신해 다른 값을 줄 수 있어 저장소를 못 읽을 때만 쓴다
+  const token = sdkToken ?? (await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration }))
+  if (token) store(LEGACY_TOKEN_KEY, token)
+}
+
+const deleteInstallation = (fid: string) => api.DELETE('/api/fcm/installations/{fid}', { params: { path: { fid } } })
+
+// 옛 토큰이 서버에 남으면 알림이 두 번 오므로 매번 함께 보낸다
+async function uploadFid(fid: string): Promise<void> {
+  const replacedToken = readStored(LEGACY_TOKEN_KEY) ?? undefined
+  await api.POST('/api/fcm/installations', { body: { fid, platform: 'WEB', replacedToken } })
+  // 실패하면 값이 남아 다음 등록이 다시 지운다
+  for (const previous of readPreviousFids()) {
+    deleteInstallation(previous)
+      .then(() => store(PREVIOUS_FIDS_KEY, readPreviousFids().filter((f) => f !== previous).join(',')))
+      .catch(() => {})
+  }
+}
+
+// SDK가 register를 부를 때마다, 그리고 FID가 바뀔 때 부른다
+function handleFid(fid: string) {
+  const lastFid = readStored(FID_KEY)
+  if (lastFid && lastFid !== fid) store(PREVIOUS_FIDS_KEY, [...readPreviousFids(), lastFid].filter((f) => f !== fid).join(','))
+  registeredFid = fid
+  store(FID_KEY, fid)
+  fidUpload = uploadFid(fid)
+  // FID 변경으로 불리면 기다리는 곳이 없다 — 실패는 다음 방문의 등록이 다시 보낸다
+  fidUpload.catch(() => {})
+}
+
+async function registerFid(messaging: Messaging, registration: ServiceWorkerRegistration): Promise<PushRegistration> {
+  // 못 읽어도 FID 등록은 진행한다
+  await saveLegacyToken(messaging, registration).catch(() => {})
+  try {
+    // onRegistered를 먼저 걸지 않으면 register가 예외를 던진다
+    stopFidSync = onRegistered(messaging, handleFid)
+    await register(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
+  } catch (error) {
+    console.error('FCM 기기 등록 실패:', error)
+    return 'token-failed'
+  }
+
+  try {
+    await fidUpload
+  } catch {
+    return 'register-failed'
+  }
+  return 'registered'
+}
+
+function serviceWorkerReady(): Promise<ServiceWorkerRegistration | null> {
+  return Promise.race([
+    navigator.serviceWorker.ready,
+    new Promise<null>((resolve) => setTimeout(() => resolve(null), SW_READY_TIMEOUT_MS)),
+  ])
+}
+
+// 권한 확인 → 서비스 워커 등록 → FID 발급 → 서버 등록.
 // prompt=false면 이미 허용된 기기에서만 진행한다(권한 팝업 없음, 차단이면 'denied', 미결정이면 'needs-prompt').
 export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Promise<PushRegistration> {
   if (!isPushSupported()) return 'unsupported'
   if (!prompt && !hasPushPermission()) return Notification.permission === 'denied' ? 'denied' : 'needs-prompt'
 
+  const startedAt = unregisterCount
   // iOS Safari 사용자 제스처 보존: requestPermission이 첫 await여야 한다. Messaging 지원 확인과 SW 등록은
   // promise만 시작해 권한 다이얼로그 대기 중에 끝나게 한다.
   // 실패는 null로 받아 권한 거부로 일찍 끝나도 처리되지 않은 rejection이 남지 않게 한다
   const messagingP = getFirebaseMessaging()
-  const swReg = navigator.serviceWorker.register(SW_PATH).catch(() => null)
+  // 새 기기는 register()가 활성화 전에 끝나고, 그때 구독하면 브라우저가 거절한다 — ready로 활성화까지 기다린다
+  const swReg = navigator.serviceWorker.register(SW_PATH).then(serviceWorkerReady).catch(() => null)
   if (prompt) {
     const permission = await Notification.requestPermission()
     // 팝업을 그냥 닫은 'default'는 차단이 아니다 — 기존처럼 토큰 발급 실패로 알린다(다음 선택에서 다시 묻는다)
@@ -41,23 +169,13 @@ export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Pro
   if (!messaging) return 'token-failed'
   const registration = await swReg
   if (!registration) return 'token-failed'
+  if (startedAt !== unregisterCount) return 'token-failed'
 
-  let token: string
-  try {
-    token = await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
-  } catch (error) {
-    console.error('FCM 토큰 발급 실패:', error)
-    return 'token-failed'
-  }
-  if (!token) return 'token-failed'
-
-  try {
-    await api.POST('/api/fcm/tokens', { body: { token, platform: 'WEB' } })
-  } catch {
-    return 'register-failed'
-  }
-  cachedToken = token
-  return 'registered'
+  // 자동 등록과 설정 화면이 겹치면 하나를 함께 기다린다 — 나란히 돌면 앞의 register가 만든 구독을 보고 뒤가 getToken으로 새 토큰을 만든다
+  registering ??= registerFid(messaging, registration).finally(() => {
+    registering = null
+  })
+  return registering
 }
 
 // iPadOS 13+는 UA가 Macintosh라 터치 지원으로 가른다
@@ -88,21 +206,30 @@ export function pushFailureMessage(result: Exclude<PushRegistration, 'registered
   return result === 'unsupported' ? unsupportedMessage() : PUSH_FAILURE_MESSAGES[result]
 }
 
-// 알림 끄기 때 서버 토큰 삭제 — best-effort(예외 삼킴). 권한이 허용된 기기가 아니면 아무것도 하지 않는다(새 권한 요청 금지).
+// 알림 끄기·로그아웃 때 서버에서 이 기기를 지운다 — best-effort(예외 삼킴).
+// 권한이 허용되고 구독이 있는 기기가 아니면 아무것도 하지 않는다(새 권한 요청·새 구독 금지).
 export async function unregisterPush(): Promise<void> {
+  unregisterCount++
+  // 진행 중인 등록보다 먼저 지우면 뒤늦은 등록이 서버에 남는다
+  await registering
+  await fidUpload.catch(() => {})
+  // 끈 뒤에 FID가 바뀌어도 다시 등록되지 않게 한다
+  stopFidSync?.()
   try {
-    let token = cachedToken
-    if (!token) {
+    if (!registeredFid) {
       if (!isPushSupported() || !hasPushPermission()) return
-      // 이 기기에 이미 있는 구독만 지운다 — 없는데 getToken을 부르면 지우려고 새 구독을 만든다
       const registration = await navigator.serviceWorker.getRegistration(SW_PATH)
       if (!registration || !(await registration.pushManager.getSubscription())) return
       const messaging = await getFirebaseMessaging()
-      if (!messaging) return
-      token = await getToken(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
+      if (messaging) await saveLegacyToken(messaging, registration).catch(() => {})
     }
-    if (!token) return
-    await api.DELETE('/api/fcm/tokens/{token}', { params: { path: { token } } })
-    cachedToken = null
+    const fid = registeredFid ?? readStored(FID_KEY)
+    // 전환한 기기도 FID 등록이 실패했거나 옛 ui가 다시 등록했으면 서버에 옛 토큰이 남아 있을 수 있다
+    const token = readStored(LEGACY_TOKEN_KEY)
+    await Promise.allSettled([
+      ...readPreviousFids().map(deleteInstallation),
+      fid && deleteInstallation(fid),
+      token && api.DELETE('/api/fcm/tokens/{token}', { params: { path: { token } } }),
+    ])
   } catch {}
 }

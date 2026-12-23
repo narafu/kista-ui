@@ -11,7 +11,7 @@ function buildCsp(scriptSources: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    // FCM 토큰 발급(firebaseinstallations·fcmregistrations)
+    // FCM 기기 등록(firebaseinstallations·fcmregistrations)
     "connect-src 'self' https://*.googleapis.com",
     "worker-src 'self'",
     "manifest-src 'self'",
