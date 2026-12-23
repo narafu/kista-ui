@@ -27,7 +27,7 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
   const [direction, setDirection] = useState(ALL_FILTER_VALUE)
   const [ruleKey, setRuleKey] = useState(ALL_FILTER_VALUE)
   const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
-  const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDcaExecutionsQuery(
+  const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDcaExecutionsQuery(
     strategyId,
     { ...range, direction: direction === ALL_FILTER_VALUE ? undefined : direction, ruleKey: ruleKey === ALL_FILTER_VALUE ? undefined : ruleKey, size: PAGE_SIZE },
     { enabled: range !== null },
@@ -107,6 +107,7 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
           rowKey={(r) => `${r.kstTradeDate}-${r.ruleKey}`}
           isLoading={isLoading}
           isError={isError}
+          error={error}
           errorMessage="실행 이력을 불러오지 못했습니다."
           empty={emptyMessage}
           groupBy={{ header: '날짜', key: (r) => fmtDate(r.kstTradeDate) }}

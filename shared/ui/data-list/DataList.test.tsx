@@ -33,6 +33,8 @@ describe('DataList', () => {
     expect(screen.getByText('불러오는 중…')).toBeInTheDocument()
     rerender(<DataList {...base} rows={[]} isError />)
     expect(screen.getByText('실패했습니다.')).toBeInTheDocument()
+    // 호출부 카드 안에 그려지므로 자체 카드(테두리·그림자)를 두르지 않는다
+    expect(screen.getByText('실패했습니다.').closest('.shadow-card')).toBeNull()
     rerender(<DataList {...base} rows={[]} />)
     expect(screen.getByText('없습니다.')).toBeInTheDocument()
   })

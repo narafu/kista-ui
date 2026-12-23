@@ -28,7 +28,7 @@
 
 - **fcm**: 푸시 등록은 `ensurePushRegistered({ prompt })` 하나(권한 확인→SW→토큰→서버 등록, prompt=false는 이미 허용된 기기만 — 차단은 `denied`, 미결정은 `needs-prompt`), 실패 문구는 `pushFailureMessage`(미지원이면 iOS 홈 화면 앱 안내로 갈린다), 끄기는 `unregisterPush`, 허용 여부는 `hasPushPermission`. `Notification.permission`은 `domains/user/fcm/api/index.ts` 한 곳에서만 읽는다.
 - **reapply**: `/api/auth/approval-requests`를 POST한 뒤 `refreshSession()`으로 AT를 갱신한다(상태 클레임이 바뀐다).
-- **telegram-connect**: pending 화면과 settings 화면이 같은 컴포넌트를 쓴다.
+- **telegram-connect**: 승인 대기 화면(`PendingTelegramConnect`)과 설정 화면(`TelegramSection`)이 폼(`TelegramConnectForm`·`useTelegramConnectForm`)과 해제 버튼(`TelegramDisconnectButton`)을 함께 쓴다.
 
 ## market
 
