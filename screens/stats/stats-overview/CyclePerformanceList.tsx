@@ -56,7 +56,7 @@ export function CyclePerformanceList({ typeFilter }: Props) {
     [strategies, typeFilter, accountId, ticker],
   )
   const filtered = accountId !== ALL || ticker !== ALL || status !== ALL
-  const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStatsCyclesQuery({
+  const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStatsCyclesQuery({
     type: typeFilter,
     accountId: accountId === ALL ? undefined : accountId,
     ticker: ticker === ALL ? undefined : ticker,
@@ -84,6 +84,7 @@ export function CyclePerformanceList({ typeFilter }: Props) {
           <CycleListBody
             isLoading={isLoading}
             isError={isError}
+            error={error}
             cycles={items}
             accountsById={accountsById}
             filtered={filtered}

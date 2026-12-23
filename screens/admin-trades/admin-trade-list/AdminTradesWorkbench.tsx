@@ -40,7 +40,7 @@ export function AdminTradesWorkbench({ period }: Props) {
     { enabled: !!selectedUserId },
   )
   const {
-    items: trades, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
+    items: trades, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage,
   } = useAdminTradesQuery({
     ...period,
     userId: selectedUserId || undefined,
@@ -108,6 +108,7 @@ export function AdminTradesWorkbench({ period }: Props) {
           trades={trades}
           isLoading={isLoading}
           isError={isError}
+          error={error}
           empty={filtered ? '조건에 맞는 거래 내역이 없습니다.' : '거래 내역이 없습니다.'}
           loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
         />
