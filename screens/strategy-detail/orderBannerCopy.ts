@@ -16,14 +16,14 @@ export function pausedSkipReasonLabel(reason: SkipReason): string {
 }
 
 // "미접수" 목록 문구 — 사유는 서버 경고 코드로 분기한다. BUY는 원장 부족이면 재시도 없이 거절되고, 계좌 예수금 부족(조회 시점 추정)이면 증권사가 거절할 수 있어 사유를 안내한다.
-// 금액이 담긴 서버 문장(detail)은 상단 배너가 이미 보여주므로 여기선 방향별 짧은 상태만 둔다. 그 외 미접수는 장 마감 시 재시도된다
+// 금액이 담긴 서버 문장(detail)은 상단 배너가 이미 보여주므로 여기선 방향별 짧은 상태만 둔다. 그 외에는 접수된 주문이 없다는 사실만 말한다 — 사용자가 취소한 주문일 수 있고, 마감 배치는 개장 접수분(VR 사다리 등)을 새로 내지 않아 재시도를 약속할 수 없다
 export function directionUnplacedMessage(direction: OrderDirection, warnings: OrderWarning[]): string {
   const has = (code: OrderWarningCode) => warnings.some((w) => w.code === code)
-  if (direction === 'SELL') return has('HOLDINGS_SHORTFALL') ? '보유 수량 부족으로 매도 거절 가능' : '장 마감 시 매도 재시도 예정'
+  if (direction === 'SELL') return has('HOLDINGS_SHORTFALL') ? '보유 수량 부족으로 매도 거절 가능' : '오늘 접수된 매도 주문이 없습니다'
   if (has('LEDGER_SHORTFALL')) return '전략 원장 예수금 부족으로 매수 미접수'
   if (has('ACCOUNT_CASH_PARTIAL')) return '계좌 예수금 부족으로 보정 주문 거절 가능'
   if (has('ACCOUNT_CASH_SHORTFALL')) return '계좌 예수금 부족으로 매수 거절 가능'
-  return '장 마감 시 매수 예정'
+  return '오늘 접수된 매수 주문이 없습니다'
 }
 
 // 방향별 미접수 경고는 배너가 아니라 "미접수" 목록이 보여준다
@@ -31,7 +31,7 @@ const UNPLACED_CODES: readonly OrderWarningCode[] = ['BUY_UNPLACED', 'SELL_UNPLA
 
 // 카드 상단 배너 문구 — 서버가 marketClosedToday를 주면 휴장 표시는 카드 배지가 맡는다.
 // 미리보기가 아직 없을 때(로딩·실패)만 클라 판정 휴장일이면 휴장 안내, 아니면 서버 경고(원장·계좌 예수금·보유 수량 부족)의 detail을 그대로 이어 붙인다.
-// 원장 거절은 재시도가 없어 preview·executed 모두 "장 마감 시 매수 예정" 같은 약속 문구를 붙이지 않는다
+// 원장 거절은 재시도가 없어 preview·executed 모두 재시도를 약속하는 문구를 붙이지 않는다
 export function nextOrderBannerText(canExecute: boolean, mode: 'preview' | 'executed', isHoliday: boolean, marketStatusMessage: string | null, warnings: OrderWarning[], marketClosedToday?: boolean): string | null {
   if (!canExecute) return null
   if (mode === 'preview' && marketClosedToday === undefined) {
