@@ -1,11 +1,17 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 09:55 KST
+- 마지막 갱신: 2026-12-23 10:01 KST
 - 운영(origin/main): 4251b883
-- 이 문서는 ui-deploy 세션만 고친다. 다른 작업자는 읽기만 하고, 고칠 것은 ui-deploy에 알린다.
+- 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
 
 읽는 방법: `git fetch origin && git show origin/docs/deploy-queue:DEPLOY_QUEUE.md`
+
+고치는 방법:
+
+1. `git fetch origin` 뒤 `git worktree add <임시 폴더> docs/deploy-queue`로 연다. 이미 열어 둔 폴더면 `git pull --ff-only`로 최신본을 받고, 그사이 바뀐 내용을 먼저 읽는다.
+2. 자기 일정만 고치고 "마지막 갱신" 시각을 바꾼 뒤 커밋해 push한다. 이 브랜치에는 이 문서만 둔다.
+3. push가 거절되면 force push하지 않는다. `git pull --rebase`로 다른 사람의 변경을 살려 합치고, 순서와 시각이 겹치지 않는지 다시 본 뒤 push한다.
 
 api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/deploy-queue:DEPLOY_QUEUE.md`. 이 문서의 "api #번호"는 그 문서 3절의 번호다.
 
@@ -18,7 +24,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - 배포 직전에 최신 origin/main과 합친 상태로 typecheck, lint, knip, 전체 테스트, build를 다시 돌린다. 앞선 통과 기록으로 대신하지 않는다.
 - 아래 표의 브랜치에 커밋 추가, rebase, force push, 삭제를 하지 않는다. 바꿔야 하면 ui-deploy에 먼저 알린다. SHA가 바뀌면 다시 확인한다.
 - 배포가 끝난 브랜치는 ui-deploy가 지운다. 원격에서 사라졌으면 다시 push하지 않는다.
-- 새 브랜치는 자동으로 일정에 들어가지 않는다. 사용자가 승인하면 추가된다.
+- 새 일정은 표에 상태 "요청"으로 넣는다. 이미 있는 번호는 바꾸지 않고, 사이에 넣을 때는 5-1처럼 적는다. ui-deploy가 내용과 충돌을 확인하고 사용자 승인을 받으면 "예정"으로 바꾼다. "요청" 상태는 배포하지 않는다.
 
 ## 2. 배포 일정
 
