@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 15:24 KST (맥북)
+- 마지막 갱신: 2026-12-23 15:31 KST (맥북)
 - 운영(origin/main): 80ae3fb6
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -49,6 +49,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
 | 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
 | 4 | 12-30(수) 10:17 api 뒤 | 예정 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 | 아이맥 |
+| 4-1 | 12-30(수) #4와 합쳐 push 한 번으로 | 요청 | fix/backtest-required-inputs (e51b2259). 백테스트 폼 입력 검사 보완 | api #8 백테스트 | 아이맥 |
 | 5 | 12-30(수) #4 직후 | 예정 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 | 아이맥 |
 | 6 | 12-30(수) 11:47 api 뒤 | 예정 | feat/notification-groups (80e76812) | api #8-0 알림 묶음 | 아이맥 |
 | 7 | 12-31(목) 14:17 api 뒤 | 예정 | fix/next-order-unplaced-copy (87733205), duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
@@ -65,6 +66,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - #3은 12-29 11:47 api 재기동(api #7-1)을 피한다.
 - #5가 11:47 전에 끝나지 않으면 #6 뒤로 미룬다. 12-30에는 11:47과 14:17의 api 재기동 시각을 피한다.
 - fix/dca-shortfall-copy는 api #12를 기다리지 않는다.
+- #4-1: 맥북에서 만든 커밋이고 사용자가 아이맥에 배포를 맡겼다. #4(080090ba) 바로 위의 커밋 1개라 이 브랜치를 병합하면 #4가 함께 들어간다. **#4만 먼저 내지 않는다.** 스펙 변경은 없고, main과의 충돌은 #4의 openapi.json뿐이다. 080090ba 기준으로 typecheck, lint, knip, 전체 테스트, build, 스모크를 통과했다. 같은 변경을 다른 브랜치에서 리뷰했고, 옮긴 커밋은 다시 리뷰하지 않았다. e2e와 최신 main과 합친 검증은 하지 않았다.
 - #8: **api duet/fix/auth-access-ttl(bf8b5547f)보다 먼저 나가야 한다.** api duet/fix/auth-token-lifetime(b2495790a)보다도 먼저 나가는 편이 안전하다. 기준은 62b10f7a이고 API 스펙 변경은 없다. typecheck, lint, knip, 전체 테스트, build, 스모크를 통과했고 별도 리뷰를 거쳤다. 실제 api와 연결한 확인은 하지 않았다(대역 api로 브라우저 확인). 12-23에 아이맥이 main 62b10f7a 기준으로 전체 검증을 다시 통과했고, 예약 브랜치와 새 충돌은 없다. 짝 api는 api #5-1이다.
 - #11: **api duet/fix/finance-review(67c46bc71)가 운영에 먼저 나가야 한다.** 먼저 나가면 미리보기에 groupId가 없어 그룹 기록이 모두 개인 기록으로 등록된다. 기준은 80ae3fb6이다. API 스펙 변경이 있고, 짝 api 커밋의 변경만 얹었다. #1, #2, #4와는 openapi.json만 충돌한다(4절의 방법). typecheck, lint, knip, 전체 테스트, build, 스모크를 통과했다. 별도 리뷰를 거쳐 지적 5건을 고쳤고, 고친 부분은 테스트로 확인했으며 다시 리뷰하지는 않았다. 화면은 응답을 가로채 확인했고 실제 api와 연결한 확인은 하지 않았다.
 
