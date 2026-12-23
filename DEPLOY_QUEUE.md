@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 10:47 KST
+- 마지막 갱신: 2026-12-23 11:53 KST (아이맥)
 - 운영(origin/main): 4251b883
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -17,26 +17,32 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 
 모든 시각은 KST다.
 
+## 0. 누가 하는가
+
+- **아이맥:** ui-deploy 세션이 있는 PC다. main 병합, 운영 배포, 배포 뒤 브랜치 삭제를 모두 맡는다.
+- **Duet PC:** 작업 브랜치를 만들어 push하고 이 문서에 "요청"으로 적는다. main에는 push하지 않는다.
+- 이름은 api 문서와 같다. 두 PC 모두 이 문서를 고칠 수 있다.
+
 ## 1. 규칙
 
-- main 병합과 push(운영 배포)는 ui-deploy가 맡는다. 다른 세션은 main에 push하기 전에 ui-deploy에 알린다.
+- main 병합과 push(운영 배포)는 아이맥의 ui-deploy가 맡는다. 다른 세션은 main에 push하기 전에 ui-deploy에 알린다.
 - 짝 api가 있는 ui는 예정 시각이 아니라 api-deploy의 반영 완료 알림을 받은 뒤에 나간다. api가 밀리면 ui도 밀린다.
 - 배포 직전에 최신 origin/main과 합친 상태로 typecheck, lint, knip, 전체 테스트, build를 다시 돌린다. 앞선 통과 기록으로 대신하지 않는다.
 - 아래 표의 브랜치에 커밋 추가, rebase, force push, 삭제를 하지 않는다. 바꿔야 하면 ui-deploy에 먼저 알린다. SHA가 바뀌면 다시 확인한다.
 - 배포가 끝난 브랜치는 ui-deploy가 지운다. 원격에서 사라졌으면 다시 push하지 않는다.
-- 새 일정은 표에 상태 "요청"으로 넣는다. 이미 있는 번호는 바꾸지 않고, 사이에 넣을 때는 5-1처럼 적는다. ui-deploy가 내용과 충돌을 확인하고 사용자 승인을 받으면 "예정"으로 바꾼다. "요청" 상태는 배포하지 않는다.
+- 새 일정은 표에 상태 "요청(PC 이름)"으로 넣는다. 브랜치는 원격에 push해 둔다(다른 PC의 로컬 브랜치는 아이맥에서 볼 수 없다). 이미 있는 번호는 바꾸지 않고, 사이에 넣을 때는 5-1처럼 적는다. ui-deploy가 내용과 충돌을 확인하고 사용자 승인을 받으면 "예정"으로 바꾼다. "요청" 상태는 배포하지 않는다.
 
 ## 2. 배포 일정
 
-| # | 예정 | 상태 | 대상 브랜치 (SHA) | 먼저 나가야 하는 api |
-|---|---|---|---|---|
-| 1 | 12-24(목) 10:17 api 뒤 | 검증됨, api 스펙 대조 남음 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (437afb5a, 로컬) | api #2 관리자 |
-| 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 |
-| 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 |
-| 4 | 12-30(수) 10:17 api 뒤 | 예정 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 |
-| 5 | 12-30(수) #4 직후 | 예정 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 |
-| 6 | 12-30(수) 11:47 api 뒤 | 예정 | feat/notification-groups (80e76812, 로컬) | api #8-0 알림 묶음 |
-| 7 | 12-31(목) 14:17 api 뒤 | 예정 | fix/next-order-unplaced-copy (87733205), duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 |
+| # | 예정 | 상태 | 대상 브랜치 (SHA) | 먼저 나가야 하는 api | 배포 담당 |
+|---|---|---|---|---|---|
+| 1 | 12-24(목) 10:17 api 뒤 | 검증됨, api 스펙 대조 남음 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (437afb5a, 로컬) | api #2 관리자 | 아이맥 |
+| 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
+| 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
+| 4 | 12-30(수) 10:17 api 뒤 | 예정 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 | 아이맥 |
+| 5 | 12-30(수) #4 직후 | 예정 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 | 아이맥 |
+| 6 | 12-30(수) 11:47 api 뒤 | 예정 | feat/notification-groups (80e76812, 로컬) | api #8-0 알림 묶음 | 아이맥 |
+| 7 | 12-31(목) 14:17 api 뒤 | 예정 | fix/next-order-unplaced-copy (87733205), duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
 
 - #1과 #7은 각각 두 브랜치를 합쳐 push 한 번으로 배포한다.
 - #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다.
@@ -62,7 +68,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 
 ## 6. 배포 기록
 
-| 일시 | 내용 | 운영 SHA |
-|---|---|---|
-| 12-22 14:31 | 가계부 화면 정리와 일괄 등록 계약 변경 | 4f7c977e |
-| 12-23 08:59 | UI 품질 리팩토링 단위 1~6 | 4251b883 |
+| 일시 | 내용 | 운영 SHA | 배포한 곳 |
+|---|---|---|---|
+| 12-22 14:31 | 가계부 화면 정리와 일괄 등록 계약 변경 | 4f7c977e | 아이맥 |
+| 12-23 08:59 | UI 품질 리팩토링 단위 1~6 | 4251b883 | 아이맥 |
