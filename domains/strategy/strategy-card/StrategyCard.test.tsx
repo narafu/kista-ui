@@ -139,7 +139,7 @@ describe('StrategyCard mobile row', () => {
     expect(screen.getByTestId('strategy-card-mobile-top-row')).not.toHaveTextContent('재투자')
   })
 
-  it('hides next cycle row for VR cards', () => {
+  it('VR 카드는 다음 사이클 시작일을 PC 정보 행과 모바일 배지 행에 보인다', () => {
     renderCard(<StrategyCard
       accountId="account-1"
       strategy={{
@@ -150,6 +150,7 @@ describe('StrategyCard mobile row', () => {
         currentRound: undefined,
         vr: {
           value: 3000,
+          nextRolloverDate: '2027-01-01',
           bandWidth: 15,
           intervalWeeks: 4,
           recurringAmount: 0,
@@ -169,6 +170,8 @@ describe('StrategyCard mobile row', () => {
     />)
 
     expect(screen.queryByText('다음 사이클')).not.toBeInTheDocument()
+    expect(screen.getByText(fmtDate('2027-01-01'))).toBeInTheDocument()
+    expect(screen.getByTestId('strategy-card-mobile-top-row')).toHaveTextContent(`다음 사이클 시작 ${fmtDate('2027-01-01')}`)
   })
 
   it('marks borders green once every planned direction has been placed today', () => {
