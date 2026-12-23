@@ -10,13 +10,17 @@ const DEFAULT_RANGE_DAYS = 365
 const nonnegative = () => z.number().nonnegative(VR_NONNEGATIVE).nullable()
 const nonnegativeInt = () => z.number().int(VR_INTEGER).nonnegative(VR_NONNEGATIVE).nullable()
 
-// 적립 모드(null = meta 기본 모드)별 램프 "자동" 값 — meta vrRampDefaults에서 고른다. 표가 없으면 null
-export type RampDefaultsFor = (mode: VrRecurringMode | null) => VrRampDefaults | null
+// 스키마가 meta에서 받는 VR 기본값 — 고르지 않은 적립 모드와, 모드별 램프 "자동" 값(표가 없으면 null)
+export interface VrSchemaDefaults {
+  recurringMode: VrRecurringMode
+  rampFor: (mode: VrRecurringMode) => VrRampDefaults | null
+}
 
 // 백테스트 입력 — 형식과 전략별 필수 칸, VR 램프 교차 규칙(전략 등록·VR 재설정 폼과 같은 클라이언트 검증)을 본다(ui.md 폼).
-// 예수금·보유 요건, 평단가·수량 짝, 기간 순서, DCA 시작 자금은 서버 400이 정본이다.
+// 예수금·보유 요건, 수량만 넣은 경우(평단가 없음), 기간 순서, DCA 시작 자금은 서버 400이 정본이다.
+// 평단가만 넣은 경우는 여기서 막는다 — 서버는 보유 없는 평단가를 거절하지 않아 값이 조용히 빠진 결과가 나온다.
 // 고르지 않은 선택값(종목·분할 수·밴드 폭·주기·적립 모드·현금 흐름)은 null로 두고 제출 시 meta 기본값으로 채운다(resolveBacktestOptions)
-export function createBacktestFormSchema(rampDefaultsFor: RampDefaultsFor) {
+export function createBacktestFormSchema(vrDefaults: VrSchemaDefaults) {
   return z.object({
     type: z.enum(['INFINITE', 'PRIVACY', 'VR', 'DCA']),
     ticker: z.string().nullable(),
@@ -48,14 +52,19 @@ export function createBacktestFormSchema(rampDefaultsFor: RampDefaultsFor) {
     if (sendsReinvest && (!Number.isInteger(reinvest) || reinvest < 0 || reinvest > 100)) {
       ctx.addIssue({ code: 'custom', path: ['cycleReinvestPercent'], message: '0~100 사이 정수로 입력하세요.' })
     }
+    if (v.initialAvgPrice && !v.initialHoldings) {
+      ctx.addIssue({ code: 'custom', path: ['initialHoldings'], message: '평단가를 입력했다면 수량도 입력하세요.' })
+    }
+    // 고르지 않은 적립 모드는 화면·요청처럼 meta 기본 모드로 본다
+    const recurringMode = v.vrRecurringMode ?? vrDefaults.recurringMode
     // 전략별 필수 입력 — 고른 방식에 따라 비면 보낼 값이 없는 칸만 본다
-    if (v.type === 'VR' && v.vrRecurringMode != null && v.vrRecurringMode !== 'HOLD' && !v.vrRecurringAmountAbs) {
-      ctx.addIssue({ code: 'custom', path: ['vrRecurringAmountAbs'], message: v.vrRecurringMode === 'DEPOSIT' ? '적립금을 입력하세요.' : '인출금을 입력하세요.' })
+    if (v.type === 'VR' && recurringMode !== 'HOLD' && !v.vrRecurringAmountAbs) {
+      ctx.addIssue({ code: 'custom', path: ['vrRecurringAmountAbs'], message: recurringMode === 'DEPOSIT' ? '적립금을 입력하세요.' : '인출금을 입력하세요.' })
     }
     if (v.type === 'DCA' && v.dcaRules.length === 0) {
       ctx.addIssue({ code: 'custom', path: ['dcaRules'], message: '규칙을 추가하세요.' })
     }
-    if (v.type === 'VR') refineVrRamp(v.vrRamp, rampDefaultsFor(v.vrRecurringMode), ctx)
+    if (v.type === 'VR') refineVrRamp(v.vrRamp, vrDefaults.rampFor(recurringMode), ctx)
   })
 }
 
