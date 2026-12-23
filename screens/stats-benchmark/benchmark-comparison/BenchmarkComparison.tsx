@@ -5,8 +5,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { useBenchmarkComparisonQuery } from '@domains/stats/hooks/useStatsQueries'
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
-import { DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
-import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
+import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
 import { HousingQuintileTrend } from '@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
 import { BenchmarkResult } from './BenchmarkResult'
@@ -19,29 +18,33 @@ import { useBenchmarkFilters } from './model/useBenchmarkFilters'
 import { useBenchmarkStrategyOptions } from './model/useBenchmarkStrategyOptions'
 
 interface Props {
-  enabled: boolean
   defaultTo: string
 }
 
-export function BenchmarkComparison({ enabled, defaultTo }: Props) {
+export function BenchmarkComparison({ defaultTo }: Props) {
   const { labelOf } = useMeta()
   const { etfSymbols, defaultEtfSymbol, etfBenchmarks } = useEtfBenchmarkOptions()
   // 전략 드롭다운은 두 자산 탭 모두 항상 노출되므로 조건 없이 로드한다
-  const strategyChoices = useBenchmarkStrategyOptions(enabled)
-  const filters = useBenchmarkFilters(defaultTo, { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol }, strategyChoices.knownIds)
+  const strategyChoices = useBenchmarkStrategyOptions()
+  const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions')
+  const regions = regionsQuery.data?.regions ?? []
+  const filters = useBenchmarkFilters(defaultTo, {
+    etf: { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol },
+    knownStrategyIds: strategyChoices.knownIds,
+    knownRegionCodes: regionsQuery.data?.regions?.flatMap((region) => region.code ?? []),
+  })
   const { asset, periodQuery } = filters
 
-  const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions', undefined, { enabled })
-  const regions = regionsQuery.data?.regions ?? []
+  // 목록이 아직 없거나 실패하면 이름을 모른다 — 다른 지역 이름을 붙이지 않게 비워 둔다
   const selectedRegionName = regions.find((region) => region.code === filters.regionCode)?.name
-    ?? DEFAULT_HOUSING_REGION_NAME
+    ?? (filters.regionCode === DEFAULT_HOUSING_REGION_CODE ? DEFAULT_HOUSING_REGION_NAME : undefined)
 
   const compares = filters.strategy.kind !== 'NONE'
   // 합산 통화는 전체 포트폴리오에만 적용된다 — 개별 전략은 서버가 그 전략 계좌 통화를 쓴다
   const { currency, options: currencyOptions, setCurrency } = useStatsCurrency()
   const isPortfolio = filters.comparisonQuery.scope === 'PORTFOLIO'
   const comparisonQuery = isPortfolio ? { ...filters.comparisonQuery, currency } : filters.comparisonQuery
-  const query = useBenchmarkComparisonQuery(comparisonQuery, enabled && compares)
+  const query = useBenchmarkComparisonQuery(comparisonQuery, compares)
   // '없음'에서는 요청을 멈춰도 같은 키의 캐시(직전 '전체' 응답)가 남아 있어 그 값을 쓰지 않는다
   const data = compares ? query.data : undefined
   const investmentLabel = resolveInvestmentLabel(data, (type) => labelOf('strategyTypes', type))
@@ -50,30 +53,31 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      {compares && isPortfolio ? <CurrencyToggle options={currencyOptions} value={currency} onChange={setCurrency} /> : null}
       <BenchmarkFilterBar
         filters={filters}
         strategyChoices={strategyChoices}
         etfOptions={etfBenchmarks}
         regionChoices={{ regions, status: { isLoading: regionsQuery.isLoading, isError: regionsQuery.isError } }}
+        currencyChoice={compares && isPortfolio && currencyOptions.length > 1
+          ? { options: currencyOptions, value: currency, onChange: setCurrency }
+          : null}
         defaultTo={defaultTo}
         showRefetchingStatus={query.isFetching && query.isPlaceholderData}
       />
 
       {compares ? (
         <BenchmarkResult
-          query={{ isLoading: query.isLoading, isError: query.isError, data }}
+          query={{ isLoading: query.isLoading, isError: query.isError, error: query.error, data }}
           investmentLabel={investmentLabel}
         />
       ) : asset === 'HOUSING' ? (
         <HousingPriceIndexChart
-          enabled={enabled}
           period={periodQuery}
           regionCode={filters.regionCode}
           regionLabel={selectedRegionName}
         />
       ) : (
-        <EtfPriceChart enabled={enabled} period={periodQuery} symbol={filters.etfSymbol} />
+        <EtfPriceChart period={periodQuery} symbol={filters.etfSymbol} />
       )}
 
       {/* ETF 탭에서만 표시되는 위험 안내 — 부동산(서울 분위) 안내는 아래 아파트 탭의 "가격 추이" 비교지역 선택과 연동된 안내로 이동 */}
@@ -91,7 +95,7 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
       ) : null}
 
       {/* 아파트 탭에서만 표시 — 5분위 원본 시계열은 screens/stats-benchmark/housing-quintile-trend가 담당 */}
-      {asset === 'HOUSING' ? <HousingQuintileTrend enabled={enabled} period={periodQuery} /> : null}
+      {asset === 'HOUSING' ? <HousingQuintileTrend period={periodQuery} /> : null}
     </div>
   )
 }

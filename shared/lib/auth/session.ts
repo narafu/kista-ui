@@ -6,7 +6,7 @@ import { KISTA_TOKEN_COOKIE, RT_COOKIE } from './cookies'
 
 export const SESSION_STATUSES: ReadonlySet<string> = new Set(['PENDING', 'REJECTED', 'ACTIVE'])
 
-const AT_MAX_AGE = 604800 // 7일 — JWT(kista-api AT_TTL 1일)보다 길게 둬 만료된 AT를 proxy가 RT로 갱신할 수 있게 한다
+const AT_MAX_AGE = 604800 // 7일 — JWT 수명(kista-api AT_TTL)보다 길게 둬 만료된 AT를 proxy가 RT로 갱신할 수 있게 한다
 
 // secure는 NODE_ENV가 아닌 실제 프로토콜 기준 — Safari는 HTTP 연결의 Secure 쿠키를 무시한다
 export function isSecureRequest(request: Request): boolean {

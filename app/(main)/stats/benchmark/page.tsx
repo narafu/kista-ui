@@ -25,7 +25,7 @@ export default async function BenchmarkPage() {
 
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
-      <BenchmarkComparison enabled defaultTo={todayKst()} />
+      <BenchmarkComparison defaultTo={todayKst()} />
     </HydrationBoundary>
   )
 }

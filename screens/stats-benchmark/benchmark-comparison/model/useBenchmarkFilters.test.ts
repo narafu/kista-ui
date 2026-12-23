@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { buildComparisonQuery, effectiveStrategy, resolvePeriod, type TabFilter } from './useBenchmarkFilters'
+import { buildComparisonQuery, effectiveStrategy, parseCustomRange, resolvePeriod, type TabFilter } from './useBenchmarkFilters'
 
 const tab = (patch: Partial<TabFilter>): TabFilter => ({
   strategy: { kind: 'ALL' },
@@ -13,19 +13,39 @@ describe('resolvePeriod', () => {
     expect(resolvePeriod('ETF', tab({ period: 'LAST_3_MONTHS' }), '2026-07-17')).toEqual({ range: 'LAST_3_MONTHS' })
   })
 
-  it('ETF 직접 입력은 일 단위 그대로, 종료일이 비면 오늘이다', () => {
-    expect(resolvePeriod('ETF', tab({ period: 'CUSTOM', custom: { from: '2026-01-02', to: '' } }), '2026-07-17'))
-      .toEqual({ from: '2026-01-02', to: '2026-07-17' })
+  it('ETF 직접 입력은 일 단위 그대로 보낸다', () => {
+    expect(resolvePeriod('ETF', tab({ period: 'CUSTOM', custom: { from: '2026-01-02', to: '2026-07-16' } }), '2026-07-17'))
+      .toEqual({ from: '2026-01-02', to: '2026-07-16' })
   })
 
   it('아파트 직접 입력은 월 첫날~월 말일(진행 중인 달은 오늘)로 바꾼다', () => {
     expect(resolvePeriod('HOUSING', tab({ period: 'CUSTOM', custom: { from: '2025-06', to: '2026-07' } }), '2026-07-17'))
       .toEqual({ from: '2025-06-01', to: '2026-07-17' })
   })
+})
 
-  it('시작이 비면 from 키를 보내지 않는다', () => {
-    expect(resolvePeriod('HOUSING', tab({ period: 'CUSTOM', custom: { from: '', to: '2026-03' } }), '2026-07-17'))
-      .toEqual({ to: '2026-03-31' })
+describe('parseCustomRange', () => {
+  const fallback = { from: '2026-04-17', to: '2026-07-17' }
+
+  it('주소의 기간이 올바르면 그대로 쓴다', () => {
+    expect(parseCustomRange({ from: '2026-01-02', to: '2026-02-03' }, fallback)).toEqual({ from: '2026-01-02', to: '2026-02-03' })
+  })
+
+  it.each([
+    ['빠진 값', { from: null, to: '2026-02-03' }],
+    ['순서가 뒤집힌 값', { from: '2026-03-01', to: '2026-02-03' }],
+    ['오늘 이후', { from: '2026-01-02', to: '2026-07-18' }],
+    ['없는 날짜', { from: '2026-02-31', to: '2026-04-03' }],
+    ['날짜가 아닌 값', { from: 'abc', to: '2026-04-03' }],
+    ['월 단위 값', { from: '2026-01', to: '2026-04' }],
+  ])('%s이면 기본 기간으로 돌린다', (_, raw) => {
+    expect(parseCustomRange(raw, fallback)).toEqual(fallback)
+  })
+
+  it('기본 기간이 월 단위면 월만 받는다', () => {
+    const months = { from: '2025-07', to: '2026-07' }
+    expect(parseCustomRange({ from: '2026-01', to: '2026-03' }, months)).toEqual({ from: '2026-01', to: '2026-03' })
+    expect(parseCustomRange({ from: '2026-13', to: '2026-14' }, months)).toEqual(months)
   })
 })
 

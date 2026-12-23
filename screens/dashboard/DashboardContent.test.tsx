@@ -96,4 +96,20 @@ describe('DashboardContent', () => {
     expect(screen.getByTestId('fear-greed-card')).toBeInTheDocument()
     expect(screen.queryByText('첫 계좌 등록')).not.toBeInTheDocument()
   })
+
+  it('실패한 계좌 조회를 다시 받는 동안 화면을 골격으로 되돌리지 않는다', async () => {
+    // 되돌리면 달력이 다시 마운트되며 계좌를 또 조회해, 서버가 실패하는 동안 요청이 끝없이 이어진다
+    let calls = 0
+    mockApi({
+      'GET /api/accounts': () => (++calls === 1 ? apiError(503) : new Promise<never>(() => {})),
+      'GET /api/trading-cycles': { items: [] },
+    })
+    const { queryClient } = renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated />)
+    const calendar = (await screen.findAllByTestId('weekly-market-calendar'))[0]
+
+    void queryClient.refetchQueries({ queryKey: accountsKey })
+    await waitFor(() => expect(calls).toBe(2))
+
+    expect(calendar).toBeInTheDocument()
+  })
 })

@@ -29,7 +29,7 @@ describe('useBenchmarkStrategyOptions', () => {
       <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>
     )
 
-    const { result } = renderHook(() => useBenchmarkStrategyOptions(true), { wrapper })
+    const { result } = renderHook(() => useBenchmarkStrategyOptions(), { wrapper })
 
     await waitFor(() => expect(result.current.strategies.map((s) => s.id)).toEqual(['s1', 's3']))
   })

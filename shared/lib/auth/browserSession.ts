@@ -1,6 +1,6 @@
 import { getKakaoClientId } from '@shared/lib/env'
 
-// 브라우저 쪽 세션 동작 — 401 갱신과 로그아웃의 단일 구현. $api 브라우저 전송·reapply(AT 갱신)·LogoutButton이 이 함수를 쓴다(체결 SSE는 auth-error 이벤트로 따로 멈춘다).
+// 브라우저 쪽 세션 동작 — 401 갱신과 로그아웃의 단일 구현. $api 브라우저 전송·reapply(AT 갱신)·체결 SSE(auth-error 이벤트)·LogoutButton이 이 함수를 쓴다.
 // 진행 중 요청을 모듈 상태로 공유해 동시 다발 401이 RT를 한 번만 쓰고, 로그아웃도 한 번만 보낸다.
 
 // unavailable: 갱신 결과를 알 수 없다(네트워크 실패, 401 외 상태 — Route Handler의 503, 그 사이 프록시의 502·504·408·429 등).
