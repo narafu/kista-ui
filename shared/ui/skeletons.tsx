@@ -18,19 +18,22 @@ function FormSkeleton({ widthClass, cards, progress }: { widthClass: string; car
 export const FormPageSkeleton = () => <FormSkeleton widthClass="max-w-lg" cards={4} />
 export const WizardPageSkeleton = () => <FormSkeleton widthClass="max-w-lg" cards={3} progress />
 
-export function SplitDetailPageSkeleton() {
+/** 계좌 상세 — xl 미만은 탭과 전략 목록 카드, 이상은 왼쪽 요약·전략과 오른쪽 잔고 이력 */
+export function AccountDetailPageSkeleton() {
   return (
-    <div className="animate-pulse space-y-6">
-      <Skeleton className="h-8 w-48" />
-      <div className="grid grid-cols-2 gap-6">
-        <CardSkeleton className="h-48" />
-        <CardSkeleton className="h-48" />
+    <div className="animate-pulse space-y-4">
+      <Skeleton className="mb-8 h-14 w-48" />
+      <div className="space-y-4 xl:hidden">
+        <Skeleton className="h-11 w-full" />
+        <CardSkeleton className="h-96" />
       </div>
-      <div className="grid grid-cols-2 gap-6">
-        <CardSkeleton className="h-64" />
-        <CardSkeleton className="h-64" />
+      <div className="hidden xl:grid xl:grid-cols-2 xl:gap-6">
+        <div className="space-y-6">
+          <CardSkeleton className="h-60" />
+          <CardSkeleton className="h-96" />
+        </div>
+        <CardSkeleton className="h-96" />
       </div>
-      <CardSkeleton className="h-40" />
     </div>
   )
 }
