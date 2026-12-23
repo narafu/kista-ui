@@ -29,7 +29,7 @@ const schema = z.object({
   holdings: z.string().min(1, REQUIRED).refine((v) => isWholeAtLeast(v, 0), '보유는 0 이상의 정수여야 합니다.'),
   orders: z.array(privacyOrderSchema),
 }).superRefine((v, ctx) => {
-  // 평단가가 없으면 배수를 계산하지 못해 그날 P 주문이 모두 실패한다 — 서버는 막지 않는다
+  // 평단가가 없으면 배수를 계산하지 못해 그날 P 주문이 모두 실패한다. 서버도 400으로 막지만 칸 없이 문장만 온다
   if (Number(v.holdings) > 0 && v.avgPrice === '') ctx.addIssue({ code: 'custom', path: ['avgPrice'], message: '보유가 있으면 평단가가 필요합니다.' })
 })
 
