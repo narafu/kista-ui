@@ -19,6 +19,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 
 ## 0. 누가 하는가
 
+- 이 문서는 각 PC가 자기 PC에서 한 작업을 직접 배포하되 서로 충돌하지 않게 하려고 둔다.
 - 운영 배포는 아이맥, 맥북, Duet PC 등 어느 PC에서나 할 수 있다. 이름은 api 문서와 같게 적는다.
 - 2절의 "배포 담당"에 적힌 PC만 그 배포를 한다. 각 PC가 자기 일정을 직접 추가한다. 담당을 바꾸려면 사용자가 정하고, 이 칸을 먼저 고친 뒤에 배포한다.
 - 예정 시각이 지났는데 "완료"가 아니어도 담당이 아닌 PC가 대신 배포하지 않는다. 사용자에게 알린다.
@@ -42,7 +43,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 
 | # | 예정 | 상태 | 대상 브랜치 (SHA) | 먼저 나가야 하는 api | 배포 담당 |
 |---|---|---|---|---|---|
-| 0-1 | 미정(api 반영 뒤) | 요청. 브랜치가 원격에 없어 확인 전 | fix/finance-account-no-masked (1f9db83f) | fix/list-account-no-masking (71bab31a2), 사용자 승인 전 | 아이맥 |
+| 0-1 | 미정(짝 api 반영 뒤) | 요청. 작업한 PC가 시각과 PC 이름을 적고 직접 배포한다 | fix/finance-account-no-masked (1f9db83f, 원격에 없음) | fix/list-account-no-masking (71bab31a2) | 작업한 PC(이름을 적어 주세요) |
 | 1 | 12-24(목) 10:17 api 뒤 | 검증됨, api 스펙 대조 남음 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (437afb5a, 로컬) | api #2 관리자 | 아이맥 |
 | 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
 | 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
@@ -51,6 +52,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 6 | 12-30(수) 11:47 api 뒤 | 예정 | feat/notification-groups (80e76812, 로컬) | api #8-0 알림 묶음 | 아이맥 |
 | 7 | 12-31(목) 14:17 api 뒤 | 예정 | fix/next-order-unplaced-copy (87733205), duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
 
+- #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
 - #1과 #7은 각각 두 브랜치를 합쳐 push 한 번으로 배포한다.
 - #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다.
 - #3은 12-29 11:47 api 재기동(api #7-1)을 피한다.
