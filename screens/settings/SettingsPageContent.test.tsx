@@ -27,8 +27,8 @@ describe('SettingsPageContent', () => {
   })
 
   it.each([
-    ['문제 알림', '문제 알림을 끌까요?', '매매가 멈춰도 모를 수 있습니다.'],
-    ['API 키 만료', 'API 키 만료 알림을 끌까요?', '키가 만료되면 매매가 멈춥니다.'],
+    ['문제 알림', '문제 알림을 끄시겠습니까?', '매매가 멈춰도 모를 수 있습니다.'],
+    ['API 키 만료', 'API 키 만료 알림을 끄시겠습니까?', '키가 만료되면 매매가 멈춥니다.'],
   ])('%s은 끌 때 확인 창을 띄운다', async (name, title, description) => {
     const { requests } = mockApi({ 'GET /api/auth/me': me })
     renderApp(<SettingsPageContent />)

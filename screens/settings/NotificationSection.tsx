@@ -14,12 +14,12 @@ const ALERTS = [
   {
     type: 'PROBLEM_ALERT',
     description: '매매 오류, 예수금·수량 부족, 전략 자동 일시정지',
-    confirmOff: { title: '문제 알림을 끌까요?', description: '매매가 멈춰도 모를 수 있습니다.' },
+    confirmOff: { title: '문제 알림을 끄시겠습니까?', description: '매매가 멈춰도 모를 수 있습니다.' },
   },
   {
     type: 'API_KEY_ALERT',
     description: '만료 30일·7일 전과 당일',
-    confirmOff: { title: 'API 키 만료 알림을 끌까요?', description: '키가 만료되면 매매가 멈춥니다.' },
+    confirmOff: { title: 'API 키 만료 알림을 끄시겠습니까?', description: '키가 만료되면 매매가 멈춥니다.' },
   },
   { type: 'MARKET_ALERT', description: '미국 장 개시와 마감' },
   { type: 'FINANCE_REMINDER', description: '이번 달 가계부 미등록 시 월말 알림' },
