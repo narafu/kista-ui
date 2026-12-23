@@ -15,11 +15,10 @@ export interface StrategyChoices {
   knownIds: string[] | undefined
 }
 
-// 전략+계좌 조합 옵션을 계산한다. 두 자산 탭 모두 전략 드롭다운이 항상 노출되므로
-// enabled(패널 전체 활성 여부)로만 게이팅한다 — 탭별 조건부 로딩 없음
-export function useBenchmarkStrategyOptions(enabled: boolean): StrategyChoices {
-  const strategiesQuery = $api.useQuery('get', '/api/trading-cycles', undefined, { enabled })
-  const accountsQuery = useAccountsQuery({ enabled })
+// 전략+계좌 조합 옵션을 계산한다. 두 자산 탭 모두 전략 드롭다운이 항상 노출되므로 조건 없이 불러온다
+export function useBenchmarkStrategyOptions(): StrategyChoices {
+  const strategiesQuery = $api.useQuery('get', '/api/trading-cycles')
+  const accountsQuery = useAccountsQuery()
   const accountsById = useMemo(
     () => new Map(accountsQuery.data?.map((account) => [account.id, account]) ?? []),
     [accountsQuery.data],

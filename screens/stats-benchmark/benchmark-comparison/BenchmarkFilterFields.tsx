@@ -1,6 +1,6 @@
 'use client'
 
-import type { ReactNode } from 'react'
+import { useState, type ReactNode } from 'react'
 import type { EtfBenchmarkSymbol, HousingBenchmarkRegion } from '@domains/stats/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Input } from '@/components/ui/input'
@@ -8,7 +8,7 @@ import { Label } from '@/components/ui/label'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { toSelectValue } from '@shared/lib/utils'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
-import { toMonthInput } from './model/benchmarkPeriods'
+import { customRangeError, toMonthInput } from './model/benchmarkPeriods'
 import type { CustomRange, StrategyPick } from './model/useBenchmarkFilters'
 import type { StrategyChoices } from './model/useBenchmarkStrategyOptions'
 
@@ -68,6 +68,7 @@ export function StrategySelect({ choices, value, onChange }: {
   )
 }
 
+// 벤치마크 자산 선택 틀 — ETF는 심볼, 아파트는 지역을 같은 라벨·같은 자리에 둔다
 function AssetSelectField({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-1">
@@ -77,7 +78,7 @@ function AssetSelectField({ children }: { children: ReactNode }) {
   )
 }
 
-function EtfSelect({ options, value, onChange }: {
+export function EtfSelect({ options, value, onChange }: {
   options: EtfOption[]
   value: EtfBenchmarkSymbol
   onChange: (symbol: EtfBenchmarkSymbol) => void
@@ -99,7 +100,7 @@ function EtfSelect({ options, value, onChange }: {
   )
 }
 
-function RegionSelect({ choices, value, onChange }: {
+export function RegionSelect({ choices, value, onChange }: {
   choices: { regions: HousingBenchmarkRegion[]; status: QueryStatus }
   value: string
   onChange: (regionCode: string) => void
@@ -122,38 +123,50 @@ function RegionSelect({ choices, value, onChange }: {
   )
 }
 
-// 벤치마크 자산 선택 — ETF는 심볼, 아파트는 지역(같은 라벨·같은 자리)
-export const BenchmarkAssetSelect = { Etf: EtfSelect, Region: RegionSelect }
-
 interface CustomRangeProps {
   range: CustomRange
   onChange: (range: CustomRange) => void
   defaultTo: string
 }
 
+// 입력 중인 값은 여기서만 들고, 조회에 쓸 수 있는 기간이 됐을 때만 위로 알린다 — 그동안 결과는 마지막으로 적용한 기간 그대로다
 export function CustomDateRange({ range, onChange, defaultTo }: CustomRangeProps) {
+  const [draft, setDraft] = useState(range)
+  const error = customRangeError(draft, defaultTo)
+  const invalidProps = error ? { 'aria-invalid': true, 'aria-describedby': 'benchmark-custom-range-error' } : {}
+
+  function change(next: CustomRange) {
+    setDraft(next)
+    if (customRangeError(next, defaultTo) === null) onChange(next)
+  }
+
   return (
-    // iOS 사파리의 date 입력은 고유 최소 폭이 있어 좁은 화면에서 둘을 한 줄에 두면 서로 겹친다 — 모바일은 세로로 쌓는다
-    <div className="mt-2 grid grid-cols-1 gap-2 sm:flex sm:items-center">
-      <Input
-        type="date"
-        aria-label="시작일"
-        value={range.from}
-        max={range.to}
-        onChange={(event) => onChange({ ...range, from: event.target.value })}
-        className="h-10"
-      />
-      <span aria-hidden className="hidden shrink-0 text-xs text-muted-foreground sm:inline">~</span>
-      <Input
-        type="date"
-        aria-label="종료일"
-        value={range.to}
-        min={range.from}
-        max={defaultTo}
-        onChange={(event) => onChange({ ...range, to: event.target.value })}
-        className="h-10"
-      />
-    </div>
+    <>
+      {/* iOS 사파리의 date 입력은 고유 최소 폭이 있어 좁은 화면에서 둘을 한 줄에 두면 서로 겹친다 — 모바일은 세로로 쌓는다 */}
+      <div className="mt-2 grid grid-cols-1 gap-2 sm:flex sm:items-center">
+        <Input
+          type="date"
+          aria-label="시작일"
+          value={draft.from}
+          max={draft.to}
+          {...invalidProps}
+          onChange={(event) => change({ ...draft, from: event.target.value })}
+          className="h-10"
+        />
+        <span aria-hidden className="hidden shrink-0 text-xs text-muted-foreground sm:inline">~</span>
+        <Input
+          type="date"
+          aria-label="종료일"
+          value={draft.to}
+          min={draft.from}
+          max={defaultTo}
+          {...invalidProps}
+          onChange={(event) => change({ ...draft, to: event.target.value })}
+          className="h-10"
+        />
+      </div>
+      {error ? <p id="benchmark-custom-range-error" role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}
+    </>
   )
 }
 

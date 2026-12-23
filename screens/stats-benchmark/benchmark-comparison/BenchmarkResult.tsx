@@ -10,7 +10,7 @@ import { BenchmarkComparisonSummary } from './BenchmarkComparisonSummary'
 import { Skeleton } from '@/components/ui/skeleton'
 
 interface Props {
-  query: { isLoading: boolean; isError: boolean; data: BenchmarkComparisonResult | undefined }
+  query: { isLoading: boolean; isError: boolean; error?: unknown; data: BenchmarkComparisonResult | undefined }
   investmentLabel: string
 }
 
@@ -32,7 +32,7 @@ export function BenchmarkResult({ query, investmentLabel }: Props) {
   if (query.isError && !data) {
     return (
       <div role="alert" aria-live="assertive">
-        <SectionError message="벤치마크 비교를 불러오지 못했습니다." />
+        <SectionError message="벤치마크 비교를 불러오지 못했습니다." error={query.error} />
       </div>
     )
   }
