@@ -14,6 +14,7 @@ interface Props {
   benchmarkCurrency: Currency
 }
 
+// 누적 수익률은 위 카드가 보여주므로 표에는 넣지 않는다
 const METRICS: {
   label: string
   investmentKey: keyof BenchmarkSummaryData
@@ -21,11 +22,6 @@ const METRICS: {
   /** 낙폭은 늘 0 이하라 손익색(파랑=하락)을 입히면 모든 값이 '나쁨'처럼 보인다 — 백테스트처럼 무채색으로 둔다 */
   neutral?: boolean
 }[] = [
-  {
-    label: '누적 수익률',
-    investmentKey: 'investmentCumulativeReturn',
-    benchmarkKey: 'benchmarkCumulativeReturn',
-  },
   {
     label: '연평균 수익률',
     investmentKey: 'investmentAnnualizedReturn',
@@ -40,10 +36,12 @@ const METRICS: {
 ]
 
 export function BenchmarkComparisonSummary({ summary, investmentLabel, investmentCurrency, benchmarkLabel, benchmarkCurrency }: Props) {
-  const annualizedUnavailable = summary.investmentAnnualizedReturn == null || summary.benchmarkAnnualizedReturn == null
+  // 양쪽 다 값이 없는 지표(1년 이하 비교의 연평균)는 행을 두지 않는다
+  const metrics = METRICS.filter((metric) => summary[metric.investmentKey] != null || summary[metric.benchmarkKey] != null)
+  const annualizedUnavailable = summary.investmentAnnualizedReturn == null && summary.benchmarkAnnualizedReturn == null
 
   return (
-    <Surface size="flush" role="region" className="flex flex-col overflow-hidden text-sm" aria-label="장기 초과 성과 요약">
+    <Surface size="flush" role="region" className="flex flex-col overflow-hidden text-sm" aria-label="초과 성과 요약">
       <div className="grid grid-cols-2 sm:grid-cols-3">
         <div className="col-span-2 border-b border-border p-4 sm:col-span-1 sm:border-b-0 sm:border-r sm:p-5">
           <p className="text-xs font-medium text-muted-foreground">초과 성과</p>
@@ -63,7 +61,7 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
           )}>
             {fmtSignedPercent(summary.investmentCumulativeReturn)}
           </p>
-          <p className="mt-1 truncate text-xs text-muted-foreground" title={`${investmentLabel} · ${investmentCurrency}`}>
+          <p className="mt-1 break-keep text-xs text-muted-foreground">
             {investmentLabel} · {investmentCurrency}
           </p>
         </div>
@@ -75,7 +73,7 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
           )}>
             {fmtSignedPercent(summary.benchmarkCumulativeReturn)}
           </p>
-          <p className="mt-1 truncate text-xs text-muted-foreground" title={`${benchmarkLabel} · ${benchmarkCurrency}`}>
+          <p className="mt-1 break-keep text-xs text-muted-foreground">
             {benchmarkLabel} · {benchmarkCurrency}
           </p>
         </div>
@@ -83,12 +81,12 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
 
       <div className="border-t border-border">
         <div className="px-3 pb-1 pt-4 sm:px-5">
-          <h2 className="text-sm font-medium text-foreground">장기 성과 지표</h2>
+          <h2 className="text-sm font-medium text-foreground">성과 지표</h2>
           {annualizedUnavailable ? (
             <p className="mt-1 text-xs text-muted-foreground">비교 기간이 1년(365일)을 넘지 않아 연평균 수익률은 표시하지 않습니다.</p>
           ) : null}
         </div>
-        <table className="w-full table-fixed text-xs sm:text-sm" aria-label="장기 성과 지표 비교">
+        <table className="w-full table-fixed text-xs sm:text-sm" aria-label="성과 지표 비교">
           <thead className="bg-muted/50">
             <tr>
               <TableHeadCell className="w-[34%] px-2 sm:px-4">지표</TableHeadCell>
@@ -97,7 +95,7 @@ export function BenchmarkComparisonSummary({ summary, investmentLabel, investmen
             </tr>
           </thead>
           <tbody>
-            {METRICS.map((metric) => {
+            {metrics.map((metric) => {
               const investmentValue = summary[metric.investmentKey]
               const benchmarkValue = summary[metric.benchmarkKey]
               return (

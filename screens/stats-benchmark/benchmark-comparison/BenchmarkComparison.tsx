@@ -6,7 +6,6 @@ import { $api } from '@shared/api/client'
 import { useBenchmarkComparisonQuery } from '@domains/stats/hooks/useStatsQueries'
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
 import { DEFAULT_HOUSING_REGION_CODE, DEFAULT_HOUSING_REGION_NAME } from '@domains/stats/lib/housingRegionDefaults'
-import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
 import { HousingQuintileTrend } from '@screens/stats-benchmark/housing-quintile-trend/HousingQuintileTrend'
 import { BenchmarkFilterBar } from './BenchmarkFilterBar'
 import { BenchmarkResult } from './BenchmarkResult'
@@ -54,12 +53,14 @@ export function BenchmarkComparison({ defaultTo }: Props) {
 
   return (
     <div className="flex flex-col gap-4">
-      {compares && isPortfolio ? <CurrencyToggle options={currencyOptions} value={currency} onChange={setCurrency} /> : null}
       <BenchmarkFilterBar
         filters={filters}
         strategyChoices={strategyChoices}
         etfOptions={etfBenchmarks}
         regionChoices={{ regions, status: { isLoading: regionsQuery.isLoading, isError: regionsQuery.isError } }}
+        currencyChoice={compares && isPortfolio && currencyOptions.length > 1
+          ? { options: currencyOptions, value: currency, onChange: setCurrency }
+          : null}
         defaultTo={defaultTo}
         showRefetchingStatus={query.isFetching && query.isPlaceholderData}
       />

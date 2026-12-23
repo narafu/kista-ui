@@ -11,7 +11,6 @@ import {
   formatBenchmarkDate,
   formatBenchmarkSeriesLabel,
   formatBenchmarkTooltipValue,
-  benchmarkChartNotice,
   type BenchmarkSeriesKey,
 } from '@domains/stats/lib/benchmarkChartFormatters'
 
@@ -90,10 +89,9 @@ export function BenchmarkComparisonChart({ points, investmentLabel, investmentCu
             dot={false}
           />
         </ChartFrame>
-        <p className="mt-2 text-xs text-muted-foreground">
-          {benchmarkChartNotice(isDaily)}
-          {points[0]?.baseDate ? ` 비교 시작일은 ${formatBenchmarkDate(points[0].baseDate)}입니다.` : ''}
-        </p>
+        {points[0] ? (
+          <p className="mt-2 text-xs text-muted-foreground">비교 시작일 {formatBenchmarkDate(points[0].baseDate)}</p>
+        ) : null}
       </div>
     </Surface>
   )

@@ -43,6 +43,7 @@ function renderBar(initial: CustomRange, onCustom = vi.fn()) {
         strategyChoices={{ strategies: [], accountsById: new Map(), status: { isLoading: false, isError: false }, knownIds: [] }}
         etfOptions={[]}
         regionChoices={{ regions: [{ code: '11', name: '서울' }], status: { isLoading: false, isError: false } }}
+        currencyChoice={null}
         defaultTo="2026-08-23"
         showRefetchingStatus={false}
       />

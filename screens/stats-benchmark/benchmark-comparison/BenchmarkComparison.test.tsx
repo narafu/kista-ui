@@ -259,7 +259,7 @@ describe('BenchmarkComparison', () => {
     expect(screen.getByText('+32.5%p')).toBeInTheDocument()
     expect(screen.getByText('+84.2%')).toBeInTheDocument()
     expect(screen.getByText('+51.7%')).toBeInTheDocument()
-    expect(screen.getByRole('table', { name: '장기 성과 지표 비교' })).toBeInTheDocument()
+    expect(screen.getByRole('table', { name: '성과 지표 비교' })).toBeInTheDocument()
     expect(screen.getByText('전체 포트폴리오 (USD): investmentIndex')).toBeInTheDocument()
     expect(screen.getByText('서울 아파트 매매가격지수 (KRW): benchmarkIndex')).toBeInTheDocument()
     expect(screen.getByTestId('housing-benchmark-chart')).toHaveAttribute(
@@ -408,7 +408,7 @@ describe('BenchmarkComparison', () => {
 
     expect(screen.getByText('서울 아파트 매매가격지수')).toBeInTheDocument()
     expect(screen.getByText('매매가격지수: indexValue')).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: '장기 성과 지표 비교' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: '성과 지표 비교' })).not.toBeInTheDocument()
     // 아파트 5분위 원본 시세 섹션(HousingQuintileTrend)은 '없음' 선택과 무관하게 항상 렌더된다
     expect(screen.getByTestId('housing-extras-stub')).toHaveAttribute('data-range', 'LAST_1_YEAR')
   })
@@ -581,7 +581,7 @@ describe('BenchmarkComparison', () => {
 
     expect(screen.getByText('SPY 가격 추이')).toBeInTheDocument()
     expect(screen.getByText('종가: close')).toBeInTheDocument()
-    expect(screen.queryByRole('table', { name: '장기 성과 지표 비교' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('table', { name: '성과 지표 비교' })).not.toBeInTheDocument()
     // ETF 탭 위험 안내 박스는 '없음' 선택과 무관하게 항상 유지된다
     expect(screen.getByText('SPY 안내')).toBeInTheDocument()
   })
@@ -729,9 +729,13 @@ describe('BenchmarkComparison', () => {
     net.currencies = ['KRW', 'USD']
     render(<BenchmarkComparison defaultTo="2026-07-17" />)
 
-    const group = await screen.findByRole('group', { name: '통화' })
+    const group = await within(screen.getByRole('region', { name: '벤치마크 비교 필터' })).findByRole('group', { name: '통화' })
     await userEvent.setup().click(within(group).getByRole('button', { name: 'KRW' }))
     await expectBenchmarkContaining({ scope: 'PORTFOLIO', currency: 'KRW' })
+
+    // 개별 전략은 그 전략 계좌 통화로 계산돼 고를 것이 없다
+    await pick(userEvent.setup(), '전략', '[메인계좌] VR · TQQQ')
+    expect(screen.queryByRole('group', { name: '통화' })).not.toBeInTheDocument()
   })
 
   it("'없음'에서 자산을 바꾸면 새 시세가 올 때까지 이전 자산의 차트와 수익률을 보이지 않는다", async () => {
