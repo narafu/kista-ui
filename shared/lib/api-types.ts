@@ -195,7 +195,11 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        get?: never;
+        /**
+         * 계좌 단건 조회
+         * @description 전체 계좌번호를 포함한 계좌 1건. 그룹 공유 계좌는 수정과 같은 기준으로 현재 그룹 멤버 누구나 조회합니다.
+         */
+        get: operations["get_1"];
         /** 계좌 수정 */
         put: operations["update_5"];
         post?: never;
@@ -263,9 +267,9 @@ export interface paths {
         };
         /**
          * 내 계좌 단건 조회
-         * @description 계좌 ID로 내 계좌 1건 반환. 응답 형식은 목록 항목과 같다.
+         * @description 계좌 ID로 내 계좌 1건 반환. 응답 형식은 목록 항목과 같고 전체 계좌번호(accountNo)를 포함한다.
          */
-        get: operations["get_1"];
+        get: operations["get_2"];
         /**
          * 계좌 수정
          * @description 별명을 수정. 계좌번호 및 자격증명은 수정 불가.
@@ -1046,7 +1050,7 @@ export interface paths {
         };
         /**
          * 내 계좌 목록 조회
-         * @description [전량형: 사용자의 계좌 수 — 구조적으로 작다] 로그인한 사용자의 전체 계좌 목록 반환. 계좌번호는 마지막 4자리만 노출.
+         * @description [전량형: 사용자의 계좌 수 — 구조적으로 작다] 로그인한 사용자의 전체 계좌 목록 반환. 계좌번호는 마지막 4자리만 노출하고 accountNo는 항상 null이다(전체 번호는 단건 조회).
          */
         get: operations["list_6"];
         put?: never;
@@ -2567,7 +2571,7 @@ export interface paths {
             cookie?: never;
         };
         /** 계좌 원장 합산 조회 */
-        get: operations["get_2"];
+        get: operations["get_3"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3539,8 +3543,13 @@ export interface components {
              * @example 토스증권 일반계좌
              */
             name: string;
-            /** @description 계좌번호 */
+            /** @description 전체 계좌번호. 목록에서는 곧 빠지므로 수정 화면은 단건 조회로 받는다 */
             accountNo?: string | null;
+            /**
+             * @description 가린 계좌번호 (마지막 4자리만 노출, 계좌번호가 없으면 null)
+             * @example ****5678
+             */
+            accountNoMasked?: string | null;
             /** @description 메모 */
             memo?: string | null;
             /** @description 기관 */
@@ -3748,7 +3757,7 @@ export interface components {
              */
             accountNoMasked?: string | null;
             /**
-             * @description 전체 계좌번호 (본인 계좌, 토글 표시용)
+             * @description 전체 계좌번호 (본인 계좌, 토글 표시용). 목록에서는 항상 null이고 단건 조회와 등록·수정 응답에만 있다
              * @example 74420614
              */
             accountNo?: string | null;
@@ -6710,6 +6719,47 @@ export interface operations {
             };
         };
     };
+    get_1: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                /** @description 계좌 ID */
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 조회 성공 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
+            /** @description 접근 권한 없음 */
+            403: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
+            /** @description 계좌를 찾을 수 없음 */
+            404: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["FinanceAccountResponse"];
+                };
+            };
+        };
+    };
     update_5: {
         parameters: {
             query?: never;
@@ -6939,7 +6989,7 @@ export interface operations {
             };
         };
     };
-    get_1: {
+    get_2: {
         parameters: {
             query?: never;
             header?: never;
@@ -11091,7 +11141,7 @@ export interface operations {
             };
         };
     };
-    get_2: {
+    get_3: {
         parameters: {
             query?: never;
             header?: never;
