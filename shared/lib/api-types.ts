@@ -4856,12 +4856,10 @@ export interface components {
         };
         TypeStats: {
             type: string;
-            typeDescription: string;
             /** Format: int32 */
             closedCycleCount: number;
             /** Format: int32 */
             activeCycleCount: number;
-            winRate?: number | null;
             avgReturnRate?: number | null;
             avgDurationDays?: number | null;
             realizedPnl: number;
@@ -4991,13 +4989,10 @@ export interface components {
             startDate: string;
             /** Format: date */
             endDate?: string | null;
-            startAmount: number;
-            endAmount?: number | null;
             pnl?: number | null;
             returnRate?: number | null;
-            /** Format: int32 */
-            durationDays: number;
-            closed: boolean;
+            /** @enum {string} */
+            currency: "KRW" | "USD";
         };
         BenchmarkEtfMeta: {
             /** @description 허용 값 목록 */
