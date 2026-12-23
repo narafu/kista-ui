@@ -93,7 +93,7 @@ export function InviteDialog({ groupId, open, onOpenChange }: Props) {
               value={expiresInHours}
               onValueChange={(next) => { if (next) setExpiresInHours(next) }}
             >
-              <SelectTrigger aria-label="만료 시간" className="w-full h-11">
+              <SelectTrigger aria-label="만료 시간" className="w-full">
                 <SelectValue />
               </SelectTrigger>
               <SelectContent>

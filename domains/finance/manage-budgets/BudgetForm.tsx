@@ -131,7 +131,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
             aria-invalid={f['aria-invalid']}
             aria-describedby={f['aria-describedby']}
             aria-required={f['aria-required']}
-            className="w-full h-11"
+            className="w-full"
             disabled={form.isPending}
           />
         )}
@@ -145,18 +145,18 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
           <span aria-hidden="true" className="text-sm text-destructive">*</span>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          <YearMonthSelect label="적용 시작 월" value={applyStartMonth} onValueChange={changeStartMonth} today={today} maxYear={currentYear + FUTURE_YEARS} className="h-11" />
+          <YearMonthSelect size="form" label="적용 시작 월" value={applyStartMonth} onValueChange={changeStartMonth} today={today} maxYear={currentYear + FUTURE_YEARS} />
           {!unbounded && (
             <>
               <span className="text-xs text-muted-foreground">~</span>
               <YearMonthSelect
+                size="form"
                 label="적용 종료 월"
                 value={applyEndMonth}
                 onValueChange={changeEndMonth}
                 today={today}
                 minYear={Number(applyStartMonth.slice(0, 4))}
                 maxYear={currentYear + FUTURE_YEARS}
-                className="h-11"
               />
             </>
           )}

@@ -34,11 +34,11 @@ export function AccountInfoStep({ headingRef, control, onNext, onBack }: Props) 
       )}
       <div className="flex flex-col gap-4">
         <FormField control={control} name="nickname" id="account-nickname" label="계좌 별칭" required hint="등록한 뒤에도 수정할 수 있습니다.">
-          {(f) => <Input {...f} placeholder={isMock ? '예: 모의 계좌' : '예: 메인 계좌'} maxLength={100} className="h-11" />}
+          {(f) => <Input {...f} placeholder={isMock ? '예: 모의 계좌' : '예: 메인 계좌'} maxLength={100} />}
         </FormField>
         {config && (
           <FormField control={control} name="accountNo" id="account-no" label={config.label} required hint={config.hint}>
-            {(f) => <Input {...f} onChange={(e) => f.onChange(config.format(e.target.value))} placeholder={config.placeholder} maxLength={config.maxLen} className="h-11 font-mono" />}
+            {(f) => <Input {...f} onChange={(e) => f.onChange(config.format(e.target.value))} placeholder={config.placeholder} maxLength={config.maxLen} className="font-mono" />}
           </FormField>
         )}
       </div>

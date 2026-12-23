@@ -4,6 +4,7 @@ import type { ChangeEvent, Ref } from 'react'
 import { useEffect, useId, useRef, useState } from 'react'
 import { CURRENCY_SCALE, type Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'
+import { AMOUNT_BOX_CLASS, AMOUNT_UNIT_CLASS } from '@shared/ui/amountBoxClass'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 
 function parseNumber(value: string): number | null {
@@ -18,15 +19,6 @@ function exceedsMaxDecimals(raw: string, maxDecimals: number): boolean {
   return raw.length - dotIndex - 1 > maxDecimals
 }
 
-// 포커스 표시는 공용 Input(components/ui/input)과 같은 ring 토큰을 쓴다 — 같은 폼에 둘이 섞여 있다.
-// SeedAmountInput의 상시 rose 테두리는 포커스가 아닌 강조라 유지하고, 포커스 ring만 같은 걸 덧씌운다
-function inputBoxClass(disabled: boolean) {
-  return cn(
-    'flex items-center h-11 rounded-sm bg-card px-3 border border-border-input transition-[border-color,box-shadow] duration-150',
-    disabled ? 'opacity-50' : 'focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50',
-  )
-}
-
 // 우측 정렬 숫자 입력 + 단위 라벨 — VR 상세 설정, 중간부터 시작(평단가·수량), 백테스트 폼 등 여러 도메인이 공유하는 마크업
 export function AmountInput({
   id,
@@ -37,7 +29,6 @@ export function AmountInput({
   ariaLabel,
   placeholder,
   wrapperClassName,
-  unitClassName,
   currency,
   maxDecimals: maxDecimalsProp,
   errorId,
@@ -55,7 +46,6 @@ export function AmountInput({
   ariaLabel?: string
   placeholder?: string
   wrapperClassName?: string
-  unitClassName?: string
   // 바깥에 렌더한 오류 문구 id — 주면 aria-invalid와 함께 설명으로 연결한다
   errorId?: string
   // FormField가 만든 설명 id 전체(힌트·오류) — 주면 errorId 대신 쓴다. 오류 여부는 invalid로 따로 받는다(amountFieldProps)
@@ -97,7 +87,7 @@ export function AmountInput({
 
   return (
     // 상자 전체(패딩·단위 포함)를 눌러도 입력으로 포커스가 가도록 label로 감싼다 — 바깥 <Label htmlFor>와 별개
-    <label className={cn(inputBoxClass(disabled), wrapperClassName)}>
+    <label className={cn(AMOUNT_BOX_CLASS, wrapperClassName)}>
       {/* 단위·기호를 품은 컨테이너가 테두리·포커스를 그리므로 안쪽은 공용 Input이 아닌 투명 raw input */}
       <input
         ref={ref}
@@ -117,7 +107,7 @@ export function AmountInput({
         maxLength={20}
         className="flex-1 min-w-0 border-0 bg-transparent text-right text-base font-semibold outline-none disabled:pointer-events-none disabled:text-muted-foreground"
       />
-      <span id={unitId} aria-hidden className={cn('text-xs font-semibold text-muted-foreground', unitClassName)}>{unit}</span>
+      {unit && <span id={unitId} aria-hidden className={AMOUNT_UNIT_CLASS}>{unit}</span>}
     </label>
   )
 }

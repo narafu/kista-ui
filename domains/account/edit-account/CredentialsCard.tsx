@@ -56,14 +56,14 @@ export function CredentialsCard({ account }: Props) {
           <p className="text-sm text-muted-foreground">새 키로 연결 테스트를 통과하면 교체합니다.</p>
         </div>
         <FormField control={form.control} name="appKey" id="credential-key" label={keyLabel} required>
-          {(f) => <Input {...f} className="h-12" onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} maxLength={256} autoComplete="off" />}
+          {(f) => <Input {...f} onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} maxLength={256} autoComplete="off" />}
         </FormField>
         <FormField control={form.control} name="secretKey" id="credential-secret" label={secretLabel} required>
-          {(f) => <SecretInput key={secretInputKey} {...f} className="h-12" onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} />}
+          {(f) => <SecretInput key={secretInputKey} {...f} onChange={(e) => { f.onChange(e); mutation.reset() }} disabled={form.isPending} />}
         </FormField>
         {showExpiry && (
           <FormField control={form.control} name="apiKeyExpiresOn" id="credential-expires-on" label="새 키 만료일" hint="새로 받은 키의 실제 만료일을 아는 경우에만 입력하세요. 비우면 키를 바꾼 경우 오늘부터 1년으로 계산하고, 같은 키면 기존 만료일을 유지합니다.">
-            {(f) => <Input {...f} type="date" min={kstTomorrow()} className="h-12" disabled={form.isPending} />}
+            {(f) => <Input {...f} type="date" min={kstTomorrow()} disabled={form.isPending} />}
           </FormField>
         )}
         {/* 필드 거절(fieldErrors)은 useAppForm이 입력칸·버튼 위에 붙이므로 여기서 다시 보이지 않는다 */}

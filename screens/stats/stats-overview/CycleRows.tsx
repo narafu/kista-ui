@@ -44,7 +44,7 @@ interface FilterSelectProps {
 export function FilterSelect({ items, value, onChange, ariaLabel, triggerClassName }: FilterSelectProps) {
   return (
     <Select items={items} value={value} onValueChange={(next) => { if (next) onChange(next) }}>
-      <SelectTrigger aria-label={ariaLabel} className={triggerClassName}><SelectValue /></SelectTrigger>
+      <SelectTrigger size="compact" aria-label={ariaLabel} className={triggerClassName}><SelectValue /></SelectTrigger>
       <SelectContent>
         {items.map(({ value: itemValue, label }) => <SelectItem key={itemValue} value={itemValue}>{label}</SelectItem>)}
       </SelectContent>

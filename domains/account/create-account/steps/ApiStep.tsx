@@ -85,16 +85,16 @@ export function ApiStep({ headingRef, form, connectionTest, onNext, onBack }: Pr
 
       <div className="flex flex-col gap-4">
         <FormField control={form.control} name="apiKey" id="api-key" label={keyLabel} required>
-          {(f) => <Input {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${keyLabel}`} maxLength={256} autoComplete="off" className="h-11" />}
+          {(f) => <Input {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${keyLabel}`} maxLength={256} autoComplete="off" />}
         </FormField>
         <FormField control={form.control} name="apiSecret" id="api-secret" label={secretLabel} required>
-          {(f) => <SecretInput {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${secretLabel}`} className="h-11" />}
+          {(f) => <SecretInput {...f} onChange={(e) => { f.onChange(e); resetTest() }} placeholder={`발급받은 ${secretLabel}`} />}
         </FormField>
       </div>
 
       {showExpiry && (
         <FormField control={form.control} name="apiKeyExpiresOn" id="api-key-expires-on" label="API 키 만료일" hint="증권사에서 확인한 실제 만료일을 입력하세요. 비우면 오늘부터 1년으로 계산합니다.">
-          {(f) => <Input {...f} type="date" min={kstTomorrow()} className="h-12" />}
+          {(f) => <Input {...f} type="date" min={kstTomorrow()} />}
         </FormField>
       )}
 

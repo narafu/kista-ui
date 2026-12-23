@@ -102,18 +102,18 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
         // iOS 사파리의 date 입력은 고유 최소 폭이 있어 2열에서 옆 칸을 침범한다 — 모바일은 한 줄씩 둔다
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
           <FormField control={control} name="releaseDate" label="날짜" required>
-            {(f) => <Input {...f} type="date" disabled={isPending} className="h-11" />}
+            {(f) => <Input {...f} type="date" disabled={isPending} />}
           </FormField>
           <FormField control={control} name="ticker" label="종목" required>
             {(f) => tickers.length > 0 ? (
               <Select items={tickers.map((t) => ({ value: t, label: t }))} value={f.value} onValueChange={(v) => { if (v) f.onChange(v) }}>
-                <SelectTrigger id={f.id} className="h-11 w-full" disabled={isPending}><SelectValue /></SelectTrigger>
+                <SelectTrigger id={f.id} className="w-full" disabled={isPending}><SelectValue /></SelectTrigger>
                 <SelectContent>
                   {tickers.map((t) => <SelectItem key={t} value={t}>{t}</SelectItem>)}
                 </SelectContent>
               </Select>
             ) : (
-              <Input {...f} maxLength={20} disabled={isPending} className="h-11" />
+              <Input {...f} maxLength={20} disabled={isPending} />
             )}
           </FormField>
         </div>
@@ -121,16 +121,16 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
 
       <div className={base ? 'space-y-4' : 'grid grid-cols-2 gap-x-3 gap-y-4'}>
         <FormField control={control} name="currentCycleStart" label="사이클 시작금액" required>
-          {(f) => <Input {...f} type="number" step="0.01" disabled={isPending} className="h-11" />}
+          {(f) => <Input {...f} type="number" step="0.01" disabled={isPending} />}
         </FormField>
         <FormField control={control} name="avgPrice" label="평단가 (보유 0이면 비움)">
-          {(f) => <Input {...f} type="number" step="0.01" min="0.01" disabled={isPending} className="h-11" />}
+          {(f) => <Input {...f} type="number" step="0.01" min="0.01" disabled={isPending} />}
         </FormField>
         <FormField control={control} name="holdings" label="보유" required>
-          {(f) => <Input {...f} type="number" step="1" min="0" disabled={isPending} className="h-11" />}
+          {(f) => <Input {...f} type="number" step="1" min="0" disabled={isPending} />}
         </FormField>
         <FormField control={control} name="currentCycleRealizedPnl" label="실현손익" required>
-          {(f) => <Input {...f} type="number" step="0.01" disabled={isPending} className="h-11" />}
+          {(f) => <Input {...f} type="number" step="0.01" disabled={isPending} />}
         </FormField>
       </div>
 

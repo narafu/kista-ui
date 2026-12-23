@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover'
+import { CONTROL_SIZE_CLASS, type ControlSize } from '@/components/ui/control-size'
 import { cn } from '@shared/lib/utils'
 import { Button } from '@/components/ui/button'
 
@@ -16,6 +17,8 @@ interface Props {
   minYear?: number
   maxYear?: number
   disabled?: boolean
+  // 폼 칸이면 form — 기본은 조회 기간을 고르는 자리
+  size?: ControlSize
   className?: string
 }
 
@@ -23,7 +26,7 @@ const MONTHS = Array.from({ length: 12 }, (_, i) => i + 1)
 
 // 월 그리드 팝오버 — 네이티브 <input type="month">은 데스크탑 사파리가 지원하지 않아 대체한다.
 // 연도 좌우 화살표 + 1~12월 4열 그리드. 이동 범위는 minYear~maxYear로 제한하되 현재 선택값은 항상 포함한다.
-export function YearMonthSelect({ value, onValueChange, today, label = '기준 연월', minYear, maxYear, disabled, className }: Props) {
+export function YearMonthSelect({ value, onValueChange, today, label = '기준 연월', minYear, maxYear, disabled, size = 'compact', className }: Props) {
   const selectedYear = Number(value.slice(0, 4))
   const selectedMonth = Number(value.slice(5, 7))
   const currentYear = Number(today.slice(0, 4))
@@ -50,7 +53,8 @@ export function YearMonthSelect({ value, onValueChange, today, label = '기준 �
         disabled={disabled}
         aria-label={`${label} ${selectedYear}년 ${selectedMonth}월`}
         className={cn(
-          'flex h-9 max-lg:min-h-10 items-center gap-1.5 rounded-lg border border-border-input bg-transparent px-3 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+          'flex items-center gap-1.5 rounded-lg border border-border-input bg-transparent px-3 text-sm whitespace-nowrap transition-colors outline-none select-none hover:bg-accent focus-visible:border-ring focus-visible:ring-3 focus-visible:ring-ring/50 disabled:pointer-events-none disabled:opacity-50',
+          CONTROL_SIZE_CLASS[size],
           className,
         )}
       >

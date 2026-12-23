@@ -66,7 +66,7 @@ export function DcaSettingsSection({ form, orderTypes, frequencies }: Props) {
           <Controller control={form.control} name="dayOfWeek" render={({ field }) => (
             <Select items={weekdays.map((d) => ({ value: d, label: WEEKDAY_LABEL[d] }))}
               value={field.value ?? ''} onValueChange={(v) => field.onChange(v as DcaWeekday)}>
-              <SelectTrigger aria-label="실행 요일" aria-invalid={!!errors.dayOfWeek} aria-describedby={errors.dayOfWeek ? scheduleErrorId : undefined} className="mt-3 h-11 w-full"><SelectValue placeholder="요일 선택" /></SelectTrigger>
+              <SelectTrigger aria-label="실행 요일" aria-invalid={!!errors.dayOfWeek} aria-describedby={errors.dayOfWeek ? scheduleErrorId : undefined} className="mt-3 w-full"><SelectValue placeholder="요일 선택" /></SelectTrigger>
               <SelectContent>
                 {weekdays.map((d) => (
                   <SelectItem key={d} value={d}>{WEEKDAY_LABEL[d]}</SelectItem>
@@ -80,7 +80,7 @@ export function DcaSettingsSection({ form, orderTypes, frequencies }: Props) {
           <Controller control={form.control} name="dayOfMonth" render={({ field }) => (
             <Select items={DAY_OPTIONS.map((d) => ({ value: d, label: d === LAST_DAY ? '말일' : `${d}일` }))}
               value={field.value ?? ''} onValueChange={field.onChange}>
-              <SelectTrigger aria-label="실행 날짜" aria-invalid={!!errors.dayOfMonth} aria-describedby={errors.dayOfMonth ? scheduleErrorId : undefined} className="mt-3 h-11 w-full"><SelectValue placeholder="날짜 선택" /></SelectTrigger>
+              <SelectTrigger aria-label="실행 날짜" aria-invalid={!!errors.dayOfMonth} aria-describedby={errors.dayOfMonth ? scheduleErrorId : undefined} className="mt-3 w-full"><SelectValue placeholder="날짜 선택" /></SelectTrigger>
               <SelectContent>
                 {DAY_OPTIONS.map((d) => (
                   <SelectItem key={d} value={d}>{d === LAST_DAY ? '말일' : `${d}일`}</SelectItem>

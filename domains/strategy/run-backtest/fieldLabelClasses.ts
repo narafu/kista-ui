@@ -1,3 +1,2 @@
-// 백테스트 폼 칸 라벨은 등록 폼(StrategyFieldLabel)처럼 굵게 — 묶음 라벨(Label)과 FormField 칸 라벨이 같은 굵기를 쓴다
-export const FIELD_LABEL_CLASS = 'mb-2 block text-sm font-bold'
-export const FORM_FIELD_LABEL_CLASS = 'font-bold'
+// 백테스트 폼의 선택 카드 묶음 제목 — 등록 폼의 묶음 제목(StrategyFieldLabel)처럼 굵게. 칸 라벨은 FormField 기본(보통 굵기)을 쓴다
+export const GROUP_LABEL_CLASS = 'mb-2 block text-sm font-bold'

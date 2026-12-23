@@ -77,7 +77,7 @@ export function EditAccountForm({ account }: Props) {
           <SectionTitle>계좌 정보 수정</SectionTitle>
 
           <FormField control={form.control} name="nickname" label="계좌 별칭" required>
-            {(f) => <Input {...f} className="h-12" disabled={form.isPending} maxLength={100} />}
+            {(f) => <Input {...f} disabled={form.isPending} maxLength={100} />}
           </FormField>
 
           {account.accountNoMasked != null && (
@@ -86,7 +86,6 @@ export function EditAccountForm({ account }: Props) {
               <Input
                 id="accountNo"
                 defaultValue={account.accountNoMasked}
-                className="h-12"
                 disabled
               />
               <p className="text-sm text-muted-foreground">계좌번호는 변경할 수 없습니다.</p>
@@ -95,7 +94,7 @@ export function EditAccountForm({ account }: Props) {
 
           {showExpiry && (
             <FormField control={form.control} name="apiKeyExpiresOn" id="edit-expires-on" label="API 키 만료일" hint={expiryHint}>
-              {(f) => <Input {...f} type="date" min={kstTomorrow()} className="h-12" disabled={form.isPending} />}
+              {(f) => <Input {...f} type="date" min={kstTomorrow()} disabled={form.isPending} />}
             </FormField>
           )}
 

@@ -30,7 +30,7 @@ export function ParentCategoryField({ id = 'parentId', cascadeLevels, selectedPa
             }}
           >
             {/* 1단계는 Label과 연결되지만 2단계부터는 이름이 비므로 단계별 이름을 직접 단다 */}
-            <SelectTrigger id={levelIndex === 0 ? id : undefined} aria-label={levelIndex === 0 ? undefined : `상위 카테고리 ${levelIndex + 1}단계`} className="w-full h-10" disabled={disabled}>
+            <SelectTrigger id={levelIndex === 0 ? id : undefined} aria-label={levelIndex === 0 ? undefined : `상위 카테고리 ${levelIndex + 1}단계`} className="w-full" disabled={disabled}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>

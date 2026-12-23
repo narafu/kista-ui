@@ -64,7 +64,7 @@ export function SuggestionListEditor({ id, label, values, onChange, maxLength, m
       <div className="flex gap-2">
         <Input
           id={`${id}-add`}
-          className="h-11 max-w-xs"
+          className="max-w-xs"
           value={raw}
           maxLength={maxLength}
           aria-label={`${label} 추가`}
@@ -85,7 +85,7 @@ export function SuggestionListEditor({ id, label, values, onChange, maxLength, m
           <Plus />
         </Button>
       </div>
-      {inputError && <p role="alert" className="text-xs text-destructive">{inputError}</p>}
+      {inputError && <p role="alert" className="text-xs text-status-error">{inputError}</p>}
       <ul aria-label={`${label} 목록`} className="m-0 flex list-none flex-wrap gap-2 p-0">
         {values.length === 0 && <li className="text-xs text-muted-foreground">등록된 값이 없습니다.</li>}
         {values.map((value) => (

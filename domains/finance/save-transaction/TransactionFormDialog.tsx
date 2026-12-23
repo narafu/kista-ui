@@ -150,7 +150,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
             aria-invalid={f['aria-invalid']}
             aria-describedby={f['aria-describedby']}
             aria-required={f['aria-required']}
-            className="w-full h-11"
+            className="w-full"
             disabled={form.isPending}
           />
         )}
@@ -164,16 +164,16 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
         label="날짜"
         required
         hint={dateOutOfWindow && (
-          <span className="text-destructive">
+          <span className="text-status-error">
             {maxDate}까지만 등록할 수 있습니다.
           </span>
         )}
       >
-        {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={maxDate ?? FINANCE_DATE_MAX} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
+        {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={maxDate ?? FINANCE_DATE_MAX} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} />}
       </FormField>
 
       <FormField control={form.control} name="memo" label="메모">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} />}
       </FormField>
 
       {mode === 'create' && canShareToGroup && (

@@ -189,6 +189,7 @@ function ValueInputList<T extends string | number>({ id, label, field, error, in
       <div className="flex gap-2">
         <InputWithUnit unit={unit ?? ''} unitId={unitId} className="flex-1">
           <Input
+            size="compact"
             id={`${id}-add`}
             ref={inputRef}
             value={raw}
@@ -197,7 +198,9 @@ function ValueInputList<T extends string | number>({ id, label, field, error, in
             maxLength={100}
             aria-label={`${label} 추가`}
             aria-describedby={unit ? unitId : undefined}
-            className={unit ? 'pr-10' : undefined}
+            // 옆의 읽기 전용 값(FieldEditor h-8)과 같은 높이 — 관리자 화면을 정리할 때 함께 정한다
+            // eslint-disable-next-line no-restricted-syntax
+            className={unit ? 'h-8 pr-10' : 'h-8'}
             aria-invalid={Boolean(inputError || error)}
             onChange={(event) => {
               setRaw(event.target.value)

@@ -37,7 +37,7 @@ export function KrwAmountField({ value, onValueChange, unitId, wrapperClassName,
         value={formatAmountDisplay(value)}
         onChange={(e) => onValueChange(normalizeAmountDigits(e.target.value))}
         onFocus={onFocus ?? selectAllOnFocus}
-        className={cn('h-11 pr-8 text-right tabular-nums', className)}
+        className={cn('pr-7.5 text-right tabular-nums', className)}
       />
     </InputWithUnit>
   )

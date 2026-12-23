@@ -134,7 +134,7 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
         <FormField key={field.name} control={form.control} name={field.name} label={field.label} hint={field.hint}>
           {(f) => (
             <AmountInput {...amountFieldProps(f)} placeholder="0" disabled={form.isPending}
-              {...(field.shares ? { unit: '주', unitClassName: 'ml-1.5', maxDecimals: 0 } : { unit: currencyUnit(currency), unitClassName: 'ml-2', currency })} />
+              {...(field.shares ? { unit: '주', maxDecimals: 0 } : { unit: currencyUnit(currency), currency })} />
           )}
         </FormField>
       ))}
