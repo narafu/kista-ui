@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 13:20 KST (아이맥)
+- 마지막 갱신: 2026-12-23 13:23 KST (아이맥)
 - 운영(origin/main): 2b43a8a0
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -45,7 +45,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 |---|---|---|---|---|---|
 | 0-1 | 12-23(수) 14:17 api 뒤 | 예정 | fix/finance-account-no-masked (1f9db83f) | api #1-2 fix/list-account-no-masking (71bab31a2) | 맥북 |
 | 0-2 | 12-23(수) 검증 통과 직후, #0-1보다 먼저 | 완료 | refactor/benchmark (5c27f5a1). 벤치마크 화면 정리 | 없음 | 맥북 |
-| 1 | 12-24(목) 10:17 api 뒤 | 검증됨, api 스펙 대조 남음 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (cc9ed0c5, 로컬) | api #2 관리자 | 아이맥 |
+| 1 | 12-24(목) 10:17 api 뒤 | 예정 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (cc9ed0c5, 로컬) | api #2 관리자 | 아이맥 |
 | 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
 | 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
 | 4 | 12-30(수) 10:17 api 뒤 | 예정 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 | 아이맥 |
@@ -58,7 +58,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
 - 12-24에는 10:17, 12:17, 14:17에 api가 재기동한다. #1은 이 시각들을 피한다.
 - #1과 #7은 각각 두 브랜치를 합쳐 push 한 번으로 배포한다.
-- #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다.
+- #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다. api 스펙은 12-23에 api deploy/1224-admin(02d954da2)과 대조해 맞았다. #0-1과 api #1-2가 나가면 다시 합치고 다시 대조한다.
 - #3은 12-29 11:47 api 재기동(api #7-1)을 피한다.
 - #5가 11:47 전에 끝나지 않으면 #6 뒤로 미룬다. 12-30에는 11:47과 14:17의 api 재기동 시각을 피한다.
 - fix/dca-shortfall-copy는 api #12를 기다리지 않는다.
