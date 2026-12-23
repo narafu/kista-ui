@@ -20,7 +20,6 @@ const NOT_PROXIED: Record<string, { methods: readonly HttpMethod[]; reason: stri
   '/api/meta': { methods: ['GET'], reason: '서버 전용 fetch(domains/meta/api)' },
   '/api/auth/kakao/callback': { methods: ['POST'], reason: '서버 전용 fetch(app/auth/callback)' },
   // 의도적으로 막는다 — 브라우저에 노출하지 않는다
-  '/telegram/webhook': { methods: ['POST'], reason: '텔레그램 서버가 kista-api를 직접 부른다' },
   '/api/auth/dev-token': { methods: ['POST'], reason: 'local 프로파일 개발용(scripts가 api를 직접 부른다)' },
   '/api/auth/dev-admin-token': { methods: ['POST'], reason: 'local 프로파일 개발용' },
   '/api/auth/dev-e2e-token': { methods: ['POST'], reason: 'local 프로파일 개발용' },
