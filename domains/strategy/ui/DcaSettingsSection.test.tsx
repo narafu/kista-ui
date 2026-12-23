@@ -29,12 +29,12 @@ describe('DcaSettingsSection', () => {
     render(<Harness defaults={{ frequency: 'MONTHLY', dayOfMonth: '31' }} />)
     expect(screen.getByText('해당 날짜가 없는 달은 말일에 실행')).toBeInTheDocument()
   })
-  it('증권사 잔고 기준 안내는 실전략에만 보인다', () => {
+  it('전략 원장 기준 안내는 실전략에만, 105% 안내는 백테스트에도 보인다', () => {
     const { unmount } = render(<Harness />)
-    expect(screen.getByText(/증권사 주문가능 달러/)).toBeInTheDocument()
+    expect(screen.getByText('이 전략의 남은 예수금 기준입니다. 가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.')).toBeInTheDocument()
     unmount()
     render(<Harness backtest />)
-    expect(screen.queryByText(/증권사 주문가능 달러/)).not.toBeInTheDocument()
+    expect(screen.getByText('가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.')).toBeInTheDocument()
   })
   it('방향 선택 UI가 없다(방향은 편집 화면 제목이 보여 준다)', () => {
     render(<Harness />)
