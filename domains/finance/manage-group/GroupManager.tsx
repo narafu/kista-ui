@@ -56,7 +56,7 @@ function GroupSection({ groupId, myUserId, onInvite }: GroupSectionProps) {
     <div className="space-y-4">
       <p className="text-sm font-semibold">멤버</p>
       {/* 멤버 조회 실패를 "멤버 없음·초대 권한 없음"으로 조용히 보이지 않도록 구분한다 */}
-      <AsyncSection data={membersQuery.data} isError={membersQuery.isError} error={membersQuery.error} errorMessage="멤버 목록을 불러오지 못했습니다.">
+      <AsyncSection data={membersQuery.data} isError={membersQuery.isError} error={membersQuery.error} errorMessage="멤버 목록을 불러오지 못했습니다." fallbackClassName="min-h-40">
         {() => <GroupMemberList groupId={groupId} members={members} isOwner={isOwner} myUserId={myUserId} />}
       </AsyncSection>
 
@@ -99,7 +99,7 @@ export function GroupManager() {
     return (
       <Surface as="section" aria-labelledby="financeGroupTitle" className="space-y-4">
         <SectionTitle id="financeGroupTitle">그룹</SectionTitle>
-        {isError ? <SectionError message="그룹 정보를 불러오지 못했습니다." error={error} /> : <LoadingRow />}
+        {isError ? <SectionError frame="inset" message="그룹 정보를 불러오지 못했습니다." error={error} /> : <LoadingRow />}
       </Surface>
     )
   }

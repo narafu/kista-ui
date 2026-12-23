@@ -49,7 +49,7 @@ export function AssetOverview({ month, summaryMonth, onMonthChange, today, selec
         {isLoading ? (
           <LoadingRow />
         ) : isError && !data ? (
-          <SectionError message="자산 요약을 불러오지 못했습니다." error={error} />
+          <SectionError frame="inset" message="자산 요약을 불러오지 못했습니다." error={error} />
         ) : !summary || summary.recordCount === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">표시할 자산 기록이 없습니다.</p>
         ) : (

@@ -123,7 +123,7 @@ export function AccountManager() {
       )}
 
       {!data && isError ? (
-        <SectionError message="계좌 목록을 불러오지 못했습니다." error={error} />
+        <SectionError frame="inset" message="계좌 목록을 불러오지 못했습니다." error={error} />
       ) : !data ? (
         <LoadingRow />
       ) : accounts.length === 0 ? (

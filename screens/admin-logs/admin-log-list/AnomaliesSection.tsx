@@ -26,7 +26,7 @@ export function AnomaliesSection({
         </SectionTitle>
       </div>
       {!anomalies ? (
-        <SectionError message="이상 징후를 불러오지 못했습니다." serverRetry />
+        <SectionError frame="inset" message="이상 징후를 불러오지 못했습니다." serverRetry />
       ) : (
         <div className="space-y-4">
           <div>

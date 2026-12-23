@@ -33,6 +33,14 @@ describe('SectionError', () => {
     expect(screen.getByText('불러오지 못했습니다.')).toHaveClass('text-status-error')
   })
 
+  it('카드 안에 둘 때는 자체 카드를 두르지 않는다', () => {
+    const { rerender } = render(<SectionError message="불러오지 못했습니다." />)
+    const card = () => screen.getByText('불러오지 못했습니다.').closest('.shadow-card')
+    expect(card()).not.toBeNull()
+    rerender(<SectionError message="불러오지 못했습니다." frame="inset" />)
+    expect(card()).toBeNull()
+  })
+
   it('재시작 안내는 실패 색이 아니다', () => {
     render(<SectionError message="불러오지 못했습니다." error={new ApiError(503, null)} />)
     expect(screen.getByText(SERVER_RESTART_MESSAGE)).not.toHaveClass('text-status-error')
