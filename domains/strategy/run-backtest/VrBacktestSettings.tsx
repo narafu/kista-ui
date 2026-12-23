@@ -1,6 +1,5 @@
 'use client'
 
-import { Label } from '@/components/ui/label'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { FormField } from '@shared/ui/form/FormField'
 import { amountFieldProps } from '@shared/ui/form/amountFieldProps'
@@ -8,9 +7,9 @@ import { useFieldRef } from '@shared/ui/form/useFieldRef'
 import { useOpenOnNewError } from '@shared/ui/form/useOpenOnNewError'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { VrRampValues } from '@domains/strategy/model/vrRamp'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import { OptionChoiceGroup, RecurringModeField, VrRampFields } from '@domains/strategy/ui/VrFieldControls'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
-import { GROUP_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult
@@ -53,7 +52,7 @@ export function VrBacktestSettings({ backtest }: Props) {
 
   return (
     <div className="py-[18px] border-t border-border">
-      <Label className={GROUP_LABEL_CLASS}>밸류 리밸런싱 설정</Label>
+      <StrategyFieldLabel>밸류 리밸런싱 설정</StrategyFieldLabel>
 
       <div className="grid grid-cols-1 gap-y-5">
         <div>

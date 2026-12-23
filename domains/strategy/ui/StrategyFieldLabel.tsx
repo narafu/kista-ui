@@ -5,15 +5,18 @@ export function StrategyFieldLabel({
   children,
   hint,
   htmlFor,
+  id,
 }: {
   children: React.ReactNode
   hint?: React.ReactNode
   htmlFor?: string
+  /** 묶음 제목을 role=group의 aria-labelledby로 이을 때 */
+  id?: string
 }) {
   const Text = htmlFor ? 'label' : 'span'
   return (
     <div className="flex items-center justify-between mb-2">
-      <Text htmlFor={htmlFor} className={cn('text-sm text-foreground', htmlFor ? 'font-medium' : 'font-bold')}>
+      <Text id={id} htmlFor={htmlFor} className={cn('text-sm text-foreground', htmlFor ? 'font-medium' : 'font-bold')}>
         {children}
       </Text>
       {hint && (

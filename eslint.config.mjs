@@ -130,8 +130,6 @@ export default tseslint.config(
   { files: ['shared/ui/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
   // shared/** 객체가 no-restricted-syntax를 덮으므로 데이터 층은 그 뒤에 다시 건다
   { files: ['shared/api/**'], ignores: nonRuntimeFiles, rules: restrict(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
-  // 배포 예약 브랜치가 고치는 파일이라 font-[800] 정리를 미뤘다 — 전략 단위에서 고치고 이 객체를 지운다
-  { files: ['domains/strategy/ui/DcaSettingsSection.tsx', 'domains/strategy/run-backtest/BacktestForm.tsx'], rules: restrictExact(...tokenSelectors, ...formatSelectors, ...cacheSelectors) },
   ...boundaryConfigs,
   {
     // shadcn 자동생성 파일 — 직접 수정 금지, false positive 스캔 제외

@@ -3,6 +3,7 @@
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { BacktestDcaStats, DcaBacktestParams } from '@domains/strategy/backtest/model/types'
 import { formatDcaRuleWhen, formatDcaSizing } from '@domains/strategy/model/dcaFormat'
+import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
 
 interface Props {
@@ -20,7 +21,7 @@ export function DcaBacktestBreakdown({ dca, rules }: Props) {
     <Surface className="flex flex-col gap-4 text-sm">
       {dca.skips.length > 0 && (
         <div>
-          <p className="mb-2 font-bold">건너뛴 회차</p>
+          <SectionTitle className="mb-2">건너뛴 회차</SectionTitle>
           <ul className="flex flex-col gap-1.5">
             {dca.skips.map((s) => (
               <li key={s.reason} className="flex justify-between gap-3">
@@ -33,7 +34,7 @@ export function DcaBacktestBreakdown({ dca, rules }: Props) {
       )}
       {dca.rules.length > 0 && (
         <div>
-          <p className="mb-2 font-bold">규칙별 결과</p>
+          <SectionTitle className="mb-2">규칙별 결과</SectionTitle>
           <ul className="flex flex-col gap-1.5">
             {dca.rules.map((r) => {
               const rule = rules?.[r.ruleNumber - 1]

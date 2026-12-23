@@ -1,11 +1,10 @@
 'use client'
 
-import { Label } from '@/components/ui/label'
 import { ChoiceButton } from '@domains/strategy/ui/VrFieldControls'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import { DcaRuleList } from '@domains/strategy/ui/DcaRuleList'
 import type { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
-import { GROUP_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult
@@ -23,7 +22,7 @@ export function DcaBacktestRules({ backtest, editing }: Props) {
     <>
       {modes.length > 0 && (
         <div>
-          <Label id="backtestDcaCashFlowLabel" className={GROUP_LABEL_CLASS}>현금 흐름</Label>
+          <StrategyFieldLabel id="backtestDcaCashFlowLabel">현금 흐름</StrategyFieldLabel>
           <div role="group" aria-labelledby="backtestDcaCashFlowLabel" className="grid grid-cols-2 gap-2">
             {modes.map((m) => (
               <ChoiceButton

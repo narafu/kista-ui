@@ -1,6 +1,6 @@
 import { Amount } from '@shared/ui/Amount'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
-import { ReadOnlyBox } from './ReadOnlyBox'
+import { ReadOnlyBox } from '@domains/strategy/ui/ReadOnlyBox'
 
 interface Props {
   type: string

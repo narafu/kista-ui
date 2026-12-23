@@ -6,11 +6,20 @@ import { BacktestForm } from '@domains/strategy/run-backtest/BacktestForm'
 import { useBacktestForm } from '@domains/strategy/run-backtest/model/useBacktestForm'
 import { fmtCompactUsd, fmtUsd } from '@shared/lib/format'
 import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
+import { CardTitle } from '@shared/ui/CardTitle'
+import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
 import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
 import { BacktestSummaryCards } from './BacktestSummaryCards'
 import { DcaBacktestSummaryCards } from './DcaBacktestSummaryCards'
 import { DcaBacktestBreakdown } from './DcaBacktestBreakdown'
+
+// 사이클이 이보다 많으면 세로선이 추이를 덮는다 — 선을 빼고 개수는 요약 카드의 '사이클 수'로 본다
+const MAX_CYCLE_MARKERS = 12
+
+export function cycleMarkers(dates: string[]) {
+  return dates.length > MAX_CYCLE_MARKERS ? [] : dates
+}
 
 export function BacktestPageContent() {
   const backtest = useBacktestForm()
@@ -32,7 +41,7 @@ export function BacktestPageContent() {
       {backtest.form.isPending ? (
         <div ref={resultRef} role="status" aria-label="백테스트 실행 중" className="flex min-w-0 scroll-mt-20 flex-col gap-5">
           <BacktestSummaryCards />
-          <Skeleton className="h-[290px] w-full rounded-xl sm:h-[340px]" />
+          <Skeleton className="h-[335px] w-full rounded-xl sm:h-[392px]" />
         </div>
       ) : result ? (
         <div ref={resultRef} className="flex min-w-0 scroll-mt-20 flex-col gap-5">
@@ -50,6 +59,7 @@ export function BacktestPageContent() {
             />
           )}
           <Surface>
+            <SectionTitle className="mb-3">자산 추이</SectionTitle>
             <EquityLineChart
               title="백테스트 자산 추이"
               rows={result.points.map((p) => ({ date: p.date, asset: p.totalAsset, principal: p.principal }))}
@@ -59,7 +69,7 @@ export function BacktestPageContent() {
               // "$12.3K" 같은 축약 금액은 모바일 12px 글자에서 약 40px + 눈금 여백 8px
               yAxisWidth={52}
               yAxisTickFormatter={fmtCompactUsd}
-              markerDates={result.cycleStartDates}
+              markerDates={cycleMarkers(result.cycleStartDates)}
               markerLabel="사이클 시작"
             />
           </Surface>
@@ -85,9 +95,9 @@ function BacktestWarnings({ warnings }: BacktestWarningsProps) {
   if (warnings.length === 0) return null
 
   return (
-    <div className="flex flex-col gap-2 rounded-sm border border-warn bg-warn-bg p-4">
-      <p className="text-sm font-bold text-warn">해석 시 유의사항</p>
-      <ul className="flex flex-col gap-1.5 text-sm text-warn">
+    <div className="flex flex-col gap-2 rounded-lg border border-border bg-muted p-4">
+      <CardTitle>해석 시 유의사항</CardTitle>
+      <ul className="flex flex-col gap-1.5 text-sm text-muted-foreground">
         {warnings.map((warning, index) => (
           // 중복 가능한 정적 경고 문구 목록(재정렬 없음)
           <li key={index}>· {warning}</li>
