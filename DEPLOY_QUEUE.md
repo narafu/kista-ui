@@ -55,12 +55,12 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 8 | 12-23(수) 13:10. api duet/fix/auth-access-ttl보다 먼저 | 완료 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 아이맥 |
 | 9 | 12-23(수) #0-1 완료 뒤 단독으로 | 완료 | feat/csp-enforce (0d63d599). CSP를 기록 전용에서 차단으로 바꾸고 nonce 정책을 기록 전용으로 더한다 | 없음 | 맥북 |
 | 10 | 1-4(월) 오전 목표. #7이 밀리면 함께 연기 | 요청 | refactor/strategy-detail (SHA 미정, 원격에 없음). 전략 상세 화면 재구성. #1~#7이 main에 들어간 뒤 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
-| 11 | 미정. 짝 api 배포 뒤 | 요청 | fix/finance-bulk-ownership (e8ad70ad). 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분 | **api 먼저:** api duet/fix/finance-review (67c46bc71, api 일정 미정) | 아이맥 |
+| 11 | 12-25(금) 11:47 api 뒤 | 요청 | fix/finance-bulk-ownership (e8ad70ad). 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분 | **api 먼저:** api #4-1 duet/fix/finance-review (67c46bc71) | 아이맥 |
 
 - #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
 - 12-24에는 10:17, 12:17, 14:17에 api가 재기동한다. #1은 이 시각들을 피한다.
 - #1과 #7은 각각 두 브랜치를 합쳐 push 한 번으로 배포한다.
-- #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다. api 스펙은 12-23에 api deploy/1224-admin(02d954da2)과 대조해 맞았다. #0-1과 #9가 나간 main(80ae3fb6)과 다시 합쳐 전체 검증을 통과했다. api가 #1-2를 합친 새 SHA를 내면 다시 대조한다.
+- #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다. api 스펙은 12-23에 api deploy/1224-admin(3f5a1f3c7)과 대조해 맞았다. #0-1과 #9가 나간 main(80ae3fb6)과 다시 합쳐 전체 검증을 통과했다.
 - #3은 12-29 11:47 api 재기동(api #7-1)을 피한다.
 - #5가 11:47 전에 끝나지 않으면 #6 뒤로 미룬다. 12-30에는 11:47과 14:17의 api 재기동 시각을 피한다.
 - fix/dca-shortfall-copy는 api #12를 기다리지 않는다.
