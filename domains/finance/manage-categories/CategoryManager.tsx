@@ -63,7 +63,7 @@ export function CategoryManager() {
       </div>
 
       {isError && !categories ? (
-        <SectionError message="카테고리를 불러오지 못했습니다." error={error} />
+        <SectionError frame="inset" message="카테고리를 불러오지 못했습니다." error={error} />
       ) : isPending ? (
         <LoadingRow />
       ) : l1Categories.length === 0 ? (

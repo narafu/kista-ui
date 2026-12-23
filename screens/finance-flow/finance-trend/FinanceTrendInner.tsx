@@ -53,7 +53,7 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
     return <Skeleton className="min-h-[240px] sm:min-h-[280px]" />
   }
   if (!trendQuery.data) {
-    return <SectionError message="추이를 불러오지 못했습니다." error={trendQuery.error} />
+    return <SectionError frame="inset" message="추이를 불러오지 못했습니다." error={trendQuery.error} />
   }
 
   const hasData = trend.some((point) => point.amount !== 0)

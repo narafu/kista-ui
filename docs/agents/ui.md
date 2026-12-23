@@ -108,6 +108,7 @@
 - **`<details>`의 여닫는 줄은 `DisclosureSummary`**(전략 폼 "고급 설정", 오류 로그 "스택트레이스"): 화살표·포커스 링·모바일 40px 높이가 들어 있다. `<details>`에 `group`을 준다.
 - **세그먼트 셋은 의미로 고른다**: 값 선택 `SegmentedToggle`, 같은 화면 안 내용 전환 `SegmentedTabs`, 라우트 이동 `SectionTabBar`. 균등 분할은 `className="grid grid-cols-N"`, 버튼 크기는 `itemClassName`. 시각은 `segmentedStyles.ts` 상수를 공유하고 활성 클래스를 손으로 다시 쓰지 않는다. 화면마다 `ModeButton`류를 다시 만들지 않는다. "선택 없음"은 센티널 값으로 매핑한다(`StrategyTypeFilterToggle`). `SectionTabBar`는 페이지가 바뀌는 링크라 WAI-ARIA tabs가 아니다.
 - **구역**: 카드 셸은 `Surface`(`default` 설정·폼 / `compact` 목록·차트·요약 / `flush` 가장자리까지), 구역 제목은 `SectionTitle`(className에 크기·굵기·색을 덮지 않는다 — 손수 두는 예외는 상태색 "위험 구역", 계좌 등록 단계 제목, sr-only, ref·id로 포커스·연결하는 제목, 폼 안 하위 구역의 h3). 로딩·실패·빈 상태는 `AsyncSection`·`DataList`(카드 안에서 자리를 유지하려면 `AsyncSection`의 `fallbackClassName`에 높이를 준다).
+- **카드 안의 `SectionError`는 `frame="inset"`**: 기본값은 자체 카드를 둘러 `Surface` 안에서 카드가 두 겹이 된다. `AsyncSection`은 `fallbackClassName`을 주면 틀을 뺀다.
 - **`SectionError` "다시 시도"는 마운트된 error 쿼리만 다시 받는다**: React Query 밖의 실패(서버 prop 등)에 쓰면 버튼이 아무것도 하지 않는다. mutation에는 쓰지 않는다.
 - **금액**: 사용자 자신의 금액(예수금·평가금·손익·원금·시드·VR V/pool·적립·인출액)은 `Amount`로 그린다. "금액 감추기" 설정을 따른다. 주당 가격·시세·퍼센트·백테스트 결과는 가리지 않는다.
   - 링크·버튼 안과 차트 툴팁은 `revealable={false}`(버튼 중첩 불가, 툴팁은 포인터가 떠나면 사라진다). `Amount`가 못 그리는 축약·`title` 문자열만 `useAmountHiddenPreference().masked` + `maskAmount`로 가린다.

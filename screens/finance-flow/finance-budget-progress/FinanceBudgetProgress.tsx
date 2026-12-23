@@ -171,7 +171,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
         {isLoading || progressQuery.isLoading ? (
           <LoadingRow />
         ) : isError || !progressQuery.data ? (
-          <SectionError message="예산 대비 실적을 불러오지 못했습니다." error={isError ? error : progressQuery.error} />
+          <SectionError frame="inset" message="예산 대비 실적을 불러오지 못했습니다." error={isError ? error : progressQuery.error} />
         ) : (
           <div className="space-y-4">
             {budgetTree.length === 0 ? (

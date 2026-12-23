@@ -32,7 +32,7 @@ export function asyncFallback({ isLoading, isError, error, errorMessage, isEmpty
     return box(<LoadingRow />)
   }
   if (isError) {
-    return box(<SectionError bare={!!fallbackClassName} message={errorMessage} error={error} />)
+    return box(<SectionError frame={fallbackClassName ? 'none' : 'card'} message={errorMessage} error={error} />)
   }
   if (isEmpty && empty) return box(<EmptyState variant="text" message={empty} />)
   return null
