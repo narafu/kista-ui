@@ -13,6 +13,8 @@ interface GroupContext {
   rows: BulkRegisterRows
   // 자산 구역만 계좌·시장·자산군을 함께 보인다
   showAssetColumns: boolean
+  // 줄마다 개인·그룹 선택을 보인다(그룹이 없는 사용자는 고를 것이 없다)
+  showOwnership: boolean
   failureReasonOf: (itemId: string) => string | undefined
 }
 
@@ -23,8 +25,9 @@ interface GroupContext {
 // 개별 항목 행 토글과 사실상 같은 대상을 중복 제어하게 되어 불필요하다. 대/중분류만 하위
 // 전체를 켜고 끄는 전체 토글을 갖는다(계층적: 상위 off → 하위 전부 off).
 function CategoryGroup({ node, depth, context }: { node: CategoryGroupNode; depth: number; context: GroupContext }) {
-  const { rows, showAssetColumns, failureReasonOf } = context
-  const nodeItems = flattenNode(node)
+  const { rows, showAssetColumns, showOwnership, failureReasonOf } = context
+  // 이미 저장된 줄은 다시 켤 수 없어 전체 토글의 대상이 아니다
+  const nodeItems = flattenNode(node).filter((item) => !rows.isSaved(item))
   const allIncluded = nodeItems.length > 0 && nodeItems.every((item) => rows.rowState(item).included)
   return (
     <div
@@ -48,7 +51,9 @@ function CategoryGroup({ node, depth, context }: { node: CategoryGroupNode; dept
           key={item.id}
           item={item}
           state={rows.rowState(item)}
+          saved={rows.isSaved(item)}
           showAssetColumns={showAssetColumns}
+          showOwnership={showOwnership}
           failureReason={failureReasonOf(item.id)}
           onChange={(patch) => rows.updateRow(item, patch)}
         />
@@ -59,12 +64,12 @@ function CategoryGroup({ node, depth, context }: { node: CategoryGroupNode; dept
 }
 
 /** 일괄 등록의 한 구역(자산·수입·소비·저축) — 카테고리 묶음과 구역 전체 포함 스위치 */
-export function BulkRegisterSection({ title, nodes, showAssetColumns = false, rows, failureReasonOf }: {
+export function BulkRegisterSection({ title, nodes, showAssetColumns = false, rows, showOwnership, failureReasonOf }: {
   title: string
   nodes: CategoryGroupNode[]
   showAssetColumns?: boolean
-} & Pick<GroupContext, 'rows' | 'failureReasonOf'>) {
-  const sectionItems = flattenNodes(nodes)
+} & Pick<GroupContext, 'rows' | 'showOwnership' | 'failureReasonOf'>) {
+  const sectionItems = flattenNodes(nodes).filter((item) => !rows.isSaved(item))
   const allIncluded = sectionItems.length > 0 && sectionItems.every((item) => rows.rowState(item).included)
   return (
     <Surface as="section" aria-label={title}>
@@ -81,7 +86,7 @@ export function BulkRegisterSection({ title, nodes, showAssetColumns = false, ro
       {nodes.length === 0 ? (
         <p className="text-sm text-muted-foreground">이 달 등록된 기록이 없습니다.</p>
       ) : (
-        nodes.map((node) => <CategoryGroup key={node.id} node={node} depth={0} context={{ rows, showAssetColumns, failureReasonOf }} />)
+        nodes.map((node) => <CategoryGroup key={node.id} node={node} depth={0} context={{ rows, showAssetColumns, showOwnership, failureReasonOf }} />)
       )}
     </Surface>
   )

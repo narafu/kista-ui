@@ -108,6 +108,7 @@
 - **`hooks/useShareToggle(resource)`**: 목록 5곳(거래·예산·계좌·카테고리·자산 기록)이 share·unshare mutation 두 개와 성공 토스트를 이 hook 하나로 쓴다. `toggle(id, shared)`가 방향을 고르고, 진행 상태는 `isPending(id)`로 행별이다(한 행 요청 중 다른 행 버튼을 막지 않는다). 성공 콜백은 hook 옵션에 둔다(호출별 콜백은 마지막 호출에만 불린다). 행 삭제의 진행 상태도 같은 파일의 `usePendingIds('delete', 경로)`로 행별이다 — mutation의 `isPending`·`variables`는 마지막 호출만 가리켜 앞 행이 일찍 풀린다
 - **귀속(unshare)**: 역방향 `PATCH .../{id}/unshare`도 있다
   - 소유자 한정이 아니라 같은 그룹 멤버면 누구든 개인 소유로 되돌릴 수 있다. 되돌린 뒤 `userId`는 실행자가 아니라 기존 소유자 그대로이고, 이미 개인 소유면 멱등 200이다
+  - 입력한 사람이 그룹을 떠난 기록은 해제할 수 없다(409, 전역 토스트가 서버 detail을 띄운다)
 - **자산 스냅샷**도 동일 패턴이다(`/api/finance/asset-snapshots/{id}/share`·`/unshare`, `AssetSnapshotResponse.groupId`). account는 `domains/finance/manage-accounts/CLAUDE.md` 참고
 - **버튼 노출**: `screens/finance-flow/finance-record-list`·`screens/finance-assets/asset-record-list`의 복제 버튼 옆, `manage-budgets/BudgetManager`의 수정 버튼 옆에 그룹 소속(`useCanShareToGroup()` — 그룹 목록 `items.length > 0`) 상태에서 소유 형태에 따라 "공유"(`!item.groupId`) 또는 "귀속"(`item.groupId` 있음) 버튼 하나만 노출한다. 무그룹 상태에서는 둘 다 없다
 
@@ -123,7 +124,7 @@
 ### 카테고리 전환
 
 - 카테고리는 트리 구조라 `PATCH .../{id}/share`·`.../unshare`가 대상 노드와 같은 장부의 활성 하위(임의 depth, 해제는 같은 입력자 것만)를 cascade로 함께 전환한다(kista-api recursive CTE 벌크 UPDATE)
-- 옮길 트리가 대상 장부의 같은 부모·같은 이름과 겹치면 409(겹친 이름이 detail에 담긴다), 다른 사람이 만든 하위가 있으면 해제 409 — UI는 분기하지 않고 전역 토스트가 detail을 그대로 띄운다
+- 옮길 트리가 대상 장부의 같은 부모·같은 이름과 겹치면 409(겹친 이름이 detail에 담긴다), 다른 사람이 만든 하위가 있으면 해제 409, 하위만 옮겨 상위와 장부가 갈라지면 공유·해제 409 — UI는 분기하지 않고 전역 토스트가 detail을 그대로 띄운다
 - `CategoryManager`가 `useShareToggle('categories')`를 쓰고, 성공 뒤 카테고리 재조회는 전역 무효화가 한다(다른 category 뮤테이션과 동일)
 - `manage-categories/CategoryRow`가 `canShare`/`onToggleShare`/`isSharePending` prop을 재귀로 하위까지 전달해 각 행이 자신의(서버가 이미 cascade 반영한) `groupId`를 그대로 렌더한다
 - system 카테고리(`category.system`)는 그룹 개념이 없어 버튼 자체가 렌더되지 않는다. `SystemCategoryManager`는 이 prop들을 넘기지 않아 관리자 화면엔 노출되지 않는다
@@ -135,9 +136,10 @@
   - `useCanShareToGroup()`으로 게이팅하고 기본값은 켜짐이다. 체크 시 `$api.useMutation('post', …)` 변수의 `params.query`에 `{ shareToGroup: true }`를 얹으면 단일 호출로 끝난다(부분 실패 상태 없음)
 - **예산 겹침**: 등록(추가·복제)은 같은 카테고리·같은 장부(개인끼리·그룹끼리, 그룹 예산을 만들어도 개인 예산은 그대로)의 겹치는 예산을 서버가 자동 조정한다 — 앞쪽은 새 시작 전달까지 줄이고, 새 기간 안에 드는 것은 지우고, 기존이 새 기간을 감싸거나(무기한 포함) 새 종료 월 뒤로 이어지면 409(전역 `MutationCache` 실패 토스트가 서버 `detail`을 띄운다). 수정은 자동 조정 없이 겹치면 409다. 규칙은 서버 소유이고 UI는 `BudgetFormDialog` 모드별 안내 문구로 그 사실만 알린다 — 복제는 원본 기간 그대로 같은 장부에 저장하면 원본이 지워진다는 것까지 말한다
 - **카테고리는 계층이라 하위는 부모와 같은 장부만**(어기면 서버 400): `CategoryFormDialog`가 선택된 부모의 장부(`parentLedgerOf` — 시스템·그룹·개인)로 토글을 정한다. 개인 부모 아래에서는 토글을 숨기고 "개인 카테고리 하위에는 그룹 공유 카테고리를 만들 수 없습니다", 그룹 부모 아래에서는 토글을 켠 채 잠그고 "그룹 카테고리 하위에는 그룹 공유 카테고리만 만들 수 있습니다" 안내를 띄운다
-- **일괄 등록**: `screens/finance-bulk-register`도 같은 `?shareToGroup=true`로 서버가 각 항목을 그룹 소유로 생성하며(항목별 실패는 응답 `failedItems[]`), 기본값도 단건 폼과 동일하게 그룹 소속이면 켜짐(`useState(true)`)이다
-  - 실패가 있으면 화면에 남아(전부 성공일 때만 `/finance`로 이동) 실패한 줄 아래와 결과 목록에 사유(메타 `financeBulkFailureCodes` 라벨 · 서버 `message`)를 보인다. `failedItems[].index`는 요청 배열(`kind` ASSET=`assets`, TRANSACTION=`transactions`) 안 순번이라 포함을 끈 줄·금액이 빈 줄이 빠진 순서다 — `toBulkRegisterBody`가 함께 돌려주는 `rowIds`(요청 순번 → 미리보기 항목 id)로 화면 행을 찾는다. 행을 못 찾은 실패는 목록에만 "종류 N번째"로, `failedItems`가 없는 응답(이전 서버)은 `failures[]` 문구를 그대로 보인다
-  - 일부라도 저장된 소스→대상 월 조합은 그 화면에서 다시 확정하지 못하게 잠근다 — 서버에 멱등 키가 없어 다시 보내면 성공분이 중복된다. 결과는 월 조합별로 남겨, 다른 월을 보다 돌아와도 실패 사유가 다시 보인다
-  - 자산·거래가 각각 500건(`BULK_REGISTER_MAX_ITEMS`)을 넘으면 확정을 막는다
-  - 요청의 항목에 null이 있거나 한 항목이라도 형식 검증(상한·날짜 범위 등)을 어기면 서버가 요청 전체를 400으로 거절한다(저장 없음, 전역 실패 토스트)
+- **일괄 등록**(`screens/finance-bulk-register`): 소유는 줄마다 정하고 기본값은 원본을 따른다(미리보기 항목의 `groupId`). 화면 전체 스위치 하나로 정하면 개인 기록이 그룹에 공개되거나 그룹 기록이 내 개인 기록으로 복제된다. 그룹 소속이거나 그룹 기록이 있으면 줄마다 개인·그룹 선택을 보인다
+  - 서버의 `shareToGroup`은 요청당 하나라 그룹 줄(`true`)과 개인 줄을 두 요청으로 차례로 보낸다. 한쪽이 실패해도 다른 쪽은 보내고, 결과는 하나로 모아 보인다(전역 실패 토스트는 `silent`)
+  - 실패가 있으면 화면에 남아(전부 성공일 때만 `/finance`로 이동) 실패한 줄 아래와 결과 목록에 사유(메타 `financeBulkFailureCodes` 라벨 · 서버 `message`)를 보인다. `failedItems[].index`는 그 요청의 배열(`kind` ASSET=`assets`, TRANSACTION=`transactions`) 안 순번이라 포함을 끈 줄·금액이 빈 줄이 빠진 순서다 — `toBulkRegisterBody`가 함께 돌려주는 `rowIds`(요청 순번 → 미리보기 항목 id)로 화면 행을 찾는다. 행을 못 찾은 실패는 목록에만 "종류 N번째"로, `failedItems`가 없는 응답(이전 서버)은 `failures[]` 문구를 그대로 보인다
+  - 저장된 줄은 소스→대상 월 조합별로 기억해(`savedRows`, 보낸 값 포함) "등록됨"으로 잠그고 다시 확정할 때 보내지 않는다 — 서버에 멱등 키가 없어 다시 보내면 중복된다. 어느 줄이 실패했는지 알 수 없는 응답이면 그 요청의 줄을 모두 저장된 것으로 본다. 5xx·연결 끊김은 저장 여부를 알 수 없어 그 줄의 포함을 끄고, 가계부에서 확인한 뒤 다시 켜라고 안내한다. 잠금은 화면 상태라 떠나면 사라지므로 결과 안내의 가계부 링크는 새 탭으로 연다. 결과는 월 조합별로 남겨, 다른 월을 보다 돌아와도 다시 보인다
+  - 요청 하나의 자산·거래가 각각 500건(`BULK_REGISTER_MAX_ITEMS`)을 넘으면 확정을 막는다(개인·그룹 따로 센다)
+  - 요청의 항목에 null이 있거나 한 항목이라도 형식 검증(상한·날짜 범위 등)을 어기면 서버가 요청 전체를 400으로 거절한다(저장 없음, 결과 안내에 사유)
   - 소스월 = 대상월은 확정을 막는다. 금액 칸을 비운 줄은 0원으로 보내지 않고(`RowState.amount` null) 포함돼 있으면 확정을 막는다

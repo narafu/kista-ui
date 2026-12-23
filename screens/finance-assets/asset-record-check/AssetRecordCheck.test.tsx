@@ -119,6 +119,28 @@ describe('AssetRecordCheck', () => {
     expect(screen.getByText('미래에셋증권 · 일반계좌 · 주식')).toBeInTheDocument()
   })
 
+  it('이름이 같은 누락 계좌는 기관·소유자로 구분하고, 라벨까지 같아도 모두 보인다', async () => {
+    const consoleError = vi.spyOn(console, 'error')
+    const account = { accountName: '생활비', categoryName: '예적금', assetClass: 'CASH' }
+    setup({
+      checkReply: check({
+        previousMonth: '2026-07',
+        missingAccounts: [
+          { ...account, accountInstitution: '국민은행', accountOwner: '홍길동' },
+          { ...account, accountInstitution: '신한은행', accountOwner: null },
+          { ...account, accountInstitution: null, accountOwner: null },
+          { ...account, accountInstitution: null, accountOwner: null },
+        ],
+      }),
+    })
+    renderApp(<AssetRecordCheck month="2026-08" />)
+
+    expect(await screen.findByText(/^생활비 · 국민은행 · 홍길동 · 예적금 · /)).toBeInTheDocument()
+    expect(screen.getByText(/^생활비 · 신한은행 · 예적금 · /)).toBeInTheDocument()
+    expect(screen.getAllByText(/^생활비 · 예적금 · /)).toHaveLength(2)
+    expect(consoleError).not.toHaveBeenCalled()
+  })
+
   it('이번 달 기록이 여러 날짜에 걸쳐 있으면 기준일 혼재 경고를 표시한다', async () => {
     setup({ checkReply: check({ dateGroups: [{ date: '2026-08-01', count: 1 }, { date: '2026-08-15', count: 1 }] }) })
     renderApp(<AssetRecordCheck month="2026-08" />)

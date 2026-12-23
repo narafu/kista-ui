@@ -1258,7 +1258,7 @@ export interface paths {
         head?: never;
         /**
          * 거래내역 그룹 공유 해제
-         * @description 그룹 공유 거래내역을 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능합니다.
+         * @description 그룹 공유 거래내역을 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능하지만, 입력한 사람이 그룹을 떠난 항목은 해제할 수 없습니다.
          */
         patch: operations["unshare"];
         trace?: never;
@@ -1335,7 +1335,7 @@ export interface paths {
         head?: never;
         /**
          * 카테고리 그룹 공유 해제
-         * @description 그룹 공유 카테고리를 개인 소유로 되돌립니다. 하위 카테고리도 함께 전환됩니다. 같은 그룹 멤버면 누구든 가능합니다.
+         * @description 그룹 공유 카테고리를 개인 소유로 되돌립니다. 하위 카테고리도 함께 전환됩니다. 같은 그룹 멤버면 누구든 가능하지만, 입력한 사람이 그룹을 떠난 항목은 해제할 수 없습니다.
          */
         patch: operations["unshare_1"];
         trace?: never;
@@ -1375,7 +1375,7 @@ export interface paths {
         head?: never;
         /**
          * 예산 그룹 공유 해제
-         * @description 그룹 공유 예산을 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능합니다.
+         * @description 그룹 공유 예산을 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능하지만, 입력한 사람이 그룹을 떠난 항목은 해제할 수 없습니다.
          */
         patch: operations["unshare_2"];
         trace?: never;
@@ -1415,7 +1415,7 @@ export interface paths {
         head?: never;
         /**
          * 자산 기록 그룹 공유 해제
-         * @description 그룹 공유 자산 기록을 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능합니다.
+         * @description 그룹 공유 자산 기록을 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능하지만, 입력한 사람이 그룹을 떠난 항목은 해제할 수 없습니다.
          */
         patch: operations["unshare_3"];
         trace?: never;
@@ -1455,7 +1455,7 @@ export interface paths {
         head?: never;
         /**
          * 계좌 그룹 공유 해제
-         * @description 그룹 공유 계좌를 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능합니다.
+         * @description 그룹 공유 계좌를 개인 소유로 되돌립니다. 같은 그룹 멤버면 누구든 가능하지만, 입력한 사람이 그룹을 떠난 항목은 해제할 수 없습니다.
          */
         patch: operations["unshare_4"];
         trace?: never;
@@ -5467,6 +5467,11 @@ export interface components {
             accountName?: string | null;
             accountInstitution?: string | null;
             accountOwner?: string | null;
+            /**
+             * Format: uuid
+             * @description 원본 기록의 그룹 ID (개인 기록이면 null) — shareToGroup=true로 확정하면 개인 기록도 그룹 소유로 등록되니 화면이 구분해 보여야 한다
+             */
+            groupId?: string | null;
         };
         Node: {
             /** Format: uuid */
@@ -5563,10 +5568,15 @@ export interface components {
             count: number;
         };
         MissingAccount: {
+            /** @description 계좌명 (계좌 없는 자산이면 null) */
             accountName?: string | null;
             categoryName: string;
             /** @enum {string} */
             assetClass: "CASH" | "EQUITY" | "FIXED_INCOME" | "COMMODITY" | "CRYPTO" | "REAL_ESTATE";
+            /** @description 계좌 기관 (없으면 null) — 이름이 같은 계좌를 구분하는 표시용 */
+            accountInstitution?: string | null;
+            /** @description 계좌 소유자 (없으면 null) — 이름이 같은 계좌를 구분하는 표시용 */
+            accountOwner?: string | null;
         };
         ItemsFinanceAccountResponse: {
             items: components["schemas"]["FinanceAccountResponse"][];
@@ -8898,7 +8908,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceTransactionResponse"];
                 };
             };
-            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED), 입력자가 그룹을 떠났음 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9109,7 +9119,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceCategoryResponse"];
                 };
             };
-            /** @description 개인 장부의 같은 부모 아래 같은 이름이 있거나 다른 사람이 만든 하위가 있음 */
+            /** @description 개인 장부의 같은 부모 아래 같은 이름이 있거나 다른 사람이 만든 하위가 있음, 상위 카테고리가 개인 소유가 아님, 입력자가 그룹을 떠났음 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9168,7 +9178,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceCategoryResponse"];
                 };
             };
-            /** @description 그룹 장부의 같은 부모 아래 같은 이름(하위 포함)이 있음 */
+            /** @description 그룹 장부의 같은 부모 아래 같은 이름(하위 포함)이 있음, 상위 카테고리가 그룹에 공유되지 않음 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9218,7 +9228,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceBudgetResponse"];
                 };
             };
-            /** @description 같은 카테고리에 적용 기간이 겹치는 개인 예산 존재 */
+            /** @description 같은 카테고리에 적용 기간이 겹치는 개인 예산 존재, 입력자가 그룹을 떠났음 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9327,7 +9337,7 @@ export interface operations {
                     "*/*": components["schemas"]["AssetSnapshotResponse"];
                 };
             };
-            /** @description 기록 점검이 완료된 달(MONTH_CLOSED) */
+            /** @description 기록 점검이 완료된 달(MONTH_CLOSED), 입력자가 그룹을 떠났음 */
             409: {
                 headers: {
                     [name: string]: unknown;
@@ -9436,7 +9446,7 @@ export interface operations {
                     "*/*": components["schemas"]["FinanceAccountResponse"];
                 };
             };
-            /** @description 소유자 개인 장부에 같은 계좌번호가 있음 */
+            /** @description 소유자 개인 장부에 같은 계좌번호가 있음, 입력자가 그룹을 떠났음 */
             409: {
                 headers: {
                     [name: string]: unknown;
