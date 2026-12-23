@@ -158,7 +158,7 @@ describe('AdminAccountsTable', () => {
     expect(within(activeRow).getByText('운영중')).toBeInTheDocument()
   })
 
-  it('전략 링크는 사용자·증권사·계좌·전략을 거래 화면 주소에 싣는다', async () => {
+  it('전략 링크는 사용자·계좌·전략을 거래 화면 주소에 싣는다', async () => {
     const user = userEvent.setup()
     renderApp(<AdminAccountsTable accounts={[account]} />)
 
@@ -167,7 +167,7 @@ describe('AdminAccountsTable', () => {
     const href = screen.getByRole('link', { name: 'I-SOXL 거래 내역' }).getAttribute('href')!
     const [path, query] = href.split('?')
     expect(path).toBe('/admin/trades')
-    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ user: 'u1', broker: 'MERITZ', account: 'a1', strategy: 's1' })
+    expect(Object.fromEntries(new URLSearchParams(query))).toEqual({ user: 'u1', account: 'a1', strategy: 's1' })
   })
 
   it('전략이 없으면 펼치기 버튼 없이 대시를 보인다', async () => {

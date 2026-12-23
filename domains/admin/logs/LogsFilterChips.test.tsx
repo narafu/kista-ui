@@ -24,14 +24,15 @@ describe('LogsFilterChips', () => {
     const href = screen.getByRole('link', { name: '오류 로그' }).getAttribute('href')
     expect(href).toContain('type=error')
     expect(href).toContain('errRange=7d')
-    expect(href).toContain('errSize=20')
+    // 목록 크기는 URL로 받지 않아 보존하지 않는다
+    expect(href).not.toContain('errSize')
   })
 
   it('omits the type param entirely when linking back to "전체"', () => {
-    mockSearchParams = new URLSearchParams('type=anomaly&anoRange=30d')
+    mockSearchParams = new URLSearchParams('type=anomaly&anoDays=30')
     render(<LogsFilterChips />)
 
     const href = screen.getByRole('link', { name: '전체' }).getAttribute('href')
-    expect(href).toBe('/admin/logs?anoRange=30d')
+    expect(href).toBe('/admin/logs?anoDays=30')
   })
 })

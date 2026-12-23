@@ -100,7 +100,7 @@
   - 삭제·탈퇴·연결 해제 같은 파괴적 텍스트 트리거와 확인 다이얼로그 최종 버튼은 `destructive`로 통일한다 — outline·ghost+빨간 글씨·텍스트 링크를 섞지 않는다. 위계를 더 낮추는 예외는 그 파일에 근거를 주석으로 남긴다.
 - **아이콘 전용 버튼은 `IconButton`**(44px 히트영역, `aria-label` 필수). `<Link>` 아이콘 버튼은 `ICON_LINK_GHOST_CLASS`(`shared/ui/iconButtonStyles.ts`) 완성 문자열을 그대로 쓴다 — 손으로 이어 붙이면 스타일이 드리프트한다.
 - **Base UI Select**: `items` prop을 쓰면 각 항목에 `value`와 표시용 `label`을 함께 준다.
-- **AlertDialog**는 `open`/`onOpenChange`로 직접 제어한다. 확인 다이얼로그는 `ConfirmDialog` 틀을 쓰고(입력·선택이 든 `CloseStrategyDialog`만 직접 조립), 실패 토스트를 안에서 또 띄우지 않는다. 버튼 하나로 끝나는 확인은 `mutation`+`variables`, 호출부가 제출·닫기를 다루면 `onConfirm`+`pending`. `destructive`는 기본 true이고 승인·변경처럼 아닌 경우만 false. 성공 뒤 이동하는 화면은 호출부 `leaving` 상태를 `pending`과 트리거 차단에 합친다(`EditAccountForm`).
+- **AlertDialog**는 `open`/`onOpenChange`로 직접 제어한다. 확인 다이얼로그는 `ConfirmDialog` 틀을 쓰고(입력·선택이 든 `CloseStrategyDialog`만 직접 조립), 실패 토스트를 안에서 또 띄우지 않는다. 버튼 하나로 끝나는 확인(요청 하나 → 성공 시 닫기)은 기본으로 `mutation`+`variables`를 쓴다 — 진행 표시·성공 후 닫기·회차 가드를 다이얼로그가 맡는다. `onConfirm`+`pending`은 결과를 호출부가 직접 다뤄야 할 때만 쓴다(여러 요청의 부분 성공을 보여 주는 오류 로그 일괄 삭제, 입력이 든 다이얼로그). `destructive`는 기본 true이고 승인·변경처럼 아닌 경우만 false. 성공 뒤 이동하는 화면은 호출부 `leaving` 상태를 `pending`과 트리거 차단에 합친다(`EditAccountForm`).
 - **외부에 바로 영향을 주는 버튼은 `ConfirmDialog`를 거친다**: 증권사 주문 취소, 전략 일시중지·재개처럼 누르는 즉시 증권사·서버 상태가 바뀌는 버튼. 확인 문구에 대상과 건수(예: "매수 2건")를 적는다.
 - **disabled 버튼 툴팁**: wrapper `div` + `group-hover`.
 - **선택형 카드는 `SelectionCard`**(전략 등록·수정, 알림 수단, 테마, 백테스트 폼): 선택은 테두리로만 표시한다. 체크 배지는 시각적으로 과하다는 사용자 피드백으로 없앴다.

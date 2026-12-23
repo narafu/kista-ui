@@ -59,14 +59,15 @@ describe('ChangeRoleButton', () => {
     expect(requests).toHaveLength(0)
   })
 
-  it('disables the button and blocks the mutation for the current admin account', async () => {
+  it('막는 이유가 있으면 버튼을 끄고 이유를 알리며 요청을 보내지 않는다', async () => {
     const user = userEvent.setup()
     const { requests } = mockApi({ [ROLE]: undefined })
 
-    renderApp(<ChangeRoleButton nickname="홍길동" userId="admin-1" currentRole="ADMIN" isSelf />)
+    renderApp(<ChangeRoleButton nickname="홍길동" userId="admin-1" currentRole="ADMIN" disabledReason="자신의 역할은 변경할 수 없습니다" />)
 
     const button = screen.getByRole('button', { name: '→ 일반 사용자' })
     expect(button).toBeDisabled()
+    expect(button).toHaveAccessibleDescription('자신의 역할은 변경할 수 없습니다')
 
     await user.click(button)
 

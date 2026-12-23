@@ -11,12 +11,10 @@ export const metadata: Metadata = {
 export default async function AdminAccountsPage({
   searchParams,
 }: {
-  searchParams: Promise<{
-    range?: string; from?: string; to?: string
-    owner?: string; broker?: string; strategyType?: string
-  }>
+  // 소유자·증권사·전략 필터는 AdminAccountsContent가 URL에서 직접 읽는다
+  searchParams: Promise<{ range?: string; from?: string; to?: string }>
 }) {
-  const { range: rawRange, from, to, owner, broker, strategyType } = await searchParams
+  const { range: rawRange, from, to } = await searchParams
   const range = parseRangePreset(rawRange, 'all')
   const period = resolveRange(range, from, to)
 
@@ -28,7 +26,7 @@ export default async function AdminAccountsPage({
         <UrlRangeFilterBar current={range} from={from} to={to} />
       </div>
 
-      <AdminAccountsContent period={period} owner={owner} broker={broker} strategyType={strategyType} />
+      <AdminAccountsContent period={period} />
     </div>
   )
 }

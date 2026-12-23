@@ -1,7 +1,6 @@
 import type { Metadata } from 'next'
-import { redirect } from 'next/navigation'
 import { dehydrate } from '@tanstack/react-query'
-import { getAuthToken } from '@shared/lib/auth/token'
+import { requireAdminToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { AdminSettingsForm } from '@domains/admin/settings/ui/AdminSettingsForm'
 import { SystemCategoryManager } from '@domains/finance/manage-categories/SystemCategoryManager'
@@ -15,8 +14,7 @@ export const metadata: Metadata = {
 }
 
 export default async function AdminSettingsPage() {
-  const token = await getAuthToken()
-  if (!token) redirect('/login')
+  const token = await requireAdminToken()
   const queryClient = createQueryClient()
   await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/admin/settings'))
 

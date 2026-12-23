@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { normalizeNumber, normalizeSymbol, normalizeText } from './normalizers'
+import { normalizePositiveInteger, normalizePositiveNumber, normalizeSymbol, normalizeText } from './normalizers'
 
 describe('normalizers', () => {
   describe('normalizeSymbol', () => {
@@ -18,26 +18,34 @@ describe('normalizers', () => {
     })
   })
 
-  describe('normalizeNumber', () => {
-    it('parses valid integers and decimals', () => {
-      expect(normalizeNumber('42')).toBe(42)
-      expect(normalizeNumber('3.14')).toBe(3.14)
-      expect(normalizeNumber('  100  ')).toBe(100)
+  describe('normalizePositiveNumber', () => {
+    it.each([
+      ['42', 42],
+      ['3.14', 3.14],
+      ['  100  ', 100],
+      ['', null],
+      ['  ', null],
+      ['abc', null],
+      ['12a34', null],
+      ['Infinity', null],
+      ['NaN', null],
+      ['0', null],
+      ['-1', null],
+    ])('%j → %j', (raw, expected) => {
+      expect(normalizePositiveNumber(raw)).toBe(expected)
     })
+  })
 
-    it('returns null for empty string', () => {
-      expect(normalizeNumber('')).toBe(null)
-      expect(normalizeNumber('  ')).toBe(null)
-    })
-
-    it('returns null for non-numeric strings', () => {
-      expect(normalizeNumber('abc')).toBe(null)
-      expect(normalizeNumber('12a34')).toBe(null)
-    })
-
-    it('returns null for non-finite numbers', () => {
-      expect(normalizeNumber('Infinity')).toBe(null)
-      expect(normalizeNumber('NaN')).toBe(null)
+  describe('normalizePositiveInteger', () => {
+    it.each([
+      ['40', 40],
+      [' 2 ', 2],
+      ['2.5', null],
+      ['0', null],
+      ['-3', null],
+      ['', null],
+    ])('%j → %j', (raw, expected) => {
+      expect(normalizePositiveInteger(raw)).toBe(expected)
     })
   })
 })

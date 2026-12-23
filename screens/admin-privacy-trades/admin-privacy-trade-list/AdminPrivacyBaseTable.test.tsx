@@ -8,6 +8,7 @@ import { renderApp } from '@testing/renderApp'
 import { privacyRangeParams } from '@domains/admin/privacy/model/range'
 import type { AdminPrivacyBase } from '@domains/admin/privacy/model/types'
 import { AdminPrivacyBaseTable } from './AdminPrivacyBaseTable'
+import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
 
 const base: AdminPrivacyBase = {
   id: 'base-1',
@@ -47,7 +48,8 @@ function renderSeededTable(bases: AdminPrivacyBase[], props: Partial<TableProps>
   const queryClient = createQueryClient()
   const merged = { ...DEFAULT_PROPS, ...props }
   queryClient.setQueryData(listQueryKey({ ...privacyRangeParams(merged.range), size: 10 }), { pages: [{ items: bases, hasMore: false }], pageParams: [undefined] })
-  return renderApp(<AdminPrivacyBaseTable {...merged} />, { queryClient })
+  // 등록 폼의 종목 후보는 PRIVACY 전략의 지원 종목(메타)이다
+  return renderApp(<AdminPrivacyBaseTable {...merged} />, { queryClient, meta: { strategyTypes: [strategyTypeMeta({ code: 'PRIVACY', availableTickers: ['SOXL'], tickerFixed: true })] } })
 }
 
 describe('AdminPrivacyBaseTable mobile UX', () => {
@@ -208,11 +210,21 @@ describe('AdminPrivacyBaseTable empty states', () => {
   })
 
   it('includes price and quantity in the delete confirmation', () => {
+    const second = { id: 'order-2', direction: 'SELL' as const, orderType: 'MOC' as const, price: 120, quantity: null }
+    renderTable([{ ...base, orders: [...base.orders, second] }])
+    const table = screen.getByTestId('admin-privacy-desktop-table')
+    fireEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 주문 명세' }))
+    fireEvent.click(within(table).getByRole('button', { name: /\$100\.25.*삭제$/ }))
+    expect(screen.getByText('매수 LOC $100.25 × 1주 주문을 삭제합니다.')).toBeInTheDocument()
+  })
+
+  it('주문이 하나뿐이면 서버가 거절하므로 삭제 버튼을 끄고 이유를 알린다', () => {
     renderTable()
     const table = screen.getByTestId('admin-privacy-desktop-table')
     fireEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 주문 명세' }))
-    fireEvent.click(within(table).getByRole('button', { name: /삭제$/ }))
-    expect(screen.getByText('매수 LOC $100.25 × 1주 주문을 삭제합니다.')).toBeInTheDocument()
+    const del = within(table).getByRole('button', { name: /삭제$/ })
+    expect(del).toBeDisabled()
+    expect(del).toHaveAccessibleDescription('주문이 하나뿐이면 삭제할 수 없습니다. 다른 주문을 먼저 추가하세요.')
   })
 })
 
@@ -278,9 +290,11 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     await userEvent.click(screen.getByRole('button', { name: /매매표 등록/ }))
 
     const dialog = screen.getByRole('dialog')
+    // 종목은 메타 후보의 첫 종목이 기본으로 골라져 있다
+    expect(within(dialog).getByLabelText('종목')).toHaveTextContent('SOXL')
     fireEvent.change(within(dialog).getByLabelText('날짜'), { target: { value: '2026-08-01' } })
     await userEvent.type(within(dialog).getByLabelText('사이클 시작금액'), '1000')
-    await userEvent.type(within(dialog).getByLabelText('평단가 (없으면 비움)'), '12.5')
+    await userEvent.type(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'), '12.5')
     await userEvent.clear(within(dialog).getByLabelText('보유'))
     await userEvent.type(within(dialog).getByLabelText('보유'), '7')
     await userEvent.type(within(dialog).getAllByLabelText('가격')[0], '10')
@@ -297,28 +311,73 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     expect(posts[0].body).toEqual({
         releaseDate: '2026-08-01', ticker: 'SOXL', currentCycleStart: 1000, currentCycleRealizedPnl: 0, avgPrice: 12.5, holdings: 7,
         orders: [
-          { direction: 'BUY', orderType: 'LOC', price: 10, quantity: 1 },
-          { direction: 'SELL', orderType: 'LOC', price: 20.5, quantity: null },
+          { direction: 'BUY', orderType: 'LIMIT', price: 10, quantity: 1 },
+          { direction: 'SELL', orderType: 'LIMIT', price: 20.5, quantity: null },
         ],
     })
   })
 
-  it('기준 수정은 PATCH로 네 필드만 보낸다(평단가를 비우면 null)', async () => {
+  it('기준 수정은 PATCH로 네 필드만 보낸다(보유 0이면 평단가를 비워 null)', async () => {
     const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
     const table = await openDesktopDetails()
     await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
 
     const dialog = screen.getByRole('dialog')
     expect(within(dialog).getByLabelText('사이클 시작금액')).toHaveValue(1234.56)
-    await userEvent.clear(within(dialog).getByLabelText('평단가 (없으면 비움)'))
+    await userEvent.clear(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'))
     await userEvent.clear(within(dialog).getByLabelText('보유'))
-    await userEvent.type(within(dialog).getByLabelText('보유'), '9')
+    await userEvent.type(within(dialog).getByLabelText('보유'), '0')
     await userEvent.click(within(dialog).getByRole('button', { name: '저장' }))
 
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('P 매매표를 수정했습니다'))
     const patches = bodiesOf(requests, 'PATCH')
     expect(patches).toHaveLength(1)
     expect(patches[0].path).toBe('/api/admin/privacy-trade-bases/base-1')
-    expect(patches[0].body).toEqual({ currentCycleStart: 1234.56, currentCycleRealizedPnl: 12.34, avgPrice: null, holdings: 9 })
+    expect(patches[0].body).toEqual({ currentCycleStart: 1234.56, currentCycleRealizedPnl: 12.34, avgPrice: null, holdings: 0 })
+  })
+
+  it('평단가 0과 소수 보유는 서버로 보내지 않고 칸 아래에 알린다', async () => {
+    const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
+    const table = await openDesktopDetails()
+    await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
+
+    const dialog = screen.getByRole('dialog')
+    await userEvent.clear(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'))
+    await userEvent.type(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'), '0')
+    await userEvent.clear(within(dialog).getByLabelText('보유'))
+    await userEvent.type(within(dialog).getByLabelText('보유'), '2.5')
+    fireEvent.submit(within(dialog).getByRole('button', { name: '저장' }).closest('form')!)
+
+    expect(await within(dialog).findByText('평단가는 0보다 커야 합니다.')).toBeInTheDocument()
+    expect(within(dialog).getByText('보유는 0 이상의 정수여야 합니다.')).toBeInTheDocument()
+    expect(bodiesOf(requests, 'PATCH')).toHaveLength(0)
+  })
+
+  it('보유가 있는데 평단가를 비우면 서버로 보내지 않고 평단가 칸에 알린다', async () => {
+    const { requests } = renderTable([base], {}, { 'PATCH /api/admin/privacy-trade-bases/{id}': saved })
+    const table = await openDesktopDetails()
+    await userEvent.click(within(table).getByRole('button', { name: '2026-07-02 NVDA 매매표 수정' }))
+
+    const dialog = screen.getByRole('dialog')
+    await userEvent.clear(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'))
+    await userEvent.clear(within(dialog).getByLabelText('보유'))
+    await userEvent.type(within(dialog).getByLabelText('보유'), '1')
+    await userEvent.click(within(dialog).getByRole('button', { name: '저장' }))
+
+    expect(await within(dialog).findByText('보유가 있으면 평단가가 필요합니다.')).toBeInTheDocument()
+    expect(within(dialog).getByLabelText('평단가 (보유 0이면 비움)')).toBeInvalid()
+    expect(bodiesOf(requests, 'PATCH')).toHaveLength(0)
+  })
+
+  it('주문 삭제를 확인하면 DELETE를 보내고 다이얼로그를 닫는다', async () => {
+    const second = { id: 'order-2', direction: 'SELL' as const, orderType: 'MOC' as const, price: 120, quantity: null }
+    const { requests } = renderTable([{ ...base, orders: [...base.orders, second] }], {}, { 'DELETE /api/admin/privacy-trade-bases/{baseId}/orders/{orderId}': undefined })
+    const table = await openDesktopDetails()
+    await userEvent.click(within(table).getByRole('button', { name: /\$100\.25.*삭제$/ }))
+    await userEvent.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '삭제' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('주문을 삭제했습니다'))
+    expect(bodiesOf(requests, 'DELETE').map((r) => r.path)).toEqual(['/api/admin/privacy-trade-bases/base-1/orders/order-1'])
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })

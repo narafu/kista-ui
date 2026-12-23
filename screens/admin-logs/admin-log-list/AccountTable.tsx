@@ -1,7 +1,6 @@
 'use client'
 
 import { useMemo } from 'react'
-import { RevealableValue } from '@shared/ui/RevealableValue'
 import type { AdminAnomalyAccount } from '@domains/admin/model/types'
 import { SortableHeadCell } from '@shared/ui/SortableHeadCell'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
@@ -9,7 +8,7 @@ import { TableDataCell } from '@shared/ui/TableDataCell'
 import { evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { cn } from '@shared/lib/utils'
 
-type SortKey = 'default' | 'ownerNickname' | 'nickname' | 'accountNo'
+type SortKey = 'default' | 'ownerNickname' | 'nickname' | 'accountNoMasked'
 
 export function AccountTable({ accounts, label }: { accounts: AdminAnomalyAccount[]; label: string }) {
   // 'default'는 헤더에 없는 키 — API 응답 순서 유지
@@ -32,7 +31,7 @@ export function AccountTable({ accounts, label }: { accounts: AdminAnomalyAccoun
           <tr>
             <SortableHeadCell sortKey="ownerNickname" className="whitespace-nowrap" {...head}>소유자</SortableHeadCell>
             <SortableHeadCell sortKey="nickname" className="whitespace-nowrap" {...head}>계좌명</SortableHeadCell>
-            <SortableHeadCell sortKey="accountNo" className="whitespace-nowrap" {...head}>계좌번호</SortableHeadCell>
+            <SortableHeadCell sortKey="accountNoMasked" className="whitespace-nowrap" {...head}>계좌번호</SortableHeadCell>
           </tr>
         </thead>
         <tbody className="divide-y divide-border">
@@ -40,14 +39,8 @@ export function AccountTable({ accounts, label }: { accounts: AdminAnomalyAccoun
             <tr key={a.id} className="hover:bg-muted/30">
               <TableDataCell className="font-medium">{a.ownerNickname ?? '-'}</TableDataCell>
               <TableDataCell className="whitespace-nowrap">{a.nickname || '-'}</TableDataCell>
-              <TableDataCell className="font-mono text-sm text-muted-foreground">
-                {a.accountNo == null ? '-' : (
-                  <RevealableValue
-                    value={a.accountNo}
-                    hiddenDisplay={a.accountNoMasked ?? ''}
-                  />
-                )}
-              </TableDataCell>
+              {/* 계좌 현황 표와 같은 기준 — 관리자 화면은 마스킹된 번호만 보인다 */}
+              <TableDataCell className="font-mono text-sm text-muted-foreground">{a.accountNoMasked || '-'}</TableDataCell>
             </tr>
           ))}
         </tbody>
