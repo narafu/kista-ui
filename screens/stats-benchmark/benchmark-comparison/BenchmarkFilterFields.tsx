@@ -68,6 +68,7 @@ export function StrategySelect({ choices, value, onChange }: {
   )
 }
 
+// 벤치마크 자산 선택 틀 — ETF는 심볼, 아파트는 지역을 같은 라벨·같은 자리에 둔다
 function AssetSelectField({ children }: { children: ReactNode }) {
   return (
     <div className="grid grid-cols-1 gap-1">
@@ -77,7 +78,7 @@ function AssetSelectField({ children }: { children: ReactNode }) {
   )
 }
 
-function EtfSelect({ options, value, onChange }: {
+export function EtfSelect({ options, value, onChange }: {
   options: EtfOption[]
   value: EtfBenchmarkSymbol
   onChange: (symbol: EtfBenchmarkSymbol) => void
@@ -99,7 +100,7 @@ function EtfSelect({ options, value, onChange }: {
   )
 }
 
-function RegionSelect({ choices, value, onChange }: {
+export function RegionSelect({ choices, value, onChange }: {
   choices: { regions: HousingBenchmarkRegion[]; status: QueryStatus }
   value: string
   onChange: (regionCode: string) => void
@@ -121,9 +122,6 @@ function RegionSelect({ choices, value, onChange }: {
     </AssetSelectField>
   )
 }
-
-// 벤치마크 자산 선택 — ETF는 심볼, 아파트는 지역(같은 라벨·같은 자리)
-export const BenchmarkAssetSelect = { Etf: EtfSelect, Region: RegionSelect }
 
 interface CustomRangeProps {
   range: CustomRange

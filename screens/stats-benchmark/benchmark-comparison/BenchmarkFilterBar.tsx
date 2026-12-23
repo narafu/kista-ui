@@ -3,7 +3,7 @@
 import type { HousingBenchmarkRegion } from '@domains/stats/model/types'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { BenchmarkAssetSelect, CustomDateRange, CustomMonthRange, StrategySelect, type EtfOption } from './BenchmarkFilterFields'
+import { CustomDateRange, CustomMonthRange, EtfSelect, RegionSelect, StrategySelect, type EtfOption } from './BenchmarkFilterFields'
 import type { BenchmarkAsset, BenchmarkFilters } from './model/useBenchmarkFilters'
 import type { StrategyChoices } from './model/useBenchmarkStrategyOptions'
 
@@ -40,9 +40,9 @@ export function BenchmarkFilterBar({ filters, strategyChoices, etfOptions, regio
           <StrategySelect choices={strategyChoices} value={filters.strategy} onChange={filters.setStrategy} />
 
           {filters.asset === 'ETF' ? (
-            <BenchmarkAssetSelect.Etf options={etfOptions} value={filters.etfSymbol} onChange={filters.setEtfSymbol} />
+            <EtfSelect options={etfOptions} value={filters.etfSymbol} onChange={filters.setEtfSymbol} />
           ) : (
-            <BenchmarkAssetSelect.Region choices={regionChoices} value={filters.regionCode} onChange={filters.setRegionCode} />
+            <RegionSelect choices={regionChoices} value={filters.regionCode} onChange={filters.setRegionCode} />
           )}
 
           <div>

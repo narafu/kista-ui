@@ -19,16 +19,15 @@ import { useBenchmarkFilters } from './model/useBenchmarkFilters'
 import { useBenchmarkStrategyOptions } from './model/useBenchmarkStrategyOptions'
 
 interface Props {
-  enabled: boolean
   defaultTo: string
 }
 
-export function BenchmarkComparison({ enabled, defaultTo }: Props) {
+export function BenchmarkComparison({ defaultTo }: Props) {
   const { labelOf } = useMeta()
   const { etfSymbols, defaultEtfSymbol, etfBenchmarks } = useEtfBenchmarkOptions()
   // 전략 드롭다운은 두 자산 탭 모두 항상 노출되므로 조건 없이 로드한다
-  const strategyChoices = useBenchmarkStrategyOptions(enabled)
-  const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions', undefined, { enabled })
+  const strategyChoices = useBenchmarkStrategyOptions()
+  const regionsQuery = $api.useQuery('get', '/api/stats/housing-benchmark/regions')
   const regions = regionsQuery.data?.regions ?? []
   const filters = useBenchmarkFilters(defaultTo, {
     etf: { symbols: etfSymbols, defaultSymbol: defaultEtfSymbol },
@@ -46,7 +45,7 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
   const { currency, options: currencyOptions, setCurrency } = useStatsCurrency()
   const isPortfolio = filters.comparisonQuery.scope === 'PORTFOLIO'
   const comparisonQuery = isPortfolio ? { ...filters.comparisonQuery, currency } : filters.comparisonQuery
-  const query = useBenchmarkComparisonQuery(comparisonQuery, enabled && compares)
+  const query = useBenchmarkComparisonQuery(comparisonQuery, compares)
   // '없음'에서는 요청을 멈춰도 같은 키의 캐시(직전 '전체' 응답)가 남아 있어 그 값을 쓰지 않는다
   const data = compares ? query.data : undefined
   const investmentLabel = resolveInvestmentLabel(data, (type) => labelOf('strategyTypes', type))
@@ -72,13 +71,12 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
         />
       ) : asset === 'HOUSING' ? (
         <HousingPriceIndexChart
-          enabled={enabled}
           period={periodQuery}
           regionCode={filters.regionCode}
           regionLabel={selectedRegionName}
         />
       ) : (
-        <EtfPriceChart enabled={enabled} period={periodQuery} symbol={filters.etfSymbol} />
+        <EtfPriceChart period={periodQuery} symbol={filters.etfSymbol} />
       )}
 
       {/* ETF 탭에서만 표시되는 위험 안내 — 부동산(서울 분위) 안내는 아래 아파트 탭의 "가격 추이" 비교지역 선택과 연동된 안내로 이동 */}
@@ -96,7 +94,7 @@ export function BenchmarkComparison({ enabled, defaultTo }: Props) {
       ) : null}
 
       {/* 아파트 탭에서만 표시 — 5분위 원본 시계열은 screens/stats-benchmark/housing-quintile-trend가 담당 */}
-      {asset === 'HOUSING' ? <HousingQuintileTrend enabled={enabled} period={periodQuery} /> : null}
+      {asset === 'HOUSING' ? <HousingQuintileTrend period={periodQuery} /> : null}
     </div>
   )
 }
