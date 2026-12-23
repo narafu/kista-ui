@@ -5,6 +5,7 @@ import { renderApp } from '@testing/renderApp'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { usLastSettledDate } from '@shared/lib/date-range'
+import { fmtDate } from '@shared/lib/format'
 import { BacktestForm } from './BacktestForm'
 import { useBacktestForm } from './model/useBacktestForm'
 
@@ -15,7 +16,10 @@ const META = {
       code: 'INFINITE', label: '무한매수법', availableTickers: ['TQQQ', 'SOXL'], divisionCounts: [20, 30, 40],
       fields: { ticker: { customizable: true, allowedValues: ['TQQQ', 'SOXL'], defaultValue: 'TQQQ' } },
     }),
-    strategyTypeMeta({ code: 'VR', label: 'VR', availableTickers: ['TQQQ'] }),
+    strategyTypeMeta({
+      code: 'VR', label: 'VR', availableTickers: ['TQQQ'],
+      fields: { ticker: { customizable: false, allowedValues: ['TQQQ'], defaultValue: 'TQQQ' } },
+    }),
     strategyTypeMeta({ code: 'DCA', label: '적립식', availableTickers: ['UPRO'] }),
   ],
   // 현금 흐름 설명은 서버 meta가 준다
@@ -54,6 +58,14 @@ describe('BacktestForm 종목 선택', () => {
     expect(screen.getByRole('combobox', { name: '종목' })).toHaveTextContent('TQQQ')
     expect(screen.queryByText(/PROSHARES/)).not.toBeInTheDocument()
   })
+
+  it('종목이 하나뿐이면 선택칸 대신 읽기 전용으로 보인다', async () => {
+    const { user } = setup()
+    await user.click(screen.getByRole('button', { name: 'VR' }))
+
+    expect(screen.getByText('TQQQ')).toBeInTheDocument()
+    expect(screen.queryByRole('combobox', { name: '종목' })).not.toBeInTheDocument()
+  })
 })
 
 describe('BacktestForm 기간', () => {
@@ -63,7 +75,7 @@ describe('BacktestForm 기간', () => {
 
     expect(screen.getByLabelText('종료일')).toHaveAttribute('max', maxTo)
     expect(screen.getByLabelText('종료일')).toHaveValue(maxTo)
-    expect(screen.getByText(`확정된 일봉은 ${maxTo}까지입니다.`)).toBeInTheDocument()
+    expect(screen.getByText(`확정된 일봉은 ${fmtDate(maxTo)}까지입니다.`)).toBeInTheDocument()
   })
 })
 
@@ -93,17 +105,33 @@ describe('BacktestForm 제출', () => {
 })
 
 describe('BacktestForm 사이클 연속', () => {
-  const HINT = /다음 사이클에 넣을 수익 비율/
+  const HINT = /전액으로 다음 사이클을 시작합니다/
 
-  it('이어가기면 비율 칸과 재투자 안내를 보이고, 연속 안 함이면 숨긴다', async () => {
+  it('자동 시작이면 비율 칸과 재투자 안내를 보이고, 끄면 숨긴다', async () => {
     const { user } = setup()
 
     expect(screen.getByLabelText('수익 재투자 비율')).toBeInTheDocument()
     expect(screen.getByText(HINT)).toBeInTheDocument()
 
-    await user.click(screen.getByRole('button', { name: '연속 안 함' }))
+    await user.click(screen.getByRole('switch', { name: '다음 사이클 자동 시작' }))
     expect(screen.queryByLabelText('수익 재투자 비율')).not.toBeInTheDocument()
     expect(screen.queryByText(HINT)).not.toBeInTheDocument()
+  })
+
+  it('비율이 범위를 벗어나면 실행을 막고 그 칸으로 가며, 고치면 오류가 사라진다', async () => {
+    const { requests, user } = setup()
+    const ratio = () => screen.getByLabelText('수익 재투자 비율')
+
+    await user.clear(ratio())
+    await user.type(ratio(), '101')
+    await user.click(screen.getByRole('button', { name: '실행' }))
+    await waitFor(() => expect(ratio()).toHaveFocus())
+    expect(ratio()).toBeInvalid()
+    expect(requests).toHaveLength(0)
+
+    await user.clear(ratio())
+    await user.type(ratio(), '50')
+    await waitFor(() => expect(ratio()).toBeValid())
   })
 })
 
@@ -122,7 +150,7 @@ describe('BacktestForm DCA', () => {
     expect(screen.getByText('시작 예수금만 사용 설명')).toBeInTheDocument()
 
     expect(screen.getByRole('button', { name: /매수 규칙 추가/ })).toBeInTheDocument()
-    expect(screen.queryByText('사이클 연속')).not.toBeInTheDocument()
+    expect(screen.queryByText('사이클 연속여부')).not.toBeInTheDocument()
   })
 
   it('제출한 뒤 규칙을 지워 0개가 되면 규칙 목록 오류가 다시 뜬다', async () => {

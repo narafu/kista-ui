@@ -2,7 +2,7 @@
 
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
-import { ReadOnlyBox } from './ReadOnlyBox'
+import { ReadOnlyBox } from '@domains/strategy/ui/ReadOnlyBox'
 import type { DivisionCount } from '../model/strategyFormSchema'
 
 interface Props {
