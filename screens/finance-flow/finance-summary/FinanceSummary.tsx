@@ -47,7 +47,7 @@ export function FinanceSummary({ type, isLoading, period, onPeriodChange, today 
         {isLoading || summaryQuery.isLoading ? (
           <LoadingRow />
         ) : !summary ? (
-          <SectionError message="요약을 불러오지 못했습니다." />
+          <SectionError message="요약을 불러오지 못했습니다." error={summaryQuery.error} />
         ) : summary.count === 0 ? (
           <p className="py-8 text-center text-sm text-muted-foreground">표시할 거래내역이 없습니다.</p>
         ) : (

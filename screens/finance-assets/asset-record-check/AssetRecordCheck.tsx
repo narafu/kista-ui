@@ -39,8 +39,9 @@ export function AssetRecordCheck({ month }: Props) {
       </Surface>
     )
   }
-  if ([assetCheckQuery, checksQuery].some((query) => query.isError && !query.data)) {
-    return <SectionError message="기록 점검 정보를 불러오지 못했습니다." />
+  const failedQuery = [assetCheckQuery, checksQuery].find((query) => query.isError && !query.data)
+  if (failedQuery) {
+    return <SectionError message="기록 점검 정보를 불러오지 못했습니다." error={failedQuery.error} />
   }
 
   const previousMonth = assetCheckQuery.data?.previousMonth ?? null

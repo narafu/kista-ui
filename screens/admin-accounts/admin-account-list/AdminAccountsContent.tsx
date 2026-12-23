@@ -29,7 +29,7 @@ export function AdminAccountsContent({ period }: Props) {
     meta.strategyTypes.some((t) => t.code === raw) ? (raw as StrategyType) : undefined)
   const ownerOptions = useAdminUserOptions(validOwner)
 
-  const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
+  const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } =
     useAdminAccountsQuery({ ...period, userId: validOwner, broker, strategyType, size: PAGE_SIZE })
 
   return (
@@ -51,7 +51,7 @@ export function AdminAccountsContent({ period }: Props) {
 
       <div aria-busy={isPlaceholderData}>
         {isError ? (
-          <SectionError message="계좌 목록을 불러오지 못했습니다." />
+          <SectionError message="계좌 목록을 불러오지 못했습니다." error={error} />
         ) : isLoading ? (
           <LoadingRow />
         ) : items.length === 0 ? (

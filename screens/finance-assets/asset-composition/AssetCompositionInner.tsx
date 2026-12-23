@@ -157,8 +157,9 @@ export default function AssetCompositionInner({ month, range = 12 }: Props) {
     return <Skeleton data-testid="asset-composition-skeleton" className="h-[240px] sm:h-[280px]" />
   }
 
-  if ((categoryQuery.isError && !categoryQuery.data) || (assetClassQuery.isError && !assetClassQuery.data)) {
-    return <SectionError message="구성비 데이터를 불러오지 못했습니다." />
+  const failedQuery = [categoryQuery, assetClassQuery].find((query) => query.isError && !query.data)
+  if (failedQuery) {
+    return <SectionError message="구성비 데이터를 불러오지 못했습니다." error={failedQuery.error} />
   }
 
   const categoryColumns = categoryQuery.data?.columns ?? []
