@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 12:12 KST (맥북)
+- 마지막 갱신: 2026-12-23 13:05 KST (아이맥)
 - 운영(origin/main): 62b10f7a
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -52,6 +52,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 5 | 12-30(수) #4 직후 | 예정 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 | 아이맥 |
 | 6 | 12-30(수) 11:47 api 뒤 | 예정 | feat/notification-groups (80e76812, 로컬) | api #8-0 알림 묶음 | 아이맥 |
 | 7 | 12-31(목) 14:17 api 뒤 | 예정 | fix/next-order-unplaced-copy (87733205), duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
+| 8 | 미정. api duet/fix/auth-access-ttl보다 먼저 | 요청 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 미정 |
 
 - #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
 - #1과 #7은 각각 두 브랜치를 합쳐 push 한 번으로 배포한다.
@@ -59,6 +60,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - #3은 12-29 11:47 api 재기동(api #7-1)을 피한다.
 - #5가 11:47 전에 끝나지 않으면 #6 뒤로 미룬다. 12-30에는 11:47과 14:17의 api 재기동 시각을 피한다.
 - fix/dca-shortfall-copy는 api #12를 기다리지 않는다.
+- #8은 사용자 승인 전이다. **api duet/fix/auth-access-ttl(bf8b5547f)보다 먼저 나가야 한다.** api duet/fix/auth-token-lifetime(b2495790a)과는 순서가 무관하다. 기준은 62b10f7a이고 API 스펙 변경은 없다. typecheck, lint, knip, 전체 테스트, build, 스모크를 통과했고 별도 리뷰를 거쳤다. 실제 api와 연결한 확인은 하지 않았다(대역 api로 브라우저 확인).
 
 ## 3. 따로 배포하지 않는 브랜치
 
