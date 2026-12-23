@@ -5,17 +5,31 @@ import { isJwtExpired, readJwtClaims } from '@shared/lib/auth/jwt'
 import { REFRESH_UNAVAILABLE, refreshAccessToken } from '@shared/lib/auth/refresh'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { landingPath, SESSION_STATUSES, writeSession } from '@shared/lib/auth/session'
+import { NONCE_HEADER, nonceCsp } from '@shared/lib/csp'
 // '/dashboard'는 비회원도 접근 가능 — 보호 경로 아님 (감사 A-01·S-01 이후 정책 변경)
 // '/stats/benchmark'(본인 투자 성과 비교)·'/stats/backtest'는 '/stats' 서브라우트라 이 prefix로 커버됨
 // '/finance'는 개인 자산·부채 수동 기록 — 가장 민감한 데이터라 게스트 노출 없이 보호 경로로 시작
 const PROTECTED_PREFIXES = ['/accounts', '/stats', '/settings', '/finance', '/admin']
 
 export async function proxy(request: NextRequest) {
-  const { pathname } = request.nextUrl
-
   // API 라우트는 통과
-  if (pathname.startsWith('/api/')) return NextResponse.next({ request: { headers: request.headers } })
+  if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.next({ request: { headers: request.headers } })
 
+  // 개발 서버는 eval·HMR을 써서 CSP를 붙이지 않는다(next.config.ts와 같은 기준)
+  if (process.env.NODE_ENV !== 'production') return routeBySession(request)
+
+  const nonce = btoa(crypto.randomUUID())
+  const policy = nonceCsp(nonce)
+  // Next.js는 요청의 CSP 헤더에서 nonce를 읽어 자기 스크립트에 붙인다. set이라 브라우저가 보낸 같은 이름의 헤더는 버려진다
+  request.headers.set('content-security-policy', policy)
+  request.headers.set(NONCE_HEADER, nonce)
+  const response = await routeBySession(request)
+  response.headers.set('content-security-policy-report-only', policy)
+  return response
+}
+
+async function routeBySession(request: NextRequest): Promise<NextResponse> {
+  const { pathname } = request.nextUrl
   const isProtected = PROTECTED_PREFIXES.some((p) => pathname.startsWith(p))
 
   let token = request.cookies.get(KISTA_TOKEN_COOKIE)?.value

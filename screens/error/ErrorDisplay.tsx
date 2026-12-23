@@ -63,7 +63,7 @@ export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayPro
     () => fmtTime(new Date()),
     () => '',
   )
-  // 404 HTML은 빌드 때 만들어져 pathname이 `/_not-found`다 — 첫 렌더는 높이만 잡는 빈칸으로 맞추고 hydration 뒤에 실제 주소를 그린다
+  // 서버의 404 렌더는 pathname이 `/_not-found`다 — 첫 렌더는 높이만 잡는 빈칸으로 맞추고 hydration 뒤에 실제 주소를 그린다
   const pathLabel = useSyncExternalStore(
     () => () => {},
     () => pathname ?? '/',
