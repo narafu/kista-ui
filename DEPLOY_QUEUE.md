@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 11:55 KST (아이맥)
+- 마지막 갱신: 2026-12-23 12:02 KST (맥북)
 - 운영(origin/main): 4251b883
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -43,7 +43,8 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 
 | # | 예정 | 상태 | 대상 브랜치 (SHA) | 먼저 나가야 하는 api | 배포 담당 |
 |---|---|---|---|---|---|
-| 0-1 | 미정(짝 api 반영 뒤) | 요청. 작업한 PC가 시각과 PC 이름을 적고 직접 배포한다 | fix/finance-account-no-masked (1f9db83f, 원격에 없음) | fix/list-account-no-masking (71bab31a2) | 작업한 PC(이름을 적어 주세요) |
+| 0-1 | 12-23(수) 14:17 api 뒤 | 예정 | fix/finance-account-no-masked (1f9db83f, 맥북 로컬) | api #1-2 fix/list-account-no-masking (71bab31a2) | 맥북 |
+| 0-2 | 12-23(수) 검증 통과 직후, #0-1보다 먼저 | 예정 | refactor/benchmark (5c27f5a1, 맥북 로컬). 벤치마크 화면 정리 | 없음 | 맥북 |
 | 1 | 12-24(목) 10:17 api 뒤 | 검증됨, api 스펙 대조 남음 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1). 통합본 integration/1224-admin (437afb5a, 로컬) | api #2 관리자 | 아이맥 |
 | 2 | 12-28(월) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
 | 3 | 12-29(화) 10:17 api 뒤 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
@@ -66,7 +67,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 
 ## 4. 알려진 충돌
 
-- **openapi.json:** #2, #4, #5가 main과 충돌한다. 파일이 한 줄이라 생기는 충돌이다. 한쪽을 통째로 고르지 않고 JSON 구조로 3-way 병합한 뒤, `npm run gen:types` 결과가 병합된 `shared/lib/api-types.ts`와 같은지 확인한다.
+- **openapi.json:** #1, #2, #4, #5가 main과 충돌한다. #0-1도 같은 파일을 바꾼다. 파일이 한 줄이라 생기는 충돌이다. 한쪽을 통째로 고르지 않고 JSON 구조로 3-way 병합한 뒤, `npm run gen:types` 결과가 병합된 `shared/lib/api-types.ts`와 같은지 확인한다.
 - 그 밖의 충돌은 없다. 2026-12-23에 #1, #2, #3, #4, #7을 순서대로 쌓아 전체 검증을 통과했다. #5는 다시 만들 것이고 #6은 그 뒤에 추가돼 빠졌다.
 
 ## 5. 새 작업을 시작할 때
