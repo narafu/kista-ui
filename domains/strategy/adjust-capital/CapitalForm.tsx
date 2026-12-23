@@ -38,6 +38,9 @@ const KIND = {
   },
 } as const
 
+// 리버스모드 INFINITE에 추가할 때 INFINITE 효과 문구 대신 쓴다 — 해제 여부는 서버가 추가 직후 잔고로 정한다
+const REVERSE_INJECT_EFFECT = '추가한 뒤 예수금이 1회 매수금과 1주 가격 이상이면 리버스모드가 해제되고 다음 주문부터 일반모드로 매매합니다. 오늘 이미 만든 주문은 그대로입니다.'
+
 type Values = Record<string, number | null>
 type Field = { name: string; label: string; shares?: true; hint?: string }
 
@@ -120,7 +123,8 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
     .filter(Boolean)
     .map((part, i) => <Fragment key={i}>{i > 0 && ', '}{part}</Fragment>)
   const timing = isDca ? '다음 회차' : '다음 거래일 주문'
-  const effectCaption = isDca ? '' : strategy.type === 'INFINITE' ? c.effect.INFINITE : c.effect.other
+  const isReverseInject = kind === 'inject' && strategy.type === 'INFINITE' && strategy.isReverseMode
+  const effectCaption = isDca ? '' : isReverseInject ? REVERSE_INJECT_EFFECT : strategy.type === 'INFINITE' ? c.effect.INFINITE : c.effect.other
 
   return (
     // 검증을 통과했을 때만 확인 다이얼로그를 연다. 실패 시 handleSubmit이 오류 칸으로 포커스를 옮긴다

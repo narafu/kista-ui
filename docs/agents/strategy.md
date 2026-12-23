@@ -83,7 +83,7 @@
 - **추가**(`POST /api/trading-cycles/{id}/capital-injection` `{depositAmount?, shares?, sharePrice?}`, `useInjectCapitalMutation`): 같은 사이클을 유지한다
   - 칸: 추가 예수금·추가 주식 수·매수단가. 하나 이상 필요, 매수단가만 단독 불가
   - 매수단가 필수 여부는 메타 `StrategyTypeMeta.requiresCapitalSharePrice`가 정한다(INFINITE·DCA 필수, VR·PRIVACY 선택 — 비우면 서버가 현재가로 넣는다). 유형 코드로 분기하지 않는다. 메타가 없으면 필수로 본다
-  - INFINITE: 1회 매수금↑·T 앞당김, PRIVACY: 배수 재계산. 이번 사이클 수익률에서는 추가분이 빠진다. DCA는 반영 시점을 "다음 회차"로 쓰고 효과 문구를 두지 않는다
+  - INFINITE: 1회 매수금↑·T 앞당김(리버스모드면 해제 조건 안내로 바꾼다 — 추가 뒤 소진이 아니면 서버가 리버스를 끄고 응답 `isReverseMode`로 배지가 사라진다), PRIVACY: 배수 재계산. 이번 사이클 수익률에서는 추가분이 빠진다. DCA는 반영 시점을 "다음 회차"로 쓰고 효과 문구를 두지 않는다
 - **인출**(`POST /api/trading-cycles/{id}/capital-withdrawal` `{amount?, shares?}`, `useWithdrawCapitalMutation`): 예수금은 계좌 통화로, 주식은 수량으로 인출한다. 실제 계좌 출금·출고는 증권사에서 직접 해야 한다
   - 한도는 `Strategy.ledgerDeposit`(장부 예수금)·`currentHoldings`(보유 수량) 이하로 폼에서 검증한다. 서버가 체결 전 매수·매도 주문분을 더 차감해 400으로 거절할 수 있다(상한일 뿐). 주식 인출 원금은 평단가 기준으로 줄고 실현손익으로 잡지 않는다(서버)
   - INFINITE·PRIVACY·DCA는 보유 전량 인출도 된다(0주로 사이클을 이어 간다, INFINITE 리버스는 일반 모드로 돌아간다 — 서버)
