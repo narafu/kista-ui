@@ -63,9 +63,9 @@ const submittedAfterSend = async () => {
 }
 
 describe('ReconfigureVrForm', () => {
-  it('다음 롤오버부터 반영된다는 안내를 상시 노출한다', () => {
+  it('다음 롤오버부터 반영되고 첫 미국장 개장 전이면 바로 반영된다는 안내를 상시 노출한다', () => {
     renderForm(strategy)
-    expect(screen.getByText(/다음 롤오버부터 새 설정으로 주문합니다/)).toBeInTheDocument()
+    expect(screen.getByText(/다음 롤오버부터 새 설정으로 주문합니다.*첫 미국장이 열리기 전인 전략은 바로 새 설정으로 바뀝니다/)).toBeInTheDocument()
     expect(screen.queryByText(/미체결 주문이 모두 취소/)).not.toBeInTheDocument()
   })
 
@@ -113,6 +113,7 @@ describe('ReconfigureVrForm', () => {
     renderForm(strategy)
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     expect(await screen.findByText('VR 전략을 재설정하시겠습니까?')).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(/다음 롤오버부터 적용되고.*첫 미국장이 열리기 전이면 지금 사이클에 바로 적용됩니다/)
     expect(submitted()).toBeUndefined()
   })
 
@@ -213,6 +214,9 @@ describe('ReconfigureVrForm', () => {
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
 
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith(`/accounts/account-1/strategies/${strategy.id}`))
+    // 이동 뒤에도(요청은 끝났다) 확인이 다시 눌리지 않는다
+    await act(() => new Promise((r) => setTimeout(r, 50)))
+    expect(screen.getByRole('button', { name: '재설정 중…' })).toBeDisabled()
     for (const key of [statsKey, previewKey, totalsKey]) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
   })
 

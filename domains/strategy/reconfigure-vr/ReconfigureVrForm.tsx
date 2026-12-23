@@ -45,9 +45,14 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   const backHref = `/accounts/${accountId}/strategies/${strategy.id}`
   const handleDone = () => router.push(backHref)
   // 새 설정 버전으로 바뀌는 조회(전략 상세·다음 롤오버 미리보기 등)는 hook이 다시 받은 뒤 이 콜백이 돈다
-  const handleReconfigureSuccess = () => handleDone()
+  const handleReconfigureSuccess = () => {
+    setLeaving(true)
+    handleDone()
+  }
 
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // 성공 뒤 상세로 이동하기 전까지 확인창이 열려 있어 확인이 다시 눌리지 않게 잠근다. 실패하면 켜지지 않는다
+  const [leaving, setLeaving] = useState(false)
 
   function focusFirstInvalid(formEl: HTMLFormElement, framesLeft = 5) {
     requestAnimationFrame(() => {
@@ -101,7 +106,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     },
   })
 
-  const disabled = form.isPending
+  const disabled = form.isPending || leaving
 
   // 서버 검증 — 바디는 제출 바디 그대로. 거절은 지금 입력의 결과만 막고, 검증 중·실패면 막지 않는다(제출에서 서버가 다시 거른다)
   const validation = useStrategyValidationQuery(
@@ -140,7 +145,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">
       {/* 진행 중인 사이클·주문을 건드리지 않아 경고가 아니라 안내다 — 투자금 폼 VR 안내와 같은 표현 */}
-      <p className="text-sm text-muted-foreground">설정을 바꾸면 다음 롤오버부터 새 설정으로 주문합니다. 진행 중인 사이클과 오늘 접수된 주문은 그대로 두며, 아직 시작 전인 전략은 바로 새 설정으로 바뀝니다.</p>
+      <p className="text-sm text-muted-foreground">설정을 바꾸면 다음 롤오버부터 새 설정으로 주문합니다. 진행 중인 사이클과 오늘 접수된 주문은 그대로 두며, 첫 미국장이 열리기 전인 전략은 바로 새 설정으로 바뀝니다.</p>
 
       <ParamsSection form={form} vr={vr} disabled={disabled} />
 
@@ -160,9 +165,9 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
         title="VR 전략을 재설정하시겠습니까?"
-        description={`${changes.length > 0 ? `바뀌는 값: ${changes.join(', ')}. ` : ''}새 설정은 다음 롤오버부터 적용됩니다. 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다.`}
+        description={`${changes.length > 0 ? `바뀌는 값: ${changes.join(', ')}. ` : ''}새 설정은 다음 롤오버부터 적용되고, 진행 중인 사이클과 오늘 접수된 주문은 바뀌지 않습니다. 전략의 첫 미국장이 열리기 전이면 지금 사이클에 바로 적용됩니다.`}
         confirmLabel="재설정 확정"
-        // 다음 롤오버부터 적용되는 설정 변경이라 파괴적 작업이 아니다
+        // 다음 롤오버부터(첫 미국장 개장 전이면 바로) 적용되는 설정 변경이라 파괴적 작업이 아니다
         destructive={false}
         pendingLabel="재설정 중…"
         onConfirm={() => void form.submit()}

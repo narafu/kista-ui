@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { fmtMoney } from '@shared/lib/format'
+import { fmtMoney, fmtShares } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
 import { VR_INTEGER as INTEGER, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 
@@ -39,7 +39,7 @@ export const createWithdrawCapitalFormSchema = ({ ledgerDeposit, holdings, keepO
       }
       if (holdings != null && v.shares != null) {
         if (v.shares > holdings) {
-          ctx.addIssue({ code: 'custom', path: ['shares'], message: `보유 수량 ${holdings}주 이하로 입력하세요.` })
+          ctx.addIssue({ code: 'custom', path: ['shares'], message: `보유 수량 ${fmtShares(holdings)} 이하로 입력하세요.` })
         } else if (keepOneShare && v.shares === holdings) {
           ctx.addIssue({ code: 'custom', path: ['shares'], message: '보유 주식을 모두 인출할 수 없습니다. 1주 이상 남겨 주세요.' })
         }
