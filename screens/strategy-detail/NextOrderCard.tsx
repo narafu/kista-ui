@@ -59,7 +59,8 @@ export function NextOrderCard({
   const isXl = useMediaQuery(XL_UP_QUERY)
   const atEnd = useScrolledToEnd(listRef)
   const placedOrders = preview?.todayOrders ?? []
-  const orders = preview?.orders ?? []
+  // 일시중지 중에는 계획이 나가지 않는다 — 취소되지 않고 남은 접수 주문만 보이고 미접수·접수 예정 목록은 숨긴다
+  const orders = canExecute ? (preview?.orders ?? []) : []
   const sort = useTableSort<SortKey>('default')
   // 두 건 이하는 한눈에 보여 정렬할 이유가 없다. 미리보기는 일시중지·로딩·실패 때 목록 대신 안내가 나온다
   const showsPreviewRows = canExecute && !isLoadingPreview && !isPreviewError
@@ -76,7 +77,7 @@ export function NextOrderCard({
     if (active === null || active === document.body || active.closest('[role="alertdialog"]')) titleRef.current?.focus()
   }, [showsCancelAll])
 
-  const unplacedDirections = getUnplacedDirections(mode, preview)
+  const unplacedDirections = canExecute ? getUnplacedDirections(mode, preview) : []
   const marketClosed = preview?.marketClosedToday === true
   // 부제의 거래일은 그 날짜를 말하는 본문(예상 주문·P 매매표 안내)에만 붙인다 — MARKET_CLOSED(개장일 못 찾음)·사이클 종료 등은 기존 부제
   const isEstimate = marketClosed && mode === 'preview'
@@ -134,7 +135,7 @@ export function NextOrderCard({
           </div>
           <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
           {/* 카드 밖에 두면 PC 2단에서 카드 아래로 떨어져 어느 주문 이야기인지 끊긴다 */}
-          {preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
+          {canExecute && preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
             <p className="mt-2 text-sm text-muted-foreground">전략 원장에 맞춰 매수 주문을 줄여 접수합니다.</p>
           )}
         </div>

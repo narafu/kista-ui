@@ -49,15 +49,15 @@ describe('nextOrderBannerText', () => {
 })
 
 describe('directionUnplacedMessage', () => {
-  it('explains the ledger rejection for BUY (no retry) and promises a retry otherwise', () => {
+  it('explains the ledger rejection for BUY and otherwise only states that nothing was placed', () => {
     expect(directionUnplacedMessage('BUY', [LEDGER])).toBe('전략 원장 예수금 부족으로 매수 미접수')
     expect(directionUnplacedMessage('BUY', [CASH])).toBe('계좌 예수금 부족으로 매수 거절 가능')
     expect(directionUnplacedMessage('BUY', [CASH_PARTIAL])).toBe('계좌 예수금 부족으로 보정 주문 거절 가능')
-    expect(directionUnplacedMessage('BUY', [])).toBe('장 마감 시 매수 예정')
+    expect(directionUnplacedMessage('BUY', [])).toBe('오늘 접수된 매수 주문이 없습니다')
   })
 
-  it('says SELL will be retried at market close unless holdings are short', () => {
-    expect(directionUnplacedMessage('SELL', [LEDGER])).toBe('장 마감 시 매도 재시도 예정')
+  it('states that no SELL was placed unless holdings are short', () => {
+    expect(directionUnplacedMessage('SELL', [LEDGER])).toBe('오늘 접수된 매도 주문이 없습니다')
     expect(directionUnplacedMessage('SELL', [HOLDINGS])).toBe('보유 수량 부족으로 매도 거절 가능')
   })
 })
