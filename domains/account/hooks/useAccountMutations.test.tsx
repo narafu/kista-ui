@@ -50,6 +50,18 @@ describe('account mutations', () => {
     expect(listOf(queryClient)).toEqual([saved, accountB])
   })
 
+  it('저장 응답의 전체 계좌번호는 단건 캐시에만 두고 목록 캐시에는 넣지 않는다', async () => {
+    mockApi({ 'PUT /api/accounts/{id}': { ...accountA, accountNo: '74420614' } as never })
+    const { queryClient, wrapper } = setup()
+    queryClient.setQueryData(listKey, { items: [accountA, accountB] })
+
+    const { result } = renderHook(() => useUpdateAccountMutation(), { wrapper })
+    await result.current.mutateAsync({ ...idVars(accountA.id), body: accountBody })
+
+    expect(listOf(queryClient)).toEqual([accountA, accountB])
+    expect(queryClient.getQueryData(detailKey(accountA.id))).toMatchObject({ accountNo: '74420614' })
+  })
+
   it('등록한 계좌를 목록 캐시에 넣는다', async () => {
     mockApi({ 'POST /api/accounts': accountB as never })
     const { queryClient, wrapper } = setup()
