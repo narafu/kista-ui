@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-23 15:06 KST (맥북)
+- 마지막 갱신: 2026-12-23 15:07 KST (아이맥)
 - 운영(origin/main): 80ae3fb6
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -55,6 +55,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 8 | 12-23(수) 13:10. api duet/fix/auth-access-ttl보다 먼저 | 완료 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 아이맥 |
 | 9 | 12-23(수) #0-1 완료 뒤 단독으로 | 완료 | feat/csp-enforce (0d63d599). CSP를 기록 전용에서 차단으로 바꾸고 nonce 정책을 기록 전용으로 더한다 | 없음 | 맥북 |
 | 10 | 1-4(월) 오전 목표. #7이 밀리면 함께 연기 | 요청 | refactor/strategy-detail (SHA 미정, 원격에 없음). 전략 상세 화면 재구성. #1~#7이 main에 들어간 뒤 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
+| 11 | 미정. 짝 api 배포 뒤 | 요청 | fix/finance-bulk-ownership (e8ad70ad). 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분 | **api 먼저:** api duet/fix/finance-review (67c46bc71, api 일정 미정) | 아이맥 |
 
 - #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
 - 12-24에는 10:17, 12:17, 14:17에 api가 재기동한다. #1은 이 시각들을 피한다.
@@ -64,6 +65,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - #5가 11:47 전에 끝나지 않으면 #6 뒤로 미룬다. 12-30에는 11:47과 14:17의 api 재기동 시각을 피한다.
 - fix/dca-shortfall-copy는 api #12를 기다리지 않는다.
 - #8: **api duet/fix/auth-access-ttl(bf8b5547f)보다 먼저 나가야 한다.** api duet/fix/auth-token-lifetime(b2495790a)보다도 먼저 나가는 편이 안전하다. 기준은 62b10f7a이고 API 스펙 변경은 없다. typecheck, lint, knip, 전체 테스트, build, 스모크를 통과했고 별도 리뷰를 거쳤다. 실제 api와 연결한 확인은 하지 않았다(대역 api로 브라우저 확인). 12-23에 아이맥이 main 62b10f7a 기준으로 전체 검증을 다시 통과했고, 예약 브랜치와 새 충돌은 없다. 짝 api는 api #5-1이다.
+- #11: **api duet/fix/finance-review(67c46bc71)가 운영에 먼저 나가야 한다.** 먼저 나가면 미리보기에 groupId가 없어 그룹 기록이 모두 개인 기록으로 등록된다. 기준은 80ae3fb6이다. API 스펙 변경이 있고, 짝 api 커밋의 변경만 얹었다. #1, #2, #4와는 openapi.json만 충돌한다(4절의 방법). typecheck, lint, knip, 전체 테스트, build, 스모크를 통과했다. 별도 리뷰를 거쳐 지적 5건을 고쳤고, 고친 부분은 테스트로 확인했으며 다시 리뷰하지는 않았다. 화면은 응답을 가로채 확인했고 실제 api와 연결한 확인은 하지 않았다.
 
 ## 3. 따로 배포하지 않는 브랜치
 
