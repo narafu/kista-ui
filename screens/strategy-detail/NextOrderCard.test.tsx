@@ -8,6 +8,7 @@ import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { Strategy } from '@domains/strategy/model/types'
 import type { NextOrderPreview } from '@domains/strategy/order/model/types'
 import { orderPreview } from '@domains/strategy/order/model/fixtures'
+import { strategy as buildStrategy } from '@domains/strategy/model/fixtures'
 import { NextOrderCard } from './NextOrderCard'
 
 const XL = '(min-width: 1280px)'
@@ -37,6 +38,8 @@ afterEach(() => {
   metrics.scrollTop = 0
 })
 
+const idle = { isPending: false, mutate: vi.fn() }
+
 function renderCard(props: Partial<ComponentProps<typeof NextOrderCard>> = {}) {
   return render(
     <QueryClientProvider client={new QueryClient()}>
@@ -50,6 +53,7 @@ function renderCard(props: Partial<ComponentProps<typeof NextOrderCard>> = {}) {
           mode="preview"
           canExecute
           bannerText={null}
+          toggle={{ strategy: buildStrategy({ status: 'PAUSED' }), blocked: false, label: '재개', pause: idle, resume: idle }}
           {...props}
         />
       </MetaProvider>
@@ -110,6 +114,39 @@ describe('NextOrderCard 모바일 정렬 컨트롤', () => {
     await userEvent.click(await screen.findByRole('option', { name: '주문가' }))
     const prices = within(screen.getAllByRole('list')[0]).getAllByRole('listitem').map((li) => li.textContent?.match(/\$(\d+)/)?.[1])
     expect(prices).toEqual(['30', '20', '10'])
+  })
+})
+
+describe('NextOrderCard 많은 주문', () => {
+  it('접힌 동안은 정렬 컨트롤을 감추고 펼치면 보인다', async () => {
+    const orders = Array.from({ length: 9 }, (_, i) => ({ ticker: 'TQQQ', direction: 'BUY', orderType: 'LIMIT', quantity: 1, price: 50 - i }))
+    renderCard({ preview: orderPreview({ orders } as Partial<NextOrderPreview>) })
+    const control = () => screen.queryByRole('combobox', { name: '정렬 기준' })
+    expect(control()).toBeNull()
+    await userEvent.click(screen.getByRole('button', { name: '전체 9건 보기' }))
+    expect(control()).not.toBeNull()
+  })
+})
+
+describe('NextOrderCard 목록별 펼침', () => {
+  it('접수 목록을 펼쳐도 미접수 목록은 접힌 채로 있다', async () => {
+    const ladder = (direction: string) => Array.from({ length: 9 }, (_, i) => ({ ticker: 'TQQQ', timing: 'AT_OPEN', direction, orderType: 'LIMIT', quantity: 1, price: 50 - i }))
+    const preview = orderPreview({
+      orders: ladder('BUY'),
+      todayOrders: ladder('SELL').map((o, i) => ({ ...o, id: `s${i}`, status: 'PLACED' })),
+      warnings: [{ code: 'BUY_UNPLACED', detail: '' }],
+    } as Partial<NextOrderPreview>)
+    renderCard({ mode: 'executed', preview })
+    await userEvent.click(screen.getAllByRole('button', { name: '전체 9건 보기' })[0])
+    expect(screen.getAllByRole('listitem')).toHaveLength(9 + 3)
+    expect(screen.getByRole('button', { name: '전체 9건 보기' })).toBeInTheDocument()
+  })
+})
+
+describe('NextOrderCard 재개 버튼', () => {
+  it.each([[true, false], [false, true]])('운영 중=%s이면 보임=%s', (canExecute, shown) => {
+    renderCard({ canExecute })
+    expect(screen.queryByRole('button', { name: '재개' }) !== null).toBe(shown)
   })
 })
 
