@@ -212,6 +212,17 @@ describe('useBacktestForm', () => {
     expect(await sent()).toEqual(expect.objectContaining({ seed: 0, initialHoldings: 10, initialAvgPrice: 87.5 }))
   })
 
+  // 서버는 보유 없는 평단가를 거절하지 않는다 — 막지 않으면 평단가가 조용히 빠진 결과가 나온다
+  it.each([['INFINITE', null], ['INFINITE', 0], ['DCA', null]] as const)('평단가만 넣고 수량을 비우면(%s, %s) 수량 칸 오류로 막는다', async (type, initialHoldings) => {
+    const { result, set, submit, requests, errorOf } = setup()
+
+    act(() => result.current.setType(type))
+    set({ ...PERIOD, seed: 10000, initialAvgPrice: 87.5, initialHoldings, dcaRules: [BUY_RULE] })
+    await submit()
+    expect(errorOf('initialHoldings')?.message).toBe('평단가를 입력했다면 수량도 입력하세요.')
+    expect(requests).toHaveLength(0)
+  })
+
   it('VR은 밴드폭·주기를 meta 기본값으로 채워 초기V값 없이도 보낸다', async () => {
     const { result, set, submit, sent } = setup()
 
@@ -251,6 +262,19 @@ describe('useBacktestForm', () => {
     set({ vrRecurringAmountAbs: 500 })
     await submit()
     expect(await sent()).toEqual(expect.objectContaining({ vrRecurringAmount: -500 }))
+  })
+
+  it('VR 기본 방식이 적립이면 방식을 고르지 않아도 빈 금액을 막는다', async () => {
+    const strategyTypes = META.strategyTypes.map((t) => (t.code === 'VR'
+      ? { ...t, fields: { ...t.fields, recurringMode: { customizable: true, allowedValues: ['DEPOSIT', 'HOLD'], defaultValue: 'DEPOSIT' } } }
+      : t))
+    const { result, set, submit, requests, errorOf } = setup({}, { ...META, strategyTypes })
+
+    act(() => result.current.setType('VR'))
+    set({ ...PERIOD, seed: 10000 })
+    await submit()
+    expect(errorOf('vrRecurringAmountAbs')?.message).toBe('적립금을 입력하세요.')
+    expect(requests).toHaveLength(0)
   })
 
   it('reset()은 폼을 처음 값으로 되돌리고 mutation 결과를 지운다', async () => {

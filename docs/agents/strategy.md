@@ -173,7 +173,7 @@
 
 - **운영과 같은 조건**: 분할 수·밴드 폭·리밸런싱 주기·적립 모드의 선택지와 기본값은 meta `strategyTypes[].fields`, 램프 placeholder·검증 기본값은 VR의 `vrRampDefaults[적립 모드]`가 SSOT다
   - 사용자가 고르지 않은 값은 폼 값에 복사하지 않고(`null`) 읽는 시점에 meta 기본값으로 파생한다(`useBacktestForm.ts`의 `resolveBacktestOptions`)
-  - 폼은 `useAppForm`·`createBacktestFormSchema`(`backtestFormSchema.ts` — 형식, 전략별 필수 칸, VR 램프 교차 규칙)이고, meta 기본값 파생(`resolveBacktestOptions`)·요청 모양(`buildBacktestParams`)·공포탐욕 이력 조회는 `useBacktestForm.ts` 한 파일에 둔다(다른 곳에서 쓰지 않아 나누지 않는다). DCA 규칙 목록은 `useFieldArray`라 추가·삭제 뒤 제출한 폼이면 "규칙 0개" 오류가 다시 붙는다. 시드 전략 요청 타입(`BacktestParams`)은 생성 스펙의 `GET /api/backtest` 쿼리에서 파생한다
+  - 폼은 `useAppForm`·`createBacktestFormSchema`(`backtestFormSchema.ts` — 형식, 전략별 필수 칸, 수량 없는 평단가, VR 램프 교차 규칙)이고, meta 기본값 파생(`resolveBacktestOptions`)·요청 모양(`buildBacktestParams`)·공포탐욕 이력 조회는 `useBacktestForm.ts` 한 파일에 둔다(다른 곳에서 쓰지 않아 나누지 않는다). DCA 규칙 목록은 `useFieldArray`라 추가·삭제 뒤 제출한 폼이면 "규칙 0개" 오류가 다시 붙는다. 시드 전략 요청 타입(`BacktestParams`)은 생성 스펙의 `GET /api/backtest` 쿼리에서 파생한다
   - 지난 실행 오류 문구는 새 제출을 시작하거나(검증에서 막혀도) 전략을 바꾸면 숨긴다 — 결과·낡음 표시는 남긴다(`mutation.reset()`을 쓰지 않는다). 실행 버튼은 진행 중일 때만 잠그고, 빈 칸·형식 오류는 제출할 때 zod가 칸에 붙인다. VR 램프 교차 규칙(G값 상한 ≥ 초기 G, Pool 하한 ≤ 초기값, 단계 주기≠0이면 하한>0)은 등록·재설정 폼처럼 유효값(입력값 ?? 적립 모드 자동 값)으로 클라이언트가 본다 — 규칙·문구는 `poolLimitRamp.ts`(`poolLimitFloorReason`·`vrRampInvalidReason`, 등록 사유)와 `vrRampSchema.ts`(`addGMaxBelowInitialIssue`·`addPoolFloorIssues`, 재설정·백테스트 칸 오류) 한 벌이다. 예수금·보유 요건, 평단가·수량 짝, 기간 순서는 서버 400이 판정한다
   - 종료일 기본값·`max`는 확정 일봉이 있는 마지막 뉴욕 날짜(`usLastSettledDate`, 뉴욕 16:16 — api `DailyBarSettlement`와 같은 규칙)다. 그보다 늦은 종료일은 서버가 잘라 경고로 알린다
   - VR 입력 컨트롤(`RecurringModeField`·`OptionChoiceGroup`·`VrRampFields`)은 등록 폼과 공유하려고 `domains/strategy/ui/VrFieldControls.tsx`에 있다

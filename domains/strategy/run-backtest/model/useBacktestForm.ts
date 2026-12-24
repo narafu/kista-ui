@@ -22,8 +22,8 @@ export function useBacktestForm() {
   const mutation = useBacktestMutation()
   // 기본 기간은 처음 그린 시각 기준으로 고정한다 — 다시 그릴 때마다 바뀌면 초기화·낡음 비교가 흔들린다
   const [defaults] = useState(() => backtestDefaultValues())
-  // 램프 교차 검증의 "자동" 값은 meta에서 온다 — meta가 바뀔 때만 스키마를 다시 만든다
-  const schema = useMemo(() => createBacktestFormSchema((mode) => vrRampDefaultsOf(meta, mode)), [meta])
+  // 기본 적립 모드와 램프 교차 검증의 "자동" 값은 meta에서 온다 — meta가 바뀔 때만 스키마를 다시 만든다
+  const schema = useMemo(() => createBacktestFormSchema({ recurringMode: defaultRecurringMode(meta), rampFor: (mode) => vrRampDefaultsOf(meta, mode) }), [meta])
   // 막힌 제출의 포커스 대상을 찾을 폼 요소 — BacktestForm이 <form ref>로 붙인다(등록·재설정 폼과 같은 방식)
   const formRef = useRef<HTMLFormElement | null>(null)
 
@@ -105,11 +105,14 @@ function typeMetaOf(meta: MetaBundle, type: BacktestType) {
   return meta.strategyTypes.find((t) => t.code === type)
 }
 
-// 적립 모드(null = meta 기본 모드)의 VR 램프 "자동" 값 — 스키마의 램프 교차 검증과 입력 placeholder가 같은 값을 쓴다
-function vrRampDefaultsOf(meta: MetaBundle, mode: VrRecurringMode | null) {
-  const vr = typeMetaOf(meta, 'VR')
-  const resolved: VrRecurringMode = mode ?? vr?.fields?.recurringMode?.defaultValue ?? 'HOLD'
-  return vr?.vrRampDefaults?.[resolved] ?? null
+// 고르지 않은 적립 모드 — 스키마 검증·화면 선택 표시·요청이 같은 값을 쓴다
+function defaultRecurringMode(meta: MetaBundle): VrRecurringMode {
+  return typeMetaOf(meta, 'VR')?.fields?.recurringMode?.defaultValue ?? 'HOLD'
+}
+
+// 적립 모드의 VR 램프 "자동" 값 — 스키마의 램프 교차 검증과 입력 placeholder가 같은 값을 쓴다
+function vrRampDefaultsOf(meta: MetaBundle, mode: VrRecurringMode) {
+  return typeMetaOf(meta, 'VR')?.vrRampDefaults?.[mode] ?? null
 }
 
 // 운영 전략 등록과 같은 범위로 백테스트한다 — 선택지·기본값과 VR 램프 기본값표는 meta가 SSOT.
@@ -119,7 +122,7 @@ export function resolveBacktestOptions(meta: MetaBundle, values: BacktestFormVal
   const settings = typeMeta?.fields
   const availableTickers = typeMeta?.availableTickers ?? []
   const divisionCountOptions = settings?.divisionCount?.allowedValues ?? typeMeta?.divisionCounts ?? []
-  const vrRecurringMode: VrRecurringMode = values.vrRecurringMode ?? settings?.recurringMode?.defaultValue ?? 'HOLD'
+  const vrRecurringMode: VrRecurringMode = values.vrRecurringMode ?? defaultRecurringMode(meta)
   return {
     settings,
     availableTickers,
@@ -144,7 +147,7 @@ export function buildBacktestParams(values: BacktestFormValues, options: Backtes
   return values.type === 'DCA' ? buildDcaParams(values, options) : buildSeedParams(values, options)
 }
 
-// 보유 수량이 있을 때만 시작 포지션을 보낸다 — 평단가만 있는 경우의 짝 검증은 서버가 한다
+// 보유 수량이 있을 때만 시작 포지션을 보낸다 — 평단가만 있으면 스키마가 막는다
 function startingPosition(values: BacktestFormValues) {
   const holdings = values.initialHoldings
   const hasHoldings = holdings != null && holdings > 0
