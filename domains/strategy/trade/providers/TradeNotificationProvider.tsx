@@ -89,6 +89,13 @@ export function TradeNotificationProvider({ onTrade, onResync }: Props) {
         else void refreshThenConnect()
       })
 
+      // 같은 사용자의 연결이 상한을 넘어 서버가 이 연결을 닫는다. 바로 다시 붙으면 다른 화면을 밀어내 서로 끊기를 되풀이한다.
+      // 멈추지는 않는다 — 서버는 이미 닫힌 화면도 한동안 세므로, 화면이 몇 개뿐이어도 밀려날 수 있다
+      es.addEventListener('replaced', () => {
+        close()
+        retry = setTimeout(connect, RECONNECT_MAX_MS)
+      })
+
       es.onerror = reconnectLater
     }
 
