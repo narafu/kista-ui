@@ -66,19 +66,6 @@ export function AdminPrivacyBaseTable({ range, from, to }: Props) {
     })
   }
 
-  function handleDeleteOrder() {
-    if (!deleteOrderTarget) return
-    deleteOrderMutation.mutate(
-      { params: { path: { baseId: deleteOrderTarget.baseId, orderId: deleteOrderTarget.order.id } } },
-      {
-        onSuccess: () => {
-          toast.success('주문을 삭제했습니다')
-          setDeleteOrderRef(null)
-        },
-      },
-    )
-  }
-
   return (
     <>
       <div className="mb-4 flex items-center justify-between gap-3">
@@ -178,8 +165,10 @@ export function AdminPrivacyBaseTable({ range, from, to }: Props) {
         onOpenChange={(next) => { if (!next) setDeleteOrderRef(null) }}
         title="주문 삭제"
         description={deleteOrderTarget ? `${describeOrder(deleteOrderTarget.order, labelOf)} 주문을 삭제합니다.` : ''}
-        onConfirm={handleDeleteOrder}
-        pending={deleteOrderMutation.isPending}
+        // 진행 표시와 성공 후 닫기는 다이얼로그가 맡는다 — 대상이 없으면 열리지 않으므로 빈 id는 보내지지 않는다
+        mutation={deleteOrderMutation}
+        variables={{ params: { path: { baseId: deleteOrderTarget?.baseId ?? '', orderId: deleteOrderTarget?.order.id ?? '' } } }}
+        onSuccess={() => toast.success('주문을 삭제했습니다')}
       />
     </>
   )

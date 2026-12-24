@@ -32,12 +32,9 @@ function StrategyStatus({ strategy }: { strategy: AdminStrategy }) {
   return <Badge tone="neutral" size="sm">{strategy.status === 'ARCHIVED' ? '종료' : labelOf('strategyStatuses', strategy.status)}</Badge>
 }
 
-// 거래 화면은 네 필터를 URL로 받는다 — 기간은 넘기지 않고 거래 화면 기본값을 쓴다
+// 거래 화면은 사용자·계좌·전략 필터를 URL로 받는다 — 기간은 넘기지 않고 거래 화면 기본값을 쓴다
 function tradesHref(account: AdminAccount, strategy: AdminStrategy): string {
-  const params = new URLSearchParams({ user: account.userId })
-  if (account.broker) params.set('broker', account.broker)
-  params.set('account', account.id)
-  params.set('strategy', strategy.id)
+  const params = new URLSearchParams({ user: account.userId, account: account.id, strategy: strategy.id })
   return `/admin/trades?${params.toString()}`
 }
 

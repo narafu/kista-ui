@@ -117,12 +117,12 @@ export function PreviewBody({ sort, preview, orders, isLoadingPreview, isPreview
   if (fallback) return fallback
   // 미리보기는 전략 상태·휴장 무관 강제 계산이라(kista-api: preview() "휴장·상태 무관 강제 계산"),
   // 일시중지 중에도 값이 나온다 — 그대로 노출하면 오늘 배치에서 실행될 주문처럼 오해할 수 있어 숨긴다
-  // 사유가 있으면 "계획대로 진행" 안내가 사실과 어긋난다 — 예: 사이클 종료
+  // 사유가 있으면 "다음 주문 시점부터 매매" 안내가 사실과 어긋난다 — 예: 사이클 종료
   if (!canExecute) {
     const reason = preview?.marketClosedToday && preview.skipReason === 'PRIVACY_BASE_BLOCKED'
       ? CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE
       : preview?.skipReason && pausedSkipReasonLabel(preview.skipReason)
-    return <EmptyState variant="text" message={reason || '일시중지 중입니다\n재개하면 이 계획대로 매매가 진행됩니다'} />
+    return <EmptyState variant="text" message={reason || '일시중지 중입니다\n재개하면 다음 주문 시점부터 매매합니다'} />
   }
   if (orders.length === 0) {
     if (preview?.marketClosedToday && preview.skipReason === 'NO_PRIVACY_BASE') return <EmptyState variant="text" message={CLOSED_NO_PRIVACY_BASE_MESSAGE} />

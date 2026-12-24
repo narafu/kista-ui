@@ -7,9 +7,10 @@ import { toast } from 'sonner'
 import type { z } from 'zod'
 import { apiFieldErrors } from '@shared/api/errors'
 
-/** 서버 ProblemDetail의 `fieldErrors[{field, detail}]`(api T7)를 RHF 이름으로 바꾼다 — 배열 경로 `rules[0].amount` → `rules.0.amount`. field null은 그대로 */
+/** 서버 ProblemDetail의 `fieldErrors[{field, detail}]`(api T7)를 RHF 이름으로 바꾼다 — 배열 경로 `rules[0].amount` → `rules.0.amount`,
+ * 맵 키 경로 `strategies[VR].fields.bandWidth` → `strategies.VR.fields.bandWidth`(운영 설정). field null은 그대로 */
 export function serverFieldErrors(err: unknown): { field: string | null; message: string }[] {
-  return apiFieldErrors(err).map((e) => ({ field: e.field?.replace(/\[(\d+)\]/g, '.$1') ?? null, message: e.detail }))
+  return apiFieldErrors(err).map((e) => ({ field: e.field?.replace(/\[([^\]]+)\]/g, '.$1') ?? null, message: e.detail }))
 }
 
 // 도메인 mutation hook·$api.useMutation의 결과(useMutation 결과)를 그대로 받는다
@@ -35,9 +36,10 @@ export function eitherMutation<TPayload, A, B>(
     : { isPending: first.isPending, mutate: (payload, options) => first.mutate(toFirst(payload), options) }
 }
 
-// 아래 일곱 개 밖의 옵션(values, resetOptions, mode 등)은 useForm에 그대로 넘긴다. 서버값을 따라가는 폼은 defaultValues 대신 values를 준다
+// 아래 일곱 개 밖의 옵션(mode 등)은 useForm에 그대로 넘긴다
 type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<TInput, unknown, TOutput>, 'resolver' | 'defaultValues' | 'values'> & {
   schema: z.ZodType<TOutput, TInput>
+  defaultValues: DefaultValues<TInput>
   // 생성·수정은 호출부가 mode로 hook 하나를 골라 넘긴다
   mutation: MutationLike<TPayload>
   // 폼 값 → 요청 바디. 없으면 폼 값을 그대로 보낸다
@@ -47,7 +49,7 @@ type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<
   onDone?: () => void
   // zod가 거절했을 때(제출 안 함) — 사유 포커스 등 폼별 처리
   onInvalid?: SubmitErrorHandler<TInput>
-} & ({ defaultValues: DefaultValues<TInput>; values?: TInput } | { defaultValues?: DefaultValues<TInput>; values: TInput })
+}
 
 export type AppForm<TInput extends FieldValues = FieldValues, TOutput = TInput> = UseFormReturn<TInput, unknown, TOutput> & {
   /** `<form onSubmit>`에 건다. 검증 → mutate → 성공 토스트·onDone */

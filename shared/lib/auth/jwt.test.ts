@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { hasValidToken, isAdminToken, isJwtExpired } from './jwt'
+import { hasValidToken, isAdminToken, isJwtExpired, tokenUserId } from './jwt'
 
 function makeJwt(payload: object): string {
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url')
@@ -52,5 +52,17 @@ describe('isAdminToken', () => {
     expect(isAdminToken(makeJwt({}))).toBe(false)
     expect(isAdminToken('h.%%%.s')).toBe(false)
     expect(isAdminToken(undefined)).toBe(false)
+  })
+})
+
+describe('tokenUserId', () => {
+  it('sub 클레임을 사용자 id로 돌려준다', () => {
+    expect(tokenUserId(makeJwt({ sub: 'u-1', role: 'ADMIN' }))).toBe('u-1')
+  })
+  it('sub가 없거나 문자열이 아니거나 토큰이 없으면 null', () => {
+    expect(tokenUserId(makeJwt({ role: 'ADMIN' }))).toBeNull()
+    expect(tokenUserId(makeJwt({ sub: 42 }))).toBeNull()
+    expect(tokenUserId('h.%%%.s')).toBeNull()
+    expect(tokenUserId(null)).toBeNull()
   })
 })

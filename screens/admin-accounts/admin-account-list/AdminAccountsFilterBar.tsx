@@ -1,24 +1,24 @@
 'use client'
 
-import { Suspense } from 'react'
-import { useRouter, usePathname, useSearchParams } from 'next/navigation'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { strategyTypeShort } from '@domains/strategy/model/badges'
+import type { AdminUserOption } from '@domains/admin/hooks/useAdminUserOptions'
 
 const ALL = 'ALL'
 
+type FilterKey = 'owner' | 'broker' | 'strategyType'
+
 interface Props {
-  owners: { userId: string; label: string }[]
+  owners: AdminUserOption[]
   owner?: string
   broker?: string
   strategyType?: string
+  // null이면 그 조건을 푼다(전체)
+  onChange: (key: FilterKey, value: string | null) => void
 }
 
-function AdminAccountsFilterBarContent({ owners, owner: ownerParam, broker: brokerParam, strategyType: strategyTypeParam }: Props) {
-  const router = useRouter()
-  const pathname = usePathname()
-  const searchParams = useSearchParams()
+export function AdminAccountsFilterBar({ owners, owner: ownerParam, broker: brokerParam, strategyType: strategyTypeParam, onChange }: Props) {
   const { meta, labelOf } = useMeta()
   // 목록 배지는 줄임말(P-SOXL)이라 필터 선택지에 줄임말을 함께 보여 같은 전략임을 잇는다
   const strategyTypeOption = (code: string) => `${labelOf('strategyTypes', code)} (${strategyTypeShort(code)})`
@@ -27,17 +27,14 @@ function AdminAccountsFilterBarContent({ owners, owner: ownerParam, broker: brok
   const broker = brokerParam ?? ALL
   const strategyType = strategyTypeParam ?? ALL
 
-  function setParam(key: string, value: string) {
-    const params = new URLSearchParams(searchParams.toString())
-    if (value === ALL) params.delete(key)
-    else params.set(key, value)
-    router.push(`${pathname}?${params.toString()}`)
+  function setParam(key: FilterKey, value: string) {
+    onChange(key, value === ALL ? null : value)
   }
 
   return (
     <div className="flex items-center gap-2 flex-wrap">
       <Select
-        items={[{ value: ALL, label: '전체 소유자' }, ...owners.map((o) => ({ value: o.userId, label: o.label }))]}
+        items={[{ value: ALL, label: '전체 소유자' }, ...owners.map((o) => ({ value: o.id, label: o.label }))]}
         value={owner}
         onValueChange={(v) => { if (v) setParam('owner', v) }}
       >
@@ -46,7 +43,7 @@ function AdminAccountsFilterBarContent({ owners, owner: ownerParam, broker: brok
         </SelectTrigger>
         <SelectContent>
           <SelectItem value={ALL}>전체 소유자</SelectItem>
-          {owners.map((o) => <SelectItem key={o.userId} value={o.userId}>{o.label}</SelectItem>)}
+          {owners.map((o) => <SelectItem key={o.id} value={o.id}>{o.label}</SelectItem>)}
         </SelectContent>
       </Select>
 
@@ -81,10 +78,3 @@ function AdminAccountsFilterBarContent({ owners, owner: ownerParam, broker: brok
   )
 }
 
-export function AdminAccountsFilterBar(props: Props) {
-  return (
-    <Suspense>
-      <AdminAccountsFilterBarContent {...props} />
-    </Suspense>
-  )
-}

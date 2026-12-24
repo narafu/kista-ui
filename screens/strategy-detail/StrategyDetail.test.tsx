@@ -246,7 +246,7 @@ describe('StrategyDetail header card', () => {
       expect(screen.getAllByText(/사이클이 종료되었습니다/)).toHaveLength(1)
       expect(screen.getByText(/재개하면 새 사이클이 시작됩니다/)).toBeInTheDocument()
       expect(screen.queryByText(/일시중지 후 재개/)).not.toBeInTheDocument()
-      expect(screen.queryByText(/이 계획대로 매매가 진행됩니다/)).not.toBeInTheDocument()
+      expect(screen.queryByText(/다음 주문 시점부터 매매합니다/)).not.toBeInTheDocument()
     })
 
     it('미리보기 오류 문구는 화면에 한 번만 나온다', async () => {
@@ -851,7 +851,7 @@ describe('StrategyDetail ledger check', () => {
 
     expect(screen.getByText(LEDGER_WARNING.detail)).toBeInTheDocument()
     expect(screen.getByText('전략 원장 예수금 부족으로 매수 미접수')).toBeInTheDocument()
-    expect(screen.queryByText(/장 마감 시 매수 예정/)).not.toBeInTheDocument()
+    expect(screen.queryByText('오늘 접수된 매수 주문이 없습니다')).not.toBeInTheDocument()
     // 접수된 SELL 테이블 아래에 미접수 BUY 계획 주문 테이블이 따로 렌더된다
     const orderTables = screen.getAllByTestId('order-rows')
     expect(orderTables).toHaveLength(2)
@@ -859,21 +859,21 @@ describe('StrategyDetail ledger check', () => {
     expect(orderTables[1]).toHaveTextContent('BUY-TQQQ')
   })
 
-  it('executed 모드에서 원장이 충분한 미접수 BUY는 장 마감 시 매수 예정으로 안내한다', async () => {
+  it('executed 모드에서 원장이 충분한 미접수 BUY는 접수된 매수가 없다고 안내한다', async () => {
     mockPreview({ todayOrders: [PLACED_SELL], orders: [BUY, SELL], ledgerCheck: { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false }, warnings: [BUY_UNPLACED_WARNING] })
 
     await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
-    expect(screen.getByText('장 마감 시 매수 예정')).toBeInTheDocument()
+    expect(screen.getByText('오늘 접수된 매수 주문이 없습니다')).toBeInTheDocument()
     expect(screen.queryByText(/전략 원장 예수금 부족/)).not.toBeInTheDocument()
   })
 
-  it('executed 모드에서 미접수 SELL은 장 마감 시 매도 재시도 예정으로 안내한다', async () => {
+  it('executed 모드에서 미접수 SELL은 접수된 매도가 없다고 안내한다', async () => {
     mockPreview({ todayOrders: [{ ...PLACED_SELL, direction: 'BUY' }], orders: [BUY, SELL], warnings: [{ code: 'SELL_UNPLACED', detail: '접수 시점이 지난 매도 주문이 오늘 접수되지 않았습니다.' }] })
 
     await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
 
-    expect(screen.getByText('장 마감 시 매도 재시도 예정')).toBeInTheDocument()
+    expect(screen.getByText('오늘 접수된 매도 주문이 없습니다')).toBeInTheDocument()
   })
 
   describe('휴장 표시', () => {
