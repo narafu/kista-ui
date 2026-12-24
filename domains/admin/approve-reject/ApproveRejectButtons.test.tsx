@@ -94,5 +94,8 @@ describe('ApproveRejectButtons', () => {
     await user.click(screen.getByRole('button', { name: '승인' }))
 
     await waitFor(() => expect(screen.getByRole('button', { name: '거절', hidden: true })).toHaveAttribute('aria-disabled', 'true'))
+    // 승인·거절이 mutation 하나를 나눠 쓴다 — 누른 쪽에만 진행 문구가 붙는다(다이얼로그 확인 버튼과 열기 버튼)
+    expect(screen.getAllByText(/승인 중…/)).toHaveLength(2)
+    expect(screen.queryByText(/거절 중…/)).not.toBeInTheDocument()
   })
 })

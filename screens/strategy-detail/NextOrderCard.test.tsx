@@ -7,6 +7,7 @@ import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { Strategy } from '@domains/strategy/model/types'
 import type { NextOrderPreview } from '@domains/strategy/order/model/types'
+import { orderPreview } from '@domains/strategy/order/model/fixtures'
 import { NextOrderCard } from './NextOrderCard'
 
 const XL = '(min-width: 1280px)'
@@ -109,5 +110,34 @@ describe('NextOrderCard 모바일 정렬 컨트롤', () => {
     await userEvent.click(await screen.findByRole('option', { name: '주문가' }))
     const prices = within(screen.getAllByRole('list')[0]).getAllByRole('listitem').map((li) => li.textContent?.match(/\$(\d+)/)?.[1])
     expect(prices).toEqual(['30', '20', '10'])
+  })
+})
+
+describe('NextOrderCard 접수 뒤 남은 계획', () => {
+  const order = (direction: string, price: number, timing = 'AT_OPEN') => ({ ticker: 'TQQQ', direction, orderType: 'LIMIT', timing, quantity: 1, price })
+  const placed = (o: ReturnType<typeof order>) => ({ ...o, id: `${o.direction}-${o.price}`, status: 'PLACED' })
+  const executed = (over: object, canExecute = true) =>
+    renderCard({ mode: 'executed', canExecute, preview: orderPreview(over as Partial<NextOrderPreview>) })
+  const prices = () => screen.getAllByRole('listitem').map((li) => li.textContent?.match(/\$(\d+)/)?.[1])
+
+  it('개별 취소한 VR 단은 계획에 남아 있어도 보이지 않는다', () => {
+    executed({ orders: [order('BUY', 89), order('BUY', 88), order('BUY', 87)], todayOrders: [placed(order('BUY', 89)), placed(order('BUY', 87))] })
+    expect(prices()).toEqual(['89', '87'])
+  })
+
+  it('일시중지 중에는 남은 접수 주문만 보이고 미접수·접수 예정 목록은 숨긴다', () => {
+    const preview = {
+      orders: [order('BUY', 89), order('SELL', 120), order('SELL', 130, 'AT_CLOSE')],
+      todayOrders: [placed(order('SELL', 120))],
+      warnings: [{ code: 'BUY_UNPLACED', detail: '' }],
+      ledgerCheck: { remainingLedger: 80, requiredBuyUsd: 100, sufficient: true, trimmed: true },
+    }
+    const { unmount } = executed(preview)
+    expect(prices()).toEqual(['120', '89', '130'])
+    unmount()
+    executed(preview, false)
+    expect(prices()).toEqual(['120'])
+    expect(screen.queryByText(/매수 주문을 줄여 접수합니다/)).not.toBeInTheDocument()
+    expect(screen.queryByText('오늘 접수된 매수 주문이 없습니다')).not.toBeInTheDocument()
   })
 })

@@ -1,21 +1,12 @@
 'use client'
 
 import { usePathname } from 'next/navigation'
-import { LayoutDashboard, Users, Wallet, ArrowLeftRight, ClipboardList, ArrowLeft, Table2, Settings } from 'lucide-react'
+import { ArrowLeft } from 'lucide-react'
 import Link from 'next/link'
 import { Badge } from '@shared/ui/Badge'
 import { cn } from '@shared/lib/utils'
 import { FOCUS_RING } from '@shared/ui/focusRing'
-
-const NAV_ITEMS = [
-  { href: '/admin', label: '개요', icon: LayoutDashboard, exact: true },
-  { href: '/admin/users', label: '사용자', icon: Users },
-  { href: '/admin/accounts', label: '계좌', icon: Wallet },
-  { href: '/admin/trades', label: '거래', icon: ArrowLeftRight },
-  { href: '/admin/privacy-trades', label: '매매표', icon: Table2 },
-  { href: '/admin/logs', label: '로그', icon: ClipboardList },
-  { href: '/admin/settings', label: '설정', icon: Settings },
-]
+import { ADMIN_NAV_ITEMS, isAdminNavActive } from './adminNav'
 
 export function AdminTopBar() {
   const pathname = usePathname()
@@ -35,8 +26,9 @@ export function AdminTopBar() {
       </div>
       {/* 탭 네비게이션 */}
       <nav aria-label="관리자 메뉴" className="flex overflow-x-auto border-t border-border">
-        {NAV_ITEMS.map(({ href, label, icon: Icon, exact }) => {
-          const active = exact ? pathname === href : pathname.startsWith(href)
+        {ADMIN_NAV_ITEMS.map((item) => {
+          const { href, shortLabel, icon: Icon } = item
+          const active = isAdminNavActive(item, pathname)
           return (
             <Link
               key={href}
@@ -52,7 +44,7 @@ export function AdminTopBar() {
               )}
             >
               <Icon className="size-4" />
-              {label}
+              {shortLabel}
             </Link>
           )
         })}

@@ -1,5 +1,5 @@
 // JWT 클레임 디코드 (서명 검증 없음) — 화면 분기에만 쓴다. 데이터 접근은 api가 막는다
-interface JwtClaims { exp?: number; role?: string; status?: string }
+interface JwtClaims { sub?: string; exp?: number; role?: string; status?: string }
 
 export function readJwtClaims(token: string): JwtClaims | null {
   try {
@@ -28,4 +28,10 @@ export function hasValidToken(token: string | undefined | null): boolean {
 // 역할은 AT의 role 클레임이 정본이다(kista-api JwtIssuerService). 역할이 바뀌면 api가 옛 AT를 TOKEN_STALE_ROLE로 거절해 갱신시킨다
 export function isAdminToken(token: string | undefined | null): boolean {
   return !!token && readJwtClaims(token)?.role === 'ADMIN'
+}
+
+// 로그인한 사용자 id — kista-api는 AT subject에 userId를 싣는다(JwtIssuerService). 본인 행 판정처럼 화면 분기에만 쓴다
+export function tokenUserId(token: string | undefined | null): string | null {
+  const sub = token ? readJwtClaims(token)?.sub : undefined
+  return typeof sub === 'string' && sub ? sub : null
 }

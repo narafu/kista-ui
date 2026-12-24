@@ -12,9 +12,9 @@ const FILTERS = [
 ] as const
 
 const PRESERVE_KEYS = [
-  'anoRange', 'anoFrom', 'anoTo',
-  'errRange', 'errFrom', 'errTo', 'errSize',
-  'audRange', 'audFrom', 'audTo', 'audSize',
+  'anoDays',
+  'errRange', 'errFrom', 'errTo',
+  'audRange', 'audFrom', 'audTo',
 ]
 
 export function LogsFilterChips() {
