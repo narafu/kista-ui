@@ -46,8 +46,12 @@ export function AssetRecordCheck({ month }: Props) {
   const previousMonth = assetCheckQuery.data?.previousMonth ?? null
   const missingCategories = assetCheckQuery.data?.missingCategoryIds ?? []
   // 계좌 식별 라벨 — 계좌 미연결(전세임차보증금 등)은 '계좌 미지정'. 서버는 구조체만 주고 표시 조립은 여기서 한다.
+  // 이름이 같은 계좌가 여러 건 올 수 있어 기관·소유자를 함께 보인다.
   const missingAccounts = (assetCheckQuery.data?.missingAccounts ?? []).map(
-    (account) => `${account.accountName ?? '계좌 미지정'} · ${account.categoryName} · ${labelOf('assetClasses', account.assetClass)}`,
+    (account) => [
+      account.accountName ?? '계좌 미지정', account.accountInstitution, account.accountOwner,
+      account.categoryName, labelOf('assetClasses', account.assetClass),
+    ].filter(Boolean).join(' · '),
   )
   const dateGroups = assetCheckQuery.data?.dateGroups ?? []
   const completed = isMonthClosed(monthlyClosings, month)
@@ -95,7 +99,8 @@ export function AssetRecordCheck({ month }: Props) {
                   <div className="flex items-start gap-1.5 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-warn">
                     <AlertTriangle className="size-4 mt-0.5 shrink-0" />
                     <ul className="min-w-0 space-y-0.5">
-                      {missingAccounts.map((account) => <li key={account}>{account}</li>)}
+                      {/* 기관·소유자까지 같은 계좌도 있을 수 있어 라벨은 key가 못 된다 — 상태 없는 목록이라 순번을 쓴다 */}
+                      {missingAccounts.map((account, index) => <li key={index}>{account}</li>)}
                     </ul>
                   </div>
                 )}

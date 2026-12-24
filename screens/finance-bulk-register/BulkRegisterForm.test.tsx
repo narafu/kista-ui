@@ -3,7 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { describe, it, expect } from 'vitest'
 import { useRouter } from 'next/navigation'
-import { mockApi } from '@testing/mockApi'
+import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
 import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
@@ -40,6 +40,9 @@ function setup({ assetNodes = [], closings = [], groups = [], handlers = {} }: S
 
 const renderForm = () => renderApp(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
 const submitRequest = (api: ReturnType<typeof mockApi>) => api.requests.find((r) => r.method === 'POST' && r.path === '/api/finance/bulk-register')
+const submitRequests = (api: ReturnType<typeof mockApi>) => api.requests.filter((r) => r.method === 'POST' && r.path === '/api/finance/bulk-register')
+const memosOf = (request: ApiRequest) => (request.body as { transactions: { memo: string }[] }).transactions.map((t) => t.memo)
+const isGroupRequest = (request: ApiRequest) => request.query.get('shareToGroup') === 'true'
 const submitButtons = () => screen.getAllByRole('button', { name: '일괄 등록하기' })
 
 const NOT_FOUND_MESSAGE = '카테고리나 계좌를 찾을 수 없습니다.'
@@ -177,9 +180,9 @@ describe('BulkRegisterForm', () => {
     expect(screen.queryByRole('switch', { name: '기본급 전체 포함' })).not.toBeInTheDocument()
   })
 
-  it('일부 항목이 실패하면 이동하지 않고 실패 사유 목록을 보여주며, 같은 월 조합은 다시 확정하지 못하게 잠근다', async () => {
+  it('일부 항목이 실패하면 이동하지 않고 실패 사유 목록을 보여주며, 다시 확정하면 실패한 줄만 보낸다', async () => {
     const user = userEvent.setup()
-    setup({
+    const api = setup({
       handlers: {
         'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [`거래 2번째: ${NOT_FOUND_MESSAGE}`], failedItems: [notFound('TRANSACTION', 1)] },
       },
@@ -194,10 +197,21 @@ describe('BulkRegisterForm', () => {
     expect(toast.warning).toHaveBeenCalledWith('1건 등록, 1건 실패')
     expect(toast.success).not.toHaveBeenCalled()
     expect(useRouter().push).not.toHaveBeenCalled()
-    expect(submitButtons()[0]).toBeDisabled()
+
+    // 저장된 줄은 잠기고 "전체 포함"으로도 다시 켜지지 않는다
+    const saved = screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    expect(saved).toHaveAttribute('aria-disabled', 'true')
+    expect(screen.getByText('등록됨')).toBeInTheDocument()
+    await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+    await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+    expect(saved).not.toBeChecked()
+
+    await user.click(submitButtons()[0])
+    await waitFor(() => expect(submitRequests(api)).toHaveLength(2))
+    expect(memosOf(submitRequests(api)[1])).toEqual(['용돈'])
   })
 
-  it('일부 실패한 월 조합은 다른 조합에서 또 실패한 뒤 돌아와도 사유가 다시 보이고 잠겨 있다', async () => {
+  it('일부 실패한 월 조합은 다른 조합에서 또 실패한 뒤 돌아와도 사유와 저장된 줄이 다시 보인다', async () => {
     const user = userEvent.setup()
     setup({
       handlers: {
@@ -222,7 +236,7 @@ describe('BulkRegisterForm', () => {
     await pickTarget('2026년 9월', '2026년 8월')
     // 예전 결과가 다시 보이는 것뿐이라 월을 고르던 포커스를 빼앗지 않는다
     expect(screen.getByRole('heading', { name: '1건 등록, 1건 실패' })).not.toHaveFocus()
-    expect(submitButtons()[0]).toBeDisabled()
+    expect(screen.getByText('등록됨')).toBeInTheDocument()
   })
 
   it('등록 중에는 소스월·대상월을 바꾸지 못하게 잠근다', async () => {
@@ -379,41 +393,152 @@ describe('BulkRegisterForm', () => {
     expect(useRouter().push).toHaveBeenCalledWith('/finance')
   })
 
-  it('그룹 미소속이면 "그룹으로 저장" 토글을 노출하지 않는다', async () => {
-    setup()
-    renderForm()
-
-    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-
-    expect(screen.queryByRole('switch', { name: '그룹으로 저장' })).not.toBeInTheDocument()
-  })
-
-  it('그룹 소속이면 토글이 기본 켜짐이고 확정 시 shareToGroup=true 쿼리로 보낸다', async () => {
+  it('그룹이 없는 사용자에게는 소유 선택을 보이지 않고 개인 요청 하나만 보낸다', async () => {
     const user = userEvent.setup()
-    const api = setup({ groups: [{ id: 'g1' }] })
+    const api = setup()
     renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    expect(await screen.findByRole('switch', { name: '그룹으로 저장' })).toBeChecked()
+    expect(screen.queryByRole('group', { name: /등록할 곳/ })).not.toBeInTheDocument()
 
     await user.click(submitButtons()[0])
-
-    await waitFor(() => expect(submitRequest(api)).toBeDefined())
-    expect(submitRequest(api)!.query.get('shareToGroup')).toBe('true')
+    await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/finance'))
+    expect(submitRequests(api)).toHaveLength(1)
+    expect(submitRequests(api)[0].query.has('shareToGroup')).toBe(false)
   })
 
-  it('기본 켜진 "그룹으로 저장" 토글을 끄면 확정 시 shareToGroup 쿼리를 보내지 않는다', async () => {
-    const user = userEvent.setup()
-    const api = setup({ groups: [{ id: 'g1' }] })
-    renderForm()
+  describe('개인·그룹 기록이 섞인 미리보기', () => {
+    // 화면 순서: 개인1 · 그룹1 · 개인2 · 그룹2 — 요청 순번과 화면 순서가 다르다
+    const items = [
+      incomeItem('p1', '개인1', 1000), { ...incomeItem('g1', '그룹1', 2000), groupId: 'grp' },
+      { ...incomeItem('p2', '개인2', 3000), groupId: null }, { ...incomeItem('g2', '그룹2', 4000), groupId: 'grp' },
+    ]
+    const setupMixed = (post: (request: ApiRequest) => unknown) => setup({
+      groups: [{ id: 'grp' }],
+      handlers: {
+        'GET /api/finance/bulk-register/preview': { asset: [], income: [{ ...incomeNodes[0].children[0], items }], expense: [], saving: [] } as never,
+        'POST /api/finance/bulk-register': post as never,
+      },
+    })
+    const reply = (transactionSuccessCount: number, failedItems: unknown[] = []) => ({ assetSuccessCount: 0, transactionSuccessCount, failures: [], failedItems })
+    const ownerOf = (label: string) => screen.findByRole('group', { name: `${label} 등록할 곳` })
 
-    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    await user.click(await screen.findByRole('switch', { name: '그룹으로 저장' }))
-    expect(screen.getByRole('switch', { name: '그룹으로 저장' })).not.toBeChecked()
+    it('원본의 소유를 기본값으로 보이고 그룹·개인을 두 요청으로 나눠 보낸다', async () => {
+      const user = userEvent.setup()
+      const api = setupMixed(() => reply(2))
+      renderForm()
 
-    await user.click(submitButtons()[0])
+      expect(within(await ownerOf('기본급 개인1 1,000원')).getByRole('button', { name: '개인' })).toHaveAttribute('aria-pressed', 'true')
+      expect(within(await ownerOf('기본급 그룹1 2,000원 그룹 기록')).getByRole('button', { name: '그룹' })).toHaveAttribute('aria-pressed', 'true')
+      await user.click(submitButtons()[0])
 
-    await waitFor(() => expect(submitRequest(api)).toBeDefined())
-    expect(submitRequest(api)!.query.has('shareToGroup')).toBe(false)
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('4건 일괄 등록했습니다'))
+      const requests = submitRequests(api)
+      expect(requests).toHaveLength(2)
+      expect(memosOf(requests.find(isGroupRequest)!)).toEqual(['그룹1', '그룹2'])
+      expect(memosOf(requests.find((r) => !isGroupRequest(r))!)).toEqual(['개인1', '개인2'])
+    })
+
+    it('줄에서 소유를 바꾸면 바꾼 쪽 요청에 담긴다', async () => {
+      const user = userEvent.setup()
+      const api = setupMixed(() => reply(2))
+      renderForm()
+
+      await user.click(within(await ownerOf('기본급 개인1 1,000원')).getByRole('button', { name: '그룹' }))
+      await user.click(submitButtons()[0])
+
+      await waitFor(() => expect(submitRequests(api)).toHaveLength(2))
+      expect(memosOf(submitRequests(api).find(isGroupRequest)!)).toEqual(['개인1', '그룹1', '그룹2'])
+    })
+
+    it('요청별 실패 순번을 각자의 화면 행에 붙인다', async () => {
+      const user = userEvent.setup()
+      setupMixed((request) => reply(1, [notFound('TRANSACTION', isGroupRequest(request) ? 1 : 0)]))
+      renderForm()
+
+      await ownerOf('기본급 개인1 1,000원')
+      await user.click(submitButtons()[0])
+
+      expect(await screen.findByRole('heading', { name: '2건 등록, 2건 실패' })).toBeInTheDocument()
+      expect(within(screen.getByRole('list', { name: '실패한 항목' })).getAllByRole('listitem').map((li) => li.textContent)).toEqual([
+        `기본급 개인1 1,000원: ${failureReason}`, `기본급 그룹2 4,000원 그룹 기록: ${failureReason}`,
+      ])
+    })
+
+    it('개인 요청만 거절되면 사유를 보이고, 다시 누르면 저장된 그룹 줄은 빼고 개인 줄만 보낸다', async () => {
+      const user = userEvent.setup()
+      let rejected = false
+      const api = setupMixed((request) => {
+        if (isGroupRequest(request) || rejected) return reply(2)
+        rejected = true
+        return apiError(400, { detail: '입력값을 확인해 주세요.' })
+      })
+      renderForm()
+
+      await ownerOf('기본급 개인1 1,000원')
+      await user.click(submitButtons()[0])
+
+      expect(await screen.findByRole('heading', { name: '2건 등록, 2건 실패' })).toBeInTheDocument()
+      expect(screen.getByRole('list', { name: '실패한 항목' })).toHaveTextContent('개인으로 등록할 2건: 입력값을 확인해 주세요.')
+      expect(screen.getAllByText('등록됨')).toHaveLength(2)
+
+      await user.click(submitButtons()[0])
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('4건 일괄 등록했습니다'))
+      expect(submitRequests(api)).toHaveLength(3)
+      expect(isGroupRequest(submitRequests(api)[2])).toBe(false)
+      expect(memosOf(submitRequests(api)[2])).toEqual(['개인1', '개인2'])
+    })
+
+    it('응답을 받지 못한 요청의 줄은 포함을 끄고, 확인해 다시 켠 줄만 보낸다', async () => {
+      const user = userEvent.setup()
+      const api = setupMixed((request) => (isGroupRequest(request) ? apiError(502) : reply(2)))
+      renderForm()
+
+      await ownerOf('기본급 개인1 1,000원')
+      await user.click(submitButtons()[0])
+
+      expect(await screen.findByText(/이미 저장됐을 수 있어 포함을 껐습니다/)).toBeInTheDocument()
+      expect(submitButtons()[0]).toBeDisabled()
+
+      await user.click(screen.getByRole('switch', { name: '기본급 그룹2 4,000원 그룹 기록 포함' }))
+      await user.click(submitButtons()[0])
+      await waitFor(() => expect(submitRequests(api)).toHaveLength(3))
+      expect(memosOf(submitRequests(api)[2])).toEqual(['그룹2'])
+    })
+
+    it('저장된 줄은 다른 월에서 소유를 바꿔도 등록한 값으로 보인다', async () => {
+      const user = userEvent.setup()
+      setupMixed((request) => (isGroupRequest(request) ? reply(2) : apiError(400, { detail: '거절' })))
+      renderForm()
+      const pickTarget = async (from: string, to: string) => {
+        await user.click(screen.getByRole('button', { name: `대상 ${from}` }))
+        await user.click(await screen.findByRole('button', { name: to }))
+      }
+
+      await ownerOf('기본급 개인1 1,000원')
+      await user.click(submitButtons()[0])
+      await screen.findByRole('heading', { name: '2건 등록, 2건 실패' })
+      await pickTarget('2026년 8월', '2026년 9월')
+      await user.click(within(await ownerOf('기본급 그룹1 2,000원 그룹 기록')).getByRole('button', { name: '개인' }))
+      await pickTarget('2026년 9월', '2026년 8월')
+
+      for (const badge of screen.getAllByText('등록됨')) expect(badge.parentElement).toHaveTextContent('등록됨그룹')
+    })
+
+    it('등록 중에 화면을 떠나면 끝난 뒤 가계부로 이동하지 않는다', async () => {
+      const user = userEvent.setup()
+      let release = () => {}
+      setupMixed((request) => (isGroupRequest(request) ? reply(2) : new Promise((resolve) => { release = () => resolve(reply(2)) })))
+      const { unmount } = renderForm()
+
+      await ownerOf('기본급 개인1 1,000원')
+      await user.click(submitButtons()[0])
+      await waitFor(() => expect(release.toString()).toContain('resolve'))
+      unmount()
+      release()
+
+      await waitFor(() => expect(toast.success).toHaveBeenCalledWith('4건 일괄 등록했습니다'))
+      expect(useRouter().push).not.toHaveBeenCalled()
+    })
   })
 })
