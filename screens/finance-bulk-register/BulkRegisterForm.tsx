@@ -2,8 +2,6 @@
 
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
-import { Surface } from '@shared/ui/Surface'
-import { ShareToGroupSwitch } from '@domains/finance/ui/ShareToGroupSwitch'
 import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -38,9 +36,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   // 같은 달을 소스·대상으로 고르면 그 달 기록이 그대로 한 벌 더 생긴다 — 확정을 막는다
   const sameMonth = sourceMonth === targetMonth
 
-  // 그룹 소속일 때만 노출(useCanShareToGroup). 단건 폼과 동일하게 그룹이 있으면 기본 ON.
   const canShareToGroup = useCanShareToGroup()
-  const [shareToGroup, setShareToGroup] = useState(true)
 
   // 대상월이 기록 점검 완료(마감)된 달이면 서버가 모든 항목을 409로 거부한다 — 확정 자체를 막는다.
   const { data: monthlyClosingsData } = $api.useQuery('get', '/api/finance/monthly-closings')
@@ -55,13 +51,15 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   const loadFailed = previewQuery.isError && !previewQuery.data
   const loading = !loadFailed && !previewQuery.data
 
-  const rows = useBulkRegisterRows(preview)
-  const submission = useBulkRegisterSubmit({ sourceMonth, targetMonth, preview, rows, shareToGroup: canShareToGroup && shareToGroup })
+  const submission = useBulkRegisterSubmit({ sourceMonth, targetMonth })
+  const rows = useBulkRegisterRows(preview, submission.savedRows)
+  // 그룹 목록을 못 받았어도 그룹 기록이 있으면 소유를 보인다 — 무엇이 그룹에 등록되는지 숨기지 않는다
+  const showOwnership = canShareToGroup || rows.allItems.some((item) => item.groupId)
 
   // 소스월을 바꾼 직후엔 이전 소스월 미리보기가 placeholder로 남아 있다 — 그 상태로 확정하면 다른 달 기록이 등록되므로 막는다.
-  const submitDisabled = submission.isPending || rows.includedCount === 0 || rows.missingAmountCount > 0 || rows.overLimit || sameMonth || submission.pairLocked || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
+  const submitDisabled = submission.isPending || rows.includedCount === 0 || rows.missingAmountCount > 0 || rows.overLimit || sameMonth || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
 
-  const sectionProps = { rows, failureReasonOf: submission.failureReasonOf }
+  const sectionProps = { rows, showOwnership, failureReasonOf: submission.failureReasonOf }
 
   return (
     <div className="space-y-4">
@@ -90,15 +88,10 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
         />
       )}
 
-      {canShareToGroup && (
-        <Surface size="compact">
-          <ShareToGroupSwitch
-            id="bulkRegisterShareToGroup"
-            checked={shareToGroup}
-            onCheckedChange={setShareToGroup}
-            disabled={submission.isPending}
-          />
-        </Surface>
+      {showOwnership && (
+        <p className="text-sm text-muted-foreground">
+          개인 기록은 개인으로, 그룹 기록은 그룹으로 등록합니다. 다르게 등록할 기록은 줄에서 바꾸세요.
+        </p>
       )}
 
       {loadFailed ? (
@@ -124,9 +117,9 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           <span aria-live="polite" className="font-semibold tabular-nums">{rows.includedCount}건</span> 등록
           {rows.changedCount > 0 && <span className="text-muted-foreground"> · 금액 바꾼 줄 {rows.changedCount}건</span>}
           {rows.missingAmountCount > 0 && <span className="text-destructive"> · 금액이 빈 줄 {rows.missingAmountCount}건</span>}
-          {rows.overLimit && <span className="text-destructive"> · 자산과 거래는 각각 {BULK_REGISTER_MAX_ITEMS}건까지 한 번에 등록할 수 있습니다</span>}
+          {rows.overLimit && <span className="text-destructive"> · 자산과 거래는 {showOwnership && '개인·그룹별로 '}각각 {BULK_REGISTER_MAX_ITEMS}건까지 한 번에 등록할 수 있습니다</span>}
         </p>
-        <Button onClick={submission.submit} disabled={submitDisabled}>
+        <Button onClick={() => void submission.submit(preview, rows)} disabled={submitDisabled}>
           일괄 등록하기
         </Button>
       </div>
