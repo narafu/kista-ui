@@ -1,4 +1,4 @@
-import { getToken, onRegistered, register, type Messaging } from 'firebase/messaging'
+import { getToken, onRegistered, register, unregister, type Messaging } from 'firebase/messaging'
 import { getFirebaseMessaging } from '@shared/lib/firebase'
 import { api } from '@shared/api/client'
 import { FIREBASE_VAPID_KEY } from '@shared/lib/env'
@@ -23,9 +23,11 @@ let registeredFid: string | null = null
 let fidUpload: Promise<unknown> = Promise.resolve()
 let pendingUpload: Promise<unknown> | null = null
 let registering: Promise<PushRegistration> | null = null
+// 진행 중인 SDK register — 끈 뒤에 끝나면 Firebase 등록이 되살아난다
+let sdkRegister: Promise<unknown> | null = null
 // 끌 때마다 올린다 — 그 전에 시작한 등록은 서버에 보내지 않는다
 let unregisterCount = 0
-let unregistering: Promise<void> = Promise.resolve()
+let unregistering: Promise<unknown> = Promise.resolve()
 // localStorage에 쓰지 못한 값
 const unsaved = new Map<string, string>()
 
@@ -59,12 +61,12 @@ export function hasPushPermission(): boolean {
   return typeof Notification !== 'undefined' && Notification.permission === 'granted'
 }
 
-// SDK 저장소의 토큰을 읽는다. 전환한 기기에 있으면 되돌린 옛 ui가 만든 것이고, 값이 전과 다르다.
-// getToken은 없을 때 새로 만들어 물어볼 수 없다. SDK가 이름을 바꾸면 null이 된다
+// SDK 저장소를 직접 다룬다. SDK가 이름을 바꾸면 null이 된다
 const SDK_DB = 'firebase-messaging-database'
 const SDK_TOKEN_STORE = 'firebase-messaging-store'
+const SDK_FID_STORE = 'firebase-messaging-fid-registration-store'
 
-function readSdkToken(): Promise<string | null> {
+function withSdkStore<T>(name: string, mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
   return new Promise((resolve) => {
     const open = indexedDB.open(SDK_DB)
     // DB가 없으면 만들지 않는다 — 빈 DB가 있으면 SDK가 자기 저장소를 만들지 못한다
@@ -73,16 +75,20 @@ function readSdkToken(): Promise<string | null> {
     open.onsuccess = () => {
       const db = open.result
       try {
-        const rows = db.transaction(SDK_TOKEN_STORE).objectStore(SDK_TOKEN_STORE).getAll()
-        rows.onsuccess = () => resolve(rows.result[0]?.token ?? null)
-        rows.onerror = () => resolve(null)
+        const request = run(db.transaction(name, mode).objectStore(name))
+        request.onsuccess = () => resolve(request.result)
+        request.onerror = () => resolve(null)
       } catch {
         resolve(null)
       }
-      db.close() // 진행 중인 조회는 끝까지 돈다
+      db.close() // 진행 중인 작업은 끝까지 돈다
     }
   })
 }
+
+// 전환한 기기에 토큰이 있으면 되돌린 옛 ui가 만든 것이고, 값이 전과 다르다. getToken은 없을 때 새로 만들어 물어볼 수 없다
+const readSdkToken = async (): Promise<string | null> =>
+  (await withSdkStore(SDK_TOKEN_STORE, 'readonly', (store) => store.getAll()))?.[0]?.token ?? null
 
 // 이 기기의 옛 토큰을 읽어 저장해 둔다. SDK의 register가 자기 저장소의 토큰을 지우므로 그 전에 불러야 한다.
 // 옛 토큰이 없는 기기(전환을 마쳤거나 구독이 없는 새 기기)에서 getToken을 부르면 필요 없는 토큰이 새로 생긴다
@@ -134,7 +140,11 @@ async function registerFid(messaging: Messaging, registration: ServiceWorkerRegi
   try {
     // onRegistered를 먼저 걸지 않으면 register가 예외를 던진다
     onRegistered(messaging, (fid) => handleFid(fid, startedAt))
-    await register(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration })
+    const current = register(messaging, { vapidKey: FIREBASE_VAPID_KEY, serviceWorkerRegistration: registration }).finally(() => {
+      if (sdkRegister === current) sdkRegister = null
+    })
+    sdkRegister = current
+    await current
   } catch (error) {
     console.error('FCM 기기 등록 실패:', error)
     return 'token-failed'
@@ -218,40 +228,64 @@ export function pushFailureMessage(result: Exclude<PushRegistration, 'registered
   return result === 'unsupported' ? unsupportedMessage() : PUSH_FAILURE_MESSAGES[result]
 }
 
-// 알림 끄기·로그아웃 때 서버에서 이 기기를 지운다 — best-effort(예외 삼킴).
-// 권한이 허용되고 구독이 있는 기기가 아니면 아무것도 하지 않는다(새 권한 요청·새 구독 금지).
+// 알림 끄기·로그아웃 때 서버와 Firebase에서 이 기기를 지운다 — best-effort(예외 삼킴).
+// 둘을 나란히 지운다. 서버 삭제가 실패하거나 멈춰도 Firebase 해지가 끝나면 이 기기의 FID로는 알림이 오지 않는다.
+// 서버에 옛 토큰이 남은 기기는 서버 삭제만 그 토큰을 지운다.
+// 새 권한 요청·새 구독은 하지 않는다
 export function unregisterPush(): Promise<void> {
   unregisterCount++
   registering = null
-  unregistering = deleteAroundUpload()
-  return unregistering
+  const device = findThisDevice()
+  const done = Promise.all([deleteAroundUpload(device), device.then(revokeRegistration)]).then(() => {})
+  // 진행 중이던 SDK 등록은 해지보다 늦게 끝날 수 있어 끝난 뒤 한 번 더 해지한다. 로그아웃은 이를 기다리지 않고, 다시 켜는 등록만 기다린다
+  const late = sdkRegister?.catch(() => {}).then(revokeRegistration)
+  unregistering = Promise.all([unregistering, done, late])
+  return done
 }
 
-async function deleteAroundUpload(): Promise<void> {
+// SDK의 register는 저장된 등록 기록이 7일 안이면 재등록을 건너뛴다. 기록이 남은 채 해지되면 다시 로그인해도 푸시가 오지 않는다.
+// - unregister는 해지 응답을 받은 뒤에야 기록을 지운다. 그 전에 페이지가 이동할 수 있어 요청보다 먼저 지운다(기록이 없으면 현재 FID로 해지한다)
+// - PushSubscription.unsubscribe()는 기록을 지우지 않으므로 부르지 않는다
+async function revokeRegistration(): Promise<void> {
+  if (!readStored(FID_KEY)) return // FID로 전환하지 않은 기기
+  await withSdkStore(SDK_FID_STORE, 'readwrite', (store) => store.clear()).catch(() => {})
+  try {
+    const messaging = await getFirebaseMessaging()
+    if (messaging) await unregister(messaging)
+  } catch {}
+}
+
+async function deleteAroundUpload(device: Promise<boolean>): Promise<void> {
   // 아는 값은 바로 지운다 — 로그아웃은 오래 기다려 주지 않는다. 이미 보낸 등록 요청은 삭제보다 늦게 반영될 수 있어 끝난 뒤 한 번 더 지운다
   const uploadInFlight = pendingUpload
-  await deleteThisDevice()
+  if (await device) await deleteFromServer()
   if (!uploadInFlight) return
   await uploadInFlight.catch(() => {})
-  await deleteThisDevice()
+  await deleteFromServer()
 }
 
-async function deleteThisDevice(): Promise<void> {
+// 서버에서 지울 등록이 있는 기기인지 본다. 해지가 SDK 저장소의 옛 토큰을 지우므로 그 전에 읽어 둔다
+async function findThisDevice(): Promise<boolean> {
+  if (registeredFid) return true
   try {
-    if (!registeredFid) {
-      if (!isPushSupported() || !hasPushPermission()) return
-      const registration = await navigator.serviceWorker.getRegistration(SW_PATH)
-      if (!registration || !(await registration.pushManager.getSubscription())) return
-      const messaging = await getFirebaseMessaging()
-      if (messaging) await saveLegacyToken(messaging, registration).catch(() => {})
-    }
-    const fid = registeredFid ?? readStored(FID_KEY)
-    // 전환한 기기도 FID 등록이 실패했거나 옛 ui가 다시 등록했으면 서버에 옛 토큰이 남아 있을 수 있다
-    const token = readStored(LEGACY_TOKEN_KEY)
-    await Promise.allSettled([
-      ...readPreviousFids().map(deleteInstallation),
-      fid && deleteInstallation(fid),
-      token && api.DELETE('/api/fcm/tokens/{token}', { params: { path: { token } } }),
-    ])
-  } catch {}
+    if (!isPushSupported() || !hasPushPermission()) return false
+    const registration = await navigator.serviceWorker.getRegistration(SW_PATH)
+    if (!registration || !(await registration.pushManager.getSubscription())) return false
+    const messaging = await getFirebaseMessaging()
+    if (messaging) await saveLegacyToken(messaging, registration).catch(() => {})
+    return true
+  } catch {
+    return false
+  }
+}
+
+async function deleteFromServer(): Promise<void> {
+  const fid = registeredFid ?? readStored(FID_KEY)
+  // 전환한 기기도 FID 등록이 실패했거나 옛 ui가 다시 등록했으면 서버에 옛 토큰이 남아 있을 수 있다
+  const token = readStored(LEGACY_TOKEN_KEY)
+  await Promise.allSettled([
+    ...readPreviousFids().map(deleteInstallation),
+    fid && deleteInstallation(fid),
+    token && api.DELETE('/api/fcm/tokens/{token}', { params: { path: { token } } }),
+  ])
 }
