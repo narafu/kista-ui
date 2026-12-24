@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-24 17:23 KST (맥북)
+- 마지막 갱신: 2026-12-24 19:45 KST (아이맥)
 - 운영(origin/main): eb0558fc
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -47,6 +47,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 0-2 | 12-23(수) 검증 통과 직후, #0-1보다 먼저 | 완료 | refactor/benchmark (5c27f5a1). 벤치마크 화면 정리 | 없음 | 맥북 |
 | 1 | 12-24(목) 10:17 api 뒤 | 완료 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1), fix/next-order-unplaced-copy (87733205). 통합본 integration/1224-admin (3e103d8c). 운영 fd37e1ff | api #2 관리자 | 아이맥 |
 | 2 | 12-26(토) 10:17 api 뒤 | 예정 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
+| 2-1 | 12-26(토) #2와 합쳐 push 한 번으로 | 예정 | fix/trade-stream-replaced (7df60d74, 로컬). 연결 상한으로 밀려난 체결 스트림을 30초 뒤에 다시 연결 | 없음. api #3-2(연결 상한)보다 먼저 나가도 된다 | 아이맥 |
 | 3 | 12-29(화) 10:17 api 뒤, #6 다음 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
 | 4 | 12-26(토) 12:17 api 뒤 | 예정 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 | 아이맥 |
 | 4-1 | 12-26(토) #4와 합쳐 push 한 번으로 | 예정 | fix/backtest-required-inputs (e51b2259). 백테스트 폼 입력 검사 보완 | api #8 백테스트 | 아이맥 |
