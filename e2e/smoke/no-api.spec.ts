@@ -53,6 +53,16 @@ test.describe('api 없는 스모크', () => {
     expect(worker['content-security-policy']).toContain('https://www.gstatic.com')
   })
 
+  test('점이 든 주소의 404 화면도 nonce 정책을 받고 CSP 위반 없이 그려진다', async ({ page }) => {
+    const violations = await watchCspViolations(page)
+    const res = await page.goto('/no.such')
+    expect(res?.status()).toBe(404)
+    expect(res?.headers()['content-security-policy-report-only']).toMatch(/'nonce-[^']+'/)
+    await expect(page.getByText('/no.such', { exact: true })).toBeVisible()
+    await page.waitForLoadState('networkidle')
+    expect(violations).toEqual([])
+  })
+
   // 이 화면은 zod를 싣는다 — zod의 eval 시험이 꺼져 있는지(instrumentation-client.ts)도 함께 본다
   test('승인 대기 화면은 CSP 위반 없이 그려진다', async ({ page }) => {
     const violations = await watchCspViolations(page)
