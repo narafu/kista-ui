@@ -59,7 +59,7 @@ function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAU
             aria-label="시작 날짜"
             value={customFrom}
             onChange={(e) => setCustomFrom(e.target.value)}
-            className="w-auto"
+            className="w-auto min-w-36"
           />
           <span className="text-xs text-muted-foreground">~</span>
           <Input
@@ -68,7 +68,7 @@ function RangeFilterBarContent({ current, from, to, paramPrefix, presets = DEFAU
             value={customTo}
             min={customFrom || undefined}
             onChange={(e) => setCustomTo(e.target.value)}
-            className="w-auto"
+            className="w-auto min-w-36"
           />
           <Button
             variant="brand-soft"
