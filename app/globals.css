@@ -350,6 +350,11 @@
   :where(html, [data-scroll-root], [data-slot="dialog-content"]):has([data-sticky-actions]) {
     scroll-padding-bottom: 6rem;
   }
+  /* iOS 사파리는 네이티브 모양의 날짜 칸에 content-box를 강제해 w-full이 여백·테두리만큼 화면 밖으로 넘친다.
+     모양만 끄며 날짜 선택기는 그대로 열린다. 네이티브 최소 폭도 사라지므로 w-auto로 쓰는 칸은 min-w를 준다(값이 비면 iOS는 글자가 없다) */
+  input[type="date"] {
+    appearance: none;
+  }
   button:not(:disabled):not([aria-disabled="true"]),
   [role="button"]:not([aria-disabled="true"]),
   a,
