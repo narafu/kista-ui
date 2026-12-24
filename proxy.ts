@@ -140,5 +140,7 @@ function redirectToLogin(request: NextRequest): NextResponse {
 }
 
 export const config = {
-  matcher: ['/((?!_next/static|_next/image|favicon.ico|.*\\..*).*)'],
+  // 정적 파일만 이름으로 뺀다 — 점이 든 주소를 통째로 빼면 `/no.such` 같은 404 화면에 인증 가드와 nonce 정책이 붙지 않는다.
+  // public/에 파일을 더하면 여기에도 더한다(proxy.test.ts가 잡는다)
+  matcher: ['/((?!_next/static/|_next/image$|(?:favicon\\.ico|manifest\\.webmanifest|firebase-messaging-sw\\.js|apple-touch-icon(?:-precomposed)?\\.png|icon-(?:192|512)\\.png|logo\\.png)$).*)'],
 }

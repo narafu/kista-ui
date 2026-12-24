@@ -1,6 +1,8 @@
+import { readdirSync } from 'node:fs'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { unstable_doesMiddlewareMatch } from 'next/experimental/testing/server'
 import { NextRequest } from 'next/server'
-import { proxy } from './proxy'
+import { config, proxy } from './proxy'
 
 function makeJwt(payload: object): string {
   const encoded = Buffer.from(JSON.stringify(payload)).toString('base64url')
@@ -336,5 +338,24 @@ describe('proxy', () => {
       const res = await proxy(makeRequest('/login'))
       expect(res.headers.get(REPORT_ONLY)).toBeNull()
     })
+  })
+})
+
+describe('proxy matcher', () => {
+  const matches = (url: string) => unstable_doesMiddlewareMatch({ config, url })
+
+  it.each(['/', '/dashboard', '/no.such', '/accounts/a.b', '/no-such.png', '/logo.png/x'])('화면 주소 %s는 지난다', (url) => {
+    expect(matches(url)).toBe(true)
+  })
+
+  it.each([
+    '/_next/static/chunks/main.js',
+    '/_next/image?url=%2Flogo.png&w=64&q=75',
+    '/favicon.ico',
+    '/manifest.webmanifest',
+    '/firebase-messaging-sw.js',
+    ...readdirSync('public').map((file) => `/${file}`),
+  ])('정적 파일 %s는 건너뛴다', (url) => {
+    expect(matches(url)).toBe(false)
   })
 })
