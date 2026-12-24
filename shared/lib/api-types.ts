@@ -648,6 +648,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fcm/installations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * FID 등록
+         * @description 같은 기기가 전에 등록한 토큰이 있으면 replacedToken으로 보낸다
+         */
+        post: operations["registerInstallation"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/client-errors": {
         parameters: {
             query?: never;
@@ -2674,6 +2694,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/fcm/installations/{fid}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * FID 삭제
+         * @description 로그아웃 또는 알림 비활성화 시 호출
+         */
+        delete: operations["unregisterInstallation"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/api/admin/users/{userId}": {
         parameters: {
             query?: never;
@@ -4011,6 +4051,17 @@ export interface components {
              * @example android
              */
             platform: string;
+        };
+        FcmInstallationRequest: {
+            /** @description Firebase 설치 ID(FID) */
+            fid: string;
+            /**
+             * @description 디바이스 플랫폼
+             * @example WEB
+             */
+            platform: string;
+            /** @description 이 기기가 전에 등록한 FCM 토큰. 보내면 삭제해 알림이 두 번 가지 않게 한다 */
+            replacedToken?: string | null;
         };
         ClientErrorLogRequest: {
             /** @description 오류 유형 (error.name) */
@@ -8040,6 +8091,28 @@ export interface operations {
             };
         };
     };
+    registerInstallation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FcmInstallationRequest"];
+            };
+        };
+        responses: {
+            /** @description 등록 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
     log: {
         parameters: {
             query?: never;
@@ -11308,6 +11381,26 @@ export interface operations {
             header?: never;
             path: {
                 token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 삭제 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    unregisterInstallation: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                fid: string;
             };
             cookie?: never;
         };
