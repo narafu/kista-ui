@@ -178,7 +178,11 @@ describe('StrategyDetail header card', () => {
   it('switches to the synchronized paused status and resume action from its query-owned parent', async () => {
     const paused = { ...baseStrategy, status: 'PAUSED' }
     const { rerender, requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
-      api: { 'PATCH /api/trading-cycles/{id}/pause': undefined, 'PATCH /api/trading-cycles/{id}/resume': undefined },
+      api: {
+        'PATCH /api/trading-cycles/{id}/pause': undefined,
+        'PATCH /api/trading-cycles/{id}/resume': undefined,
+        'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 0, credentialFailedCount: 0 }, // 일시중지 뒤 남은 주문 확인
+      },
     })
 
     fireEvent.click(triggerButton('일시중지'))
@@ -196,6 +200,45 @@ describe('StrategyDetail header card', () => {
     fireEvent.click(triggerButton('재개'))
     fireEvent.click(within(openDialog()!).getByRole('button', { name: '재개' }))
     await waitFor(() => expect(requests.filter((r) => r.method === 'PATCH').at(-1)?.path).toBe('/api/trading-cycles/strategy-1/resume'))
+  })
+
+  it('일시중지 뒤 남은 주문 안내는 다음 주문 카드의 전체 취소 결과를 따라간다', async () => {
+    const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' }] })
+    seedPreview({ data })
+    const failed = [2, 1, 0]
+    const { rerender } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: {
+        'GET /api/trading-cycles/{id}/preview': data,
+        'PATCH /api/trading-cycles/{id}/pause': undefined,
+        'DELETE /api/trading-cycles/{id}/execute': () => ({ cancelledCount: 0, failedCount: failed.shift()!, credentialFailedCount: 0 }),
+      },
+    })
+    fireEvent.click(triggerButton('일시중지'))
+    fireEvent.click(within(openDialog()!).getByRole('button', { name: '일시중지' }))
+    await waitFor(() => expect(failed).toHaveLength(2))
+    rerender(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED' }} />)
+    expect(await screen.findByRole('alert')).toHaveTextContent('취소하지 못한 주문이 2건 있습니다.')
+
+    await confirmCancelAll()
+    await waitFor(() => expect(screen.getByRole('alert')).toHaveTextContent('취소하지 못한 주문이 1건 있습니다.'))
+    await waitFor(() => expect(openDialog()).toBeUndefined())
+    await confirmCancelAll()
+    await waitFor(() => expect(screen.queryByRole('alert')).not.toBeInTheDocument())
+  })
+
+  it('운영 중에 전체 취소가 실패한 결과는 나중에 일시중지해도 남은 주문으로 안내하지 않는다', async () => {
+    const data = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' }] })
+    seedPreview({ data })
+    const { rerender } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />, {
+      api: {
+        'GET /api/trading-cycles/{id}/preview': data,
+        'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 0, failedCount: 2, credentialFailedCount: 0 },
+      },
+    })
+    await confirmCancelAll()
+    await waitFor(() => expect(openDialog()).toBeUndefined())
+    rerender(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED' }} />)
+    expect(screen.queryByRole('alert')).not.toBeInTheDocument()
   })
 
   it('다른 곳에서 일시중지돼 버튼이 사라지면 포커스를 옮기지 않는다', async () => {

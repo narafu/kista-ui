@@ -37,6 +37,9 @@ interface Props {
   bannerText: string | null
   /** 일시중지 안내 바로 아래에 두는 재개 버튼 */
   toggle: StrategyToggleProps
+  /** 이 카드에서 취소한 결과 — 일시중지 뒤 남은 주문 안내의 건수를 맞춘다 */
+  onCancelledAll?: (result: { failedCount: number; credentialFailedCount: number }) => void
+  onCancelledOne?: () => void
 }
 
 // executed 모드에서만 의미 있음: preview 모드는 "아직 시도 안 함"과 "전량 거절"을 구분할 수 없다
@@ -57,6 +60,8 @@ export function NextOrderCard({
   canExecute,
   bannerText,
   toggle,
+  onCancelledAll,
+  onCancelledOne,
 }: Props) {
   const { labelOf } = useMeta()
   const listRef = useRef<HTMLDivElement>(null)
@@ -110,6 +115,7 @@ export function NextOrderCard({
     // 재조회는 기다리지 않는다 — 기다리면 다시 받은 미리보기에서 취소할 주문이 사라질 때 열린 다이얼로그가 버튼째 언마운트된다.
     // 결과를 알리면 ConfirmDialog가 먼저 닫고, 미리보기는 그 뒤에 바뀐다
     onSuccess: (r) => {
+      onCancelledAll?.(r)
       // 일부가 실패하면 주문이 남아 버튼도 남는다 — 그때 표시를 남기면 나중에 개별 취소로 목록이 비었을 때 엉뚱하게 포커스를 옮긴다
       focusTitleAfterCancelAll.current = r.failedCount === 0
       void invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview'])
@@ -124,6 +130,7 @@ export function NextOrderCard({
   })
   const cancelOneMutation = $api.useMutation('delete', '/api/orders/{orderId}', {
     meta: { invalidates: ['/api/trading-cycles/{id}/preview'] },
+    onSuccess: () => onCancelledOne?.(),
   })
 
   return (
