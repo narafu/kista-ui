@@ -1,15 +1,17 @@
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
+import { logout } from '@shared/lib/auth/browserSession'
 import { pushFailureMessage } from './index'
 
-const { getTokenMock, sdkRegisterMock, onRegisteredMock, getFirebaseMessagingMock } = vi.hoisted(() => ({
+const { getTokenMock, sdkRegisterMock, sdkUnregisterMock, onRegisteredMock, getFirebaseMessagingMock } = vi.hoisted(() => ({
   getTokenMock: vi.fn(),
   sdkRegisterMock: vi.fn(),
+  sdkUnregisterMock: vi.fn(),
   onRegisteredMock: vi.fn(),
   getFirebaseMessagingMock: vi.fn(),
 }))
 
-vi.mock('firebase/messaging', () => ({ getToken: getTokenMock, register: sdkRegisterMock, onRegistered: onRegisteredMock }))
+vi.mock('firebase/messaging', () => ({ getToken: getTokenMock, register: sdkRegisterMock, unregister: sdkUnregisterMock, onRegistered: onRegisteredMock }))
 vi.mock('@shared/lib/firebase', () => ({ getFirebaseMessaging: getFirebaseMessagingMock }))
 
 const requestPermission = vi.fn()
@@ -22,6 +24,7 @@ let requests: ApiRequest[]
 let failPost: boolean
 let failDelete: boolean
 let holdPost: Promise<void> | undefined
+let holdDelete: Promise<void> | undefined
 let currentFid: string
 // SDK처럼 handler를 하나만 두고, 없으면 register가 던진다
 let onFid: ((fid: string) => void) | null
@@ -35,10 +38,15 @@ function stubBrowser(permission: string) {
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: swRegister, getRegistration, ready: Promise.resolve(registration) } })
 }
 
-// SDK 저장소(IndexedDB)에 든 토큰만 흉내 낸다
+// SDK 저장소(IndexedDB)에 든 토큰과 FID 등록 기록만 흉내 낸다
+let sdkFidRecord: boolean
 function stubSdkStore(...tokens: string[]) {
   const later = <T extends object>(request: T & { onsuccess?: () => void }) => { queueMicrotask(() => request.onsuccess?.()); return request }
-  const db = { transaction: () => ({ objectStore: () => ({ getAll: () => later({ result: tokens.map((token) => ({ token })) }) }) }), close: vi.fn() }
+  const stores: Record<string, object> = {
+    'firebase-messaging-store': { getAll: () => later({ result: tokens.map((token) => ({ token })) }) },
+    'firebase-messaging-fid-registration-store': { clear: () => { sdkFidRecord = false; return later({ result: undefined }) } },
+  }
+  const db = { transaction: () => ({ objectStore: (name: string) => stores[name] }), close: vi.fn() }
   vi.stubGlobal('indexedDB', { open: () => later({ result: db }) })
 }
 
@@ -50,6 +58,7 @@ async function reloadPage() {
   failPost = false
   failDelete = false
   holdPost = undefined
+  holdDelete = undefined
   requests.length = 0
 }
 
@@ -57,7 +66,7 @@ beforeEach(async () => {
   localStorage.clear()
   ;({ requests } = mockApi({
     'POST /api/fcm/installations': (async () => { await holdPost; return failPost ? apiError(500) : undefined }) as never,
-    'DELETE /api/fcm/installations/{fid}': (() => (failDelete ? apiError(500) : undefined)) as never,
+    'DELETE /api/fcm/installations/{fid}': (async () => { await holdDelete; return failDelete ? apiError(500) : undefined }) as never,
     'DELETE /api/fcm/tokens/{token}': undefined as never,
   }))
   currentFid = 'fid-1'
@@ -69,6 +78,7 @@ beforeEach(async () => {
     if (!onFid) throw new Error('messaging/invalid-on-registered-handler')
     onFid(currentFid)
   })
+  sdkUnregisterMock.mockReset().mockResolvedValue(undefined)
   getTokenMock.mockReset().mockResolvedValue('old/token')
   getFirebaseMessagingMock.mockReset().mockResolvedValue({})
   requestPermission.mockReset().mockResolvedValue('granted')
@@ -448,6 +458,159 @@ describe('unregisterPush', () => {
     await unregisterPush()
     expect(requests).toHaveLength(0)
     expect(requestPermission).not.toHaveBeenCalled()
+  })
+})
+
+// 서버 삭제가 실패해도 이 기기로 알림이 오지 않게 Firebase 등록도 함께 해지한다
+describe('unregisterPush의 Firebase 해지', () => {
+  const paths = () => requests.map((q) => q.method)
+
+  it('서버 삭제가 멈춰 있어도 해지한다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    holdDelete = new Promise(() => {})
+    void unregisterPush()
+    await vi.waitFor(() => expect(sdkUnregisterMock).toHaveBeenCalledTimes(1))
+  })
+
+  it('서버 삭제가 실패해도 해지한다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    failDelete = true
+    await unregisterPush()
+    expect(sdkUnregisterMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('해지가 실패해도 서버에서 지우고 정상으로 끝난다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    sdkUnregisterMock.mockRejectedValue(new Error('messaging/fid-unregister-failed'))
+    await expect(unregisterPush()).resolves.toBeUndefined()
+    expect(sdkUnregisterMock).toHaveBeenCalledTimes(1)
+    expect(paths()).toEqual(['POST', 'DELETE'])
+  })
+
+  it('해지가 멈춰 있어도 서버에서 지우고, 늦은 등록 요청 뒤에도 한 번 더 지운다', async () => {
+    stubBrowser('granted')
+    let release = () => {}
+    holdPost = new Promise((resolve) => { release = resolve })
+    void ensurePushRegistered({ prompt: false })
+    await vi.waitFor(() => expect(requests).toHaveLength(1))
+    sdkUnregisterMock.mockReturnValue(new Promise(() => {}))
+    void unregisterPush()
+    await vi.waitFor(() => expect(paths()).toEqual(['POST', 'DELETE']))
+    release()
+    await vi.waitFor(() => expect(paths()).toEqual(['POST', 'DELETE', 'DELETE']))
+  })
+
+  // SDK는 7일 안의 등록 기록이 있으면 재등록을 건너뛴다. 해지 응답을 받기 전에 페이지가 이동하면 SDK가 기록을 지우지 못한다
+  it('해지 응답을 받지 못해도 SDK의 등록 기록은 지워져 다음 등록이 건너뛰지 않는다', async () => {
+    stubBrowser('granted')
+    stubSdkStore()
+    await ensurePushRegistered({ prompt: false })
+    sdkFidRecord = true
+    let recordAtRequest: boolean | undefined
+    sdkUnregisterMock.mockImplementation(() => { recordAtRequest = sdkFidRecord; return new Promise(() => {}) })
+    void unregisterPush()
+    await vi.waitFor(() => expect(sdkUnregisterMock).toHaveBeenCalledTimes(1))
+    expect(recordAtRequest).toBe(false)
+  })
+
+  it('새로고침한 뒤에도 전환한 기기면 해지한다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    getSubscription.mockResolvedValue({})
+    await reloadPage()
+    await unregisterPush()
+    expect(sdkUnregisterMock).toHaveBeenCalledTimes(1)
+  })
+
+  it('되돌린 옛 ui의 토큰은 SDK 저장소를 비우는 해지보다 먼저 읽는다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    getSubscription.mockResolvedValue({})
+    await reloadPage()
+    stubSdkStore('reissued')
+    sdkUnregisterMock.mockImplementation(async () => { stubSdkStore() })
+    await unregisterPush()
+    expect(sdkUnregisterMock).toHaveBeenCalledTimes(1)
+    expect(requests.map((q) => q.path)).toContain('/api/fcm/tokens/reissued')
+  })
+
+  it('전환하지 않은 기기는 해지하지 않는다', async () => {
+    stubBrowser('granted')
+    getSubscription.mockResolvedValue({})
+    await unregisterPush()
+    expect(paths()).toEqual(['DELETE'])
+    expect(sdkUnregisterMock).not.toHaveBeenCalled()
+  })
+
+  it('401 자동 로그아웃은 등록을 유지한다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    requests.length = 0
+    const fetchMock = vi.fn().mockResolvedValue(new Response('{}'))
+    vi.stubGlobal('fetch', fetchMock)
+    vi.stubGlobal('location', { href: '', origin: 'http://localhost:3000' })
+    void logout()
+    await vi.waitFor(() => expect(window.location.href).toBe('/dashboard'))
+    expect(fetchMock.mock.calls.map(([url]) => url)).toEqual(['/api/auth/logout'])
+    expect(sdkUnregisterMock).not.toHaveBeenCalled()
+  })
+
+  it('끄자마자 다시 켜면 해지가 끝난 뒤 등록한다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    let finish = () => {}
+    sdkUnregisterMock.mockReturnValue(new Promise<void>((resolve) => { finish = resolve }))
+    const unregistered = unregisterPush()
+    const again = ensurePushRegistered({ prompt: true })
+    await vi.waitFor(() => expect(sdkUnregisterMock).toHaveBeenCalledTimes(1))
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(sdkRegisterMock).toHaveBeenCalledTimes(1)
+    finish()
+    await unregistered
+    expect(await again).toBe('registered')
+    expect(sdkRegisterMock).toHaveBeenCalledTimes(2)
+  })
+
+  it('SDK 등록 중에 끄면 늦게 끝난 등록을 다시 해지하고, 그 뒤에 다시 켠다', async () => {
+    stubBrowser('granted')
+    const order: string[] = []
+    let finish = () => {}
+    sdkRegisterMock.mockImplementationOnce(() => new Promise<void>((resolve) => { finish = () => { order.push('register'); onFid?.('fid-1'); resolve() } }))
+      .mockImplementation(async () => { order.push('register'); onFid?.('fid-1') })
+    sdkUnregisterMock.mockImplementation(async () => { order.push('unregister') })
+    const first = ensurePushRegistered({ prompt: false })
+    await vi.waitFor(() => expect(sdkRegisterMock).toHaveBeenCalledTimes(1))
+    await unregisterPush() // 늦은 등록을 기다리지 않는다
+    const again = ensurePushRegistered({ prompt: true })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    finish()
+    expect(await first).toBe('token-failed')
+    expect(await again).toBe('registered')
+    expect(order).toEqual(['register', 'unregister', 'register'])
+  })
+
+  it('껐다 켜고 다시 꺼도 앞선 끄기의 늦은 해지가 마지막 등록을 지우지 않는다', async () => {
+    stubBrowser('granted')
+    await ensurePushRegistered({ prompt: false })
+    const order: string[] = []
+    let finish = () => {}
+    sdkRegisterMock.mockImplementation(async () => { order.push('register'); onFid?.('fid-1') })
+    sdkUnregisterMock
+      .mockImplementationOnce(() => new Promise<void>((resolve) => { finish = () => { order.push('unregister'); resolve() } }))
+      .mockImplementation(async () => { order.push('unregister') })
+    void unregisterPush()
+    void ensurePushRegistered({ prompt: true })
+    await vi.waitFor(() => expect(sdkUnregisterMock).toHaveBeenCalledTimes(1))
+    await unregisterPush()
+    const last = ensurePushRegistered({ prompt: true })
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    finish()
+    expect(await last).toBe('registered')
+    expect(order.at(-1)).toBe('register')
+    expect(order.filter((o) => o === 'register')).toHaveLength(1)
   })
 })
 
