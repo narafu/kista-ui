@@ -36,7 +36,7 @@ async function enableFromToast() {
 
 // isMounted: 채널 변경 등으로 언마운트되며 닫힌 토스트는 사용자가 닫은 게 아니라 숨김 기간을 두지 않는다
 function notify(result: PushRegistration, isMounted: () => boolean) {
-  // 토큰 발급·서버 등록 실패는 일시적일 수 있어 다음 진입에서 다시 시도한다
+  // FID 발급·서버 등록 실패는 일시적일 수 있어 다음 진입에서 다시 시도한다
   if (result === 'registered' || result === 'token-failed' || result === 'register-failed' || isSnoozed()) return
   const common = { id: TOAST_ID, duration: TOAST_MS, closeButton: true, onDismiss: () => isMounted() && snooze() }
   if (result === 'needs-prompt') {
@@ -50,7 +50,7 @@ function notify(result: PushRegistration, isMounted: () => boolean) {
   }
 }
 
-// 푸시 알림 채널 사용자: 이 기기의 FCM 토큰을 자동 등록한다(권한 팝업 없이).
+// 푸시 알림 채널 사용자: 이 기기를 푸시 대상으로 자동 등록한다(권한 팝업 없이).
 // 등록할 수 없으면(미결정·차단·미지원) 토스트로 알리고, 미결정이면 토스트 버튼(사용자 제스처)으로 권한을 요청한다.
 export function FcmAutoRegister({ notificationChannel }: Props) {
   useEffect(() => {

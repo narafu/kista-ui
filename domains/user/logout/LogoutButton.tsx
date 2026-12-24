@@ -6,7 +6,7 @@ import { buttonVariants } from '@/components/ui/button-variants'
 
 const PUSH_CLEANUP_TIMEOUT_MS = 3000
 
-// 이 기기의 푸시 토큰을 지운다 — 남겨 두면 공용 PC에서 다음 사람이 이 계정의 매매 알림을 받는다. 삭제에 AT가 필요해 세션을 끝내기 전에 한다.
+// 이 기기의 푸시 등록을 지운다 — 남겨 두면 공용 PC에서 다음 사람이 이 계정의 매매 알림을 받는다. 삭제에 AT가 필요해 세션을 끝내기 전에 한다.
 // 실패하거나 멈춰도 로그아웃은 막지 않는다. firebase는 누를 때만 받는다(대기·반려 화면은 푸시를 쓰지 않는다)
 async function forgetThisDevice(): Promise<void> {
   const cleanup = import('@domains/user/fcm/api').then(({ unregisterPush }) => unregisterPush()).catch(() => {})
