@@ -87,10 +87,11 @@ export function isInvalidVr(input: {
     (recurringMode !== 'HOLD' && recurringMagnitude <= 0) ||
     (normalizedRecurringAmount <= 0 && initialAssets <= 0) ||
     (normalizedRecurringAmount < 0 && evaluatedAssets < requiredWithdrawalAssets) ||
-    (gStepWeeks !== 0 && gMax !== null && effectiveInitialGradient != null && gMax < effectiveInitialGradient) ||
-    (poolLimitFloor !== null && effectiveInitialPoolLimitRate != null && poolLimitFloor > effectiveInitialPoolLimitRate) ||
-    // Pool 한도 단계 주기가 0(램프 비활성화)이 아니면 하한은 0보다 커야 함 — 단계주기=0일 때만 하한 0이 허용(자동 강제)
-    (poolLimitFloor === 0 && pStepWeeks !== 0)
+    // 램프 상·하한 — 사유 문장(vrRampInvalidReason)과 같은 판정
+    vrRampInvalidReason({
+      gStepWeeks, gMax, pStepWeeks, poolLimitFloor,
+      initialGradient: effectiveInitialGradient, initialPoolLimitRate: effectiveInitialPoolLimitRate,
+    }) !== null
   )
 }
 

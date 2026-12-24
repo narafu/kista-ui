@@ -11,11 +11,13 @@ interface Props {
 // 서버 summary의 수익률·MDD는 DCA에서 시간가중 지수 기준이다(decisions.md "DCA 백테스트" D2)
 export function DcaBacktestSummaryCards({ summary, dca }: Props) {
   const principalRate = dca.principalReturnRate
-  const deposited = dca.cashFlowMode === 'DEPOSIT_PER_ROUND' ? `회차 입금 $${fmtUsd(dca.totalDeposited)}` : undefined
+  // 최종 자산 중 쓰지 않은 현금 — 조건이 안 맞아 사지 않은 회차의 입금과 매도 대금이 남는다
+  const cash = `현금 $${fmtUsd(dca.endingCash)}`
+  const assetHint = dca.cashFlowMode === 'DEPOSIT_PER_ROUND' ? `회차 입금 $${fmtUsd(dca.totalDeposited)} · ${cash}` : cash
 
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
-      {card('최종 자산', `$${fmtUsd(summary.finalAsset)}`, undefined, deposited)}
+      {card('최종 자산', `$${fmtUsd(summary.finalAsset)}`, undefined, assetHint)}
       {/* 원금이 0이면(보유 주식만으로 시작 등) 서버가 null로 준다 */}
       {card('원금 대비 수익률', fmtSignedPercent(principalRate), principalRate != null ? pnlTextClass(principalRate) : undefined, principalRate == null ? '원금 없음' : '넣은 돈 대비')}
       {card('시간가중 수익률', fmtSignedPercent(summary.totalReturnRate), pnlTextClass(summary.totalReturnRate), '입금 효과 제외')}

@@ -56,6 +56,7 @@
 - **필수는 `FormField`의 `required`(`*`)로만 표기한다**: 선택 필드에는 표기를 두지 않고 라벨에 "(선택)"·"(필수)"를 쓰지 않는다.
 - **zod 스키마는 형식만 검증한다**: 서버 한도·교차 규칙은 넣지 않는다(서버 검증이 정본). 생성·수정은 호출부가 mode로 hook 하나를 골라 `mutation`에 넘긴다. 성공 토스트는 `successMessage`(hook이 이미 띄우면 생략).
 - **서버 400은 폼마다 이름 대응표를 두지 않는다**: `useAppForm`이 `field`가 등록된 칸이면 그 칸에, 아니면 `root.server`로 모아 `FormActions`(쓰지 않는 폼은 `FormServerError`)가 그린다. `FormField` 밖에서 그리는 칸은 `useFieldRef(control, name)`로 이름을 마운트한다. `useAppForm` 밖에서 폼 안에 실패를 보일 때는 `apiInlineMsg`·`apiFieldMsg`를 쓰고 토스트에는 쓰지 않는다.
+- **막힌 제출은 첫 오류 칸으로 포커스한다**: `FormField` 밖(setValue)으로 그리는 칸도 `useFieldRef` ref를 입력에 건다. 칸이 접힌 `<details>`(고급 설정) 안에 있을 수 있으면 `onInvalid`에서 `focusFirstInvalid(폼 요소)`로 펼친 뒤 포커스하고, 서버 400 칸 오류용으로 `useOpenOnNewError(오류 칸 이름들)` ref를 `<details>`에 건다(`shared/ui/form/`).
 - **잠금이면 Enter 제출도 막는다**: `<form onSubmit={(e) => (locked ? e.preventDefault() : form.submit(e))}>`. 제출 전 확인 단계가 있으면 `form.handleSubmit(열기)` 뒤 확인 버튼에서 `form.submit()`.
 
 ### 서버 상태
@@ -111,7 +112,7 @@
   - 링크·버튼 안과 차트 툴팁은 `revealable={false}`(버튼 중첩 불가, 툴팁은 포인터가 떠나면 사라진다). `Amount`가 못 그리는 축약·`title` 문자열만 `useAmountHiddenPreference().masked` + `maskAmount`로 가린다.
   - 서버 렌더·첫 렌더는 설정을 읽기 전이라 가린 채 그린다(실제 금액이 HTML에 나오지 않게).
   - 계좌번호처럼 서버가 가려 준 값은 `RevealableValue`다. 금액 설정에 묶으면 기본값(꺼짐) 때문에 계좌번호가 드러난다.
-- **숫자 입력**: 자체 단위 상자의 우측 정렬 입력은 `AmountInput`(`currency` 또는 `maxDecimals`), 공용 `Input` 스타일을 유지해야 하는 폼은 `InputWithUnit`(input의 `pr-8`·`aria-describedby={unitId}`는 호출부가 단다). `type="number"` 스피너·`min`이 필요한 폼은 공용 `Input`.
+- **숫자 입력**: 자체 단위 상자의 우측 정렬 입력은 `AmountInput`(`currency` 또는 `maxDecimals`), 공용 `Input` 스타일을 유지해야 하는 폼은 `InputWithUnit`(input의 `pr-8`·`aria-describedby={unitId}`는 호출부가 단다). `type="number"` 스피너·`min`이 필요한 폼은 공용 `Input`. `FormField` 칸에 `AmountInput`을 쓸 때는 `amountFieldProps(f)`를 펼친다(id·ref·값과 FormField의 `aria-describedby` 전체 — 힌트까지 읽힌다).
 - **월·연 선택**: 네이티브 `<input type="month">`는 데스크탑 사파리가 지원하지 않아 `YearMonthSelect`·`YearSelect`를 쓴다. 미래 월이 필요하면 `maxYear`를 넘긴다(일괄 등록 대상 월은 `currentYear + 1`). 월 단위 교차 제약(from ≤ to)은 소비자가 `onValueChange`에서 맞춘다(`BenchmarkFilterBar`).
 - **삭제 실행 취소**: 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 지우고 `deleteWithUndo`·`toastUndoableDelete`로 토스트에 "실행 취소"를 단다. 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 다건은 부분 실패여도 지운 건은 되돌린다.
 - **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.

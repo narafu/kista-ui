@@ -4159,8 +4159,10 @@ export interface components {
             cashFlowMode: "SEED_ONLY" | "DEPOSIT_PER_ROUND";
             /** @description 원금 대비 수익률 = (최종 자산 − 원금) ÷ 원금, 비율(0.15 = +15%). 원금이 0이면 null */
             principalReturnRate?: number | null;
-            /** @description 회차마다 입금한 금액 합계 (USD, 시작 예수금 제외) */
+            /** @description 회차마다 입금한 금액 합계 (USD, 시작 예수금 제외). 매수 지정가(기준가 1.05배)만큼 모자란 부족분 충전 포함 */
             totalDeposited: number;
+            /** @description 마지막 날 남은 현금 (USD) — 조건 미충족 회차 입금·매도 대금이 쌓인 예수금 */
+            endingCash: number;
             /** @description 매수 체결 금액 합계 (USD) */
             totalBuyAmount: number;
             /**

@@ -3,6 +3,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { isMockBroker } from '@shared/lib/api-schema'
+import { focusFirstInvalid } from '@shared/ui/form/focusFirstInvalid'
 import { serverErrorFieldNames, useAppForm } from '@shared/ui/form/useAppForm'
 import { actionState } from '@domains/strategy/model/actionState'
 import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
@@ -90,12 +91,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
 
   // 막힌 제출은 사유로 포커스를 옮긴다 — 사유는 렌더 뒤에 생길 수 있어 다음 프레임에 찾는다. 접힌 고급 설정 안의 칸이면 펼친다
   const formRef = useRef<HTMLFormElement | null>(null)
-  const focusReason = () => requestAnimationFrame(() => {
-    const target = formRef.current?.querySelector<HTMLElement>('[aria-invalid="true"], [data-submit-reason]')
-    const details = target?.closest('details')
-    if (details) details.open = true
-    target?.focus()
-  })
+  const focusReason = () => focusFirstInvalid(formRef.current, '[aria-invalid="true"], [data-submit-reason]')
 
   const form = useAppForm({
     schema,

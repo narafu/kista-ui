@@ -41,6 +41,8 @@ export function AmountInput({
   currency,
   maxDecimals: maxDecimalsProp,
   errorId,
+  describedBy,
+  invalid,
   ref,
   onBlur,
 }: {
@@ -56,6 +58,9 @@ export function AmountInput({
   unitClassName?: string
   // 바깥에 렌더한 오류 문구 id — 주면 aria-invalid와 함께 설명으로 연결한다
   errorId?: string
+  // FormField가 만든 설명 id 전체(힌트·오류) — 주면 errorId 대신 쓴다. 오류 여부는 invalid로 따로 받는다(amountFieldProps)
+  describedBy?: string
+  invalid?: boolean
   // react-hook-form Controller의 field.ref/onBlur 연결용 — 제출 실패 시 첫 오류 필드 포커스 이동
   ref?: Ref<HTMLInputElement>
   onBlur?: () => void
@@ -102,8 +107,8 @@ export function AmountInput({
         inputMode={maxDecimals === 0 ? 'numeric' : 'decimal'}
         aria-label={ariaLabel}
         // 단위는 이름이 아니라 설명으로 읽힌다 — 감싸는 label에 포함되면 "G값 유예(주) 주"처럼 이름에 겹쳐 붙는다
-        aria-describedby={[unit && unitId, errorId].filter(Boolean).join(' ') || undefined}
-        aria-invalid={errorId ? true : undefined}
+        aria-describedby={[unit && unitId, describedBy ?? errorId].filter(Boolean).join(' ') || undefined}
+        aria-invalid={invalid ?? (errorId ? true : undefined)}
         value={text}
         onChange={handleChange}
         onFocus={selectAllOnFocus}

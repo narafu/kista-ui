@@ -6,6 +6,7 @@ import type { z } from 'zod'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
+import { amountFieldProps } from '@shared/ui/form/amountFieldProps'
 import { useAppForm } from '@shared/ui/form/useAppForm'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { currencyUnit } from '@shared/lib/format'
@@ -132,12 +133,8 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
       {fields.map((field) => (
         <FormField key={field.name} control={form.control} name={field.name} label={field.label} hint={field.hint}>
           {(f) => (
-            <AmountInput id={f.id} placeholder="0" disabled={form.isPending}
-              {...(field.shares ? { unit: '주', unitClassName: 'ml-1.5', maxDecimals: 0 } : { unit: currencyUnit(currency), unitClassName: 'ml-2', currency })}
-              ref={f.ref} onBlur={f.onBlur}
-              errorId={f['aria-invalid'] ? `${f.id}-error` : undefined}
-              value={f.value ?? null}
-              onChange={f.onChange} />
+            <AmountInput {...amountFieldProps(f)} placeholder="0" disabled={form.isPending}
+              {...(field.shares ? { unit: '주', unitClassName: 'ml-1.5', maxDecimals: 0 } : { unit: currencyUnit(currency), unitClassName: 'ml-2', currency })} />
           )}
         </FormField>
       ))}
