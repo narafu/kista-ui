@@ -22,6 +22,8 @@ export interface AdminTradeFilters {
 interface Props {
   users: AdminUserOption[]
   accounts: AdminAccount[]
+  // 계좌 목록을 받았는지 — 받기 전·실패에는 빈 목록을 "없음"으로 안내하지 않는다
+  accountsLoaded: boolean
   strategies: AdminStrategy[]
   filters: AdminTradeFilters
   // 바뀐 값 하나만 넘긴다 — 하위 단계 초기화는 호출부가 한다
@@ -45,7 +47,7 @@ function getHelperMessage({ accounts, strategies, filters }: Pick<Props, 'accoun
   return null
 }
 
-export function AdminTradeFilterPanel({ users, accounts, strategies, filters, onChange, children }: Props) {
+export function AdminTradeFilterPanel({ users, accounts, accountsLoaded, strategies, filters, onChange, children }: Props) {
   const { meta, labelOf } = useMeta()
   const userItems = users.map((user) => ({ value: user.id, label: user.label }))
   const accountItems = accounts.map((account) => ({ value: account.id, label: adminAccountLabel(account, (code) => labelOf('brokers', code)) }))
@@ -53,7 +55,7 @@ export function AdminTradeFilterPanel({ users, accounts, strategies, filters, on
   // 방향·상태 목록은 메타 orderDirections·orderStatuses가 SSOT — 맨 앞 "전체"로 조건을 푼다
   const withAll = (category: 'orderDirections' | 'orderStatuses') =>
     [{ value: ALL_FILTER_VALUE, label: '전체' }, ...(meta[category] ?? []).map((i) => ({ value: i.code, label: labelOf(category, i.code) }))]
-  const helperMessage = getHelperMessage({ accounts, strategies, filters })
+  const helperMessage = accountsLoaded && getHelperMessage({ accounts, strategies, filters })
 
   return (
     <Surface as="section" size="compact" aria-label="거래 내역 필터">

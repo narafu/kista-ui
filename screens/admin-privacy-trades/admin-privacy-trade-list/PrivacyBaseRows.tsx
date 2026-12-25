@@ -23,6 +23,11 @@ function quantityText(order: AdminPrivacyOrder): string | null {
   return order.direction === 'SELL' ? '잔량 전부' : null
 }
 
+// 확인·입력 다이얼로그에서 어느 매매표의 주문인지 밝힌다 — 여러 날짜를 펼쳐 두면 헷갈린다
+export function describeBase(base: Pick<AdminPrivacyBase, 'releaseDate' | 'ticker'>): string {
+  return `${fmtDate(base.releaseDate)} 발행 ${base.ticker} 매매표`
+}
+
 export function describeOrder(order: AdminPrivacyOrder, labelOf: OrderLabelOf): string {
   const text = quantityText(order)
   const qty = text ? ` × ${text}` : ''

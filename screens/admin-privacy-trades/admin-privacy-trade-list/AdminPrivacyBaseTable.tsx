@@ -19,7 +19,7 @@ import { privacyRangeParams } from '@domains/admin/privacy/model/range'
 import { useAdminPrivacyBasesQuery } from '@domains/admin/privacy/hooks/useAdminPrivacyBasesQuery'
 import { PrivacyBaseFormDialog } from './PrivacyBaseFormDialog'
 import { PrivacyOrderFormDialog } from './PrivacyOrderFormDialog'
-import { FragmentRow, MobileBaseCard, describeOrder } from './PrivacyBaseRows'
+import { FragmentRow, MobileBaseCard, describeBase, describeOrder } from './PrivacyBaseRows'
 
 interface Props {
   // 기간 프리셋과 URL의 from/to — 서버 조회 조건(privacyRangeParams)으로 바꿔 보낸다
@@ -44,8 +44,9 @@ export function AdminPrivacyBaseTable({ range, from, to }: Props) {
 
   const findOrder = (ref: { baseId: string; orderId: string } | null) => {
     if (!ref) return undefined
-    const order = allBases.find((b) => b.id === ref.baseId)?.orders.find((o) => o.id === ref.orderId)
-    return order && { baseId: ref.baseId, order }
+    const base = allBases.find((b) => b.id === ref.baseId)
+    const order = base?.orders.find((o) => o.id === ref.orderId)
+    return base && order && { base, order }
   }
   const editBase = allBases.find((b) => b.id === editBaseId)
   const editOrder = findOrder(editOrderRef)
@@ -111,7 +112,7 @@ export function AdminPrivacyBaseTable({ range, from, to }: Props) {
               <thead className="bg-muted/50 border-b border-border">
                 <tr>
                   <TableHeadCell className="w-px px-2"><span className="sr-only">펼치기</span></TableHeadCell>
-                  <TableHeadCell className="whitespace-nowrap">날짜</TableHeadCell>
+                  <TableHeadCell className="whitespace-nowrap">발행일</TableHeadCell>
                   <TableHeadCell className="whitespace-nowrap">종목</TableHeadCell>
                   <TableHeadCell numeric className="whitespace-nowrap">사이클 시작금액</TableHeadCell>
                   <TableHeadCell numeric className="whitespace-nowrap">평단가</TableHeadCell>
@@ -153,21 +154,21 @@ export function AdminPrivacyBaseTable({ range, from, to }: Props) {
       )}
 
       {editOrder && (
-        <PrivacyOrderFormDialog baseId={editOrder.baseId} order={editOrder.order} open onClose={() => setEditOrderRef(null)} />
+        <PrivacyOrderFormDialog base={editOrder.base} order={editOrder.order} open onClose={() => setEditOrderRef(null)} />
       )}
 
       {addOrderBase && (
-        <PrivacyOrderFormDialog baseId={addOrderBase.id} open onClose={() => setAddOrderBaseId(null)} />
+        <PrivacyOrderFormDialog base={addOrderBase} open onClose={() => setAddOrderBaseId(null)} />
       )}
 
       <ConfirmDialog
         open={deleteOrderTarget != null}
         onOpenChange={(next) => { if (!next) setDeleteOrderRef(null) }}
         title="주문 삭제"
-        description={deleteOrderTarget ? `${describeOrder(deleteOrderTarget.order, labelOf)} 주문을 삭제합니다.` : ''}
+        description={deleteOrderTarget ? `${describeBase(deleteOrderTarget.base)}의 ${describeOrder(deleteOrderTarget.order, labelOf)} 주문을 삭제합니다.` : ''}
         // 진행 표시와 성공 후 닫기는 다이얼로그가 맡는다 — 대상이 없으면 열리지 않으므로 빈 id는 보내지지 않는다
         mutation={deleteOrderMutation}
-        variables={{ params: { path: { baseId: deleteOrderTarget?.baseId ?? '', orderId: deleteOrderTarget?.order.id ?? '' } } }}
+        variables={{ params: { path: { baseId: deleteOrderTarget?.base.id ?? '', orderId: deleteOrderTarget?.order.id ?? '' } } }}
         onSuccess={() => toast.success('주문을 삭제했습니다')}
       />
     </>

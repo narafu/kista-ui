@@ -83,7 +83,7 @@ export function AdminTradesWorkbench({ period }: Props) {
 
   return (
     <div className="space-y-4">
-      <AdminTradeFilterPanel users={userOptions} accounts={accounts} strategies={strategies} filters={filters} onChange={handleFilterChange}>
+      <AdminTradeFilterPanel users={userOptions} accounts={accounts} accountsLoaded={!!accountsQuery.data} strategies={strategies} filters={filters} onChange={handleFilterChange}>
         {selectedStrategy && selectedAccount && (
           <StrategyStatusControl
             accountId={selectedAccount.id}
