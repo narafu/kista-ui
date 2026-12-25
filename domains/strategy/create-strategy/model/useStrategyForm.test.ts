@@ -11,7 +11,7 @@ import type { Strategy } from '@domains/strategy/model/types'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderAppHook } from '@testing/renderApp'
 import { useStrategyForm } from './useStrategyForm'
-import { deriveRuntimeFields, isBelowMinSeed, isInvalidSeed, usableStrategyTypes } from './strategyFormRuntime'
+import { deriveRuntimeFields, holdingsValueOf, isBelowMinSeed, isInvalidSeed, usableStrategyTypes } from './strategyFormRuntime'
 
 // todayKst() 기준 며칠 뒤/전 날짜를 yyyy-MM-dd로 계산 (달력일 산술만 필요 — UTC로 취급해도 안전)
 function addDaysToKstDate(days: number): string {
@@ -758,6 +758,7 @@ describe('useStrategyForm submit policy', () => {
       initial: { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 1200, isReverseMode: false, cycleInProgress: true, allowedActions: [...allowed], blockedActions: [...blocked], currentHoldings: 0 },
     })
     expect(result.current.canEditSeed).toBe(editable)
+    act(() => result.current.form.setValue('initialDeposit', 1800))
     await act(async () => { result.current.onSubmit({ preventDefault() {} } as React.FormEvent<HTMLFormElement>) })
     await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalled())
     expect('initialDeposit' in mockUpdateMutate.mock.calls[0][0]).toBe(editable)
@@ -790,7 +791,7 @@ describe('useStrategyForm submit policy', () => {
   it('VR withdrawal create requires initial assets to be at least 100 months of withdrawals', async () => {
     seed.value = 1000
 
-    const { result } = await renderForm({
+    const { result, settled } = await renderForm({
         accountId: 'account-1',
       })
 
@@ -804,6 +805,7 @@ describe('useStrategyForm submit policy', () => {
       result.current.form.setValue('recurringMode', 'WITHDRAW')
     })
 
+    await settled() // 보유 평가금은 VR 종목의 시세가 온 뒤 판정한다
     expect(result.current.cannotSubmit).toBe(true)
 
     act(() => {
@@ -1130,12 +1132,14 @@ describe('useStrategyForm 서버 검증 연결', () => {
     expect(lastValidation()!.body).toEqual(mockCreateMutate.mock.calls[1][0])
   })
 
-  it('수정 검증은 수정 대상 경로로 제출 바디와 같은 바디를 보낸다', async () => {
+  it('예수금을 바꾼 수정 검증은 수정 대상 경로로 제출 바디와 같은 바디를 보낸다', async () => {
     const initial = {
       id: 'strategy-1', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100,
       initialDeposit: 1200, divisionCount: 20, isReverseMode: false, cycleInProgress: true, allowedActions: ['EDIT_SEED' as const], blockedActions: [], currentHoldings: 0,
     }
-    const { result } = await renderForm({ accountId: 'account-1', initial })
+    const { result, settled } = await renderForm({ accountId: 'account-1', initial })
+    act(() => result.current.form.setValue('initialDeposit', 1800))
+    await settled()
     expect(lastValidation()!.path).toBe('/api/trading-cycles/strategy-1/update-validations')
     await act(async () => { result.current.onSubmit(submitEvent) })
     await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledTimes(1))
@@ -1644,22 +1648,22 @@ describe('deriveRuntimeFields', () => {
   })
 })
 
-describe('isBelowMinSeed·isInvalidSeed', () => {
-  it('is not below min seed when existing holdings value plus deposit covers the minimum', () => {
-    expect(isBelowMinSeed({ seedUsd: 2300.6, minSeed: 3429.6, avgPrice: 87, quantity: 13 })).toBe(false)
+describe('isBelowMinSeed·isInvalidSeed·holdingsValueOf', () => {
+  it.each([
+    ['예수금+평가금이 최소를 채우면 통과', 2300.6, 1131, 3429.6, false],
+    ['모자라면 미달', 2000, 1131, 3429.6, true],
+    ['평가금만으로 채우면 예수금 0도 통과', 0, 3100, 3000, false],
+    ['최소 투자금을 모르면 판정하지 않는다', 0, 0, null, false],
+    ['예수금이 비면 판정하지 않는다', null, 0, 3000, false],
+    ['보유 평가금을 모르면 판정하지 않는다(서버가 거른다)', 0, null, 3000, false],
+  ])('%s', (_name, seedUsd, holdingsValue, minSeed, expected) => {
+    expect(isBelowMinSeed({ seedUsd, holdingsValue, minSeed })).toBe(expected)
   })
 
-  it('is still below min seed when existing holdings value plus deposit falls short', () => {
-    expect(isBelowMinSeed({ seedUsd: 2000, minSeed: 3429.6, avgPrice: 87, quantity: 13 })).toBe(true)
-  })
-
-  it('allows zero deposit when existing holdings value alone meets the minimum seed', () => {
-    expect(isBelowMinSeed({ seedUsd: 0, minSeed: 3000, avgPrice: 100, quantity: 31 })).toBe(false)
-  })
-
-  it('cannot judge without a min seed or a seed', () => {
-    expect(isBelowMinSeed({ seedUsd: 0, minSeed: null, avgPrice: null, quantity: null })).toBe(false)
-    expect(isBelowMinSeed({ seedUsd: null, minSeed: 3000, avgPrice: null, quantity: null })).toBe(false)
+  it('보유 평가금은 시세 × 수량이고, 보유가 있는데 시세를 모르면 null이다', () => {
+    expect(holdingsValueOf(13, 87)).toBe(1131)
+    expect(holdingsValueOf(null, null)).toBe(0)
+    expect(holdingsValueOf(13, null)).toBeNull()
   })
 
   it('allows zero deposit when there are existing holdings', () => {
@@ -1697,7 +1701,149 @@ describe('useStrategyForm 시드 첫 값', () => {
     const initial = { id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 1200, isReverseMode: false, cycleInProgress: true, allowedActions: ['EDIT_SEED'], blockedActions: [], currentHoldings: 0 } as Strategy
     const { result } = await renderForm({ accountId: 'account-1', initial })
     expect(result.current.form.getValues('initialDeposit')).toBe(1200)
-    // 손대지 않은 시드는 저장값 그대로 실린다(통합 전 첫 값과 같은 바디)
+    // 검증 바디에는 손대지 않은 시드도 싣는다 — 빼면 서버가 가용 예수금·최소 투자금을 주지 않는다(저장 바디에서는 뺀다)
     expect(result.current.submission?.body).toEqual({ type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 1200 })
+  })
+})
+
+describe('useStrategyForm 수정의 예수금', () => {
+  const REPORT_WINDOW = '오늘 마감 리포트가 끝나기 전에는 예수금을 수정할 수 없습니다.'
+  const editable = (over: Partial<Strategy> = {}) => ({
+    id: 's', accountId: 'account-1', type: 'INFINITE', status: 'ACTIVE', ticker: 'TSLA', cycleAutoStart: true, cycleReinvestPercent: 100,
+    initialDeposit: 1200, ledgerDeposit: 1500, startDate: '2026-12-01', isReverseMode: false, cycleInProgress: true,
+    allowedActions: ['EDIT_SEED'], blockedActions: [], currentHoldings: 0, ...over,
+  }) as Strategy
+  const submit = (result: { current: ReturnType<typeof useFormUnderTest> }) =>
+    act(async () => { result.current.onSubmit({ preventDefault() {} } as React.FormEvent<HTMLFormElement>) })
+
+  beforeEach(() => {
+    seed.auto = false
+    validationState.fieldErrors = []
+    validationState.warnings = []
+    validationState.isError = false
+    seedPreviewState.data = { basePrice: 100, minSeed: 500, skipReason: null, availableCash: null }
+  })
+
+  it('손대지 않으면 저장 바디에 싣지 않는다 — 그사이 바뀐 장부 예수금을 시작 금액으로 덮지 않는다', async () => {
+    const { result } = await renderForm({ accountId: 'account-1', initial: editable() })
+    act(() => result.current.form.setValue('cycleAutoStart', false))
+    await submit(result)
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledWith({ type: 'INFINITE', ticker: 'TSLA', cycleAutoStart: false, cycleReinvestPercent: 100 }))
+    expect(validationRequests()[0].body).toMatchObject({ initialDeposit: 1500 })
+  })
+
+  it('첫 값은 시작 금액이 아니라 장부 예수금이라, 시작 금액과 같은 값으로 바꿔도 저장된다', async () => {
+    const { result, settled } = await renderForm({ accountId: 'account-1', initial: editable() })
+    expect(result.current.form.getValues('initialDeposit')).toBe(1500)
+    act(() => result.current.form.setValue('initialDeposit', 1200))
+    await settled()
+    await submit(result)
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledWith(expect.objectContaining({ initialDeposit: 1200 })))
+  })
+
+  it.each([
+    ['리포트 창', null, REPORT_WINDOW],
+    ['최소 투자금', 'initialDeposit', '최소 투자금 미달'],
+  ])('손대지 않은 예수금에 대한 서버 거절(%s)은 다른 설정 저장을 막지 않고, 바꾸면 막는다', async (_name, field, detail) => {
+    validationState.fieldErrors = [{ field, detail }]
+    const { result, settled } = await renderForm({ accountId: 'account-1', initial: editable() })
+    expect(result.current.submitDisabledReason).toBeNull()
+    act(() => result.current.form.setValue('initialDeposit', 1800))
+    await settled()
+    expect(result.current.submitDisabledReason).toBe(detail)
+    await submit(result)
+    await flush()
+    expect(mockUpdateMutate).not.toHaveBeenCalled()
+
+    // 원래 값으로 되돌리면 다시 저장된다
+    act(() => result.current.form.setValue('initialDeposit', 1500))
+    await waitFor(() => expect(result.current.submitDisabledReason).toBeNull())
+    await submit(result)
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalledTimes(1))
+  })
+
+  it('손대지 않은 예수금이 최소 투자금보다 적어도 미달로 보이지 않고 저장된다', async () => {
+    seedPreviewState.data.minSeed = 5000
+    validationState.warnings = [{ code: 'AVAILABLE_CASH_EXCEEDED', detail: '가용 예수금 초과' }]
+    const { result } = await renderForm({ accountId: 'account-1', initial: editable() })
+    expect(result.current.isBelowMinSeed).toBe(false)
+    expect(result.current.warnings).toEqual([])
+    await submit(result)
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalled())
+  })
+
+  it('재투자 비율 거절은 예수금을 손대지 않아도 막는다', async () => {
+    validationState.fieldErrors = [{ field: 'cycleReinvestPercent', detail: '비율 거절' }]
+    const { result } = await renderForm({ accountId: 'account-1', initial: editable() })
+    expect(result.current.submitDisabledReason).toBe('비율 거절')
+  })
+
+  it('폼을 연 채 장부 예수금이 바뀌면 손대지 않은 칸은 새 값을 따르고 저장 바디에는 싣지 않는다', async () => {
+    const options = { accountId: 'account-1', initial: editable() }
+    const { result, rerender } = await renderForm(options)
+    options.initial = editable({ ledgerDeposit: 2000, startDate: '2026-12-20' })
+    rerender()
+    await waitFor(() => expect(result.current.form.getValues('initialDeposit')).toBe(2000))
+    expect(toast.info).not.toHaveBeenCalled()
+    await submit(result)
+    await waitFor(() => expect(mockUpdateMutate).toHaveBeenCalled())
+    expect(mockUpdateMutate.mock.calls[0][0]).not.toHaveProperty('initialDeposit')
+  })
+
+  it.each([
+    ['장부 예수금', { ledgerDeposit: 1700 }, 1700],
+    ['사이클', { startDate: '2026-12-20' }, 1500],
+  ])('예수금을 입력한 뒤 %s이 바뀌면 입력을 새 값으로 되돌리고 다시 확인하게 한다', async (_name, change, expected) => {
+    const options = { accountId: 'account-1', initial: editable() }
+    const { result, rerender } = await renderForm(options)
+    act(() => result.current.form.setValue('initialDeposit', 1800))
+    options.initial = editable(change)
+    rerender()
+    await waitFor(() => expect(result.current.form.getValues('initialDeposit')).toBe(expected))
+    expect(toast.info).toHaveBeenCalledWith('전략의 예수금이 바뀌어 입력한 예수금을 되돌렸습니다. 새 값을 확인한 뒤 다시 입력하세요.')
+  })
+})
+
+describe('useStrategyForm 보유 평가금은 시세로 계산한다', () => {
+  beforeEach(() => {
+    seed.auto = false
+    validationState.fieldErrors = []
+    validationState.isError = false
+    seedPreviewState.data = { basePrice: 100, minSeed: 1000, skipReason: null, availableCash: null }
+  })
+  const hold = (result: { current: ReturnType<typeof useFormUnderTest> }, avgPrice: number, quantity: number) => act(() => {
+    result.current.form.setValue('initialAvgPrice', avgPrice)
+    result.current.form.setValue('initialHoldings', quantity)
+  })
+
+  it('무한매수: 평단가가 낮아도 시세 평가금이 최소 투자금을 채우면 막지 않고, 평단가가 높아도 시세로 모자라면 막는다', async () => {
+    const { result } = await renderForm({ accountId: 'account-1' })
+    hold(result, 40, 10) // 원가 400, 시세 1000
+    expect(result.current.isBelowMinSeed).toBe(false)
+    expect(result.current.cannotSubmit).toBe(false)
+    hold(result, 200, 9) // 원가 1800, 시세 900
+    expect(result.current.isBelowMinSeed).toBe(true)
+  })
+
+  it('VR 인출식: 초기 자산도 시세로 본다', async () => {
+    seedPreviewState.data.basePrice = 200
+    const { result, settled } = await renderForm({ accountId: 'account-1' })
+    act(() => result.current.setType('VR'))
+    act(() => result.current.form.setValue('recurringMode', 'WITHDRAW'))
+    act(() => result.current.form.setValue('recurringAmount', 100)) // 2주 주기 — 필요 자산 20,000
+    hold(result, 50, 100) // 원가 5,000, 시세 20,000
+    await settled()
+    expect(result.current.submitDisabledReason).toBeNull()
+    hold(result, 300, 99) // 원가 29,700, 시세 19,800
+    expect(result.current.submitDisabledReason).toBe('인출식은 초기 자산이 $20,000.00 이상이어야 합니다.')
+  })
+
+  it('P전략: 서버 기준가는 매매표 시작금액이라 쓰지 않고 현재가로 본다(현재가를 모르면 평단가)', async () => {
+    seedPreviewState.data.basePrice = 1000
+    const { result, settled } = await renderForm({ accountId: 'account-1' })
+    act(() => result.current.setType('PRIVACY'))
+    hold(result, 50, 10) // 매매표 기준 10,000 / 평단가 500
+    await settled()
+    expect(result.current.isBelowMinSeed).toBe(true)
   })
 })

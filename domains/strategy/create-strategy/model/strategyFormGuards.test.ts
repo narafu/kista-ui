@@ -29,21 +29,27 @@ function vrFields(overrides: Partial<VrFields> = {}): VrFields {
 // vrFields + mode → 가드 입력(자산 계산·램프 기본값), 훅이 가드에 넘기는 방식 그대로
 function derive(fields: VrFields, recurringMode: VrRecurringMode, seedUsd: number | null) {
   return {
-    vrAssets: computeVrAssets({ vrFields: fields, seedUsd, recurringMode }),
+    vrAssets: computeVrAssets({ vrFields: fields, seedUsd, recurringMode, holdingsValue: (fields.avgPrice ?? 0) * (fields.quantity ?? 0) }),
     rampDefaults: VR_RAMP_DEFAULTS_FIXTURE[recurringMode],
   }
 }
 
 describe('computeVrAssets', () => {
-  const assets = (fields: Partial<VrFields>, recurringMode: VrRecurringMode = 'HOLD', seedUsd: number | null = 0) =>
-    computeVrAssets({ vrFields: vrFields(fields), seedUsd, recurringMode })
+  const assets = (fields: Partial<VrFields>, recurringMode: VrRecurringMode = 'HOLD', seedUsd: number | null = 0, holdingsValue: number | null = (fields.avgPrice ?? 0) * (fields.quantity ?? 0)) =>
+    computeVrAssets({ vrFields: vrFields(fields), seedUsd, recurringMode, holdingsValue })
 
-  it('초기 V 입력(>0)은 게이트 자산에만 쓰고 인출식 최소 자산은 평단가 추정치만 쓴다(우회 방지)', () => {
+  it('초기 V 입력(>0)은 게이트 자산에만 쓰고 인출식 최소 자산은 보유 평가금만 쓴다(우회 방지)', () => {
     expect(assets({ initialValue: 3000 }, 'HOLD', 2000).initialAssets).toBe(5000)
     expect(assets({ initialValue: 0, avgPrice: 100, quantity: 10 }, 'HOLD', 0).initialAssets).toBe(1000)
     const d = assets({ initialValue: 999999, avgPrice: 1, quantity: 100 }, 'WITHDRAW', 0)
     expect(d.initialAssets).toBe(999999)
     expect(d.evaluatedAssets).toBe(100)
+  })
+  it('보유 평가금을 모르면 자산도 모르는 것으로 두고 막지 않는다', () => {
+    const f = vrFields({ avgPrice: 1, quantity: 1, intervalWeeks: 2, bandWidth: 15, recurringAmount: 100 })
+    const vrAssets = computeVrAssets({ vrFields: f, seedUsd: 0, recurringMode: 'WITHDRAW', holdingsValue: null })
+    expect(vrAssets).toMatchObject({ initialAssets: null, evaluatedAssets: null })
+    expect(isInvalidVr({ isVr: true, vrFields: f, recurringMode: 'WITHDRAW', vrAssets, rampDefaults: null })).toBe(false)
   })
   it('적립 방향으로 부호를 정하고 인출식 필요 자산은 |금액|×100×(4/주기), 주기가 없으면 0', () => {
     expect(assets({ recurringAmount: 250 }, 'HOLD').normalizedRecurringAmount).toBe(0)
