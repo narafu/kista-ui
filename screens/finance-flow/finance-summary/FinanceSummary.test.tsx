@@ -93,12 +93,18 @@ describe('FinanceSummary 기간 선택', () => {
 })
 
 describe('FinanceSummary 비교 카드', () => {
-  it('연간 모드에서 전년 동기간 합이 오면 합계 카드에 전년대비를 함께 보여준다', async () => {
-    const { requests } = mockSummary({ previousYearTotal: 10000 })
+  it('올해 연간은 합계(12/31까지)가 아니라 comparableTotal(오늘까지)로 전년과 비교한다', async () => {
+    const { requests } = mockSummary({ total: 30000, comparableTotal: 25000, previousYearTotal: 10000 })
     renderSummary({ period: { month: '2026-08', mode: 'yearly' } })
-    expect(await screen.findByText(/전년대비/)).toBeInTheDocument()
+    expect(await screen.findByText(/전년 같은 기간 대비/)).toHaveTextContent('15,000')
     // 연간 모드 요청은 선택 연도의 1월로 정규화된다
     expect(Object.fromEntries(requests[0].query)).toEqual({ type: 'EXPENSE', mode: 'YEARLY', month: '2026-01' })
+  })
+
+  it('과거 연도는 전체끼리 비교하므로 "전년대비"로 쓴다', async () => {
+    mockSummary({ comparableTotal: 30000, previousYearTotal: 10000 })
+    renderSummary({ period: { month: '2025-08', mode: 'yearly' } })
+    expect(await screen.findByText(/전년대비/)).toHaveTextContent('20,000')
   })
 
   it('수입 대비 비율(0~1)을 퍼센트로 보여준다', async () => {
@@ -118,7 +124,7 @@ describe('FinanceSummary 비교 카드', () => {
 
 describe('FinanceSummary 월평균 카드', () => {
   it('내년 연간은 월평균과 전년 비교를 숨기고, 내년 월간은 월평균을 보여준다', async () => {
-    mockSummary({ previousYearTotal: 10000 })
+    mockSummary({ comparableTotal: 30000, previousYearTotal: 10000 })
     const { unmount } = renderSummary({ period: { month: '2027-01', mode: 'yearly' } })
     expect(await screen.findByText('거래건수')).toBeInTheDocument()
     expect(screen.queryByText('2027년 월평균')).not.toBeInTheDocument()

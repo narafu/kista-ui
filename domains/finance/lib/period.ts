@@ -28,14 +28,13 @@ export function monthStartDate(month: string): string {
   return `${month}-01`
 }
 
-// 화면이 실제로 조회해야 하는 범위 — 월간은 그 달, 연간은 선택 연도가 올해면 1월~오늘(YTD),
-// 이미 끝난 과거 연도면 1월~12월 전체. 연간 모드엔 mm을 바꿀 UI가 없어(연도 select만 있음)
-// period.month의 mm은 월간 탭에서 보던 달이 그대로 남아있는 값이라 신뢰할 수 없다 — 그 mm으로
-// "선택월까지"를 계산하면 과거 연도를 골라도 반쪽 합계만 나오는 버그가 된다.
-export function periodRange({ month, mode }: Period, today: string): { from: string; to: string } {
+// 화면이 실제로 조회해야 하는 범위 — 월간은 그 달, 연간은 올해도 1월~12월 전체(서버 집계 FlowPeriod.range와 같은 규칙).
+// 오늘에서 자르면 오늘 이후 날짜의 거래가 월간엔 있고 연간엔 없다. 연간 모드엔 mm을 바꿀 UI가 없어(연도 select만 있음)
+// period.month의 mm은 월간 탭에서 보던 달이 남은 값이라 쓰지 않는다.
+export function periodRange({ month, mode }: Period): { from: string; to: string } {
   if (mode === 'monthly') return { from: monthStartDate(month), to: monthEndDate(month) }
   const year = month.slice(0, 4)
-  return { from: `${year}-01-01`, to: year === today.slice(0, 4) ? today : monthEndDate(`${year}-12`) }
+  return { from: `${year}-01-01`, to: `${year}-12-31` }
 }
 
 // 최신 거래일(오늘 기준 12개월 안, 없으면 빈 목록)을 보고 "지금 보여줄 월"을 옮겨야 하는지 판정한다 — 현재 선택월에 거래가
