@@ -90,6 +90,34 @@ describe('/auth/callback GET', () => {
     expectStateCookieCleared(res)
   })
 
+  // kista-api가 다시 로그인한 브라우저의 옛 세션만 끝내려면 들고 있던 RT가 필요하다
+  it('이미 로그인 쿠키(RT)가 있으면 api에 함께 넘긴다', async () => {
+    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+    const fetchMock = stubKakaoCallback('ACTIVE')
+    vi.stubGlobal('fetch', fetchMock)
+    await GET(makeRequest(`?code=abc&state=${STATE}`, `${stateCookie(STATE)}; refresh_token=old-rt; kista-token=old-at`))
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new Headers(init.headers).get('cookie')).toBe('refresh_token=old-rt')
+  })
+
+  it('RT 쿠키 값이 깨졌으면 넘기지 않고 로그인을 끝낸다', async () => {
+    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+    // 실제 fetch처럼 헤더에 담을 수 없는 문자면 TypeError를 던진다
+    const ok = stubKakaoCallback('ACTIVE')
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => { new Headers(init.headers); return ok() }))
+    const res = await GET(makeRequest(`?code=abc&state=${STATE}`, `${stateCookie(STATE)}; refresh_token=%E2%82%AC`))
+    expect(new URL(res.headers.get('location')!).pathname).toBe('/dashboard')
+  })
+
+  it('RT 쿠키가 없으면 Cookie 헤더를 보내지 않는다', async () => {
+    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+    const fetchMock = stubKakaoCallback('ACTIVE')
+    vi.stubGlobal('fetch', fetchMock)
+    await GET(startedRequest())
+    const [, init] = fetchMock.mock.calls[0] as unknown as [string, RequestInit]
+    expect(new Headers(init.headers).has('cookie')).toBe(false)
+  })
+
   it('ACTIVE + 쿠키의 next가 안전하면 /dashboard 대신 그 경로로 리다이렉트한다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     vi.stubGlobal('fetch', stubKakaoCallback('ACTIVE'))
@@ -135,5 +163,7 @@ describe('/auth/callback GET', () => {
     expect(location.searchParams.get('error')).toBe('auth_failed')
     expect(location.searchParams.get('next')).toBe('/accounts/new')
     expectStateCookieCleared(res)
+    // 로그인에 실패해도 들고 있던 세션은 그대로 둔다
+    expect(res.headers.getSetCookie().some((c) => /^(kista-token|refresh_token)=/.test(c))).toBe(false)
   })
 })
