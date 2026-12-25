@@ -96,6 +96,21 @@ describe('strategy mutations', () => {
     expect(itemsOf(queryClient, accountKey('account-1'))).toEqual([strategyA])
   })
 
+  // 종료된 사이클의 재개는 서버가 새 사이클을 연다 — 상태만 바꾸면 버튼 판정·사이클 값이 옛것으로 남는다
+  it('재개하면 상세와 목록을 다시 받아 새 사이클 값을 보인다', async () => {
+    mockApi({
+      'PATCH /api/trading-cycles/{id}/resume': undefined as never,
+    })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [{ ...strategyA, status: 'PAUSED' }])
+    queryClient.setQueryData(detailKey(strategyA.id), { ...strategyA, status: 'PAUSED' })
+
+    const { result } = renderHook(() => useResumeStrategyMutation(), { wrapper })
+    await result.current.mutateAsync(idVars(strategyA.id))
+
+    for (const key of [detailKey(strategyA.id), allKey, accountKey('account-1')]) expect(queryClient.getQueryState(key)?.isInvalidated).toBe(true)
+  })
+
   it('종료하면 두 목록에서 빼고 종료 포함 목록은 그대로 두되 다시 받도록 표시한다', async () => {
     mockApi({ 'PATCH /api/trading-cycles/{id}/archive': undefined as never })
     const { queryClient, wrapper } = setup()

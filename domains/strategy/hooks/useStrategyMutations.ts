@@ -182,7 +182,14 @@ export function usePauseStrategyMutation() {
 export function useResumeStrategyMutation() {
   const queryClient = useQueryClient()
   return $api.useMutation('patch', '/api/trading-cycles/{id}/resume', {
-    onSuccess: (_data, { params }) => writeStatus(queryClient, params.path.id, 'ACTIVE'),
+    onSuccess: async (_data, { params }) => {
+      await writeStatus(queryClient, params.path.id, 'ACTIVE')
+      // 종료된 사이클을 재개하면 서버가 새 사이클을 연다 — 사이클 값과 버튼 판정은 응답에 없어 다시 받는다
+      void Promise.all([
+        queryClient.invalidateQueries({ queryKey: detailKey(params.path.id), exact: true }),
+        queryClient.invalidateQueries({ predicate: (query) => isActiveStrategyList(query) }),
+      ]).catch(() => null)
+    },
     onError: (_error, { params }) => refetchAfterFailure(queryClient, params.path.id),
     meta: { invalidate: false },
   })

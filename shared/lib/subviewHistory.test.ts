@@ -79,4 +79,25 @@ describe('subviewHistory', () => {
     window.dispatchEvent(new PopStateEvent('popstate', { state: null }))
     expect(onPop).not.toHaveBeenCalled()
   })
+
+  it('onPop이 false를 돌려주면 하위 뷰에 남는다 — 새 표식으로 한 칸을 다시 쌓고 다음 뒤로가기도 듣는다', () => {
+    const push = vi.spyOn(window.history, 'pushState')
+    const onPop = vi.fn(() => false)
+    renderHook(() => useSubviewHistory(true, onPop))
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
+    expect(push).toHaveBeenCalledTimes(2)
+    expect(isSubviewEntry()).toBe(true)
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
+    expect(onPop).toHaveBeenCalledTimes(2)
+  })
+
+  it('다른 주소로 떠난 이동이면 onPop이 false여도 그 주소에 칸을 쌓지 않는다', () => {
+    const origin = window.location.href
+    const push = vi.spyOn(window.history, 'pushState')
+    renderHook(() => useSubviewHistory(true, () => false))
+    window.history.replaceState(null, '', '/accounts/a')
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
+    expect(push).toHaveBeenCalledTimes(1)
+    window.history.replaceState(null, '', origin)
+  })
 })

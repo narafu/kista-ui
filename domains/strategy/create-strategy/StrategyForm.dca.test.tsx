@@ -282,6 +282,19 @@ describe('StrategyForm(DCA)', () => {
     await waitFor(() => expect(row(/\$100/)).toHaveFocus())
   })
 
+  it('고친 뒤 브라우저 뒤로가기를 하면 편집 화면에 남아 버릴지 묻고, 버리면 목록으로 돌아간다', async () => {
+    renderForm(existing([rule('a', 100)]))
+    fireEvent.click(row(/\$100/))
+    fireEvent.change(screen.getByLabelText('회차당 금액'), { target: { value: '300' } })
+
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
+
+    expect(await screen.findByText('고친 내용을 버리시겠습니까?')).toBeInTheDocument()
+    expect(screen.getByLabelText('회차당 금액')).toHaveValue('300')
+    fireEvent.click(screen.getByRole('button', { name: '버리기' }))
+    await waitFor(() => expect(row(/\$100/)).toHaveFocus())
+  })
+
   it('header(유형 선택)는 목록 화면에만 있고 편집 화면엔 없다', async () => {
     renderForm(existing([rule('a', 100)]))
     expect(screen.getByText('매매 전략')).toBeInTheDocument()

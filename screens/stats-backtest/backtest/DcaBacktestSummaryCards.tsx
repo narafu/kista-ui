@@ -18,7 +18,7 @@ export function DcaBacktestSummaryCards({ summary, dca }: Props) {
   return (
     <div className="grid grid-cols-2 gap-3 sm:grid-cols-3">
       {card('최종 자산', `$${fmtUsd(summary.finalAsset)}`, undefined, assetHint)}
-      {/* 원금이 0이면(보유 주식만으로 시작 등) 서버가 null로 준다 */}
+      {/* 원금(시드 + 시작일 종가로 평가한 보유 + 입금)이 0이면 서버가 null로 준다 */}
       {card('원금 대비 수익률', fmtSignedPercent(principalRate), principalRate != null ? pnlTextClass(principalRate) : undefined, principalRate == null ? '원금 없음' : '넣은 돈 대비')}
       {card('시간가중 수익률', fmtSignedPercent(summary.totalReturnRate), pnlTextClass(summary.totalReturnRate), '입금 효과 제외')}
       {/* 낙폭은 항상 0 이하라 손익색을 칠하지 않는다 */}
