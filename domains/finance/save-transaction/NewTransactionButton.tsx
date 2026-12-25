@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import type { FinanceCategoryType } from '@domains/finance/model/types'
-import { TransactionFormDialog } from './TransactionFormDialog'
+import { LazyTransactionFormDialog, usePreloadTransactionFormDialog } from './LazyTransactionFormDialog'
 
 interface Props {
   type: FinanceCategoryType
@@ -14,6 +14,7 @@ interface Props {
 // 등록 날짜 상한(이번 달 말일)은 TransactionFormDialog가 직접 정한다
 export function NewTransactionButton({ type, className }: Props) {
   const [open, setOpen] = useState(false)
+  usePreloadTransactionFormDialog()
 
   return (
     <>
@@ -24,7 +25,7 @@ export function NewTransactionButton({ type, className }: Props) {
       {/* CategoryManager 등 다른 CRUD 다이얼로그와 동일하게 조건부 마운트 — 항상 마운트해두면
           내부 useState(날짜·카테고리·금액·메모)가 다음 열림에도 초기화되지 않고 이전 입력값이 남는다. */}
       {open && (
-        <TransactionFormDialog
+        <LazyTransactionFormDialog
           open
           onClose={() => setOpen(false)}
           type={type}
