@@ -23,7 +23,7 @@ import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareTo
 import type { CategoryIndex } from '@domains/finance/lib/categoryIndex'
 import type { FinanceCategory, FinanceCategoryType, FinanceTransaction } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
-import { TransactionFormDialog } from '@domains/finance/save-transaction/TransactionFormDialog'
+import { LazyTransactionFormDialog } from '@domains/finance/save-transaction/LazyTransactionFormDialog'
 import { FinanceRecordMobileList, FinanceRecordTable, SORT_OPTIONS } from './FinanceRecordRows'
 import type { SortKey, TransactionRowContext } from './FinanceRecordRows'
 
@@ -151,7 +151,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
       )}
 
       {editDialog.target && (
-        <TransactionFormDialog
+        <LazyTransactionFormDialog
           open
           onClose={editDialog.close}
           type={type}
@@ -160,7 +160,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
       )}
 
       {duplicateDialog.target && (
-        <TransactionFormDialog
+        <LazyTransactionFormDialog
           open
           onClose={duplicateDialog.close}
           type={type}
