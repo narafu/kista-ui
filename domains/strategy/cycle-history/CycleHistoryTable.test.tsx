@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import { renderApp as render } from '@testing/renderApp'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import type { CycleHistoryItem } from '@domains/strategy/trade/model/types'
 import { CycleHistoryTable } from './CycleHistoryTable'
 
@@ -42,6 +42,9 @@ const itemB: CycleHistoryItem = {
 }
 
 describe('CycleHistoryTable', () => {
+  // 필터를 주소에 두므로 테스트마다 비운다
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('shows the emptyIdMessage state instead of querying when id is undefined and emptyIdMessage is provided', () => {
     const useHistoryQuery = vi.fn(makeHook({ cycleHistory: [] }))
     render(
@@ -65,6 +68,7 @@ describe('CycleHistoryTable', () => {
   })
 
   it('shows an empty state when there is no history', () => {
+    window.history.replaceState(null, '', '/?cycRange=all')
     const useHistoryQuery = makeHook({ cycleHistory: [] })
     render(<CycleHistoryTable title="잔고 이력" id="account-1" useHistoryQuery={useHistoryQuery} />)
 
@@ -141,5 +145,11 @@ describe('CycleHistoryTable', () => {
     expect(mobileBadge.closest('li')).toHaveTextContent('예수금 $1,500.00')
     // 날짜 rowSpan 셀이 있는 그룹 첫 행이라 예수금이 한 칸 뒤다
     expect(desktopCell.closest('tr')!.cells[4]).toHaveTextContent('$1,500.00')
+  })
+
+  it('기간이 걸려 있으면(기본 7일 포함) 빈 문구가 그 기간의 일임을 밝힌다', () => {
+    render(<CycleHistoryTable title="잔고 이력" id="account-1" useHistoryQuery={makeHook({ cycleHistory: [] })} />)
+
+    expect(screen.getByText('해당 기간에 잔고 이력이 없습니다.')).toBeInTheDocument()
   })
 })

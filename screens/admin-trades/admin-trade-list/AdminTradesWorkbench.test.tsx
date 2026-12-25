@@ -413,4 +413,10 @@ describe('AdminTradesWorkbench', () => {
     expect(screen.queryByRole('button', { name: '전략 재개' })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: '전략 일시중지' })).not.toBeInTheDocument()
   })
+
+  it.each([[{ range: 'LAST_7_DAYS' as const }, '해당 기간에 거래 내역이 없습니다.'], [{ range: 'ALL' as const }, '거래 내역이 없습니다.']])('빈 문구는 걸린 기간을 밝힌다(%o)', async (period, message) => {
+    mockApi({ 'GET /api/admin/trades': { items: [], hasMore: false }, 'GET /api/admin/users': { items: [], hasMore: false } })
+    renderWorkbench({ period })
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
 })
