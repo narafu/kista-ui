@@ -8,14 +8,15 @@ import { DcaConditionsSection } from './DcaConditionsSection'
 import { buildDcaRuleDefaults, dcaRuleSchema, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 import { testMeta } from '@domains/meta/__fixtures__/testMeta'
 
-function Harness({ direction = 'BUY', meta = testMeta, conditions = [] }: { direction?: 'BUY' | 'SELL'; meta?: typeof testMeta; conditions?: DcaRuleFormValues['conditions'] }) {
+function Harness({ direction = 'BUY', meta = testMeta, conditions = [], orderType = 'MOO' }: { direction?: 'BUY' | 'SELL'; meta?: typeof testMeta; conditions?: DcaRuleFormValues['conditions']; orderType?: DcaRuleFormValues['orderType'] }) {
   const form = useForm<DcaRuleFormValues>({
     resolver: zodResolver(dcaRuleSchema),
-    defaultValues: { ...buildDcaRuleDefaults(direction), amount: 100, conditions },
+    defaultValues: { ...buildDcaRuleDefaults(direction), amount: 100, conditions, orderType },
   })
   return (
     <MetaProvider meta={meta}>
       <button type="button" onClick={() => void form.trigger()}>검증</button>
+      <button type="button" onClick={() => form.setValue('orderType', 'MOC')}>종가로 변경</button>
       <DcaConditionsSection form={form} direction={direction} indicators={['AVG_PRICE', 'SMA', 'RSI', 'FEAR_GREED']} />
     </MetaProvider>
   )
@@ -54,6 +55,16 @@ describe('DcaConditionsSection', () => {
     expect(screen.getByText('전일 종가가 200일 이동평균 이상일 때 주문')).toBeInTheDocument()
     expect(screen.getByText('직전 거래일 RSI(14)가 30 미만일 때 주문')).toBeInTheDocument()
     expect(screen.getByText('주문 시점 공포탐욕지수와 비교, 0~100 입력')).toBeInTheDocument()
+  })
+  it('공포탐욕지수 조건은 주문 방식에 따라 기준 시점을 다르게 알린다', () => {
+    render(<Harness conditions={[
+      { indicator: 'FEAR_GREED', operator: 'LTE', threshold: 25, smaPeriod: null },
+      { indicator: 'FEAR_GREED', operator: 'LTE', threshold: null, smaPeriod: null },
+    ]} />)
+    expect(screen.getByText('주문 시점 공포탐욕지수가 25 이하일 때 주문')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '종가로 변경' }))
+    expect(screen.getByText('직전 미국 장 마감 공포탐욕지수가 25 이하일 때 주문')).toBeInTheDocument()
+    expect(screen.getByText('직전 미국 장 마감 공포탐욕지수와 비교, 0~100 입력')).toBeInTheDocument()
   })
   it('조건 라벨, 체결 기준 캡션 없음', () => {
     render(<Harness />)
