@@ -59,7 +59,7 @@ export function PrivacyOrderFields({ control, prefix = '', showKind = true, comp
       <FormField control={control} name={`${prefix}price`} id={`${prefix}price`} label={label('가격')} required className={cls}>
         {(f) => <Input {...f} type="number" step="0.01" min="0.01" disabled={disabled} size={size} />}
       </FormField>
-      <FormField control={control} name={`${prefix}quantity`} id={`${prefix}quantity`} label={label(quantityRequired ? '수량' : '수량 (없으면 비움)')} required={quantityRequired} className={cls}>
+      <FormField control={control} name={`${prefix}quantity`} id={`${prefix}quantity`} label={label(quantityRequired ? '수량' : '수량 (비우면 잔량 전부 매도)')} required={quantityRequired} className={cls}>
         {(f) => <Input {...f} type="number" step="1" min="1" disabled={disabled} size={size} />}
       </FormField>
     </>

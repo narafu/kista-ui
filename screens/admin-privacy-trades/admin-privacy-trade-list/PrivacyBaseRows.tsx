@@ -17,8 +17,15 @@ import type { AdminPrivacyBase, AdminPrivacyOrder } from '@domains/admin/privacy
 // 필요한 카테고리만 좁힌 labelOf (MetaProvider.labelOf를 그대로 넘길 수 있다)
 type OrderLabelOf = (category: 'orderDirections' | 'orderTypes', code: string) => string
 
+// 수량이 빈 매도는 "수량 없음"이 아니라 앞선 매도를 뺀 잔량을 모두 파는 주문이다
+function quantityText(order: AdminPrivacyOrder): string | null {
+  if (order.quantity != null) return fmtShares(order.quantity)
+  return order.direction === 'SELL' ? '잔량 전부' : null
+}
+
 export function describeOrder(order: AdminPrivacyOrder, labelOf: OrderLabelOf): string {
-  const qty = order.quantity == null ? '' : ` × ${fmtShares(order.quantity)}`
+  const text = quantityText(order)
+  const qty = text ? ` × ${text}` : ''
   return `${labelOf('orderDirections', order.direction)} ${labelOf('orderTypes', order.orderType)} $${fmtUsd(order.price)}${qty}`
 }
 
@@ -160,7 +167,7 @@ function OrderDetailsTable({
             </TableDataCell>
             <TableDataCell className={cn(ORDER_DETAILS_CELL_CLASS, 'text-muted-foreground')}>{labelOf('orderTypes', o.orderType)}</TableDataCell>
             <TableDataCell className={cn(ORDER_DETAILS_CELL_CLASS, 'tabular-nums whitespace-nowrap')}>${fmtUsd(o.price)}</TableDataCell>
-            <TableDataCell className={cn(ORDER_DETAILS_CELL_CLASS, 'tabular-nums whitespace-nowrap')}>{o.quantity == null ? '-' : fmtShares(o.quantity)}</TableDataCell>
+            <TableDataCell className={cn(ORDER_DETAILS_CELL_CLASS, 'tabular-nums whitespace-nowrap')}>{quantityText(o) ?? '-'}</TableDataCell>
             <TableDataCell className={cn(ORDER_DETAILS_CELL_CLASS, 'whitespace-nowrap')}>
               <span className="inline-flex items-center gap-1.5">
                 <IconButton
