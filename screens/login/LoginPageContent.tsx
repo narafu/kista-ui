@@ -122,10 +122,6 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
         {pending === 'login' ? '카카오 연결 중…' : '다른 카카오 계정으로 로그인'}
       </button>
 
-      <div className="mt-2 text-center text-sm text-muted-foreground">
-        가입 시 서비스 약관 및 개인정보 처리방침에 동의합니다.
-      </div>
-
       {/* 비회원도 시장 패널은 볼 수 있다 — 로그인 화면이 막다른 길이 되지 않게 대시보드로 돌아가는 길을 둔다 */}
       <Link
         href="/dashboard"
