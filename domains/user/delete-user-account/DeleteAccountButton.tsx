@@ -42,7 +42,7 @@ export function DeleteAccountButton() {
         title={<span className="text-destructive">정말 탈퇴하시겠습니까?</span>}
         description={
           <>
-            {DELETED_DATA}이 즉시 삭제되며 복구할 수 없습니다. 계속하려면 <strong className="text-foreground">{CONFIRM_TEXT}</strong>를 입력하세요.
+            {DELETED_DATA}이 삭제되며 복구할 수 없습니다. 계속하려면 <strong className="text-foreground">{CONFIRM_TEXT}</strong>를 입력하세요.
           </>
         }
         typeToConfirm={CONFIRM_TEXT}
@@ -52,7 +52,7 @@ export function DeleteAccountButton() {
         pending={blocked}
       />
       <p className="text-sm text-muted-foreground mt-2">
-        탈퇴 시 {DELETED_DATA}이 즉시 삭제됩니다.
+        탈퇴하면 {DELETED_DATA}이 삭제됩니다.
       </p>
     </>
   )

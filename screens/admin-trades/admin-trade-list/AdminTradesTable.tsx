@@ -1,8 +1,9 @@
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { fmtDate, fmtMoney, fmtShares } from '@shared/lib/format'
+import { fmtDate, fmtMoney } from '@shared/lib/format'
 import { toCurrency } from '@shared/lib/api-schema'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
 import { orderStatusBadgeClass } from '@domains/strategy/order/model/status-badge'
+import { OrderQuantity } from '@domains/strategy/order/ui/OrderQuantity'
 import { Badge } from '@shared/ui/Badge'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import type { LoadMore } from '@shared/ui/data-list/LoadMoreButton'
@@ -19,6 +20,7 @@ interface Props {
 
 export function AdminTradesTable({ trades, isLoading, isError, error, empty, loadMore }: Props) {
   const { labelOf } = useMeta()
+  const money = (t: AdminTrade, value: number) => fmtMoney(value, toCurrency(t.currency) ?? 'USD')
   const columns: DataListColumn<AdminTrade>[] = [
     { key: 'owner', header: '소유자', className: 'font-medium whitespace-nowrap', cell: (t) => t.ownerNickname ?? '-' },
     { key: 'strategy', header: '전략', className: 'whitespace-nowrap text-muted-foreground', cell: (t) => (t.strategyType ? labelOf('strategyTypes', t.strategyType) : '-') },
@@ -31,8 +33,9 @@ export function AdminTradesTable({ trades, isLoading, isError, error, empty, loa
       cell: (t) => <Badge tone="none" size="sm" className={directionBadgeClass(t.direction)}>{labelOf('orderDirections', t.direction)}</Badge>,
     },
     { key: 'orderType', header: '유형', className: 'whitespace-nowrap text-muted-foreground', cell: (t) => labelOf('orderTypes', t.orderType) },
-    { key: 'price', header: '가격', numeric: true, cell: (t) => fmtMoney(t.price, toCurrency(t.currency) ?? 'USD') },
-    { key: 'quantity', header: '수량', numeric: true, cell: (t) => fmtShares(t.quantity) },
+    { key: 'price', header: '주문가', numeric: true, cell: (t) => money(t, t.price) },
+    { key: 'filledPrice', header: '체결가', numeric: true, cell: (t) => (t.filledPrice != null ? money(t, t.filledPrice) : '-') },
+    { key: 'quantity', header: '수량', numeric: true, cell: (t) => <OrderQuantity o={t} /> },
     {
       key: 'status',
       header: '상태',

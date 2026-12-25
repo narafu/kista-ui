@@ -45,7 +45,7 @@ export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) 
         description={
           <>
             <strong className="font-semibold text-foreground">{nickname}</strong> 회원을 탈퇴 처리합니다.{' '}
-            계좌·전략·거래 데이터가 즉시 삭제되며 복구할 수 없습니다.
+            계좌·전략·거래 데이터가 삭제되며 복구할 수 없습니다.
           </>
         }
         confirmLabel="탈퇴 처리"

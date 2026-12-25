@@ -4,6 +4,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useAwaitsClose, useStrategyOrdersQuery } from '@domains/strategy/order/hooks/useStrategyOrdersQuery'
 import { orderStatusBadgeClass } from '@domains/strategy/order/model/status-badge'
+import { OrderQuantity } from '@domains/strategy/order/ui/OrderQuantity'
 import { type StrategyOrder } from '@domains/strategy/order/model/types'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
 import { RangeFilterControls } from '@domains/meta/ui/RangeFilterControls'
@@ -11,7 +12,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { Badge } from '@shared/ui/Badge'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
-import { fmtDate, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
+import { fmtDate, fmtUsd } from '@shared/lib/format'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 import { useUrlRange, useUrlState } from '@shared/lib/hooks/use-url-state'
 import { ALL_FILTER_VALUE, HAS_FILL_FILTER_VALUE, OrderHistoryFilters, type OrderHistoryFilterValue } from './OrderHistoryFilters'
@@ -21,18 +22,6 @@ const FILL_FILTERS: OrderHistoryFilterValue[] = [HAS_FILL_FILTER_VALUE, 'FILLED'
 
 interface Props {
   strategyId: string
-}
-
-// 체결 수량이 있으면 체결/주문 수량, 없거나 0이면(장중 취소 후 미체결 포함) 주문 수량
-export function OrderQuantity({ o }: { o: { quantity: number; filledQuantity?: number | null } }) {
-  if (!o.filledQuantity) return <>{fmtShares(o.quantity)}</>
-  return (
-    <span>
-      {o.filledQuantity === o.quantity
-        ? <span className="font-medium">{fmtShares(o.filledQuantity)}</span>
-        : <><span className="font-medium">{fmtQuantity(o.filledQuantity)}</span><span className="text-muted-foreground text-xs">/{fmtShares(o.quantity)}</span></>}
-    </span>
-  )
 }
 
 export function StrategyOrderHistory({ strategyId }: Props) {
