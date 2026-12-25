@@ -21,10 +21,10 @@ function renderWithChannel(notificationChannel: string) {
 }
 
 describe('FcmBridge', () => {
-  it('FCM 채널이면 FCM provider들을 마운트한다', () => {
+  it('FCM 채널이면 FCM provider들을 마운트한다', async () => {
     renderWithChannel('FCM')
-    expect(screen.getByTestId('fcm-auto-register')).toBeInTheDocument()
-    expect(screen.getByTestId('fcm-foreground-listener')).toBeInTheDocument()
+    expect(await screen.findByTestId('fcm-auto-register')).toBeInTheDocument()
+    expect(await screen.findByTestId('fcm-foreground-listener')).toBeInTheDocument()
   })
 
   it('TELEGRAM 채널이면 아무것도 렌더링하지 않는다', () => {
