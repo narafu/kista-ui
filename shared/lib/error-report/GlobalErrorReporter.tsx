@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect } from 'react'
+import { unstable_rethrow } from 'next/navigation'
 import { reportClientError } from './client'
 import { toClientErrorInput } from './toClientErrorInput'
 
@@ -16,6 +17,17 @@ const EXTENSION_URL = /(?:chrome|moz|safari-web)-extension:\/\//
 function isExtensionNoise(stack: string | null | undefined, filename = ''): boolean {
   const where = `${filename}\n${stack ?? ''}`
   return EXTENSION_URL.test(where) && !where.includes(location.origin)
+}
+
+// notFound()·redirect()는 오류가 아니라 화면 전환이다. 로딩 화면을 보낸 뒤 404가 되면 React가 다시 그리며 같은 digest의
+// 복구 오류(#419)를 window로 던진다 — Next가 내부 오류만 다시 던지는 unstable_rethrow로 알아본다
+function isNextControlFlow(thrown: unknown): boolean {
+  try {
+    unstable_rethrow(thrown)
+    return false
+  } catch {
+    return true
+  }
 }
 
 function report(input: ReturnType<typeof toClientErrorInput>, filename?: string) {
@@ -62,10 +74,11 @@ export function GlobalErrorReporter() {
   useEffect(() => {
     const onError = (event: ErrorEvent) => {
       // 교차 출처 "Script error."·리소스 로드 실패는 error 객체가 없어 정보가 없다
-      if (!event.error) return
+      if (!event.error || isNextControlFlow(event.error)) return
       report(toClientErrorInput(event.error, { pathname: location.pathname, source: 'window' }), event.filename)
     }
     const onRejection = (event: PromiseRejectionEvent) => {
+      if (isNextControlFlow(event.reason)) return
       report(toClientErrorInput(event.reason, { pathname: location.pathname, source: 'rejection' }, 'UnhandledRejection'))
     }
     window.addEventListener('error', onError)
