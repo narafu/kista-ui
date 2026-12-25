@@ -3,6 +3,10 @@
 import { MeterBar } from '@shared/ui/MeterBar'
 import { ROW_BUTTON_CLASS } from '@shared/ui/rowButtonStyles'
 import { useState } from 'react'
+import { toast } from 'sonner'
+import { $api } from '@shared/api/client'
+import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -14,8 +18,9 @@ import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBudgetProgressQuery } from '@domains/finance/hooks/useFinanceQueries'
-import type { BudgetProgressNode, FlowType } from '@domains/finance/model/types'
+import type { BudgetProgressNode, FinanceBudget, FlowType } from '@domains/finance/model/types'
 import type { Period } from '@domains/finance/lib/period'
+import { budgetPeriodText } from '@domains/finance/lib/budgetPeriod'
 import { DELETED_CATEGORY_SUFFIX } from '@domains/finance/lib/categoryIndex'
 
 interface Props {
@@ -29,7 +34,8 @@ interface Props {
   // 카테고리 행 클릭 — 아래 거래내역 목록을 그 카테고리(하위 포함)로 필터한다. 상태는 FlowPageView(app)가 소유.
   onCategorySelect: (categoryId: string) => void
   // 카테고리 목록(활성)에 있는가 — 서버는 삭제된 카테고리의 예산·실적도 집계에 넣는다. 없는 것은 이름에 "(삭제됨)"을 붙이고
-  // 필터·예산 추가를 막는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404)
+  // 필터·예산 추가를 막는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404).
+  // 남은 예산은 여기서만 지울 수 있다 — 예산 응답에 유형이 없어 예산 관리 목록에는 싣지 못한다
   isKnownCategory: (categoryId: string) => boolean
 }
 
@@ -121,6 +127,18 @@ interface BudgetTreeRowProps {
   isKnownCategory: (categoryId: string) => boolean
   overIsGood: boolean
   showUnused: boolean
+  // 삭제된 카테고리에 남은 예산(예산 id → 예산). 받기 전이면 undefined라 삭제 버튼을 두지 않는다
+  leftoverBudgets?: ReadonlyMap<string, FinanceBudget>
+  onDeleteBudget: (target: LeftoverBudget) => void
+}
+
+interface LeftoverBudget {
+  budget: FinanceBudget
+  categoryName: string
+}
+
+function hasLeftoverBudget(nodes: BudgetProgressNode[], isKnownCategory: (categoryId: string) => boolean): boolean {
+  return nodes.some((node) => (!!node.budgetId && !isKnownCategory(node.categoryId)) || hasLeftoverBudget(node.children, isKnownCategory))
 }
 
 // 실적이 0원인 서브트리(자기와 모든 하위가 0원) — 기본으로 접어 쓴 항목이 먼저 보이게 한다
@@ -132,9 +150,11 @@ function countUnused(nodes: BudgetProgressNode[]): number {
   return nodes.reduce((sum, node) => sum + (isUnused(node) ? 1 : countUnused(node.children)), 0)
 }
 
-function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused }: BudgetTreeRowProps) {
+function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused, leftoverBudgets, onDeleteBudget }: BudgetTreeRowProps) {
   if (!showUnused && isUnused(node)) return null
   const known = isKnownCategory(node.categoryId)
+  // 행의 할당은 그 카테고리 예산의 합이고 budgetId는 그중 하나(시작일이 가장 늦은 것)다 — 어느 예산을 지우는지 확인창이 밝힌다
+  const leftover = node.budgetId ? leftoverBudgets?.get(node.budgetId) : undefined
   const indent = INDENT_BY_DEPTH[Math.min(node.depth, INDENT_BY_DEPTH.length - 1)]
   const bar = (
     <BreakdownBar
@@ -155,10 +175,18 @@ function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused
           <span className="sr-only">내역 보기</span>
         </button>
       ) : (
-        <div className={cn('px-1 py-0.5', indent)}>{bar}</div>
+        // 모바일은 버튼을 아랫줄에 둔다 — 한 줄이면 이름이 한 글자로 줄어든다
+        <div className={cn('flex flex-col items-end gap-1.5 px-1 py-0.5 sm:flex-row sm:items-center sm:gap-2', indent)}>
+          <div className="w-full min-w-0 sm:flex-1">{bar}</div>
+          {leftover && (
+            <Button type="button" variant="destructive" size="sm" aria-label={`${node.categoryName} 예산 삭제`} className="shrink-0" onClick={() => onDeleteBudget({ budget: leftover, categoryName: node.categoryName })}>
+              예산 삭제
+            </Button>
+          )}
+        </div>
       )}
       {node.children.map((child) => (
-        <BudgetTreeRow key={child.categoryId} node={child} onSelect={onSelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} />
+        <BudgetTreeRow key={child.categoryId} node={child} onSelect={onSelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} leftoverBudgets={leftoverBudgets} onDeleteBudget={onDeleteBudget} />
       ))}
     </>
   )
@@ -169,6 +197,8 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
   // 예산 미설정 카테고리 빠른 등록 대상 — 닫힘 애니메이션 동안 본문이 바뀌지 않게 닫혀도 남겨 둔다
   const [addCategoryId, setAddCategoryId] = useState<string>()
   const [addOpen, setAddOpen] = useState(false)
+  const deleteDialog = useConfirmDialog<LeftoverBudget>()
+  const deleteMutation = $api.useMutation('delete', '/api/finance/budgets/{id}')
   usePreloadBudgetFormDialog()
   // 0원(아직 안 쓴) 예산 항목 펼침 — 그 순간만 의미 있는 화면 상태라 URL이 아니라 useState
   const [showUnused, setShowUnused] = useState(false)
@@ -177,6 +207,8 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
   const progressQuery = useBudgetProgressQuery(type, period, { enabled: !isLoading })
   const budgetTree = progressQuery.data?.nodes ?? []
   const unbudgeted = progressQuery.data?.unbudgeted ?? []
+  const budgetsQuery = $api.useQuery('get', '/api/finance/budgets', undefined, { enabled: hasLeftoverBudget(budgetTree, isKnownCategory) })
+  const leftoverBudgets = budgetsQuery.data && new Map(budgetsQuery.data.items.map((budget) => [budget.id, budget]))
   const unusedCount = countUnused(budgetTree)
   // 전체 합계는 서버 총계를 그대로 그린다. 실적은 예산 미설정 내역까지 포함해 요약 카드의 합계와 같다.
   // 예산이 하나도 없으면 비교할 대상이 없어 두지 않는다
@@ -216,7 +248,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
             ) : (
               <div className="space-y-2">
                 {budgetTree.map((node) => (
-                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} />
+                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} leftoverBudgets={leftoverBudgets} onDeleteBudget={deleteDialog.request} />
                 ))}
                 {unusedCount > 0 && (
                   <div className="flex justify-center pt-2">
@@ -271,6 +303,22 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
           </div>
         )}
       </div>
+      {deleteDialog.target && (
+        <ConfirmDialog
+          open
+          onOpenChange={deleteDialog.onOpenChange}
+          title="예산을 삭제하시겠습니까?"
+          description={
+            <>
+              {deleteDialog.target.categoryName} 예산({budgetPeriodText(deleteDialog.target.budget)}, <Amount value={deleteDialog.target.budget.amount} currency="KRW" />)을 삭제합니다.{' '}
+              {deleteDialog.target.budget.groupId ? '그룹에 공유된 예산이라 다른 구성원에게서도 사라집니다. ' : ''}삭제한 예산은 복구할 수 없습니다.
+            </>
+          }
+          mutation={deleteMutation}
+          variables={{ params: { path: { id: deleteDialog.target.budget.id } } }}
+          onSuccess={() => toast.success('예산을 삭제했습니다')}
+        />
+      )}
       <LazyBudgetFormDialog type={type} target={{ mode: 'create' }} open={addOpen} onClose={() => setAddOpen(false)} defaultCategoryId={addCategoryId} />
     </Surface>
   )

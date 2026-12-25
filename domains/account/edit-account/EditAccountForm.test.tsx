@@ -3,6 +3,7 @@ import userEvent from '@testing-library/user-event'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
+import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -17,16 +18,39 @@ const meritzAccount: Account = { id: 'm1', nickname: '메리츠', accountNoMaske
 const base = { 'GET /api/accounts': { items: [] } as never }
 const expiryLabel = /^API 키 만료일/
 
+// 페이지가 서버에서 채워 넘기는 단건 캐시 자리
+function renderForm(target: Account, { queryClient = createQueryClient(), nickname = target.nickname } = {}) {
+  queryClient.setQueryData($api.queryOptions('get', '/api/accounts/{id}', { params: { path: { id: target.id } } }).queryKey, target)
+  return renderApp(<EditAccountForm accountId={target.id} nickname={nickname} />, { queryClient })
+}
+
 describe('EditAccountForm', () => {
+  it('캐시에 옛 별칭이 남아 있어도 페이지가 서버에서 받은 별칭으로 연다', () => {
+    mockApi({})
+    renderForm(account, { nickname: '다른 기기에서 바꾼 별칭' })
+    expect(screen.getByLabelText('계좌 별칭')).toHaveValue('다른 기기에서 바꾼 별칭')
+  })
+  it('키를 재등록하면 만료일 안내가 새 만료일로 바뀐다', async () => {
+    const before: Account = { ...account, apiKeyExpiry: { status: 'EXPIRING', expiresOn: '2026-12-30' } }
+    const after: Account = { ...before, apiKeyExpiry: { status: 'NONE', expiresOn: '2027-12-25' } }
+    mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': after })
+    renderForm(before)
+    expect(screen.getByText(/지금 만료일은 2026/)).toBeInTheDocument()
+    await userEvent.type(screen.getByLabelText('Client ID'), 'new-key-1234')
+    await userEvent.type(screen.getByLabelText('Client Secret'), 'new-secret-1234')
+    await userEvent.click(screen.getByRole('button', { name: 'API 키 재등록' }))
+    expect(await screen.findByText(/지금 만료일은 2027/)).toBeInTheDocument()
+  })
+
   it('메리츠 계좌는 계좌번호 입력을 보여주지 않는다', () => {
     mockApi({})
-    renderApp(<EditAccountForm account={meritzAccount} />)
+    renderForm(meritzAccount)
     expect(screen.queryByLabelText('계좌번호')).not.toBeInTheDocument()
   })
 
   it('키 재등록은 새 App Key·App Secret을 보낸다', async () => {
-    const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': { id: 'm1' } as never })
-    renderApp(<EditAccountForm account={meritzAccount} />)
+    const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': meritzAccount })
+    renderForm(meritzAccount)
     await userEvent.type(screen.getByLabelText('App Key'), 'new-key-1234')
     await userEvent.type(screen.getByLabelText('App Secret'), 'new-secret-1234')
     await userEvent.click(screen.getByRole('button', { name: 'API 키 재등록' }))
@@ -38,8 +62,8 @@ describe('EditAccountForm', () => {
   })
 
   it('비밀 키를 보이게 해 둔 채 재등록해도 다음 입력은 다시 가려진다', async () => {
-    mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': { id: 'm1' } as never })
-    renderApp(<EditAccountForm account={meritzAccount} />)
+    mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': meritzAccount })
+    renderForm(meritzAccount)
     await userEvent.type(screen.getByLabelText('App Key'), 'new-key-1234')
     await userEvent.type(screen.getByLabelText('App Secret'), 'new-secret-1234')
     await userEvent.click(screen.getByRole('button', { name: '비밀 키 보기' }))
@@ -50,8 +74,8 @@ describe('EditAccountForm', () => {
   })
 
   it('키·시크릿이 비어 있으면 제출 시 필드 오류가 보이고 요청이 나가지 않는다', async () => {
-    const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': { id: 'm1' } as never })
-    renderApp(<EditAccountForm account={meritzAccount} />)
+    const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': meritzAccount })
+    renderForm(meritzAccount)
     const submit = screen.getByRole('button', { name: 'API 키 재등록' })
     expect(submit).toBeEnabled()
     await userEvent.click(submit)
@@ -61,7 +85,7 @@ describe('EditAccountForm', () => {
 
   it('추정 만료일 broker(TOSS)는 만료일 입력란을 보여주고 내일(KST)을 min으로 둔다', () => {
     mockApi({})
-    renderApp(<EditAccountForm account={account} />)
+    renderForm(account)
     // 계좌 정보의 만료일은 하나, 키 재등록 카드는 "새 키 만료일"로 따로 부른다
     const input = screen.getByLabelText(expiryLabel)
     expect(input).toHaveAttribute('min', kstTomorrow())
@@ -71,7 +95,7 @@ describe('EditAccountForm', () => {
 
   it('만료일을 입력하지 않으면 저장 바디에 apiKeyExpiresOn이 없다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}': account as never })
-    renderApp(<EditAccountForm account={{ ...account, apiKeyExpiresAt: '2020-01-01T00:00:00+09:00' }} />)
+    renderForm({ ...account, apiKeyExpiresAt: '2020-01-01T00:00:00+09:00' })
     await userEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
     expect(requests.find((r) => r.method === 'PUT')).toMatchObject({ path: '/api/accounts/acc-1', body: { nickname: '메인 계좌' } })
@@ -79,7 +103,7 @@ describe('EditAccountForm', () => {
 
   it('만료일을 입력하면 저장 바디에 포함한다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}': account as never })
-    renderApp(<EditAccountForm account={account} />)
+    renderForm(account)
     await userEvent.type(screen.getByLabelText(expiryLabel), '2027-03-01')
     await userEvent.click(screen.getByRole('button', { name: '저장' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
@@ -88,7 +112,7 @@ describe('EditAccountForm', () => {
 
   it('키 재등록 시 만료일을 입력했을 때만 apiKeyExpiresOn을 보낸다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}/credentials': account as never })
-    renderApp(<EditAccountForm account={account} />)
+    renderForm(account)
     await userEvent.type(screen.getByLabelText('Client ID'), 'new-key-1234')
     await userEvent.type(screen.getByLabelText('Client Secret'), 'new-secret-1234')
     await userEvent.click(screen.getByRole('button', { name: 'API 키 재등록' }))
@@ -107,13 +131,13 @@ describe('EditAccountForm', () => {
 
   it('모의계좌는 키 재등록 섹션이 없다', () => {
     mockApi({})
-    renderApp(<EditAccountForm account={{ ...meritzAccount, broker: 'MOCK', accountNoMasked: '****1234' }} />)
+    renderForm({ ...meritzAccount, broker: 'MOCK', accountNoMasked: '****1234' })
     expect(screen.queryByRole('button', { name: 'API 키 재등록' })).not.toBeInTheDocument()
   })
 
   it('저장하면 앞뒤 공백을 뗀 별칭을 PUT하고 토스트 후 상세로 이동한다', async () => {
     const { requests } = mockApi({ ...base, 'PUT /api/accounts/{id}': account as never })
-    renderApp(<EditAccountForm account={account} />)
+    renderForm(account)
     const input = screen.getByLabelText('계좌 별칭')
     await userEvent.clear(input)
     await userEvent.type(input, '  새 별칭  ')
@@ -125,7 +149,7 @@ describe('EditAccountForm', () => {
 
   it('별칭이 비어 있으면 요청을 보내지 않는다', async () => {
     const { requests } = mockApi({})
-    renderApp(<EditAccountForm account={account} />)
+    renderForm(account)
     await userEvent.clear(screen.getByLabelText('계좌 별칭'))
     await userEvent.click(screen.getAllByRole('button', { name: '저장' })[0])
     expect(requests).toHaveLength(0)
@@ -133,7 +157,7 @@ describe('EditAccountForm', () => {
 
   it('영구 삭제는 별칭을 정확히 입력해야 켜진다', async () => {
     const { requests } = mockApi({ ...base, 'DELETE /api/accounts/{id}': undefined as never })
-    renderApp(<EditAccountForm account={account} />)
+    renderForm(account)
 
     await userEvent.click(screen.getByText('계좌 삭제'))
     const confirmInput = screen.getByPlaceholderText(account.nickname)
@@ -160,7 +184,7 @@ describe('EditAccountForm', () => {
     const queryClient = createQueryClient()
     // 종속 조회 무효화는 hook이 기다린다 — 다시 받기가 실패해도 삭제는 성공으로 보고 이동한다
     const invalidate = vi.spyOn(queryClient, 'invalidateQueries').mockRejectedValueOnce(new Error('stats refetch failed'))
-    renderApp(<EditAccountForm account={account} />, { queryClient })
+    renderForm(account, { queryClient })
 
     await userEvent.click(screen.getByText('계좌 삭제'))
     await userEvent.type(screen.getByPlaceholderText(account.nickname), account.nickname)
@@ -177,7 +201,7 @@ describe('EditAccountForm', () => {
     // 무효화가 끝나지 않는 동안(이동 전)을 만든다
     const gate = new Promise<void>(() => {})
     vi.spyOn(queryClient, 'invalidateQueries').mockReturnValue(gate)
-    renderApp(<EditAccountForm account={account} />, { queryClient })
+    renderForm(account, { queryClient })
 
     await userEvent.click(screen.getByText('계좌 삭제'))
     await userEvent.type(screen.getByPlaceholderText(account.nickname), account.nickname)

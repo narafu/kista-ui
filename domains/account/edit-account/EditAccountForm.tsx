@@ -4,6 +4,7 @@ import { SectionTitle } from '@shared/ui/SectionTitle'
 import { useState } from 'react'
 import { useRouter } from 'next/navigation'
 import { toast } from 'sonner'
+import { $api } from '@shared/api/client'
 import { z } from 'zod'
 import { AlertTriangle } from 'lucide-react'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
@@ -21,11 +22,12 @@ import { useAppForm } from '@shared/ui/form/useAppForm'
 import { isEstimatedExpiry, kstTomorrow } from '@domains/account/model/apiKeyExpiry'
 import { useUpdateAccountMutation, useDeleteAccountMutation } from '@domains/account/hooks/useAccountMutations'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import type { Account } from '@domains/account/model/types'
 import { CredentialsCard } from './CredentialsCard'
 
 interface Props {
-  account: Account
+  accountId: string
+  // 페이지가 서버에서 막 받은 별칭 — 브라우저 캐시에 옛 값이 남아 있으면 첫 렌더가 그 값이라, 그대로 저장하면 다른 기기에서 바꾼 별칭을 되돌린다
+  nickname: string
 }
 
 const schema = z.object({
@@ -33,7 +35,9 @@ const schema = z.object({
   apiKeyExpiresOn: z.string(),
 })
 
-export function EditAccountForm({ account }: Props) {
+export function EditAccountForm({ accountId, nickname }: Props) {
+  // 페이지가 서버에서 채운 단건 캐시를 읽는다 — 키를 재등록하면 만료일 안내가 새 값으로 바뀐다
+  const { data: account } = $api.useSuspenseQuery('get', '/api/accounts/{id}', { params: { path: { id: accountId } } })
   const [isDeleteOpen, setIsDeleteOpen] = useState(false)
   // 삭제 성공 뒤 목록으로 이동하기 전까지 다이얼로그가 열려 있어 확인이 다시 눌리지 않게 잠근다. 실패하면 켜지지 않는다
   const [leaving, setLeaving] = useState(false)
@@ -45,7 +49,7 @@ export function EditAccountForm({ account }: Props) {
   const form = useAppForm({
     schema,
     // 저장된 추정 만료일은 미리 채우지 않는다 — 과거 날짜가 그대로 전송돼 별칭 수정까지 실패하는 걸 막는다
-    defaultValues: { nickname: account.nickname, apiKeyExpiresOn: '' },
+    defaultValues: { nickname, apiKeyExpiresOn: '' },
     mutation: updateMutation,
     toPayload: ({ nickname, apiKeyExpiresOn }) => ({
       params: { path: { id: account.id } },

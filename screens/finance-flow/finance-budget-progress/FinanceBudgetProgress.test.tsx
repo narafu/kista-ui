@@ -249,14 +249,47 @@ describe('FinanceBudgetProgress 삭제된 카테고리', () => {
     mockProgress(
       [node('gone-budget', '외식', 100, 40)],
       [{ categoryId: 'food', categoryName: '식비', amount: 30 }, { categoryId: 'gone', categoryName: '간식', amount: 20 }],
+      { 'GET /api/finance/budgets': { items: [] } },
     )
     renderWidget({ onCategorySelect, isKnownCategory: (id) => id === 'food' })
 
     expect(await screen.findByText('외식 (삭제됨)')).toBeInTheDocument()
     expect(screen.getByText('간식 (삭제됨)')).toBeInTheDocument()
-    expect(screen.queryByRole('button', { name: /외식/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: /외식.*내역 보기/ })).not.toBeInTheDocument()
     expect(screen.queryByRole('button', { name: /간식/ })).not.toBeInTheDocument()
     expect(screen.getByRole('button', { name: '식비 예산 추가' })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '식비 내역 보기' })).toBeInTheDocument()
+  })
+
+  it('삭제 확인창은 행의 합계가 아니라 실제로 지울 예산의 기간·금액·공유 여부를 보인다', async () => {
+    mockProgress([node('gone', '외식', 300, 40)], [], {
+      'GET /api/finance/budgets': { items: [budget('b-old', 'gone', 100), { ...budget('b-gone', 'gone', 200), applyStartDate: '2026-07-01', groupId: 'g1' }] },
+    })
+    renderWidget({ isKnownCategory: () => false })
+
+    await userEvent.click(await screen.findByRole('button', { name: '외식 예산 삭제' }))
+
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('외식 예산(2026년 7월부터, 200원)을 삭제합니다. 그룹에 공유된 예산이라 다른 구성원에게서도 사라집니다. 삭제한 예산은 복구할 수 없습니다.')
+  })
+
+  it('삭제된 카테고리에 남은 예산은 확인을 거쳐 여기서 지운다(예산 관리 목록에는 나오지 않는다)', async () => {
+    const { requests } = mockProgress(
+      [group('gone-parent', '식비', [node('gone', '외식', 100, 40, [], 1)]), node('live', '교통', 50, 10)],
+      [],
+      { 'DELETE /api/finance/budgets/{id}': undefined as never, 'GET /api/finance/budgets': { items: [budget('b-gone', 'gone', 100)] } },
+    )
+    renderWidget({ isKnownCategory: (id) => id === 'live' })
+    const user = userEvent.setup()
+
+    // 자체 예산이 없는 그룹 행과 살아 있는 카테고리에는 두지 않는다
+    expect((await screen.findAllByRole('button', { name: /예산 삭제$/ })).map((b) => b.getAttribute('aria-label'))).toEqual(['외식 예산 삭제'])
+    await user.click(screen.getByRole('button', { name: '외식 예산 삭제' }))
+    const dialog = await screen.findByRole('alertdialog', { name: '예산을 삭제하시겠습니까?' })
+    expect(requests.filter((r) => r.method === 'DELETE')).toHaveLength(0)
+    await user.click(within(dialog).getByRole('button', { name: '삭제' }))
+
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('예산을 삭제했습니다'))
+    expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/finance/budgets/b-gone')
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 })

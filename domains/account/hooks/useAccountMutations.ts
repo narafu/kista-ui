@@ -68,7 +68,8 @@ export function useDeleteAccountMutation() {
   return $api.useMutation('delete', '/api/accounts/{id}', {
     onSuccess: async (_data, { params }) => {
       const id = params.path.id
-      queryClient.removeQueries({ queryKey: accountDetailKey(id) })
+      // 보고 있는 단건(활성)은 지우지 않는다 — 수정 폼이 useSuspenseQuery라 지우면 다시 받아 404로 오류 화면이 뜬다. 이동하면 비활성이 되어 gc된다
+      queryClient.removeQueries({ queryKey: accountDetailKey(id), type: 'inactive' })
       // 그 계좌 아래 조회(시세·전략 목록·포트폴리오·원장 합산 등) — 다시 받으면 404다
       queryClient.removeQueries({
         predicate: (query) =>

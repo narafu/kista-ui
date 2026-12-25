@@ -16,6 +16,7 @@ const INVALIDATED: QueryKey[] = [
   // $api 경로 키 — [method, 템플릿 경로, init], 커서 목록은 끝에 'infinite'
   ['get', '/api/accounts/{accountId}/cycle-history', { params: { path: { accountId: 'a1' }, query: { size: 20 } } }, 'infinite'],
   ['get', '/api/trading-cycles/{id}/history', { params: { path: { id: 's1' }, query: {} } }, 'infinite'],
+  ['get', '/api/accounts/{accountId}/ledger-totals', { params: { path: { accountId: 'a1' } } }],
   ['get', '/api/daily-trades', { params: { query: { from: '2026-01-01', to: '2026-01-31' } } }],
   ['get', '/api/accounts/{accountId}/portfolio', { params: { path: { accountId: 'a1' } } }],
   ['get', '/api/trading-cycles'],
@@ -41,8 +42,7 @@ const PRESERVED: QueryKey[] = [
   ['post', '/api/accounts/{accountId}/trading-cycle-validations', { params: { path: { accountId: 'a1' } } }, '{}'],
   // 시드 미리보기 — 입력 중인 폼의 값
   ['get', '/api/accounts/{accountId}/strategy-seed-preview', { params: { path: { accountId: 'a1' }, query: { type: 'DCA', ticker: 'QLD' } } }],
-  // 원장 합산·시세는 체결 무효화 대상이 아니다(전략 mutation이 원장 합산을 다시 받는다)
-  ['get', '/api/accounts/{accountId}/ledger-totals', { params: { path: { accountId: 'a1' } } }],
+  // 시세는 체결로 바뀌지 않는다
   ['get', '/api/accounts/{accountId}/prices', { params: { path: { accountId: 'a1' }, query: { tickers: ['TQQQ'] } } }],
   // 계좌 메타(이름·증권사)는 체결과 무관
   ['get', '/api/accounts'],

@@ -6,6 +6,8 @@ import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { $api } from '@shared/api/client'
+import { budgetPeriodText } from '@domains/finance/lib/budgetPeriod'
+import { Amount } from '@shared/ui/Amount'
 import { Badge } from '@shared/ui/Badge'
 import { AsyncSection } from '@shared/ui/AsyncSection'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
@@ -13,7 +15,7 @@ import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { ALL_FILTER_VALUE, CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { LoadMoreButton } from '@shared/ui/data-list/LoadMoreButton'
-import { fmtKrw, fmtYearMonthKo, todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { collectSubtreeIds, getCascadeLevels, getCategoryPath } from '@domains/finance/lib/categoryTree'
@@ -47,14 +49,6 @@ function budgetStatus(budget: FinanceBudget, today: string): BudgetStatus {
   if (budget.applyStartDate > today) return 'UPCOMING'
   if (budget.applyEndDate && budget.applyEndDate < today) return 'ENDED'
   return 'ACTIVE'
-}
-
-// 등록 폼이 월 단위로 고르므로 목록도 월로 보인다("2026년 1월부터", "2026년 1월 ~ 2026년 3월")
-function budgetPeriodText({ applyStartDate, applyEndDate }: FinanceBudget): string {
-  const start = fmtYearMonthKo(applyStartDate.slice(0, 7))
-  if (!applyEndDate) return `${start}부터`
-  const end = fmtYearMonthKo(applyEndDate.slice(0, 7))
-  return start === end ? start : `${start} ~ ${end}`
 }
 
 // 예산 유형은 이 컴포넌트가 스스로 고르지 않는다 — 호출 라우트(/finance/budgets/[type])가
@@ -180,7 +174,7 @@ export function BudgetManager({ type }: Props) {
                       {status === 'ENDED' && <Badge tone="neutral">종료</Badge>}
                       <GroupSharedBadge groupId={budget.groupId} />
                     </div>
-                    <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums">{fmtKrw(budget.amount)}</span>
+                    <span className="shrink-0 whitespace-nowrap text-sm font-medium tabular-nums"><Amount value={budget.amount} currency="KRW" /></span>
                   </div>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     <p className="min-w-0 flex-1 text-xs text-muted-foreground">

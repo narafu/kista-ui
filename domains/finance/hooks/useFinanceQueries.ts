@@ -1,7 +1,7 @@
 'use client'
 
 import { useCallback, useMemo } from 'react'
-import { useQuery } from '@tanstack/react-query'
+import { useQuery, useQueryClient } from '@tanstack/react-query'
 import { $api } from '@shared/api/client'
 import {
   assetCheckQuery,
@@ -25,7 +25,12 @@ const UNKNOWN_CATEGORY_LABEL = '알 수 없는 카테고리'
 
 // 자동 월 보정용 — 오늘 기준 12개월 안 최신 거래일(없으면 null). 키는 latestTransactionQuery(서버 프리페치와 공유)
 export function useLatestTransactionDateQuery({ todayMonth, enabled = true }: { todayMonth: string; enabled?: boolean }) {
-  return useQuery({ ...latestTransactionQuery($api, todayMonth), select: (page) => page.items[0]?.transactionDate ?? null, enabled })
+  const options = latestTransactionQuery($api, todayMonth)
+  const queryClient = useQueryClient()
+  const query = useQuery({ ...options, select: (page) => page.items[0]?.transactionDate ?? null, enabled })
+  // 시간이 지나 낡은 것과 달리, 등록·삭제가 무효화한 값은 틀렸을 수 있다 — 다시 받는 동안 true
+  const isOutdated = query.isFetching && queryClient.getQueryState(options.queryKey)?.isInvalidated === true
+  return { data: query.data, isLoading: query.isLoading, isOutdated }
 }
 
 // 그룹 소속이어야 개인 소유 거래내역/예산을 공유 전환할 수 있다 — 공유 버튼 게이팅을
