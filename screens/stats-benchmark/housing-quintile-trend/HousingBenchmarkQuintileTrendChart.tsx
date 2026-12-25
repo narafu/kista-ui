@@ -6,10 +6,10 @@ import { AsyncSection } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
-import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { fmtDate, fmtKrwEok, pnlRatioTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
+import { useQuintileSeriesQuery } from './useQuintileSeriesQuery'
 import { formatBenchmarkAxisMonth, formatBenchmarkMonth, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
 
 export interface QuintileRegion {
@@ -38,10 +38,8 @@ const QUINTILE_SERIES = [
 export function HousingBenchmarkQuintileTrendChart({ period, regions, region, onRegionChange }: Props) {
   const regionItems = regions.map(({ code, name }) => ({ value: code, label: name }))
 
-  // 상단 "비교 기간" 토글과 동일한 기간(range 또는 from/to)으로 조회 — 추이 차트만 별도 기간을 쓰지 않는다
-  const query = $api.useQuery('get', '/api/stats/housing-benchmark/series', {
-    params: { query: { ...period, regionCode: region.code } },
-  })
+  // 상단 "비교 기간" 토글과 동일한 기간으로 조회 — 추이 차트만 별도 기간을 쓰지 않는다
+  const query = useQuintileSeriesQuery(period, region.code)
   const data = query.data
   const points = data?.points ?? []
 

@@ -67,6 +67,21 @@ describe('BudgetManager', () => {
     await waitFor(() => expect(labelsIn(screen.getByText('식비').closest('li') as HTMLElement)).toEqual(['식비 예산 공유', '식비 예산 복제', '식비 예산 수정', '식비 예산 삭제']))
   })
 
+  it('금액 감추기가 켜져 있으면 예산 금액을 가린다', async () => {
+    const setHidden = (value: string) => {
+      window.localStorage.setItem('kista-amount-hidden', value)
+      window.dispatchEvent(new StorageEvent('storage', { key: 'kista-amount-hidden', newValue: value }))
+    }
+    setHidden('1')
+    try {
+      await renderManager([budget({})])
+      expect(screen.queryByText('100,000원')).not.toBeInTheDocument()
+      expect(screen.getByRole('button', { name: '금액 보기' })).toBeInTheDocument()
+    } finally {
+      act(() => setHidden('0'))
+    }
+  })
+
   it('그룹 소유 예산에만 공유 배지를 붙인다', async () => {
     await renderManager([budget({ id: 'b1', groupId: 'g1' }), budget({ id: 'b2', categoryId: 'cat-transit' })])
 
