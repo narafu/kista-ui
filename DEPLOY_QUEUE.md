@@ -1,7 +1,7 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-25 12:28 KST (아이맥)
-- 운영(origin/main): eb0558fc. main은 문서 커밋 1개(8e3b7b0d, 맥북)가 앞서 있고 배포는 없다
+- 마지막 갱신: 2026-12-25 12:36 KST (아이맥)
+- 운영(origin/main): 6c2a3db5
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
 
@@ -57,7 +57,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 8 | 12-23(수) 13:10. api duet/fix/auth-access-ttl보다 먼저 | 완료 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 아이맥 |
 | 9 | 12-23(수) #0-1 완료 뒤 단독으로 | 완료 | feat/csp-enforce (0d63d599). CSP를 기록 전용에서 차단으로 바꾸고 nonce 정책을 기록 전용으로 더한다 | 없음 | 맥북 |
 | 10 | 12-25(금) 15:30 목표. 87733205가 main에 들어간 뒤. 늦어지면 함께 연기 | 요청 | refactor/strategy-detail (SHA 미정, 원격 브랜치는 백업본이라 그대로 병합 금지). 전략 상세 화면 재구성. 87733205가 main에 들어간 뒤 고유 커밋(f5881c43..124f4798)만 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
-| 11 | 12-25(금) 12:17 api 뒤 | 배포 중 | fix/finance-bulk-ownership (e8ad70ad). 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분 | **api 먼저:** api #4-1 duet/fix/finance-review (67c46bc71) | 아이맥 |
+| 11 | 12-25(금) 12:17 api 뒤 | 완료 | fix/finance-bulk-ownership (e8ad70ad). 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분. 운영 6c2a3db5 | **api 먼저:** api #4-1 duet/fix/finance-review (67c46bc71) | 아이맥 |
 | 12 | 12-27(일) 15:00 목표. #10과 #1, #2, #4, #4-1, #11이 main에 들어간 뒤. 늦어지면 함께 연기 | 요청 | refactor/form-controls (SHA 미정, 원격 브랜치는 백업본이라 그대로 병합 금지). 입력칸·폼 정리. #10 위에 쌓은 브랜치라 #10 뒤에만 나간다. eedad116은 #4-1(e51b2259)과 같은 변경이라 옮길 때 뺀다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
 | 13 | 12-25(금) 13:17 api 뒤 | 예정 | feat/fcm-fid (6cb9b284). 푸시 등록을 FCM 토큰에서 FID로 전환 | **api 먼저:** api #18 duet/feat/fcm-fid (c8dc0e14c) | 아이맥 |
 | 13-1 | 12-25(금) #13과 합쳐 push 한 번으로 | 예정 | feat/fcm-unregister (a2782335). 로그아웃·푸시 끄기 때 Firebase 등록도 해지 | **api 먼저:** api #18 duet/feat/fcm-fid (c8dc0e14c) | 아이맥 |
@@ -122,3 +122,4 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 12-24 10:32 | #1 관리자 화면 정리, DCA·다음 주문 문구 (87733205 포함) | fd37e1ff | 아이맥 |
 | 12-24 11:51 | #18 아이폰 날짜 칸 넘침 수정 | 7e316949 | 맥북 |
 | 12-24 17:02 | #19 CSP 2단계 준비: 점이 든 주소도 인증 가드·기록 전용 nonce 정책 통과 | eb0558fc | 맥북 |
+| 12-25 12:34 | #11 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분 | 6c2a3db5 | 아이맥 |
