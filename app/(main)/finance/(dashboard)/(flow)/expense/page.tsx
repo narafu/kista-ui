@@ -1,5 +1,5 @@
-import { FlowPageView } from '@screens/finance-flow/FlowPageView'
+import { FlowPage } from '@screens/finance-flow/FlowPage'
 
 export default function FinanceExpensePage() {
-  return <FlowPageView type="EXPENSE" />
+  return <FlowPage type="EXPENSE" />
 }
