@@ -8,7 +8,7 @@ import { AccountTable } from './AccountTable'
 import { InactiveDaysFilter } from './InactiveDaysFilter'
 import type { InactiveDays } from './inactiveDays'
 
-// 일시중지 계좌는 지금 상태라 기간과 무관하다. 기준 선택은 비활성 계좌 판정(최근 N일 주문 없음 — 서버는 체결 여부를 보지 않고 주문 행이 있는지만 본다)에만 쓴다
+// 일시중지 계좌는 지금 상태라 기간과 무관하다. 기준 선택은 비활성 계좌 판정(최근 N일 동안 증권사에 접수되거나 체결된 주문 없음)에만 쓴다
 export function AnomaliesSection({
   anomalies, inactiveDays,
 }: {
@@ -43,7 +43,7 @@ export function AnomaliesSection({
           <div>
             <h3 className="text-sm font-semibold text-muted-foreground mb-2">
               비활성 계좌{' '}
-              <span className="font-normal">({inactiveDays}일 주문 없음)</span>
+              <span className="font-normal">({inactiveDays}일 동안 접수된 주문 없음)</span>
               {anomalies.inactiveAccounts.length > 0 && (
                 <span className="ml-2 font-medium text-foreground">
                   {anomalies.inactiveAccounts.length}
