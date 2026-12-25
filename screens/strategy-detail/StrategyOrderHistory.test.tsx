@@ -1,9 +1,10 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import { renderApp as render } from '@testing/renderApp'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { StrategyOrder } from '@domains/strategy/order/model/types'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
+import { todayKst } from '@shared/lib/format'
 import { StrategyOrderHistory } from './StrategyOrderHistory'
 
 // 모바일 카드와 PC 표가 함께 렌더되므로 PC 표 영역으로 한정해 조회한다
@@ -28,7 +29,11 @@ function serve(orders: StrategyOrder[] = ORDERS, page: { hasMore: boolean } = { 
 
 // 첫 응답 전에는 표 대신 스켈레톤을 그린다
 const loaded = () => screen.findByRole('region', { name: '주문 내역 표' })
-const lastQuery = (requests: ApiRequest[]) => requests.at(-1)!.query
+// 접수 주문이 있는지 보는 요청(size=1)은 목록 요청이 아니다
+const listRequests = (requests: ApiRequest[]) => requests.filter((r) => r.query.get('size') !== '1')
+const lastQuery = (requests: ApiRequest[]) => listRequests(requests).at(-1)!.query
+
+afterEach(() => window.history.replaceState(null, '', '/')) // 필터는 주소에 남는다
 
 // 데스크탑(hidden lg:block)/모바일(lg:hidden) 필터가 동시에 DOM에 존재하므로 첫 번째 인스턴스를 사용한다
 async function selectOption(label: string, option: string) {
@@ -38,14 +43,15 @@ async function selectOption(label: string, option: string) {
 }
 
 describe('StrategyOrderHistory filters', () => {
-  it('상태 필터 기본값은 체결이라 status=FILLED를 서버에 보낸다', async () => {
+  it('기본은 체결분이 있는 주문이라 부분 체결도 받게 hasFill을 보내고 status는 싣지 않는다', async () => {
     const { requests } = serve()
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 
-    await waitFor(() => expect(requests).toHaveLength(1))
-    expect(requests[0].path).toBe('/api/trading-cycles/strategy-1/orders')
+    await waitFor(() => expect(listRequests(requests)).toHaveLength(1))
+    expect(listRequests(requests)[0].path).toBe('/api/trading-cycles/strategy-1/orders')
     const query = lastQuery(requests)
-    expect(query.get('status')).toBe('FILLED')
+    expect(query.get('hasFill')).toBe('true')
+    expect(query.has('status')).toBe(false)
     expect(query.get('size')).toBe('10')
     expect(query.has('direction')).toBe(false)
     expect(query.has('orderType')).toBe(false)
@@ -55,7 +61,7 @@ describe('StrategyOrderHistory filters', () => {
     const { requests } = serve()
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 
-    await waitFor(() => expect(requests).toHaveLength(1))
+    await waitFor(() => expect(listRequests(requests)).toHaveLength(1))
     expect(lastQuery(requests).get('range')).toBe('LAST_7_DAYS')
     expect(lastQuery(requests).has('from')).toBe(false)
     expect(lastQuery(requests).has('to')).toBe(false)
@@ -91,20 +97,83 @@ describe('StrategyOrderHistory filters', () => {
     await waitFor(() => expect(lastQuery(requests).get('status')).toBe('PLACED'))
     expect(lastQuery(requests).get('direction')).toBe('SELL')
     expect(lastQuery(requests).get('orderType')).toBe('LOC')
+    expect(lastQuery(requests).has('hasFill')).toBe(false)
 
-    await selectOption('상태', '전체')
+    await selectOption('상태', '전체 상태')
     await waitFor(() => expect(lastQuery(requests).has('status')).toBe(false))
+    expect(lastQuery(requests).has('hasFill')).toBe(false)
   }, 20000)
 
-  it('기본 필터(체결)의 빈 결과는 기간 문구, 기본에서 벗어난 조건이 걸리면 전용 문구를 표시한다', async () => {
+  it('기본 필터의 빈 결과는 주문이 아니라 체결이 없다고 말하고, 기본에서 벗어난 조건이 걸리면 전용 문구를 표시한다', async () => {
     serve([])
     render(<StrategyOrderHistory strategyId="strategy-1" />)
-    expect(await screen.findByText('해당 기간에 주문 내역이 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('해당 기간에 체결된 주문이 없습니다.')).toBeInTheDocument()
     expect(screen.queryByText('조건에 맞는 주문이 없습니다.')).not.toBeInTheDocument()
 
     await selectOption('방향', '매도')
     expect(await screen.findByText('조건에 맞는 주문이 없습니다.')).toBeInTheDocument()
   }, 15000)
+
+  it('고른 필터는 주소에 남아 다시 열어도 유지되고, 기본값과 모르는 값은 남지 않거나 무시한다', async () => {
+    const { requests } = serve()
+    const { unmount } = render(<StrategyOrderHistory strategyId="strategy-1" />)
+    await selectOption('방향', '매도')
+    await selectOption('상태', '전체 상태')
+    await waitFor(() => expect(window.location.search).toBe('?ordDirection=SELL&ordStatus=ALL'))
+    unmount()
+
+    render(<StrategyOrderHistory strategyId="strategy-1" />)
+    await loaded()
+    expect(lastQuery(requests).get('direction')).toBe('SELL')
+    expect(lastQuery(requests).has('hasFill')).toBe(false)
+
+    await selectOption('방향', '전체 방향')
+    await selectOption('상태', '체결(부분 포함)')
+    await waitFor(() => expect(window.location.search).toBe(''))
+  }, 20000)
+
+  it('주소의 모르는 필터 값은 기본값으로 읽는다', async () => {
+    window.history.replaceState(null, '', '?ordDirection=NOPE&ordType=NOPE&ordStatus=NOPE')
+    const { requests } = serve()
+    render(<StrategyOrderHistory strategyId="strategy-1" />)
+    await loaded()
+    const query = listRequests(requests)[0].query
+    expect(query.get('hasFill')).toBe('true')
+    expect(query.has('direction')).toBe(false)
+    expect(query.has('orderType')).toBe(false)
+  })
+
+  describe('체결 대기 안내', () => {
+    const NOTICE = '접수된 주문의 체결 결과는 장 마감 후 표시됩니다.'
+    const servePlaced = (placed: StrategyOrder[]) =>
+      mockApi({ [ORDERS_KEY]: (req) => ({ items: req.query.get('status') === 'PLACED' ? placed : [], hasMore: false, nextCursor: null }) })
+
+    it('체결을 보는 조건에서 접수된 주문이 있으면 같은 방향·유형·기간으로 확인해 안내한다', async () => {
+      const { requests } = servePlaced([{ ...ORDERS[1], tradeDate: todayKst() }])
+      render(<StrategyOrderHistory strategyId="strategy-1" />)
+      expect(await screen.findByText(NOTICE)).toBeInTheDocument()
+
+      await selectOption('방향', '매도')
+      await waitFor(() => expect(requests.some((r) => r.query.get('status') === 'PLACED' && r.query.get('direction') === 'SELL')).toBe(true))
+      const placed = requests.filter((r) => r.query.get('status') === 'PLACED').at(-1)!.query
+      expect([placed.get('range'), placed.get('size'), placed.has('hasFill')]).toEqual(['LAST_7_DAYS', '1', false])
+
+      // 접수 주문이 목록에 그대로 나오는 조건에서는 안내가 필요 없다
+      await selectOption('상태', '전체 상태')
+      await waitFor(() => expect(screen.queryByText(NOTICE)).not.toBeInTheDocument())
+    }, 20000)
+
+    it.each([
+      ['접수된 주문이 없으면', []],
+      ['마감이 지났는데 접수로 남은 옛 주문뿐이면', [ORDERS[1]]],
+    ])('%s 안내하지 않는다', async (_, placed) => {
+      const { requests } = servePlaced(placed)
+      render(<StrategyOrderHistory strategyId="strategy-1" />)
+      expect(await screen.findByText('해당 기간에 체결된 주문이 없습니다.')).toBeInTheDocument()
+      await waitFor(() => expect(requests.some((r) => r.query.get('status') === 'PLACED')).toBe(true))
+      expect(screen.queryByText(NOTICE)).not.toBeInTheDocument()
+    })
+  })
 
   it('더 보기는 다음 페이지가 있을 때만 보이고 누르면 다음 페이지를 요청한다', async () => {
     const page = { hasMore: false }
@@ -133,11 +202,13 @@ describe('StrategyOrderHistory filters', () => {
   it('조건 없는 빈 결과는 기본 7일 창이면 기간을, 전체면 내역 없음을 말한다', async () => {
     serve([])
     render(<StrategyOrderHistory strategyId="strategy-1" />)
-    await selectOption('상태', '전체')
+    await selectOption('상태', '전체 상태')
     expect(await screen.findByText('해당 기간에 주문 내역이 없습니다.')).toBeInTheDocument()
 
     await userEvent.setup().click(screen.getByRole('button', { name: '전체' }))
     expect(await screen.findByText('주문 내역이 없습니다.')).toBeInTheDocument()
+    await selectOption('상태', '체결(부분 포함)')
+    expect(await screen.findByText('체결된 주문이 없습니다.')).toBeInTheDocument()
   }, 15000)
 
   it('체결 0건으로 취소된 주문은 주문 수량만, 부분 체결 후 취소는 체결/주문 수량을 표시한다', async () => {

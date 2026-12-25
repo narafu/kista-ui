@@ -16,11 +16,11 @@ interface Props {
 
 export function DcaExecutionFilters({ rules, direction, ruleKey, onDirectionChange, onRuleKeyChange }: Props) {
   const { meta, labelOf } = useMeta()
-  const directionOptions = [{ value: ALL_FILTER_VALUE, label: '전체' }, ...(meta.orderDirections ?? []).map((i) => ({ value: i.code, label: labelOf('orderDirections', i.code) }))]
+  const directionOptions = [{ value: ALL_FILTER_VALUE, label: '전체 방향' }, ...(meta.orderDirections ?? []).map((i) => ({ value: i.code, label: labelOf('orderDirections', i.code) }))]
   // 규칙 카드와 같은 라벨 — 같은 라벨이 겹치면 순번을 덧붙여 구분한다
   const labels = rules.map((r) => formatDcaSchedule(r, labelOf('dcaFrequencies', r.frequency)))
   const ruleOptions = [
-    { value: ALL_FILTER_VALUE, label: '전체' },
+    { value: ALL_FILTER_VALUE, label: '전체 규칙' },
     ...rules.map((r, i) => ({ value: r.ruleKey, label: labels.filter((l) => l === labels[i]).length > 1 ? `${labels[i]} ${i + 1}` : labels[i] })),
   ]
   return (
