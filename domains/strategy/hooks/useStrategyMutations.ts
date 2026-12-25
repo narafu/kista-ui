@@ -153,6 +153,17 @@ export function useWithdrawCapitalMutation(onSaved?: OnSaved) {
   })
 }
 
+// 종료·삭제·일시중지·재개가 실패하면 상세·목록·주문을 다시 받는다 — 서버가 일부(주문 취소 등)를 처리한 뒤 실패했거나,
+// 다른 곳에서 이미 바뀐 상태라 거절했을 수 있어 화면 값이 낡았다. 실패 토스트는 전역이 띄우므로 재조회 실패는 삼킨다
+function refetchAfterFailure(queryClient: QueryClient, id: string) {
+  void Promise.all([
+    queryClient.invalidateQueries({ queryKey: detailKey(id), exact: true }),
+    queryClient.invalidateQueries({ predicate: (query) => isActiveStrategyList(query) }),
+    queryClient.invalidateQueries({ queryKey: archivedListKey(), exact: true }),
+    invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview', '/api/trading-cycles/{id}/orders']),
+  ]).catch(() => null)
+}
+
 async function writeStatus(queryClient: QueryClient, id: string, status: string) {
   const accountId = findAccountId(queryClient, id)
   queryClient.setQueryData<Strategy>(detailKey(id), (detail) => (detail ? { ...detail, status } : detail))
@@ -163,6 +174,7 @@ export function usePauseStrategyMutation() {
   const queryClient = useQueryClient()
   return $api.useMutation('patch', '/api/trading-cycles/{id}/pause', {
     onSuccess: (_data, { params }) => writeStatus(queryClient, params.path.id, 'PAUSED'),
+    onError: (_error, { params }) => refetchAfterFailure(queryClient, params.path.id),
     meta: { invalidate: false },
   })
 }
@@ -171,6 +183,7 @@ export function useResumeStrategyMutation() {
   const queryClient = useQueryClient()
   return $api.useMutation('patch', '/api/trading-cycles/{id}/resume', {
     onSuccess: (_data, { params }) => writeStatus(queryClient, params.path.id, 'ACTIVE'),
+    onError: (_error, { params }) => refetchAfterFailure(queryClient, params.path.id),
     meta: { invalidate: false },
   })
 }
@@ -193,6 +206,7 @@ export function useDeleteStrategyMutation() {
         list ? { ...list, items: list.items.filter((item) => item.id !== id) } : list)
       await removeFromLists(queryClient, id)
     },
+    onError: (_error, { params }) => refetchAfterFailure(queryClient, params.path.id),
     meta: { invalidate: false },
   })
 }
@@ -201,6 +215,7 @@ export function useArchiveStrategyMutation() {
   const queryClient = useQueryClient()
   return $api.useMutation('patch', '/api/trading-cycles/{id}/archive', {
     onSuccess: (_data, { params }) => removeFromLists(queryClient, params.path.id),
+    onError: (_error, { params }) => refetchAfterFailure(queryClient, params.path.id),
     meta: { invalidate: false },
   })
 }
