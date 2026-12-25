@@ -96,6 +96,9 @@ export function createStrategyFormSchema(rampDefaults: Partial<Record<VrRecurrin
 
 export type StrategyFormValues = z.input<ReturnType<typeof createStrategyFormSchema>>
 
+// 수정 폼 예수금 칸의 첫 값 — 지금 장부 예수금이다. initialDeposit은 사이클 시작 금액이라 투자금 추가·체결 뒤에는 지금 예수금과 다르다
+export const savedSeedOf = (initial: Strategy) => initial.ledgerDeposit ?? initial.initialDeposit ?? null
+
 // 등록·수정 폼 첫 값 — 시드는 등록이 0, 수정은 저장값(시드 수정 가능 여부·판정 기준). 시작예정일·보유는 등록 전용이라 수정은 null.
 // DCA 수정은 예수금을 고치지 않아(읽기전용 장부 예수금) null, 규칙은 저장값. 유형별 가지에 있는 칸만 만든다
 export function strategyFormDefaults(
@@ -109,7 +112,7 @@ export function strategyFormDefaults(
   const common = {
     ticker: initial?.ticker ?? defaultTicker,
     scheduledStartDate: initial ? null : todayKst(),
-    initialDeposit: initial ? (t === 'DCA' ? null : initial.initialDeposit ?? null) : 0,
+    initialDeposit: initial ? (t === 'DCA' ? null : savedSeedOf(initial)) : 0,
     initialHoldings: null,
     initialAvgPrice: null,
   }

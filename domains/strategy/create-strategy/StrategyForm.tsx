@@ -41,7 +41,7 @@ const vrName = (field: keyof VrFields) => (field === 'initialValue' ? 'initialVr
 function SeedSection({ model, initial }: { model: Model; initial?: Strategy }) {
   const { watch, setValue } = useFormContext<StrategyFormValues>()
   if (initial && !model.canEditSeed) {
-    return <ReadOnlySeedSection type={initial.type} initialDeposit={initial.initialDeposit} />
+    return <ReadOnlySeedSection ledgerDeposit={initial.ledgerDeposit} />
   }
   return (
     <SeedInputSection

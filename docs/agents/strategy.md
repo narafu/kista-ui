@@ -35,8 +35,10 @@
   - `StrategyFormPage`가 `initial` prop 유무로 create/edit을 분기한다
   - VR은 수정 화면이 없다 — `/edit`은 `.../strategies/[sid]/reconfigure-vr`로 redirect하고, 그 화면은 `RESET_VR`이 허용(`actionState`)이 아니면 전략 상세로 redirect한다. 투자금 추가·인출은 이 화면이 아니라 전략 상세 버튼이다(아래 투자금 절)
   - 폼 내부는 반응형 분기 없이 모바일·PC 동일한 1열 레이아웃이다(`VrSettingsSection` 등)
-- **수정 모드 시작금액**: 기본적으로 `initialDeposit` 읽기 전용이다(안내: "예수금은 투자금 추가·인출로 바꿉니다")
-  - 서버 판정 `EDIT_SEED`가 허용일 때만(`actionState` — INFINITE·PRIVACY의 보유 0·진행 중 사이클) 등록과 같은 시드 입력 UI를 쓰고 저장 payload에 포함한다
+- **수정 모드 시작금액**: 기본적으로 장부 예수금(`ledgerDeposit`)을 읽기 전용으로 보인다(안내: "예수금은 투자금 추가·인출로 바꿉니다")
+  - 서버 판정 `EDIT_SEED`가 허용일 때만(`actionState` — INFINITE·PRIVACY의 보유 0·진행 중 사이클) 등록과 같은 시드 입력 UI를 쓴다
+  - 저장 바디에는 예수금을 **실제로 바꿨을 때만** 싣는다(`useOpenedSeed`의 첫 값과 비교) — 서버는 받은 값으로 시작 금액과 장부 예수금을 덮고 이력을 남겨, 다른 설정만 바꾼 저장이 그사이 바뀐 예수금을 되돌린다. 검증 바디에는 늘 싣는다(빼면 가용 예수금·최소 투자금이 오지 않는다). 바꾸지 않은 예수금에 대한 거절·경고는 보이지도 막지도 않는다
+  - 폼을 연 채 장부 예수금·사이클 시작일이 바뀌면 칸을 새 값으로 맞추고, 이미 입력했으면 토스트로 알리고 다시 입력하게 한다
 - **`sections/DivisionCountSection`**: `usesDivisionCount`와 `typeMeta.divisionCounts` 기반 렌더
 - **구조(골격 하나)**: `StrategyForm` 골격 + `useStrategyForm`(`useAppForm` + 판별 유니언 `createStrategyFormSchema(메타 vrRampDefaults)`) 하나가 네 유형을 등록·수정한다
   - 폼 값 이름 = 요청 바디 이름(`initialHoldings`·`initialAvgPrice`·`scheduledStartDate`·`initialVrValue` 등). 제출 400 `fieldErrors`는 마운트된 칸(보유·시작예정일·VR 숫자 칸(초기 V·적립금·램프) — `useController`)에 붙고 나머지는 버튼 위 한 줄(`root.server`, `FormActions`)이다. 칸·버튼 위 제출 400 문장은 입력이 바뀌어 새 검증 결과가 도착할 때 지운다(결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다 — VR 재설정도 같다). 검증이 실패·꺼짐이라 새 결과가 오지 않으면 다음 제출까지 남긴다 — 다른 `useAppForm` 폼과 같고, 그때 유일한 사유라 입력마다 지우지 않는다(2026-12-05 결정)
@@ -45,7 +47,7 @@
   - 파일 나눔: 훅(`useStrategyForm`)은 상태·검증 쿼리·제출 흐름만 갖는다. 순수 파생(유형·종목 목록, 시드 미리보기, 제출 사유 고르기 `resolveSubmitReason`)은 `strategyFormRuntime`, 저장 mutation 선택·토스트는 `useStrategySave`, 반환 타입은 `strategyFormTypes`다
   - 섹션 예외: 시작예정일만 `FormField required`(`*`)다. 보유 쌍은 `AmountInput`이 `aria-describedby` 대신 `errorId`(주면 aria-invalid도 켬)를 받고 두 칸에 걸친 쌍 사유가 있어 `FormField` 밖에서 `useController`로 등록하고, 선택형 섹션(분할·종목·사이클·예수금)은 props 표시 컴포넌트를 유지해 골격이 `watch`/`setValue`로 연결한다. VR 숫자 칸은 `VrSection`이 칸별 `useController`로 마운트하고 그 ref를 `VrSettingsSection`→`VrFieldControls` `inputRefs`/`inputRef`로 넘긴다(접힌 고급 설정은 오류가 붙으면 열린다). 선택형(분할·종목·사이클·예수금·VR 밴드 폭·리밸런싱 주기)의 제출 400은 `root.server`다. 보유 쌍을 `FormField`로 바꾸지 않는 이유: 이미 `useController`+ref로 마운트돼 있어 `FormField`는 라벨·오류 색만 바꾼다
   - 유형을 바꾸면(`setType`) 그 유형 가지의 기본값으로 `reset`하되 옛 전환처럼 보유(평단가·수량)·시작예정일·사이클 설정(자동 시작·수익 재투자 비율 — VR·DCA를 거쳐 돌아와도 마지막 값)은 남긴다 — 다른 유형의 값(종목·분할 수·VR 설정·DCA 규칙·예수금)이 바디로 새지 않는다. 전환 전에 뜬 보유 칸 오류는 다시 검사해 남긴다. 같은 유형을 다시 고르면 아무것도 하지 않는다. 저장 중에는 유형 선택을 `fieldset disabled`로 잠근다
-  - 수정의 시드 첫 값은 저장값(`initialDeposit`) — 시드 수정 판정(`seedUsd !== initial.initialDeposit`)의 기준이다
+  - 수정의 시드 첫 값은 장부 예수금(`savedSeedOf`, `initialDeposit`은 사이클 시작 금액이라 지금 예수금과 다를 수 있다) — 시드 수정 판정(`useOpenedSeed`)의 기준이다
 
 #### DCA 분기
 
@@ -90,7 +92,7 @@
   - INFINITE·PRIVACY·DCA는 보유 전량 인출도 된다(0주로 사이클을 이어 간다, INFINITE 리버스는 일반 모드로 돌아간다 — 서버)
 - **VR**: 같은 `CapitalForm`을 쓴다. 현재 사이클 안에서 바로 반영되고 새 사이클·미체결 취소는 없다(경고 배너·destructive 버튼 없음, 안내 한 줄)
   - V는 주식만 따라 움직인다 — 주식 추가 V += 수량×현재가, 주식 인출 V × 남은/기존 수량, 예수금만 바꾸면 V 그대로
-  - 보유 전량 인출은 폼에서 막는다(1주 이상 남김). VR 재설정 화면은 밴드·주기·적립금·램프만 다루고 투자금 칸은 없다. 재설정은 새 설정 버전만 만들고 다음 롤오버부터 적용된다(시작 전 전략은 바로 교체)
+  - 보유 전량 인출은 폼에서 막는다(1주 이상 남김). VR 재설정 화면은 밴드·주기·적립금·램프만 다루고 투자금 칸은 없다. 재설정은 바뀐 칸만 보내고(생략한 칸은 서버가 최신 버전 값을 이어받는다) 새 설정 버전만 만들고 다음 롤오버부터 적용된다(시작 전 전략은 바로 교체)
 - **캐시**: 성공 시 전략 mutation hook이 주문 미리보기·잔고 이력·성과·원장 합산을 다시 받는다(인출·reconfigure-vr도 같다, `domains/strategy/CLAUDE.md`)
   - 이유: 잔고 이력은 staleTime 5분이라 빠뜨리면 추가 결과가 바로 안 보인다
 
@@ -100,7 +102,8 @@
 - **전송**: `InitialHoldingsSection`이 공통 입력(평단가·수량, 폼 컨텍스트 `useController`)을 렌더하고 폼 값 `initialHoldings`(정수)·`initialAvgPrice`(소수)를 그대로 보낸다 — 곱하지 않는다
   - 이유: 서버가 등록 시점 전일종가×보유수량으로 V값을 직접 계산한다
 - **검증**: 수량>0이면 평단가>0 필수, 평단가>0이면 수량>0 필수(양방향). 둘 다 음수·수량 소수 입력은 차단한다
-  - 이유: 서버는 quantity<=0이면 avgPrice를 payload에서 생략해 조용히 버리므로 UI가 선제 안내한다
+  - 이유: 바디는 수량이 없으면 평단가를 싣지 않아 서버가 거절할 기회가 없다 — UI가 막지 않으면 입력이 조용히 사라진다
+- **보유 평가금**: 최소 투자금·VR 자산 판정의 보유분은 평단가가 아니라 시세(`derived.basePrice` = 전일종가) × 수량이다(`holdingsValueOf`, 서버와 같은 식). 시세를 모르면 막지 않고 서버에 맡긴다. P전략은 `basePrice`가 매매표 시작금액이라 현재가를 쓰고, 현재가를 모르면 평단가를 쓴다(서버가 P전략 최소 투자금을 보지 않는다)
   - 둘 다 미입력/0이면 두 필드 모두 생략한다(빈 포지션에서 시작)
 
 #### 증권사 제한
@@ -129,7 +132,7 @@
 #### 서버 검증(등록·수정·VR 재설정)
 
 - **호출**: 등록 `POST /api/accounts/{id}/trading-cycle-validations`·수정 `POST /api/trading-cycles/{id}/update-validations`·VR 재설정 `POST /api/trading-cycles/{id}/vr-config-validations`를 `useStrategyValidationQuery`(domains/strategy)로 400ms 디바운스해 부른다
-  - 바디는 제출 바디 그대로(`buildStrategyPayload`·`toReconfigureVrRequest`). 쿼리 키가 바디라 늦게 온 이전 입력의 응답이 최신 결과가 되지 못한다
+  - 바디는 제출 바디 그대로(`buildStrategyPayload`·VR 재설정은 바뀐 칸만 담는 `changedVrFields`). 예외: 수정의 손대지 않은 예수금은 검증에만 싣는다. 쿼리 키가 바디라 늦게 온 이전 입력의 응답이 최신 결과가 되지 못한다
   - 검증 POST는 저장이 없어 a11y-check·visual-diff 프록시의 읽기 전용 허용 목록(`READ_ONLY_POST`, `scripts/shared/browser.mjs`)에 있다
   - 429·503만 1회 재시도. 같은 입력의 재조회(기본 staleTime 30초, 포커스 재조회 없음)가 실패해도 받아 둔 결과를 그 입력의 결과로 유지한다
 - **제출 차단**: `current`(디바운스가 끝난 지금 입력의 응답)의 `fieldErrors`만 보고, 검증 대기·실패(404 사용자 복제본 없음·429/503·네트워크)는 막지 않는다
@@ -166,7 +169,7 @@
 
 #### 시드·가용 예수금
 
-- 잔고검증 설정은 없다. VR 등록도 같은 가용 예수금 참고값·비율 버튼을 보인다(VR은 기준가·최소 시드만 쓰지 않는다)
+- 잔고검증 설정은 없다. VR 등록도 같은 가용 예수금 참고값·비율 버튼을 보인다(VR은 최소 시드만 쓰지 않는다)
 - 시드(투자금)는 항상 사용자가 직접 입력한다(등록은 네 유형 모두 0에서 시작, 유형을 바꾸면 0, 자동 채움 없음)
 - 가용 예수금(등록·시드 수정 검증 `derived.availableCash`, MOCK 계좌·조회 실패는 null, 음수는 0으로 표시)은 참고값과 25·50·75·100% 채우기 버튼으로만 쓰고, 초과해도 경고만 띄운다
 

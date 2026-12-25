@@ -1,6 +1,7 @@
 'use client'
 
 import { useEffect, useMemo, useRef, useState } from 'react'
+import type { UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { focusFirstInvalid } from '@shared/ui/form/focusFirstInvalid'
@@ -17,13 +18,13 @@ import {
   type SeedCheck,
 } from './strategyFormGuards'
 import {
-  deriveRuntimeFields, deriveSeedPreview, isBelowMinSeed, isInvalidSeed, resolveSubmitReason, sameSeedScope, usableStrategyTypes, type ValidationBody,
+  deriveRuntimeFields, deriveSeedPreview, holdingsValueOf, isBelowMinSeed, isInvalidSeed, resolveSubmitReason, sameSeedScope, usableStrategyTypes, type ValidationBody,
 } from './strategyFormRuntime'
 import type { UseStrategyFormReturn } from './strategyFormTypes'
 import { useStrategySave } from './useStrategySave'
 import { toStrategySubmission, type StrategySubmission, type SubmissionContext } from './strategySubmission'
 import { toVrFields } from './vrFields'
-import { createStrategyFormSchema, strategyFormDefaults, type StrategyFormValues } from './strategyFormSchema'
+import { createStrategyFormSchema, savedSeedOf, strategyFormDefaults, type StrategyFormValues } from './strategyFormSchema'
 
 interface UseStrategyFormOptions {
   accountId: string
@@ -57,6 +58,28 @@ function useLoadFailToast(isMock: boolean, pricesError: boolean) {
     if (isMock) return
     if (pricesError) toast.error('현재가 조회에 실패했습니다', { id: 'strategy-form-load-fail' })
   }, [isMock, pricesError])
+}
+
+// 수정 폼의 예수금 첫 값(장부 예수금)과 그 뒤의 변경 판정. 폼을 연 채 전략이 바뀌면(체결·다른 화면의 투자금 추가 등) 칸을 새 값으로 맞춘다 —
+// 이미 입력했으면 그 금액은 옛 상태를 보고 정한 것이라 알리고 다시 입력하게 한다
+function useOpenedSeed(initial: Strategy | undefined, form: UseFormReturn<StrategyFormValues, unknown, StrategyFormValues>) {
+  const liveSeed = initial ? savedSeedOf(initial) : null
+  const [openedSeed, setOpenedSeed] = useState(liveSeed)
+  const seedState = [liveSeed, initial?.startDate].join('|')
+  const seenState = useRef(seedState)
+  useEffect(() => {
+    if (seenState.current === seedState) return
+    seenState.current = seedState
+    // DCA는 예수금 칸이 없다
+    if (initial?.type === 'DCA') return
+    const typed = form.getValues('initialDeposit') ?? null
+    setOpenedSeed(liveSeed)
+    // 방금 저장한 값이 돌아온 경우도 여기서 끝난다
+    if (typed === liveSeed) return
+    form.setValue('initialDeposit', liveSeed)
+    if (typed !== openedSeed) toast.info('전략의 예수금이 바뀌어 입력한 예수금을 되돌렸습니다. 새 값을 확인한 뒤 다시 입력하세요.')
+  }, [seedState, liveSeed, openedSeed, initial?.type, form])
+  return { isSeedChanged: (values: StrategyFormValues) => (values.initialDeposit ?? null) !== openedSeed }
 }
 
 export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseStrategyFormOptions): UseStrategyFormReturn {
@@ -97,8 +120,9 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     schema,
     defaultValues: strategyFormDefaults(initial, defaultType, settingsOf(defaultType), runtimeOf(defaultType).defaultTicker),
     mutation,
-    // 검증 바디와 같은 함수 — ctx는 아래에서 지금 유형으로 만든다(제출 시점에 읽는다)
-    toPayload: (values) => toStrategySubmission(values, ctx),
+    // 검증 바디와 같은 함수 — ctx는 아래에서 지금 유형으로 만든다(제출 시점에 읽는다).
+    // 수정의 예수금은 바꿨을 때만 싣는다 — 서버는 받은 값으로 장부 예수금을 덮고 이력을 남긴다
+    toPayload: (values) => toStrategySubmission(values, { ...ctx, canEditSeed: canEditSeed && isSeedChanged(values) }),
     onDone: onSuccess,
     onInvalid: (invalid) => {
       // 오류가 전부 칸 아래에 그려지면 하단 일반 문구는 중복이다 — 그려질 칸이 없는 오류가 있을 때만 남긴다. DCA는 칸·규칙 목록이 그린다
@@ -109,6 +133,8 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     },
   })
   const { watch, clearErrors } = form
+
+  const { isSeedChanged } = useOpenedSeed(initial, form)
 
   useEffect(() => {
     const subscription = watch((v, { name }) => {
@@ -126,6 +152,10 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const isDca = type === 'DCA'
   // 지원 종류·보유·종료 사이클·보관 판정은 서버가 한다
   const canEditSeed = !!initial && actionState(initial, 'EDIT_SEED').kind === 'allowed'
+
+  // 수정에서 예수금을 실제로 바꿨나 — 아니면 예수금에 대한 판정·거절·경고가 다른 설정의 저장을 막거나 가리지 않는다
+  const editsSeed = canEditSeed && isSeedChanged(values)
+  const judgesSeed = !initial || editsSeed
 
   const typeMeta = findStrategyType(type)
   const runtimeStrategy = settingsOf(type)
@@ -151,7 +181,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     submission = null
   }
 
-  // 서버 검증 — 바디는 제출 바디 그대로. DCA 수정(규칙 재설정)은 검증하지 않는다
+  // 서버 검증 — 바디는 제출 바디 그대로. 단 예수금을 고칠 수 있는 수정은 손대지 않아도 예수금을 싣는다(빼면 서버가 가용 예수금·최소 투자금을 주지 않는다). DCA 수정(규칙 재설정)은 검증하지 않는다
   const dcaRuleCount = values.type === 'DCA' ? values.rules.length : 0
   const validation = useStrategyValidationQuery<ValidationBody>(
     initial ? { kind: 'update', strategyId: initial.id } : { kind: 'create', accountId },
@@ -169,7 +199,10 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const seedUsd = values.initialDeposit ?? null
   const avgPrice = values.initialAvgPrice ?? null
   const quantity = values.initialHoldings ?? null
-  const belowMinSeed = isBelowMinSeed({ seedUsd, minSeed, avgPrice, quantity })
+  // P전략의 기준가는 주가가 아니라 매매표 시작금액이다 — 현재가로 본다. 현재가를 모르면 평단가(서버가 P전략 최소 투자금을 보지 않아 판정을 건너뛰지 않는다)
+  const holdingsPrice = requiresPrivacyBase ? prices?.[values.ticker] ?? avgPrice : basePrice
+  const holdingsValue = holdingsValueOf(quantity, holdingsPrice)
+  const belowMinSeed = judgesSeed && isBelowMinSeed({ seedUsd, minSeed, holdingsValue })
   const invalidSeed = isInvalidSeed({ seedUsd, avgPrice, quantity })
   const loadingBase = !isVr && !isDca && validation.isLoading
   const initializing = useInitializing(loadingBase)
@@ -187,10 +220,14 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 도착 시점의 오류만 본다(formErrors를 deps에 넣으면 400 직후 바로 지운다)
   }, [currentValidation, clearErrors])
 
+  // 바꾸지 않은 예수금에 대한 거절은 뺀다 — 저장 바디에 없다. 필드 없는 거절도 예수금 검사(마감 리포트 창 등)이고, 아니면 제출에서 서버가 다시 거른다
+  const fieldErrors = canEditSeed && !editsSeed
+    ? validation.current?.fieldErrors.filter((e) => e.field && e.field !== 'initialDeposit')
+    : validation.current?.fieldErrors
+
   // 서버가 검증하지 않는 PRIVACY 최소 시드·NO_PRIVACY_BASE는 서버 파생값이 있어야 판정한다. 수정은 시드를 실제로 바꿀 때만 판정한다 —
   // 자동 시작 등 다른 설정만 바꾸는 저장을 검증 실패·기준표 없음으로 막지 않게(서버는 시드 수정(보유 0)일 때만 값을 준다)
   // 서버가 지금 입력을 거절했으면 그 사유가 막는다(거절 응답은 파생값이 비어 있을 수 있다 — 해석 실패·400)
-  const judgesSeed = !initial || (canEditSeed && seedUsd !== (initial.initialDeposit ?? null))
   const seedCheck: SeedCheck = isDca || !judgesSeed || !requiresPrivacyBase || minSeed !== null || seedUnavailableReason !== null
     || (validation.current?.fieldErrors.length ?? 0) > 0
     ? 'ok'
@@ -198,7 +235,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
 
   const vrFields = toVrFields(values)
   const { bandWidth, intervalWeeks } = vrFields
-  const vrAssets = computeVrAssets({ vrFields, seedUsd, recurringMode })
+  const vrAssets = computeVrAssets({ vrFields, seedUsd, recurringMode, holdingsValue })
   const runtimeConfigUnavailable = !initial && enabledStrategyTypes.length === 0
   const invalidScheduledStart = isInvalidScheduledStart({ initial, scheduledStartDate: values.scheduledStartDate ?? null })
   const runtimeValueInvalid = isRuntimeValueInvalid({
@@ -208,7 +245,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   })
   // DCA는 가드(시드·VR·허용값) 대상이 아니다 — 형식은 zod, 거절은 서버 검증
   const cannotSubmit = !isDca && computeCannotSubmit({
-    initial, canEditSeed, runtimeConfigUnavailable,
+    initial, canEditSeed: editsSeed, runtimeConfigUnavailable,
     isRuntimeValueInvalid: runtimeValueInvalid,
     isInvalidBootstrap: isInvalidBootstrap({ initial, avgPrice, quantity }),
     isInvalidScheduledStart: invalidScheduledStart,
@@ -217,7 +254,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   })
 
   const guardInput = {
-    initial, canEditSeed, runtimeConfigUnavailable,
+    initial, canEditSeed: editsSeed, runtimeConfigUnavailable,
     isInvalidScheduledStart: invalidScheduledStart,
     isVr, vrFields, recurringMode, vrAssets, rampDefaults,
     isRuntimeValueInvalid: runtimeValueInvalid,
@@ -228,7 +265,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const untouchedLocal = revealed || isDca ? null : computeSubmitDisabled({ ...guardInput, revealInputReasons: false })
   const { submitDisabled, shownDisabled, fieldReasons } = resolveSubmitReason({
     revealed, isDca, isVr, isEdit: !!initial, dcaRuleCount,
-    fieldErrors: validation.current?.fieldErrors, preSubmitDisabled, untouchedLocal,
+    fieldErrors, preSubmitDisabled, untouchedLocal,
   })
   const submitDisabledReason = shownDisabled?.message ?? resolverValidationReason
   // 특정 입력칸의 사유면 그 칸 아래에 표시한다(하단은 여러 칸에 걸친 사유·resolver 사유만)
@@ -293,7 +330,8 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
     fieldReasons,
     seedCheck,
     retryValidation: () => { void validation.refetch() },
-    warnings: validation.current?.warnings ?? [],
+    // 수정의 경고는 예수금에 대한 것뿐이다(가용 예수금 초과)
+    warnings: canEditSeed && !editsSeed ? [] : validation.current?.warnings ?? [],
     validationUnavailable: validation.isError && seedCheck !== 'failed',
   }
 }

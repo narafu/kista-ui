@@ -91,7 +91,7 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
         )}
         {!initial && <ScheduledStartSection loading={pending} error={reasons.scheduledStart} />}
         {initial ? (
-          <ReadOnlySeedSection type={initial.type} ledgerDeposit={initial.ledgerDeposit} />
+          <ReadOnlySeedSection ledgerDeposit={initial.ledgerDeposit} />
         ) : (
           // 매수는 이 원장 예수금 안에서만 나간다 — 등록 후 증감은 투자금 추가·인출로. 입력 칸이 음수·자릿수 초과를 막는다
           <SeedInputSection
