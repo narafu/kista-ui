@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AccountManager } from './AccountManager'
@@ -35,6 +35,9 @@ function ariaLabelsOf(row: HTMLElement): (string | null)[] {
 }
 
 describe('AccountManager', () => {
+  // 필터를 주소에 두므로 테스트마다 비운다
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('계좌 목록을 유형·이름과 함께 렌더한다', async () => {
     setup()
     await renderManager()
@@ -233,5 +236,29 @@ describe('AccountManager', () => {
 
     // 증권사 그룹 내부가 가나다순(미래에셋 -> 삼성)으로 바뀌고, 은행 그룹은 여전히 뒤에 온다.
     expect(namesInOrder()).toEqual(['미래에셋증권', '삼성증권', '국민은행'])
+  })
+
+  it('유형·정렬을 주소에서 읽고, 바꾸면 주소에 남긴다(기본값은 지운다)', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/finance/settings?accType=SECURITIES&accSort=name')
+    setup()
+    await renderManager()
+
+    expect(screen.queryByText('국민은행')).not.toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: '정렬 기준' })).toHaveTextContent('이름순')
+
+    await user.click(screen.getByRole('combobox', { name: '계좌 유형 필터' }))
+    await user.click(await screen.findByRole('option', { name: '유형 전체' }))
+    expect(screen.getByText('국민은행')).toBeInTheDocument()
+    expect(window.location.search).toBe('?accSort=name')
+  })
+
+  it('모르는 유형·정렬은 기본값으로 읽는다', async () => {
+    window.history.replaceState(null, '', '/finance/settings?accType=x&accSort=x')
+    setup()
+    await renderManager()
+
+    expect(screen.getByText('국민은행')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: '정렬 기준' })).toHaveTextContent('등록순')
   })
 })

@@ -56,11 +56,11 @@ interface BodyProps extends Props {
   isLoading: boolean
   isError: boolean
   error: unknown
-  filtered: boolean
+  empty: string
   loadMore: LoadMore
 }
 
-export function CycleListBody({ cycles, accountsById, isLoading, isError, error, filtered, loadMore }: BodyProps) {
+export function CycleListBody({ cycles, accountsById, isLoading, isError, error, empty, loadMore }: BodyProps) {
   const { labelOf } = useMeta()
   const columns: DataListColumn<CyclePerformance>[] = [
     {
@@ -87,7 +87,7 @@ export function CycleListBody({ cycles, accountsById, isLoading, isError, error,
       isError={isError}
       error={error}
       errorMessage="사이클 성과를 불러오지 못했습니다."
-      empty={filtered ? '조건에 맞는 사이클이 없습니다.' : '사이클 내역이 없습니다.'}
+      empty={empty}
       loadMore={loadMore}
     />
   )

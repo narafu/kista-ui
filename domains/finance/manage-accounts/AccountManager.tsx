@@ -14,6 +14,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import type { FinanceAccount, FinanceAccountType } from '@domains/finance/model/types'
@@ -56,8 +57,8 @@ export function AccountManager() {
   const accounts = data?.items ?? EMPTY_ACCOUNTS
   const { meta } = useMeta()
   const [formTarget, setFormTarget] = useState<{ accountId?: string } | null>(null)
-  const [typeFilter, setTypeFilter] = useState<FinanceAccountType | 'ALL'>('ALL')
-  const [sortKey, setSortKey] = useState<SortKey>('createdAt')
+  const [typeFilter, setTypeParam] = useUrlState<FinanceAccountType | 'ALL'>('accType', (raw) => (meta.financeAccountTypes.some((t) => t.code === raw) ? (raw as FinanceAccountType) : 'ALL'))
+  const [sortKey, setSortParam] = useUrlState<SortKey>('accSort', (raw) => (raw === 'name' ? 'name' : 'createdAt'))
 
   const canShare = useCanShareToGroup()
   const shareToggle = useShareToggle('accounts')
@@ -97,7 +98,7 @@ export function AccountManager() {
           <Select
             items={[{ value: 'ALL', label: '유형 전체' }, ...meta.financeAccountTypes.map((t) => ({ value: t.code, label: t.label }))]}
             value={typeFilter}
-            onValueChange={(value) => { if (value) setTypeFilter(value as FinanceAccountType | 'ALL') }}
+            onValueChange={(value) => { if (value) setTypeParam(value === 'ALL' ? null : value) }}
           >
             <SelectTrigger size="compact" aria-label="계좌 유형 필터" className="w-28">
               <SelectValue />
@@ -110,7 +111,7 @@ export function AccountManager() {
           <Select
             items={SORT_ITEMS}
             value={sortKey}
-            onValueChange={(value) => { if (value) setSortKey(value as SortKey) }}
+            onValueChange={(value) => { if (value) setSortParam(value === 'createdAt' ? null : value) }}
           >
             <SelectTrigger size="compact" aria-label="정렬 기준" className="w-24">
               <SelectValue />

@@ -7,7 +7,9 @@ import { useStatsCyclesQuery } from '@domains/stats/hooks/useStatsQueries'
 import { type CycleStatusFilter } from '@domains/stats/model/types'
 import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { $api } from '@shared/api/client'
-import { useMemo, useState } from 'react'
+import { useMemo } from 'react'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
+import { isUuid } from '@shared/lib/utils'
 import { PAGE_SIZE } from '@shared/lib/date-range'
 import { Badge } from '@shared/ui/Badge'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -16,8 +18,9 @@ import { CycleListBody, FilterSelect } from './CycleRows'
 
 const ALL = 'ALL'
 
+const DEFAULT_STATUS = 'ACTIVE'
 const STATUS_OPTIONS = [
-  { value: 'ACTIVE', label: '진행 중' },
+  { value: DEFAULT_STATUS, label: '진행 중' },
   { value: 'CLOSED', label: '종료' },
   { value: ALL, label: '전체 상태' },
 ]
@@ -28,9 +31,9 @@ interface Props {
 
 export function CyclePerformanceList({ typeFilter }: Props) {
   const { labelOf } = useMeta()
-  const [selectedAccountId, setAccountId] = useState(ALL)
-  const [selectedTicker, setTicker] = useState(ALL)
-  const [status, setStatus] = useState('ACTIVE')
+  const [selectedAccountId, setAccountParam] = useUrlState('cycAccount', (raw) => (isUuid(raw) ? raw : ALL))
+  const [selectedTicker, setTickerParam] = useUrlState('cycTicker', (raw) => raw ?? ALL)
+  const [status, setStatusParam] = useUrlState('cycStatus', (raw) => STATUS_OPTIONS.find(({ value }) => value === raw)?.value ?? DEFAULT_STATUS)
   const accountsQuery = useAccountsQuery()
   const strategiesQuery = $api.useQuery('get', '/api/trading-cycles', { params: { query: { includeArchived: true } } })
   const strategies = strategiesQuery.data?.items
@@ -48,14 +51,18 @@ export function CyclePerformanceList({ typeFilter }: Props) {
     () => [{ value: ALL, label: '전체 종목' }, ...[...new Set(strategies?.map((strategy) => strategy.ticker))].sort().map((value) => ({ value, label: value }))],
     [strategies],
   )
-  // 선택했던 계좌·종목이 삭제돼 선택지에서 사라지면 전체로 되돌린다 — 선택지 데이터가 없는(로딩) 동안엔 판단을 보류한다
-  const accountId = !accountsQuery.data || accountOptions.some((option) => option.value === selectedAccountId) ? selectedAccountId : ALL
-  const ticker = !strategies || tickerOptions.some((option) => option.value === selectedTicker) ? selectedTicker : ALL
+  // 선택했던 계좌·종목이 삭제돼 선택지에서 사라지면 전체로 되돌린다 — 선택지를 받는 동안엔 판단을 보류하고, 받지 못하면 고를 수 없으므로 전체다
+  const accountId = accountsQuery.isPending || accountOptions.some((option) => option.value === selectedAccountId) ? selectedAccountId : ALL
+  const ticker = strategiesQuery.isPending || tickerOptions.some((option) => option.value === selectedTicker) ? selectedTicker : ALL
   const archivedStrategies = useMemo(
     () => (strategies ?? []).filter((strategy) => strategy.status === 'ARCHIVED' && (!typeFilter || strategy.type === typeFilter) && (accountId === ALL || strategy.accountId === accountId) && (ticker === ALL || strategy.ticker === ticker)),
     [strategies, typeFilter, accountId, ticker],
   )
-  const filtered = accountId !== ALL || ticker !== ALL || status !== ALL
+  // 기본 조건(진행 중)만 걸린 채 비면 종료된 사이클은 있을 수 있다 — 무엇이 없는지 밝힌다
+  const narrowed = !!typeFilter || accountId !== ALL || ticker !== ALL
+  const empty = !narrowed && status === ALL ? '사이클 내역이 없습니다.'
+    : !narrowed && status === DEFAULT_STATUS ? '진행 중인 사이클이 없습니다.'
+    : '조건에 맞는 사이클이 없습니다.'
   const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStatsCyclesQuery({
     type: typeFilter,
     accountId: accountId === ALL ? undefined : accountId,
@@ -75,9 +82,9 @@ export function CyclePerformanceList({ typeFilter }: Props) {
             <RefreshingStatus active={isPlaceholderData} />
           </div>
           <div className="grid w-full grid-cols-3 gap-2 sm:flex sm:w-auto">
-            <FilterSelect items={STATUS_OPTIONS} value={status} onChange={setStatus} ariaLabel="상태" triggerClassName="w-full max-sm:px-1.5 sm:w-28" />
-            <FilterSelect items={accountOptions} value={accountId} onChange={setAccountId} ariaLabel="계좌" triggerClassName="w-full max-sm:px-1.5 sm:w-32" />
-            <FilterSelect items={tickerOptions} value={ticker} onChange={setTicker} ariaLabel="종목" triggerClassName="w-full max-sm:px-1.5 sm:w-28" />
+            <FilterSelect items={STATUS_OPTIONS} value={status} onChange={(value) => setStatusParam(value === DEFAULT_STATUS ? null : value)} ariaLabel="상태" triggerClassName="w-full max-sm:px-1.5 sm:w-28" />
+            <FilterSelect items={accountOptions} value={accountId} onChange={(value) => setAccountParam(value === ALL ? null : value)} ariaLabel="계좌" triggerClassName="w-full max-sm:px-1.5 sm:w-32" />
+            <FilterSelect items={tickerOptions} value={ticker} onChange={(value) => setTickerParam(value === ALL ? null : value)} ariaLabel="종목" triggerClassName="w-full max-sm:px-1.5 sm:w-28" />
           </div>
         </div>
         <div aria-busy={isPlaceholderData}>
@@ -87,7 +94,7 @@ export function CyclePerformanceList({ typeFilter }: Props) {
             error={error}
             cycles={items}
             accountsById={accountsById}
-            filtered={filtered}
+            empty={empty}
             loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
           />
           {/* 요약·추이·전략 유형 비교는 모의계좌를 빼고 집계하므로, 이 목록과 숫자가 어긋나는 이유를 알린다 */}

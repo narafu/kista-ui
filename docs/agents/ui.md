@@ -119,7 +119,7 @@
 - **삭제 실행 취소**: 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 지우고 `deleteWithUndo`·`toastUndoableDelete`로 토스트에 "실행 취소"를 단다. 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 다건은 부분 실패여도 지운 건은 되돌린다.
 - **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.
 - **차트**: 축·툴팁·크기는 `shared/ui/chart`의 `ChartFrame`(자산 곡선은 `EquityLineChart`)이 그리고, 화면은 `recharts`에서 안에 넣을 계열(`Line`·`Area`·`Bar`)만 가져온다. 패널 셋을 잇는 `PrivacyBaseChartInner`만 직접 조립한다. 차트 하나를 위한 prop을 `ChartFrame`에 넣지 않고 `xAxis`·`yAxis`·`tooltip` 덮어쓰기로 푼다. 지연 로딩 차트는 `dynamic()` 안쪽 파일만 `recharts`와 이 폴더를 import한다.
-- **목록 필터 상태는 URL에 둔다**: 키 하나는 `useUrlState`, 기간+커스텀 날짜는 `useUrlRange(prefix)`(한 화면에 목록이 여럿이면 prefix로 키를 나눈다). 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. JS 분기는 `shared/lib/breakpoints.ts` 상수(Tailwind `sm`·`lg`·`xl`과 같은 값)를 쓴다.
+- **목록 필터 상태는 URL에 둔다**: 키 하나는 `useUrlState`, 기간+커스텀 날짜는 `useUrlRange(prefix)`(한 화면에 목록이 여럿이면 prefix로 키를 나눈다). 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. 기본 조건(최근 7일·진행 중)이 걸린 채 비면 빈 문구가 그 조건을 밝힌다("해당 기간에 …", "진행 중인 …") — "내역이 없습니다"만 쓰면 기록이 아예 없다고 읽힌다. JS 분기는 `shared/lib/breakpoints.ts` 상수(Tailwind `sm`·`lg`·`xl`과 같은 값)를 쓴다.
 - **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 행을 펼쳐 하위 표를 보이는 목록(관리자 계좌 현황·P 매매표)만 `DataList`를 쓰지 않고 표와 카드를 직접 그린다. 필터·각주는 `DataList` 밖에 둔다.
 - **표**: `DataList`를 쓰는 표는 정렬·열 폭을 `DataList`가 한다. 아직 전환하지 않은 표는 `TableHeadCell`·`TableDataCell`을 짝으로 쓰고 다음을 따른다.
   - 헤더·셀은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮지 않는다. 이유: 사용자 결정 — 열 간격을 고르게 하려고 자릿수 어긋남은 감수한다.
