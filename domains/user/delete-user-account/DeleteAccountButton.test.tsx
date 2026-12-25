@@ -26,6 +26,7 @@ describe('DeleteAccountButton', () => {
 
     await user.click(screen.getByRole('button', { name: '회원 탈퇴' }))
     expect(screen.getByText(/가계부 기록/, { selector: '[role=alertdialog] *' })).toBeInTheDocument()
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('증권사 앱에서 확인하세요')
     const confirm = screen.getByRole('button', { name: '탈퇴 확인' })
     expect(confirm).toBeDisabled()
     await user.type(screen.getByRole('textbox', { name: '회원 탈퇴 입력' }), '회원 탈퇴')
