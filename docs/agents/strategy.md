@@ -200,7 +200,8 @@
   - 헤더 버튼은 서버 행위 판정을 따른다 — "VR 재설정"은 `RESET_VR`, DCA "수정"은 `EDIT_DCA_CONFIG`, INFINITE·PRIVACY "수정"은 `blockedActions`에 `ARCHIVED` 사유가 있을 때만 차단하고, VR에는 "수정"이 없다
   - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 예수금 `vr.currentPool` — 최신 포지션 기준이라 개장 pool(`initialDeposit`)·시작 금액과 다르다), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
   - `isScheduledStart(strategy)`가 true면 상태 배지 그룹에 "N월 N일 시작예정" 배지(`--info`/`--info-bg` 토큰)를 추가한다
-  - 주문 내역의 방향·유형·상태 Select는 모바일에서 동일 너비 3열, PC에서 한 행으로 배치해 가로 넘침을 만들지 않는다
+  - 주문 내역의 기본 조건은 상태 `FILLED`가 아니라 "체결(부분 포함)"(서버 `hasFill=true`)이다. 이유: 상태로 거르면 부분 체결과 일부 체결 뒤 취소(`CANCELLED`)가 빠져 체결이 없던 날로 보인다
+  - 주문 내역의 방향·유형·상태 Select는 모바일에서 방향·유형 2열과 상태 전체 폭 두 줄, PC에서 한 행으로 배치해 가로 넘침을 만들지 않는다
   - 필터는 기간 조회 결과에 AND 조건으로 적용한 뒤 서버가 걸러 "더 보기"로 잇고, 원본 주문 없음과 필터 결과 없음을 서로 다른 빈 상태로 표시한다
 - **`strategy-card`**: 네 유형이 `StrategyCardShell`(링크·상태 띠·공통 배지·모바일/PC 배치)을 함께 쓰고 유형별 내용만 칸으로 넘긴다. PC 하단 정보 행의 내용은 모바일에서 배지 행에 둔다
   - VR은 분할 배지 대신 compact `V $3,000.00` 형식의 배지를 표시한다. 리버스모드 배지는 모바일·PC 둘 다 표시한다
