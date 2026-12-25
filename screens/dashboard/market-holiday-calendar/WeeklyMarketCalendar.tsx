@@ -13,12 +13,13 @@ import { addDays, CompactRow, CurrentRow, monthDayLabel, toDateStr, weekLabel } 
 
 interface Props {
   initialWeekStartDate: string // 'YYYY-MM-DD', 이번 주 일요일
+  initialToday: string // 'YYYY-MM-DD', 서버가 그릴 때의 KST 오늘
   isAuthenticated: boolean
 }
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
-export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: Props) {
+export function WeeklyMarketCalendar({ initialWeekStartDate, initialToday, isAuthenticated }: Props) {
   const { data: accounts } = useAccountsQuery({ enabled: isAuthenticated })
   const accountIds = accounts?.map((account) => account.id) ?? []
   const hasAccount = (accounts?.length ?? 0) > 0
@@ -33,7 +34,9 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
   const todayStr = useSyncExternalStore(
     () => () => {},
     () => toDateStr(new Date()),
-    () => null,
+    // 서버 렌더·hydrate는 서버가 정한 오늘 — 비워 두면 다가오는 휴장일이 화면이 뜬 뒤에 붙어 아래 내용이 밀리고,
+    // 여기서 시각을 다시 읽으면 자정 전후로 서버 HTML과 어긋난다
+    () => initialToday,
   )
 
   // 달 경계 주: 시작 달·끝 달 각각 조회 (queryKey 동일하면 캐시 재사용)
@@ -66,12 +69,10 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
   )
 
   // 다가오는 휴장일(최대 3개) D-day — 조회된 휴일(표시 범위 달 범위) 중 오늘 이후 날짜 (감사 A-05)
-  const upcomingHolidays = todayStr
-    ? [...holidaySet].filter((d) => d >= todayStr).sort().slice(0, 3).map((d) => ({
-      date: d,
-      dday: Math.round((new Date(d + 'T00:00:00').getTime() - new Date(todayStr + 'T00:00:00').getTime()) / 86400000),
-    }))
-    : []
+  const upcomingHolidays = [...holidaySet].filter((d) => d >= todayStr).sort().slice(0, 3).map((d) => ({
+    date: d,
+    dday: Math.round((new Date(d + 'T00:00:00').getTime() - new Date(todayStr + 'T00:00:00').getTime()) / 86400000),
+  }))
 
   return (
     <Surface size="compact" className="flex flex-col gap-1">
