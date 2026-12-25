@@ -11,7 +11,7 @@ interface Props {
   open: boolean
   onOpenChange: (open: boolean) => void
   ticker: string
-  // 생략하면 '증권사' — DCA 외 전략(StrategyDetail)은 주식 전용이라 넘기지 않는다. 모의계좌 판정이 필요한 화면은 넘긴다
+  // 생략하면 '증권사' — 모의계좌 판정이 필요한 화면(보관된 전략 목록)은 넘긴다
   broker?: string
   onConfirm: () => void
   disabled: boolean

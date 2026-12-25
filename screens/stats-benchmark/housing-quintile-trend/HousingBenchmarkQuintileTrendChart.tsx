@@ -7,7 +7,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { fmtDate, fmtKrwEok, pnlRatioTextClass } from '@shared/lib/format'
+import { fmtDate, fmtKrwAxisTick, fmtKrwEok, pnlRatioTextClass } from '@shared/lib/format'
 import { cn } from '@shared/lib/utils'
 import { useQuintileSeriesQuery } from './useQuintileSeriesQuery'
 import { formatBenchmarkAxisMonth, formatBenchmarkMonth, GROWTH_BADGE_NOTE, growthBadge } from '@domains/stats/lib/benchmarkChartFormatters'
@@ -107,7 +107,7 @@ export function HousingBenchmarkQuintileTrendChart({ period, regions, region, on
                 title={`${region.name} 아파트 5분위 월별 매매평균가격 선 차트`}
                 height="lg"
                 xFormat={formatBenchmarkAxisMonth}
-                yFormat={(value) => fmtKrwEok(value, 0)}
+                yFormat={(value) => fmtKrwAxisTick(value * 10_000)}
                 tooltip={{
                   labelFormatter: (label) => formatBenchmarkMonth(String(label)),
                   formatter: (value) => fmtKrwEok(Number(value)),

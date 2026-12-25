@@ -42,7 +42,6 @@
   - 확인 다이얼로그(`ConfirmDialog`)의 열기 버튼은 `trigger` prop에 `<button aria-disabled={처리중} onClick={blockTriggerWhile(처리중)}>`로 넘긴다 — Base UI 트리거로 그려져 포커스 복귀와 `aria-haspopup`·`aria-expanded`를 얻고, `onClick`이 열기 핸들러를 막는다(`shared/ui/blockTriggerWhile`, `ChangeRoleButton`).
 - **링크·raw 버튼의 포커스 링은 `FOCUS_RING`**(`shared/ui/focusRing.ts`): 공용 `Button`을 못 쓰는 내비 링크·탭에도 키보드 포커스가 보이게 한다(사이드바·관리자 탭).
 - **모바일 터치 영역은 40px 이상**: `buttonVariants`의 size가 `max-lg:min-h-10`(xs는 9)을, `Input`·`SelectTrigger`는 두 크기 모두 모바일 40px 이상이다. 버튼은 보이는 크기를 줄이려고 `h-*`를 덮어도 모바일 최소 높이는 남는다 — `min-h`를 지우지 않는다.
-  - 예외: 차트 카드 머리의 작은 토글(공포탐욕 카드 기간의 `SegmentedToggle size="sm"`, 시장 차트의 RSI 토글)은 모바일 32px(`min-h-8`)로 둔다 — 차트 머리의 좁은 줄에 여러 개가 붙어 40px이면 줄이 넘친다. 주 동작 버튼·선택 트리거(`YearSelect`·`YearMonthSelect` 등)는 예외가 아니다.
 - **heading 레벨을 건너뛰지 않는다**: 페이지 `h1`(`PageHeader`) 바로 아래 섹션 제목은 `h2`다. 섹션 제목은 `SectionTitle`(h2)이다.
 - **페이지 최상위에 `<main>` 랜드마크가 하나 있어야 한다**: `(main)`/`(admin)` 레이아웃 밖의 화면(`(auth)`, `/pending`, `/rejected`)은 각 layout이 `<main>`으로 감싼다.
 - **체크박스·라디오는 raw `<input>` 대신 `@/components/ui/checkbox`·`radio-group`을 쓴다**: 미체크 테두리(`border-muted-foreground`, 3:1 이상)·포커스 링·비활성(`data-disabled:`)·indeterminate(`indeterminate` prop, Minus 아이콘)가 컴포넌트에 들어 있고, `after:` 히트 영역(약 40×32px)이 내장돼 따로 label로 감싸 터치 영역을 넓히지 않는다.
@@ -82,10 +81,11 @@
 
 - **persistent cache**: Next.js persistent cache(`unstable_cache`·`cacheTag`·`getCached*` 리더)는 가변 인증 데이터에 쓰지 않는다. 느리게 변하는 reference/public 데이터에만 명시적 TTL/tag로 허용한다. meta(`getMetaBundle`)도 관리자 운영 설정이 실려 `cache: 'no-store'`다.
   - `unstable_cache`는 Next.js 16 legacy API이고, `cacheTag`는 `cacheComponents`와 `'use cache'` 도입이 전제다.
-- **router.refresh() 허용 범위**: mutation 성공 처리에 쓰지 않는다 — refresh는 현재 route만 갱신하고 목적지 Router Cache의 가변 상태를 보장하지 않는다. 예외는 셋이다. 새 예외는 여기에 목적과 종료 조건을 먼저 적는다.
+- **router.refresh() 허용 범위**: mutation 성공 처리에 쓰지 않는다 — refresh는 현재 route만 갱신하고 목적지 Router Cache의 가변 상태를 보장하지 않는다. 예외는 넷이다. 새 예외는 여기에 목적과 종료 조건을 먼저 적는다.
   - `shared/ui/pull-to-refresh/PullToRefresh.tsx`: 사용자가 요청한 화면 전체 재동기화(모바일 수동 복구).
   - `domains/admin/settings/ui/AdminSettingsForm.tsx` 저장 성공: 운영 설정은 레이아웃 Server Component가 받는 meta로 소비돼 현재 route의 레이아웃을 다시 받는다.
   - 에러 바운더리의 "다시 시도"(`unstable_retry`가 안에서 refresh): 네트워크 실패로 RSC payload를 못 받은 오류는 refresh 없이 복구되지 않는다.
+  - `SectionError`의 `serverRetry`(`AnomaliesSection`): Server Component가 직접 조회해 prop으로 준 구역의 재시도. 그 구역을 React Query로 옮기면 없앤다.
 - **체결 SSE는 refresh 없이 무효화만 한다**: `TradeNotificationProvider`는 `trade` 이벤트에 토스트와 주입된 `onTrade`만 부른다(다시 연결될 때 `onResync`도 같은 목록). refresh를 같이 부르면 prefetch 키가 hydrate와 refetch로 두 번 조회된다.
   - 새 화면 규칙: 체결로 바뀌는 값을 Server Component에서 계산해 prop으로 넘기지 않는다(체결 뒤 갱신되지 않는다). `createServerApi(token).queryOptions`로 prefetch+hydrate하고 그 경로를 무효화 대상에 넣는다(예: `/accounts/[id]`의 예수금·평가금은 `GET /api/accounts/{accountId}/portfolio`, 전략 수정 폼의 `currentHoldings`·`vr.value`는 `StrategyFormPage`가 `GET /api/trading-cycles/{id}` 캐시에서 읽는다).
   - 대상은 `screens/shell/layout/TradeNotificationBridge.tsx`의 `TRADE_DEPENDENT_PATHS`(경로 접두)이고 `TradeNotificationBridge.test.tsx`가 고정한다. 대상이 체결 도메인 밖(전략·주문·통계)이라 `domains/strategy/trade`가 아니라 앱 셸이 정한다.
@@ -121,7 +121,7 @@
 - **삭제 실행 취소**: 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 지우고 `deleteWithUndo`·`toastUndoableDelete`로 토스트에 "실행 취소"를 단다. 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 다건은 부분 실패여도 지운 건은 되돌린다.
 - **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.
 - **차트**: 축·툴팁·크기는 `shared/ui/chart`의 `ChartFrame`(자산 곡선은 `EquityLineChart`)이 그리고, 화면은 `recharts`에서 안에 넣을 계열(`Line`·`Area`·`Bar`)만 가져온다. 패널 셋을 잇는 `PrivacyBaseChartInner`만 직접 조립한다. 차트 하나를 위한 prop을 `ChartFrame`에 넣지 않고 `xAxis`·`yAxis`·`tooltip` 덮어쓰기로 푼다. 지연 로딩 차트는 `dynamic()` 안쪽 파일만 `recharts`와 이 폴더를 import한다.
-- **목록 필터 상태는 URL에 둔다**: 키 하나는 `useUrlState`, 기간+커스텀 날짜는 `useUrlRange(prefix)`(한 화면에 목록이 여럿이면 prefix로 키를 나눈다). 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. 기본 조건(최근 7일·진행 중)이 걸린 채 비면 빈 문구가 그 조건을 밝힌다("해당 기간에 …", "진행 중인 …") — "내역이 없습니다"만 쓰면 기록이 아예 없다고 읽힌다. JS 분기는 `shared/lib/breakpoints.ts` 상수(Tailwind `sm`·`lg`·`xl`과 같은 값)를 쓴다.
+- **목록 필터 상태는 URL에 둔다**: 키 하나는 `useUrlState`, 기간+커스텀 날짜는 `useUrlRange(prefix)`(한 화면에 목록이 여럿이면 prefix로 키를 나눈다). 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. 예외는 가계부다 — 조회 월과 자산 목록 필터를 `finance/layout.tsx`의 Provider에 둔다(새로고침하면 초기화하고, 메모 검색어를 주소에 남기지 않는다). 기본 조건(최근 7일·진행 중)이 걸린 채 비면 빈 문구가 그 조건을 밝힌다("해당 기간에 …", "진행 중인 …") — "내역이 없습니다"만 쓰면 기록이 아예 없다고 읽힌다. JS 분기는 `shared/lib/breakpoints.ts` 상수(Tailwind `sm`·`lg`·`xl`과 같은 값)를 쓴다.
 - **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 행을 펼쳐 하위 표를 보이는 목록(관리자 계좌 현황·P 매매표)만 `DataList`를 쓰지 않고 표와 카드를 직접 그린다. 필터·각주는 `DataList` 밖에 둔다.
 - **표**: `DataList`를 쓰는 표는 정렬·열 폭을 `DataList`가 한다. 아직 전환하지 않은 표는 `TableHeadCell`·`TableDataCell`을 짝으로 쓰고 다음을 따른다.
   - 헤더·셀은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮지 않는다. 이유: 사용자 결정 — 열 간격을 고르게 하려고 자릿수 어긋남은 감수한다.

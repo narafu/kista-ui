@@ -39,8 +39,6 @@ API_BASE_URL=https://api.kista-app.com
 
 `push: main` 또는 `workflow_dispatch` → `server-deploy.yml`. 서버 적용은 kista-infra `Reconcile App`이 한다 — 설계 `kista-infra/docs/design.md`.
 
-**선행 조건(workflow_dispatch 전환)**: 이 방식의 배포 요청은 kista-infra `improve/02`(`improve/selected`)가 main에 머지돼 `reconcile.yml` `workflow_dispatch`에 `sha` 입력이 생기고, `kista-infra-dispatch` App에 Actions write를 추가해 설치 승인까지 끝난 뒤에만 성공한다. 그 전에 main에 들어가면 이미지 push까지는 되지만 `deploy` 잡이 422(`Unexpected inputs`) 또는 토큰 발급 실패로 끝나고 서버에는 적용되지 않는다 — 선행 조건을 갖춘 뒤 그 run을 Re-run하면 된다. App의 Contents write는 kista-api·kista-ui·fida 모두 새 방식으로 배포가 성공한 뒤에 뺀다(먼저 빼면 아직 `repository_dispatch`를 쓰는 앱의 배포가 깨진다).
-
 문서만 바꾼 push(`docs/**`·`**/*.md`·`.claude/**`뿐)는 `paths-ignore`로 돌지 않는다. 필요하면 `workflow_dispatch`.
 
 1. `ci` job — `ci.yml`을 `workflow_call`로 부른다(typecheck·lint·knip·테스트·`next build` + `deploy-checks` bats `.github/tests`). PR과 같은 검사다
@@ -73,6 +71,7 @@ nohup bash /opt/kista-infra/bin/reconcile.sh kista-ui "$(basename "$(readlink /o
 
 신규 인스턴스로 재구축하거나 도메인을 바꿀 때 재확인할 항목 — 정상 운영 중에는 해당 없음.
 
-- 카카오 개발자 콘솔 redirect URI가 실제 UI 도메인(`https://kista-app.com/auth/callback`)과 일치하는지 — `screens/login/LoginPageContent.tsx`가 `window.location.origin` 기반으로 동적 생성하므로 도메인만 콘솔에 등록하면 됨
+- 카카오 개발자 콘솔 redirect URI가 실제 UI 도메인(`https://kista-app.com/auth/callback`)과 일치하는지 — `shared/lib/auth/kakaoLogin.ts`가 `window.location.origin` 기반으로 동적 생성하므로 도메인만 콘솔에 등록하면 됨
+- 카카오 개발자 콘솔의 로그아웃 리다이렉트 URI에 `https://<도메인>/dashboard`가 있는지 — 없으면 직접 로그아웃할 때 카카오 오류 화면에 멈춘다
 - `../kista-api` 쪽 `CORS_ALLOWED_ORIGINS`(SSOT: `kista-infra` secrets)에 UI 도메인이 등록돼 있는지
 - Vercel 프로젝트(`narafus-projects/kista-ui`)는 완전 삭제되어 더 이상 운영 대상이 아님 — 재구축 시 `vercel project add`부터 새로 시작

@@ -96,7 +96,7 @@ export const STALE_TIMES: ReadonlyArray<readonly [path: string, staleTime: numbe
   ['/api/market/session', 5 * MINUTE],
   // 차트 조회 비용과 최신성의 균형
   ['/api/market/candles', 10 * MINUTE],
-  // 수집(KST 07:00·12:00)이 고르지 않아 짧게 둔다. 서버 max-age와 같은 값(프록시는 Cache-Control 미전달)
+  // 수집(KST 07:00·12:00·18:00)이 고르지 않아 짧게 둔다. 서버 max-age와 같은 값(프록시는 Cache-Control 미전달)
   ['/api/market/fear-greed', 10 * MINUTE],
   // DCA 백테스트의 공포탐욕 이력 시작일 — 과거 이력 첫날이라 사실상 바뀌지 않는다
   ['/api/backtest/dca/coverage', 60 * MINUTE],

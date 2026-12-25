@@ -33,7 +33,7 @@
 ## market
 
 - **휴장일**(`/api/market/holidays`): staleTime 24시간(`STALE_TIMES`), `useMonthlyHolidaysQuery(year, month)`가 소비한다.
-  - public 엔드포인트라 로그인 여부와 무관하게 토큰을 붙이지 않는다(만료 AT를 붙이면 permitAll 경로에서도 401). `createServerApi`가 프록시 표의 public 행에는 토큰을 붙이지 않는다.
+  - public 엔드포인트라 로그인 여부와 무관하게 토큰을 붙이지 않는다(사용자와 무관한 조회에 필요 없는 토큰을 보내지 않는다). `createServerApi`가 프록시 표의 public 행에는 토큰을 붙이지 않는다.
   - `app/(main)/dashboard/page.tsx`가 `prefetchQuery(...).catch(() => undefined)`로 SSR prefetch한다. 기본 `shouldDehydrateQuery`가 성공만 직렬화하므로 실패는 클라이언트가 즉시 다시 받는다 — 실패를 빈 달로 24시간 hydrate하지 않기 위해서다.
 
 ## stats
