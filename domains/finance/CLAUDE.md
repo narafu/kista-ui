@@ -81,7 +81,7 @@
 
 ## 계좌 CRUD·그룹
 
-- **계좌**: flat 목록이다. 목록 화면은 `accountNoMasked`만 쓰고, 전체 `accountNo`는 수정할 때 단건 조회로만 받는다(목록의 `accountNo`는 곧 빠진다)
+- **계좌**: flat 목록이다. 목록 화면은 `accountNoMasked`만 쓰고, 전체 `accountNo`는 단건 조회와 쓰기 응답에만 있고 목록에서는 항상 null이다. PUT에서 `accountNo`를 생략하면 저장된 번호가 지워지므로 수정 창은 단건 조회 값으로 채운다
 - **그룹**: 생성/삭제/이름수정 API가 없다 — 그룹은 무그룹 유저가 초대 코드를 발급할 때 서버가 만든다(1인 1그룹, 정책은 `manage-group/CLAUDE.md`)
   - 초대 코드는 발급 응답에서 한 번만 내려오고 재조회 불가다
   - 멤버 응답(`FinanceGroupMember`)은 `userId`·`role`·`nickname`(없을 수 있음)이다 — `nickname ?? userId.slice(0,8)`로 그린다
