@@ -1,6 +1,6 @@
 import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { $api } from '@shared/api/client'
 import type { Schema } from '@shared/lib/api-schema'
 import { account } from '@domains/account/model/fixtures'
@@ -43,6 +43,9 @@ const lastCycleQuery = (requests: ApiRequest[]) => cycleQueries(requests).at(-1)
 const settled = (queryClient: { isFetching: () => number }) => waitFor(() => expect(queryClient.isFetching()).toBe(0))
 
 describe('CyclePerformanceList', () => {
+  // 필터를 주소에 두므로 테스트마다 비운다
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('shows an error fallback instead of treating a failed request as empty cycle performance', async () => {
     const { requests } = listsApi({ cycles: apiError(500, { detail: 'x' }) })
 
@@ -59,7 +62,7 @@ describe('CyclePerformanceList', () => {
     listsApi({ cycles: (req) => (req.query.has('status') ? { items: [], hasMore: false } : new Promise<never>(() => {})) })
 
     renderApp(<CyclePerformanceList />)
-    expect(await screen.findByText('조건에 맞는 사이클이 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('진행 중인 사이클이 없습니다.')).toBeInTheDocument()
 
     await user.click(screen.getByRole('combobox', { name: '상태' }))
     await user.click(await screen.findByRole('option', { name: '전체 상태' }))
@@ -180,5 +183,47 @@ describe('CyclePerformanceList', () => {
     await settled(queryClient)
 
     expect(screen.queryByRole('heading', { name: '종료된 전략' })).not.toBeInTheDocument()
+  })
+
+  it('주소의 상태·계좌·종목으로 조회하고, 고른 값은 주소에 남긴다(기본값은 지운다)', async () => {
+    const user = userEvent.setup()
+    const id = '11111111-1111-4111-8111-111111111111'
+    window.history.replaceState(null, '', `/stats?cycStatus=CLOSED&cycAccount=${id}&cycTicker=SOXL`)
+    const { requests } = listsApi({ accounts: [account({ id, nickname: '주계좌' })], strategies: [strategy({ ticker: 'SOXL' })] })
+
+    const { queryClient } = renderApp(<CyclePerformanceList />)
+    await settled(queryClient)
+    expect(lastCycleQuery(requests)).toEqual({ status: 'CLOSED', accountId: id, ticker: 'SOXL', size: '10' })
+
+    await user.click(screen.getByRole('combobox', { name: '상태' }))
+    await user.click(await screen.findByRole('option', { name: '진행 중' }))
+    expect(window.location.search).toBe(`?cycAccount=${id}&cycTicker=SOXL`)
+  })
+
+  it('모르는 상태와 형식이 아닌 계좌는 기본값으로 읽는다', async () => {
+    window.history.replaceState(null, '', '/stats?cycStatus=x&cycAccount=x')
+    const { requests } = listsApi()
+
+    const { queryClient } = renderApp(<CyclePerformanceList />)
+    await settled(queryClient)
+    expect(cycleQueries(requests)).toEqual([{ status: 'ACTIVE', size: '10' }])
+  })
+
+  it.each([
+    ['?cycStatus=ALL', undefined, '사이클 내역이 없습니다.'],
+    ['?cycStatus=ALL', 'DCA', '조건에 맞는 사이클이 없습니다.'],
+    ['', 'DCA', '조건에 맞는 사이클이 없습니다.'],
+  ])('빈 목록 문구는 걸린 조건을 말한다(%s, 유형 %s)', async (search, typeFilter, message) => {
+    window.history.replaceState(null, '', `/stats${search}`)
+    listsApi()
+    renderApp(<CyclePerformanceList typeFilter={typeFilter} />)
+    expect(await screen.findByText(message)).toBeInTheDocument()
+  })
+
+  it('선택지 조회가 실패하면 고를 수 없는 계좌·종목은 전체로 읽는다', async () => {
+    window.history.replaceState(null, '', '/stats?cycAccount=11111111-1111-4111-8111-111111111111&cycTicker=ZZZ')
+    const { requests } = listsApi({ 'GET /api/accounts': apiError(400), 'GET /api/trading-cycles': apiError(400) })
+    renderApp(<CyclePerformanceList />)
+    await waitFor(() => expect(lastCycleQuery(requests)).toEqual({ status: 'ACTIVE', size: '10' }))
   })
 })

@@ -1,28 +1,35 @@
 'use client'
 
-import { useState } from 'react'
 import { $api } from '@shared/api/client'
 import type { StrategyType } from '@shared/lib/api-schema'
 import { useStatsCurrency } from '@domains/stats/hooks/useStatsCurrency'
 import { CurrencyToggle } from '@shared/ui/CurrencyToggle'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { cn } from '@shared/lib/utils'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { CardSkeleton } from '@shared/ui/CardSkeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { normalizeEquityCurve } from './lib/normalizeEquityCurve'
 import { StatsKpiRow } from './StatsKpiRow'
-import { EquityCurveChart, type RangeKey } from './EquityCurveChart'
+import { DEFAULT_EQUITY_CURVE_RANGE, EquityCurveChart, parseEquityCurveRange } from './EquityCurveChart'
 import { StrategyTypeComparison } from './StrategyTypeComparison'
 import { CyclePerformanceList } from './CyclePerformanceList'
 
 export function StatsOverview() {
-  const [range, setRange] = useState<RangeKey>('LAST_3_MONTHS')
-  const [strategyTypeFilter, setStrategyTypeFilter] = useState<string | undefined>(undefined)
+  const [range, setRange] = useUrlState('range', parseEquityCurveRange)
+  const [typeParam, setTypeParam] = useUrlState('type')
 
   const { currency, options: currencyOptions, setCurrency } = useStatsCurrency()
   const summaryQuery = $api.useQuery('get', '/api/stats/summary', { params: { query: { currency } } })
   // 사이클 성과 목록의 종목 선택지와 같은 조회(캐시 공유) — 타입 선택지를 모의계좌·보관 전략까지 넓히는 데 쓴다
   const strategiesQuery = $api.useQuery('get', '/api/trading-cycles', { params: { query: { includeArchived: true } } })
+
+  // 타입 선택지 — 요약 집계 타입(모의계좌 제외)에 사이클 성과 목록이 보여 주는 전략 타입(모의계좌·보관 포함)을 더한다
+  const byType = summaryQuery.data?.byType ?? []
+  const strategyTypes = [...new Set([...byType.map(({ type }) => type), ...(strategiesQuery.data?.items ?? []).map(({ type }) => type)])]
+  // 주소의 타입이 선택지에 없으면 전체로 읽는다 — 선택지를 다 받기 전에는 판단을 보류하고, 받지 못하면 고를 수 없으므로 전체다
+  const typeKnown = summaryQuery.isPending || strategiesQuery.isPending || strategyTypes.some((type) => type === typeParam)
+  const strategyTypeFilter = typeParam && typeKnown ? typeParam : undefined
 
   // 초기 상태(LAST_3_MONTHS)는 서버 prefetch key와 일치해야 hydration이 적중한다.
   const curveQuery = $api.useQuery(
@@ -41,9 +48,6 @@ export function StatsOverview() {
   const curveFailed = curveQuery.isError && !curve
 
   const rows = curve ? normalizeEquityCurve(curve.points) : []
-  const byType = summary?.byType ?? []
-  // 타입 선택지 — 요약 집계 타입(모의계좌 제외)에 사이클 성과 목록이 보여 주는 전략 타입(모의계좌·보관 포함)을 더한다
-  const strategyTypes = [...new Set([...byType.map(({ type }) => type), ...(strategiesQuery.data?.items ?? []).map(({ type }) => type)])]
 
   const isEmpty = !loading && !summaryFailed && !curveFailed && byType.length === 0 && rows.length === 0
   const showComparison = !loading && !isEmpty && !summaryFailed
@@ -72,10 +76,10 @@ export function StatsOverview() {
             rows={rows}
             stale={curveQuery.isPlaceholderData}
             range={range}
-            onRangeChange={setRange}
+            onRangeChange={(next) => setRange(next === DEFAULT_EQUITY_CURVE_RANGE ? null : next)}
             strategyTypes={strategyTypes}
             strategyTypeFilter={strategyTypeFilter}
-            onStrategyTypeFilterChange={setStrategyTypeFilter}
+            onStrategyTypeFilterChange={(type) => setTypeParam(type ?? null)}
           />
         </>
       )}

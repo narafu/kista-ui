@@ -96,7 +96,7 @@ export function CycleHistoryTable({ title, id, useHistoryQuery, emptyIdMessage }
           isError={isError}
           error={error}
           errorMessage="잔고 이력을 불러오지 못했습니다."
-          empty="잔고 이력이 없습니다."
+          empty={rangeType === 'all' ? '잔고 이력이 없습니다.' : '해당 기간에 잔고 이력이 없습니다.'}
           groupBy={{ header: '날짜', key: (item) => fmtDate(item.createdAt) }}
           loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
           tableClassName="xl:[&_td]:px-1.5 xl:[&_th]:px-1.5 xl:[&_th]:tracking-normal"

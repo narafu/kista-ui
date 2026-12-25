@@ -109,7 +109,7 @@ export function AdminTradesWorkbench({ period }: Props) {
           isLoading={isLoading}
           isError={isError}
           error={error}
-          empty={filtered ? '조건에 맞는 거래 내역이 없습니다.' : '거래 내역이 없습니다.'}
+          empty={filtered ? '조건에 맞는 거래 내역이 없습니다.' : period.range === 'ALL' ? '거래 내역이 없습니다.' : '해당 기간에 거래 내역이 없습니다.'}
           loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
         />
       </Surface>

@@ -44,7 +44,7 @@ export function ErrorLogsSectionContent({ range, from, to }: Props) {
       ) : isLoading ? (
         <LoadingRow />
       ) : logs.length === 0 ? (
-        <EmptyState message={range === '7d' ? '기록된 오류가 없습니다.' : '조건에 맞는 오류가 없습니다.'} />
+        <EmptyState message={range === 'all' ? '기록된 오류가 없습니다.' : '해당 기간에 기록된 오류가 없습니다.'} />
       ) : (
         <div aria-busy={isPlaceholderData}>
           <ErrorLogsSectionClient logs={logs} />

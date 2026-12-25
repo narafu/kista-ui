@@ -315,4 +315,10 @@ describe('BudgetManager', () => {
       expect(requests.filter((r) => r.method !== 'GET')).toEqual([])
     })
   })
+
+  it('기본 상태(진행 중)에 맞는 예산만 없으면 진행 중인 예산이 없다고 알린다', async () => {
+    await renderManager([budget({ id: 'b1', categoryId: 'cat-food', applyStartDate: '2020-01-01', applyEndDate: '2020-01-31' })])
+
+    expect(screen.getByText('진행 중인 예산이 없습니다.')).toBeInTheDocument()
+  })
 })

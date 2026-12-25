@@ -10,6 +10,7 @@ import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { categoryTypeOptions } from '@domains/finance/lib/categoryTypeOptions'
 import { collectSubtreeIds, sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/model/types'
@@ -23,7 +24,7 @@ import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
 // CategoryRow에 lockSystemCategories={false}를 넘겨 시스템 카테고리도 수정·삭제할 수 있게 한다.
 export function SystemCategoryManager() {
   const { meta } = useMeta()
-  const [type, setType] = useState<FinanceCategoryType>('ASSET')
+  const [type, setTypeParam] = useUrlState<FinanceCategoryType>('catType', (raw) => (meta.financeCategoryTypes.some((t) => t.code === raw) ? (raw as FinanceCategoryType) : 'ASSET'))
   const { data, isPending, isError, error } = $api.useQuery('get', '/api/admin/finance/categories', { params: { query: { type } } })
   const categories = data?.items
   const l1Categories = categories ? sortCategoryTree(categories) : []
@@ -39,7 +40,7 @@ export function SystemCategoryManager() {
         aria-label="카테고리 유형"
         options={categoryTypeOptions(meta.financeCategoryTypes)}
         value={type}
-        onChange={setType}
+        onChange={(next) => setTypeParam(next === 'ASSET' ? null : next)}
         className="grid w-full grid-cols-4 sm:w-96"
         itemClassName="text-sm"
       />
