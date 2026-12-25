@@ -31,10 +31,19 @@ describe('DcaSettingsSection', () => {
   })
   it('전략 원장 기준 안내는 실전략에만, 105% 안내는 백테스트에도 보인다', () => {
     const { unmount } = render(<Harness />)
-    expect(screen.getByText('이 전략의 남은 예수금 기준입니다. 가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.')).toBeInTheDocument()
+    expect(screen.getByText('이 전략의 남은 예수금 기준입니다. 기준가의 105% 지정가로 접수하므로 주문 금액의 약 105%가 필요하고, 그보다 비싸지면 체결되지 않습니다.')).toBeInTheDocument()
     unmount()
     render(<Harness backtest />)
-    expect(screen.getByText('가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.')).toBeInTheDocument()
+    expect(screen.getByText('기준가의 105% 지정가로 접수하므로 주문 금액의 약 105%가 필요하고, 그보다 비싸지면 체결되지 않습니다.')).toBeInTheDocument()
+  })
+  it('요일·날짜가 미국 거래일 기준이고, 휴장이면 앞당겨질 수 있음을 알린다(매일은 고를 날이 없다)', () => {
+    render(<Harness defaults={{ frequency: 'MONTHLY', dayOfMonth: 'LAST' }} />)
+    const note = '날짜는 미국 거래일 기준입니다. 휴장일이면 같은 달 안의 다음 거래일에, 남은 거래일이 없으면 직전 거래일에 실행합니다.'
+    expect(screen.getByText(note)).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '매주' }))
+    expect(screen.getByText('요일은 미국 거래일 기준입니다. 휴장일이면 같은 주 안의 다음 거래일에, 남은 거래일이 없으면 직전 거래일에 실행합니다.')).toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '매일' }))
+    expect(screen.queryByText(/미국 거래일 기준입니다/)).not.toBeInTheDocument()
   })
   it('방향 선택 UI가 없다(방향은 편집 화면 제목이 보여 준다)', () => {
     render(<Harness />)

@@ -94,7 +94,12 @@ export function DcaSettingsSection({ form, orderTypes, frequencies }: Props) {
           <p id={scheduleErrorId} className="mt-1 text-sm text-status-error">{errors.dayOfWeek?.message ?? errors.dayOfMonth?.message}</p>
         )}
         {frequency === 'MONTHLY' && dayOfMonth && LATE_DAYS.has(dayOfMonth) && <Caption>해당 날짜가 없는 달은 말일에 실행</Caption>}
-        <Caption>휴장일이면 같은 주·월 안의 다음 거래일에 실행</Caption>
+        {/* 서버는 같은 주·달 안에 뒤따르는 개장일이 없으면 목표일 이전의 마지막 개장일에 실행한다(DcaSchedule) */}
+        {(frequency === 'WEEKLY' || frequency === 'MONTHLY') && (
+          <Caption>
+            {frequency === 'WEEKLY' ? '요일은' : '날짜는'} 미국 거래일 기준입니다. 휴장일이면 같은 {frequency === 'WEEKLY' ? '주' : '달'} 안의 다음 거래일에, 남은 거래일이 없으면 직전 거래일에 실행합니다.
+          </Caption>
+        )}
       </div>
     </>
   )
@@ -109,7 +114,7 @@ const SHORTFALLS = ['PARTIAL', 'REJECT'] as const
 
 // 규칙 편집 화면의 규모·부족 시 정책 — 보유 비율은 매도 규칙만 쓴다.
 // 전략 원장 기준 안내는 실전략에만 보인다(백테스트는 모의 예수금·보유로 판정).
-// 105% 안내는 둘 다 보인다 — 매수 가능 수량을 기준가의 1.05배 지정가로 계산한다
+// 105% 안내는 둘 다 보인다 — 매수는 시장가 유형도 기준가의 1.05배 지정가로 나간다(kista-api PriceCapPolicy)
 export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'> & { backtest?: boolean }) {
   const amountId = useId()
   const percentId = useId()
@@ -166,7 +171,7 @@ export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'>
             </SelectionCard>
           ))}
         </div>
-        {direction === 'BUY' && <Caption>{!backtest && '이 전략의 남은 예수금 기준입니다. '}가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.</Caption>}
+        {direction === 'BUY' && <Caption>{!backtest && '이 전략의 남은 예수금 기준입니다. '}기준가의 105% 지정가로 접수하므로 주문 금액의 약 105%가 필요하고, 그보다 비싸지면 체결되지 않습니다.</Caption>}
         {!backtest && direction === 'SELL' && <Caption>이 전략의 보유 수량에서 이미 낸 매도 주문을 뺀 수량 기준입니다.</Caption>}
       </div>
     </>

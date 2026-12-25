@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef, useState } from 'react'
+import { useEffect, useImperativeHandle, useRef, useState, type Ref } from 'react'
 import { useForm } from 'react-hook-form'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { Button } from '@/components/ui/button'
@@ -13,7 +13,13 @@ import { DcaSettingsSection, DcaSizingSection } from './DcaSettingsSection'
 import { DcaConditionsSection } from './DcaConditionsSection'
 import { dcaRuleSchema, type DcaRuleFormValues } from '../model/dcaRuleSchema'
 
+export interface DcaRuleEditorHandle {
+  /** 뒤로가기로 닫아도 되면 true. 고친 내용이 있으면 버릴지 묻고 false */
+  confirmLeave: () => boolean
+}
+
 interface Props {
+  ref?: Ref<DcaRuleEditorHandle>
   initial: DcaRuleFormValues
   isNew: boolean
   onDone: (v: DcaRuleFormValues) => void
@@ -24,7 +30,7 @@ interface Props {
 
 // 규칙 하나의 편집 화면 — 자체 초안 폼이라 "이전"은 부모 규칙 목록을 건드리지 않는다.
 // 부모 <form> 밖에서 렌더해야 한다(중첩 form이면 Enter·완료가 부모 제출로 이어진다)
-export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel, backtest }: Props) {
+export function DcaRuleEditor({ ref, initial, isNew, onDone, onDelete, onCancel, backtest }: Props) {
   const { findStrategyType, labelOf } = useMeta()
   const typeMeta = findStrategyType('DCA')
   const form = useForm<DcaRuleFormValues>({ resolver: zodResolver(dcaRuleSchema), defaultValues: initial })
@@ -37,7 +43,13 @@ export function DcaRuleEditor({ initial, isNew, onDone, onDelete, onCancel, back
   const [discardOpen, setDiscardOpen] = useState(false)
   // 칸마다 setValue로 바꾸는 입력이 있어 isDirty 대신 처음 값과 직접 비교한다
   const changed = () => JSON.stringify(form.getValues()) !== JSON.stringify(initial)
-  const requestCancel = () => (changed() ? setDiscardOpen(true) : onCancel())
+  const confirmLeave = () => {
+    if (!changed()) return true
+    setDiscardOpen(true)
+    return false
+  }
+  const requestCancel = () => { if (confirmLeave()) onCancel() }
+  useImperativeHandle(ref, () => ({ confirmLeave }))
 
   return (
     <form onSubmit={form.handleSubmit((v) => onDone(v))}>

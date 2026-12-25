@@ -20,7 +20,7 @@ export function DcaRulesCard({ rules, paused }: { rules: DcaRule[]; paused: bool
     <Surface size="flush" className="overflow-hidden text-sm">
       <div className="p-4">
         <SectionTitle>규칙</SectionTitle>
-        <p className="mt-0.5 text-muted-foreground">규칙마다 정한 날에 조건을 확인하고 주문합니다.</p>
+        <p className="mt-0.5 text-muted-foreground">규칙마다 정한 날에 조건을 확인하고 주문합니다. 요일·날짜는 미국 거래일, 다음 판정은 하루 뒤인 한국 거래일로 표시합니다.</p>
       </div>
       <ul>
         {rules.map((rule) => <RuleRow key={rule.ruleKey} rule={rule} paused={paused} />)}

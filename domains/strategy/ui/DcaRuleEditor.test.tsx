@@ -30,7 +30,7 @@ function renderEditor({ direction = 'BUY', isNew = true, initial }: {
   return { onDone, onDelete, onCancel }
 }
 
-const STOCK_BUY_NOTE = '이 전략의 남은 예수금 기준입니다. 가격 변동에 대비해 주문 금액의 약 105%가 필요합니다.'
+const STOCK_BUY_NOTE = '이 전략의 남은 예수금 기준입니다. 기준가의 105% 지정가로 접수하므로 주문 금액의 약 105%가 필요하고, 그보다 비싸지면 체결되지 않습니다.'
 
 describe('DcaRuleEditor', () => {
   it('마운트 시 방향 제목(h2)에 포커스', () => {
