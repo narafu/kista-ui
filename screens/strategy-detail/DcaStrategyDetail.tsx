@@ -24,7 +24,7 @@ export function DcaStrategyDetail({ accountId, broker, strategy }: Props) {
   const { dca } = strategy
   const paused = strategy.status === 'PAUSED'
   const next = dca && earliestNextExecution(dca.rules)?.nextExecution
-  const { toggle, close } = useStrategyLifecycle({ accountId, broker, strategy, hasHoldings: !!dca?.currentHoldings })
+  const { toggle, close, leftoverOrders } = useStrategyLifecycle({ accountId, broker, strategy, hasHoldings: !!dca?.currentHoldings })
 
   return (
     <div className="space-y-4">
@@ -49,7 +49,7 @@ export function DcaStrategyDetail({ accountId, broker, strategy }: Props) {
         </div>
       </div>
 
-      <StrategyLifecycleSection toggle={toggle} close={close} />
+      <StrategyLifecycleSection toggle={toggle} close={close} broker={broker} leftoverOrders={leftoverOrders} />
     </div>
   )
 }

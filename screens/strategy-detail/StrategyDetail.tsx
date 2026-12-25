@@ -33,7 +33,7 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
     ? null
     : nextOrderBannerText(canExecute, mode, isConfirmedHoliday, marketStatusMessage, preview?.warnings ?? [], preview?.marketClosedToday)
 
-  const { toggle, close } = useStrategyLifecycle({ accountId, broker, strategy, hasHoldings: !!strategy.currentHoldings })
+  const { toggle, close, leftoverOrders } = useStrategyLifecycle({ accountId, broker, strategy, hasHoldings: !!strategy.currentHoldings })
 
   return (
     <div className="space-y-4">
@@ -52,6 +52,8 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
           canExecute={canExecute}
           bannerText={bannerText}
           toggle={toggle}
+          onCancelledAll={leftoverOrders.record}
+          onCancelledOne={leftoverOrders.recordOne}
         />
         <StrategyInfoCard strategy={strategy} preview={preview} isLoadingPreview={isLoadingPreview} />
       </div>
@@ -67,7 +69,7 @@ export function StrategyDetail({ accountId, broker, strategy }: Props) {
         </div>
       </div>
 
-      <StrategyLifecycleSection toggle={canExecute ? toggle : undefined} close={close} />
+      <StrategyLifecycleSection toggle={canExecute ? toggle : undefined} close={close} broker={broker} leftoverOrders={leftoverOrders} />
     </div>
   )
 }
