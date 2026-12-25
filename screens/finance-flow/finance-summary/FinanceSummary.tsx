@@ -28,14 +28,16 @@ export function FinanceSummary({ type, isLoading, period, onPeriodChange, today 
   // 합계·건수·전월/전년 동기간 합·선택 연도 월평균·남은 금액(수입)·수입 대비 비율(수입 외)을 서버가 한 번에 준다.
   const summaryQuery = useFlowSummaryQuery(type, period, { enabled: !isLoading })
   const summary = summaryQuery.data
-  // 소비는 늘어난 게 나쁜 신호라 색상 부호를 뒤집는다 — AssetOverview의 부채 델타 반전과 같은 이유.
-  // 수입·저축은 늘어난 게 좋은 신호라 그대로 둔다. 전월 합은 월간 모드에서만, 전년 동기간 합은 연간 모드에서만 온다.
+  // 전월 합은 월간 모드에서만, 전년 동기간 합은 연간 모드에서만 온다.
   const previousDelta = summary?.previousTotal != null ? summary.total - summary.previousTotal : null
   const previousYearDelta = summary?.previousYearTotal != null ? summary.total - summary.previousYearTotal : null
 
   // 평균은 선택한 연도 기준이라 과거 연도를 보면서 "올해"라고 부르지 않는다
   const selectedYear = period.month.slice(0, 4)
   const yearlyAverageLabel = selectedYear === today.slice(0, 4) ? '올해 월평균' : `${selectedYear}년 월평균`
+
+  // 내년 연간은 미리 넣은 일부 기록뿐이라 12로 나눈 월평균과 올해 전체 대비 증감이 뜻이 없다 — 둘 다 숨긴다.
+  const isFutureYearly = period.mode === 'yearly' && selectedYear > today.slice(0, 4)
 
   return (
     <Surface size="compact" className="flex flex-col gap-4 overflow-hidden text-sm">
@@ -56,10 +58,10 @@ export function FinanceSummary({ type, isLoading, period, onPeriodChange, today 
             total={summary.total}
             count={summary.count}
             previousDelta={previousDelta}
-            previousYearDelta={previousYearDelta}
+            previousYearDelta={isFutureYearly ? null : previousYearDelta}
             incomeRatio={summary.incomeRatio ?? null}
             remainingAmount={summary.remaining ?? null}
-            yearlyAverage={summary.yearlyAverage}
+            yearlyAverage={isFutureYearly ? null : summary.yearlyAverage}
             yearlyAverageLabel={yearlyAverageLabel}
           />
         )}

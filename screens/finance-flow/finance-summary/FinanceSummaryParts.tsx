@@ -78,7 +78,7 @@ export function FinanceKpis({ mode, total, count, previousDelta, previousYearDel
   previousYearDelta: number | null
   incomeRatio: number | null
   remainingAmount: number | null
-  yearlyAverage: number
+  yearlyAverage: number | null
   yearlyAverageLabel: string
 }) {
   return (
@@ -102,7 +102,9 @@ export function FinanceKpis({ mode, total, count, previousDelta, previousYearDel
           valueClassName={cn(KPI_AMOUNT_VALUE_CLASS, remainingAmount < 0 && 'text-destructive')}
         />
       )}
-      <KpiCard label={yearlyAverageLabel} value={<Amount value={yearlyAverage} currency="KRW" />} valueClassName={KPI_AMOUNT_VALUE_CLASS} />
+      {yearlyAverage !== null && (
+        <KpiCard label={yearlyAverageLabel} value={<Amount value={yearlyAverage} currency="KRW" />} valueClassName={KPI_AMOUNT_VALUE_CLASS} />
+      )}
       <KpiCard label="거래건수" value={`${count}건`} valueClassName={KPI_AMOUNT_VALUE_CLASS} />
     </div>
   )

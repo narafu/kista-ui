@@ -117,6 +117,18 @@ describe('FinanceSummary 비교 카드', () => {
 })
 
 describe('FinanceSummary 월평균 카드', () => {
+  it('내년 연간은 월평균과 전년 비교를 숨기고, 내년 월간은 월평균을 보여준다', async () => {
+    mockSummary({ previousYearTotal: 10000 })
+    const { unmount } = renderSummary({ period: { month: '2027-01', mode: 'yearly' } })
+    expect(await screen.findByText('거래건수')).toBeInTheDocument()
+    expect(screen.queryByText('2027년 월평균')).not.toBeInTheDocument()
+    expect(screen.queryByText(/전년/)).not.toBeInTheDocument()
+    unmount()
+
+    renderSummary({ period: { month: '2027-01', mode: 'monthly' } })
+    expect(await screen.findByText('2027년 월평균')).toBeInTheDocument()
+  })
+
   it('서버가 준 선택 연도 월평균을 보여준다', async () => {
     mockSummary({ yearlyAverage: 37500 })
     renderSummary()
