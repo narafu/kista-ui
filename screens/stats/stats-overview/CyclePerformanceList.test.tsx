@@ -16,7 +16,7 @@ vi.mock('@domains/strategy/manage-strategy/DeleteStrategyDialog', () => ({ Delet
 type Cycle = Schema<'CyclePerformanceResponse'>
 const cycle = (over: Partial<Cycle> = {}): Cycle => ({
   cycleId: 'c1', accountId: 'a1', strategyType: 'DCA', ticker: 'X', startDate: '2026-01-01', endDate: null,
-  startAmount: 1000, endAmount: null, pnl: null, returnRate: null, durationDays: 0, closed: false, ...over,
+  pnl: null, returnRate: null, currency: 'USD', ...over,
 })
 
 const ARCHIVED_KEY = $api.queryOptions('get', '/api/trading-cycles', { params: { query: { includeArchived: true } } }).queryKey
@@ -67,10 +67,18 @@ describe('CyclePerformanceList', () => {
     expect(await screen.findByRole('status', { name: '갱신 중' })).toHaveTextContent('갱신 중')
   })
 
+  it('손익 금액은 행의 계좌 통화 단위로 보여준다', async () => {
+    listsApi({ cycles: { items: [cycle({ cycleId: 'krw-1', pnl: 1200, currency: 'KRW' })], hasMore: false } })
+
+    renderApp(<CyclePerformanceList />)
+
+    expect((await screen.findAllByText('+1,200원')).length).toBeGreaterThan(0)
+  })
+
   it('전략 뱃지 앞에 계좌 닉네임 뱃지를 표시한다', async () => {
     listsApi({
       accounts: [account({ id: 'account-1', nickname: '메인계좌' })],
-      cycles: { items: [cycle({ cycleId: 'cycle-1', accountId: 'account-1', strategyType: 'INFINITE', ticker: 'SOXL', startAmount: 1000 })], hasMore: false },
+      cycles: { items: [cycle({ cycleId: 'cycle-1', accountId: 'account-1', strategyType: 'INFINITE', ticker: 'SOXL' })], hasMore: false },
     })
 
     renderApp(<CyclePerformanceList />)

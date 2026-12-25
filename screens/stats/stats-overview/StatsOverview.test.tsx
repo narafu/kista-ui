@@ -5,6 +5,7 @@ import type { QueryClient } from '@tanstack/react-query'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { strategy } from '@domains/strategy/model/fixtures'
 import { StatsOverview } from './StatsOverview'
 import type { EquityCurve, StatsSummary } from '@domains/stats/model/types'
 
@@ -31,15 +32,15 @@ const SUMMARY: StatsSummary = {
   availableCurrencies: [],
   byType: [
     {
-      type: 'INFINITE', typeDescription: '무한매수법',
+      type: 'INFINITE',
       closedCycleCount: 3, activeCycleCount: 1,
-      winRate: 0.6667, avgReturnRate: 0.05, avgDurationDays: 21.5,
+      avgReturnRate: 0.05, avgDurationDays: 21.5,
       realizedPnl: 150.5, unrealizedPnl: -20,
     },
     {
-      type: 'PRIVACY', typeDescription: 'Fanding P전략',
+      type: 'PRIVACY',
       closedCycleCount: 2, activeCycleCount: 0,
-      winRate: 1, avgReturnRate: 0.08, avgDurationDays: 14,
+      avgReturnRate: 0.08, avgDurationDays: 14,
       realizedPnl: 80, unrealizedPnl: 0,
     },
   ],
@@ -86,12 +87,9 @@ describe('StatsOverview', () => {
           ticker: 'SOXL',
           startDate: '2026-06-01',
           endDate: null,
-          startAmount: 1000,
-          endAmount: 1120,
           pnl: 120,
           returnRate: 0.12,
-          durationDays: 9,
-          closed: false,
+          currency: 'USD',
         }],
         hasMore: false,
       },
@@ -243,5 +241,58 @@ describe('StatsOverview', () => {
     const zeros = await screen.findAllByText('0원')
     expect(zeros.length).toBeGreaterThanOrEqual(3) // KPI + 비교 표 + 비교 모바일 행
     for (const el of zeros) expect(el.closest('.text-neg')).toBeNull()
+  })
+
+  it('통화를 바꿔도 사이클 성과의 상태 선택이 유지된다', async () => {
+    const user = userEvent.setup()
+    statsApi({ 'GET /api/stats/summary': { ...SUMMARY, availableCurrencies: ['KRW', 'USD'] } })
+
+    renderWithClient(<StatsOverview />)
+
+    await user.click(await screen.findByRole('combobox', { name: '상태' }))
+    await user.click(await screen.findByRole('option', { name: '종료' }))
+    await user.click(within(await screen.findByRole('group', { name: '통화' })).getByRole('button', { name: 'KRW' }))
+
+    expect(await screen.findByText('3,000원')).toBeInTheDocument()
+    expect(screen.getByRole('combobox', { name: '상태' })).toHaveTextContent('종료')
+  })
+
+  it('전략 타입 선택지에 요약에 없는 모의계좌·보관 전략의 타입도 넣는다', async () => {
+    statsApi({ 'GET /api/trading-cycles': { items: [strategy({ type: 'DCA' })] } })
+
+    renderWithClient(<StatsOverview />)
+
+    const group = await screen.findByRole('group', { name: '전략 타입' })
+    // testMeta는 strategyTypes 라벨을 비워 두어 코드가 라벨로 보인다 — 전체 + 요약 2종 + 요약에 없는 DCA
+    await waitFor(() => expect(within(group).getAllByRole('button').map((b) => b.textContent)).toEqual(['전체', 'INFINITE', 'PRIVACY', 'DCA']))
+  })
+
+  it('통계가 비는 통화로 바꾸면 타입 토글과 함께 사이클 성과의 타입 필터도 풀린다', async () => {
+    const user = userEvent.setup()
+    const soxl = {
+      cycleId: 'cycle-1', accountId: 'account-1', strategyType: 'INFINITE', ticker: 'SOXL',
+      startDate: '2026-06-01', endDate: null, pnl: 120, returnRate: 0.12, currency: 'USD',
+    } as const
+    statsApi({
+      'GET /api/stats/summary': (req) => req.query.get('currency') === 'KRW'
+        ? { ...SUMMARY, byType: [], availableCurrencies: ['KRW', 'USD'] }
+        : { ...SUMMARY, availableCurrencies: ['KRW', 'USD'] },
+      'GET /api/stats/equity-curve': (req) => (req.query.get('currency') === 'KRW' ? { points: [] } : CURVE),
+      // DCA로 거르면 빈 목록, 타입 필터가 없으면 SOXL 한 행
+      'GET /api/stats/cycles': (req) => ({ items: req.query.get('type') === 'DCA' ? [] : [soxl], hasMore: false }),
+      'GET /api/trading-cycles': { items: [strategy({ type: 'DCA' })] },
+    })
+
+    renderWithClient(<StatsOverview />)
+
+    const types = await screen.findByRole('group', { name: '전략 타입' })
+    await user.click(await within(types).findByRole('button', { name: 'DCA' }))
+    await waitFor(() => expect(screen.queryAllByText('SOXL')).toHaveLength(0))
+
+    await user.click(within(screen.getByRole('group', { name: '통화' })).getByRole('button', { name: 'KRW' }))
+
+    expect(await screen.findByText(/아직 집계된 통계가 없습니다/)).toBeInTheDocument()
+    expect(screen.queryByRole('group', { name: '전략 타입' })).not.toBeInTheDocument()
+    expect((await screen.findAllByText('SOXL')).length).toBeGreaterThan(0)
   })
 })
