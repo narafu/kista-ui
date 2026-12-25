@@ -58,7 +58,6 @@ describe('OrderRows', () => {
     const card = screen.getByRole('listitem')
     expect(within(card).getByText('LIMIT')).toBeInTheDocument()
     expect(within(card).getByText('12주')).toBeInTheDocument()
-    expect(within(card).getByText('SOXL')).toBeInTheDocument()
   })
 
   it('shows "-" instead of $0.00 for market orders (MOC·MOO)', () => {
@@ -89,7 +88,7 @@ describe('OrderRows', () => {
       />,
     )
     await userEvent.click(screen.getByRole('button', { name: '주문가' })) // desc로 시작
-    const tickers = () => within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => r.children[2].textContent)
-    expect(tickers()).toEqual(['BBB', 'CCC', 'AAA'])
+    const prices = () => within(screen.getByRole('table')).getAllByRole('row').slice(1).map((r) => r.children[2].textContent)
+    expect(prices()).toEqual(['$30.00', '$20.00', '$10.00'])
   })
 })

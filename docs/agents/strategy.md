@@ -193,6 +193,9 @@
 ## 화면·카드
 
 - **`strategy-detail`**: 주문 미리보기는 `$api.useQuery('get', '/api/trading-cycles/{id}/preview', …)`, 분할/리버스모드 배지 규칙 고정
+  - 배치는 요약 카드(`SummaryCard` — 보유 평가 + 유형별 두 칸) → 다음 주문 / 전략 정보(`xl`부터 3:2) → 이력 → 전략 운영이다. 핵심 숫자는 요약 카드에, 설정값·보조 숫자는 `StrategyInfoCard`의 작은 목록에 둔다 — 같은 크기 타일로 나열하면 수익률이 분할 수와 같은 비중으로 보인다
+  - 다음 주문 목록이 8건을 넘으면 방향별 건수·가격 범위와 현재가에 가까운 3건만 보이고 펼친다(`orderFolding.ts`). 펼침은 목록(접수·미접수·접수 예정)마다 따로다
+  - 재개 버튼은 일시중지 안내가 있는 다음 주문 카드에, 일시중지 버튼은 "전략 운영"에 둔다(DCA는 다음 주문 카드가 없어 둘 다 "전략 운영"). 버튼이 자리를 옮기며 사라지면 그 구역 제목으로 포커스를 옮긴다(`focusIfLost.ts`)
   - 헤더 버튼은 서버 행위 판정을 따른다 — "VR 재설정"은 `RESET_VR`, DCA "수정"은 `EDIT_DCA_CONFIG`, INFINITE·PRIVACY "수정"은 `blockedActions`에 `ARCHIVED` 사유가 있을 때만 차단하고, VR에는 "수정"이 없다
   - VR은 `strategy.vr` 존재 여부로 운용 방식(적립식/거치식/인출식 + 금액), 밴드 폭, 주기, G, V, pool(현재 예수금 `vr.currentPool` — 최신 포지션 기준이라 개장 pool(`initialDeposit`)·시작 금액과 다르다), pool 상한을 표시한다. `divisionCounts.length === 0`을 PRIVACY로 단정하지 않는다
   - `isScheduledStart(strategy)`가 true면 상태 배지 그룹에 "N월 N일 시작예정" 배지(`--info`/`--info-bg` 토큰)를 추가한다
@@ -205,6 +208,6 @@
   - `isScheduledStart(strategy)`면 배지 행(모바일 1행·PC 배지 row)에 "N월 N일 시작예정" 배지를 추가한다 — `AccountCard`의 compact 배지 행에는 넣지 않는다(혼잡 방지)
 - **`strategy-card`·`strategy-detail` DCA 분기**: 래퍼에서 훅 호출 전에 `strategy.type === 'DCA'`만으로 분기한다(`&& dca` 아님)
   - 전략 상세 페이지는 DCA면 SSR 미리보기 프리페치를 건너뛴다(목록 페이지의 계좌 배치 미리보기는 DCA도 포함한다 — 서버 `TradingPreviewService` 기준)
-  - DCA 상세는 원장 예수금(`ledgerDeposit`)과 원장 기준 `currentHoldings`·`avgPrice`(계좌 전체 값 아님), 규칙 카드 목록, 규칙 열이 있는 페이지네이션된 `dca-executions` 이력을 보여준다
+  - DCA 상세는 원장 예수금(`ledgerDeposit`)과 원장 기준 `currentHoldings`·`avgPrice`(계좌 전체 값 아님), 규칙 카드(전체 폭, 전략 정보 카드는 없다), 규칙 열이 있는 페이지네이션된 `dca-executions` 이력을 보여준다
 - **다음 주문 카드 휴장 표시**: 서버 `marketClosedToday`가 기준이다. true면 `tradeDate`(그다음 개장 거래일) 기준 예상 주문을 "휴장" 배지·거래일 부제·점선 테두리로 구분한다(주의 문구는 두지 않는다 — 사용자 결정)
   - `useTodayMarketStatus` 배너와 `MARKET_CLOSED` 문구는 필드가 없는 구서버·개장일을 못 찾은 폴백용이다

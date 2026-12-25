@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { toast } from 'sonner'
 import { useQueryClient } from '@tanstack/react-query'
 import { AlertTriangle } from 'lucide-react'
@@ -20,7 +20,10 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { XL_UP_QUERY } from '@shared/lib/breakpoints'
 import { useMediaQuery } from '@shared/lib/hooks/use-media-query'
 import { useScrolledToEnd } from '@shared/lib/hooks/use-scrolled-to-end'
-import { ExecutedBody, PreviewBody } from './NextOrderBodies'
+import { ExecutedBody, PreviewBody, type OrderListKey, type OrderListState } from './NextOrderBodies'
+import { focusIfLost } from './focusIfLost'
+import { isFoldable } from './orderFolding'
+import { StrategyToggleButton, type StrategyToggleProps } from './StrategyToggleButton'
 
 interface Props {
   strategy: Strategy
@@ -32,6 +35,8 @@ interface Props {
   mode: 'preview' | 'executed'
   canExecute: boolean
   bannerText: string | null
+  /** 일시중지 안내 바로 아래에 두는 재개 버튼 */
+  toggle: StrategyToggleProps
 }
 
 // executed 모드에서만 의미 있음: preview 모드는 "아직 시도 안 함"과 "전량 거절"을 구분할 수 없다
@@ -51,6 +56,7 @@ export function NextOrderCard({
   mode,
   canExecute,
   bannerText,
+  toggle,
 }: Props) {
   const { labelOf } = useMeta()
   const listRef = useRef<HTMLDivElement>(null)
@@ -62,9 +68,24 @@ export function NextOrderCard({
   // 일시중지 중에는 계획이 나가지 않는다 — 취소되지 않고 남은 접수 주문만 보이고 미접수·접수 예정 목록은 숨긴다
   const orders = canExecute ? (preview?.orders ?? []) : []
   const sort = useTableSort<SortKey>('default')
-  // 두 건 이하는 한눈에 보여 정렬할 이유가 없다. 미리보기는 일시중지·로딩·실패 때 목록 대신 안내가 나온다
+  const [expandedLists, setExpandedLists] = useState<readonly OrderListKey[]>([])
+  const list: OrderListState = (key) => ({
+    sort,
+    expanded: expandedLists.includes(key),
+    onToggle: () => setExpandedLists((keys) => (keys.includes(key) ? keys.filter((k) => k !== key) : [...keys, key])),
+  })
+  const unplacedDirections = canExecute ? getUnplacedDirections(mode, preview) : []
+  const isUnplaced = (o: { direction: string }) => unplacedDirections.some((d) => d === o.direction)
+  const unplacedOrders = orders.filter(isUnplaced)
+  // 마감 접수가 아직 없으면 AT_CLOSE 계획은 접수 시점 전이다(예: INFINITE 개장 매도 선접수 후 마감 배치 대상 BUY) —
+  // 서버 미접수 판정(OrderPreviewWarning)의 closePlaced와 같은 기준. 미접수 방향은 미접수 목록이 이미 보여주므로 뺀다
+  const closePlaced = placedOrders.some((o) => o.timing === 'AT_CLOSE')
+  const pendingOrders = closePlaced ? [] : orders.filter((o) => o.timing === 'AT_CLOSE' && !isUnplaced(o))
+  const shownLists = Object.entries(mode === 'executed' ? { placed: placedOrders, unplaced: unplacedOrders, pending: pendingOrders } : { preview: orders })
+  // 두 건 이하는 한눈에 보여 정렬할 이유가 없고, 접힌 묶음은 현재가에 가까운 순서로 고정이다. 미리보기는 일시중지·로딩·실패 때 목록 대신 안내가 나온다
   const showsPreviewRows = canExecute && !isLoadingPreview && !isPreviewError
-  const sortable = mode === 'executed' ? Math.max(placedOrders.length, orders.length) > 2 : showsPreviewRows && orders.length > 2
+  const sortable = (mode === 'executed' || showsPreviewRows)
+    && shownLists.some(([key, l]) => l.length > 2 && (!isFoldable(l) || expandedLists.some((k) => k === key)))
   // 전체 취소가 성공해 미리보기에서 취소할 주문이 사라지면 "전체 취소" 버튼이 언마운트돼 포커스가 body로 빠진다 — 카드 제목으로 옮긴다
   const titleRef = useRef<HTMLHeadingElement>(null)
   const focusTitleAfterCancelAll = useRef(false)
@@ -72,12 +93,9 @@ export function NextOrderCard({
   useEffect(() => {
     if (showsCancelAll || !focusTitleAfterCancelAll.current) return
     focusTitleAfterCancelAll.current = false
-    // 버튼이 사라져 body로 빠졌거나 닫히는 다이얼로그에 남은 경우만 옮긴다 — 사용자가 그새 다른 곳으로 옮겼으면 건드리지 않는다
-    const active = document.activeElement
-    if (active === null || active === document.body || active.closest('[role="alertdialog"]')) titleRef.current?.focus()
+    focusIfLost(titleRef.current)
   }, [showsCancelAll])
 
-  const unplacedDirections = canExecute ? getUnplacedDirections(mode, preview) : []
   const marketClosed = preview?.marketClosedToday === true
   // 부제의 거래일은 그 날짜를 말하는 본문(예상 주문·P 매매표 안내)에만 붙인다 — MARKET_CLOSED(개장일 못 찾음)·사이클 종료 등은 기존 부제
   const isEstimate = marketClosed && mode === 'preview'
@@ -146,9 +164,10 @@ export function NextOrderCard({
         >
           {mode === 'executed' ? (
             <ExecutedBody
-              sort={sort}
+              list={list}
               placedOrders={placedOrders}
-              orders={orders}
+              unplacedOrders={unplacedOrders}
+              pendingOrders={pendingOrders}
               unplacedDirections={unplacedDirections}
               warnings={preview?.warnings ?? []}
               cancelAllMutation={cancelAllMutation}
@@ -158,7 +177,7 @@ export function NextOrderCard({
             />
           ) : (
             <PreviewBody
-              sort={sort}
+              list={list}
               preview={preview}
               orders={orders}
               isLoadingPreview={isLoadingPreview}
@@ -167,6 +186,7 @@ export function NextOrderCard({
               canExecute={canExecute}
             />
           )}
+          {!canExecute && <div className="flex justify-center px-4 pb-4"><StrategyToggleButton {...toggle} fallbackFocusRef={titleRef} /></div>}
           {/* PC 2단에서 목록이 카드 안에서 스크롤될 때 아래에 더 있음을 알린다 — -mt-12로 순 높이 0이라 scrollHeight에 영향이 없다 */}
           {isXl && !atEnd && (
             <div aria-hidden className="pointer-events-none sticky bottom-0 -mt-12 h-12 bg-gradient-to-t from-card to-transparent" />

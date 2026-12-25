@@ -4,7 +4,6 @@ import type { QueryClient } from '@tanstack/react-query'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import type { Strategy } from '@domains/strategy/model/types'
-import { vrSummary } from '@domains/strategy/model/fixtures'
 import type { NextOrderPreview } from '@domains/strategy/order/model/types'
 import { orderPreview } from '@domains/strategy/order/model/fixtures'
 import { strategyTypeMeta } from '@domains/meta/__fixtures__/testMeta'
@@ -81,17 +80,6 @@ function openDialog() {
   return screen.getAllByRole('alertdialog').find((d) => d.dataset.open === 'true')
 }
 
-vi.mock('@shared/ui/kpi-card/KpiCard', () => ({
-  KPI_TILE_VALUE_CLASS: '',
-  KpiCard: ({ label, value, sub }: { label: string; value?: React.ReactNode; sub?: React.ReactNode }) => (
-    <div>
-      {label}
-      {value}
-      {sub}
-    </div>
-  ),
-}))
-
 vi.mock('@domains/strategy/cycle-history/StrategyTradesTab', () => ({
   StrategyTradesTab: () => <div>strategy-trades-tab</div>,
 }))
@@ -162,19 +150,6 @@ const baseStrategy: Strategy = {
 describe('StrategyDetail header card', () => {
   beforeEach(() => mockPush.mockClear())
 
-  it('shows strategy type and next cycle in the header metadata cards', async () => {
-    await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
-
-    expect(screen.queryByText('123-45')).not.toBeInTheDocument()
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('전략타입')
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('INFINITE')
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('다음 사이클')
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('재투자 100%')
-    expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('분할')
-    expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('20분할')
-    expect(screen.queryByText('ACTIVE')).not.toBeInTheDocument()
-  })
-
   it('shows the "시작예정" badge when startDate is in the future', async () => {
     const future = new Date()
     future.setDate(future.getDate() + 7)
@@ -215,9 +190,19 @@ describe('StrategyDetail header card', () => {
     rerender(<StrategyDetail accountId="account-1" strategy={paused} />)
 
     expect(screen.getByTestId('strategy-status-group')).toHaveTextContent('일시중지')
+    // 일시중지 버튼이 사라지면 포커스를 그 구역 제목에 남긴다
+    expect(screen.getByRole('heading', { name: '전략 운영' })).toHaveFocus()
+    expect(screen.getByText('전략을 끝냅니다. 종료는 되돌릴 수 없습니다.')).toBeInTheDocument()
     fireEvent.click(triggerButton('재개'))
     fireEvent.click(within(openDialog()!).getByRole('button', { name: '재개' }))
     await waitFor(() => expect(requests.filter((r) => r.method === 'PATCH').at(-1)?.path).toBe('/api/trading-cycles/strategy-1/resume'))
+  })
+
+  it('다른 곳에서 일시중지돼 버튼이 사라지면 포커스를 옮기지 않는다', async () => {
+    const { rerender } = await renderDetail(<StrategyDetail accountId="account-1" strategy={baseStrategy} />)
+    expect(document.body).toHaveFocus()
+    rerender(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, status: 'PAUSED' }} />)
+    expect(document.body).toHaveFocus()
   })
 
   it('일시중지는 확인 전에 요청하지 않고, 닫기를 누르면 요청 없이 닫힌다', async () => {
@@ -257,14 +242,6 @@ describe('StrategyDetail header card', () => {
     })
   })
 
-  it('shows an alternate operating mode label when the strategy type has no division count', async () => {
-    await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, type: 'PRIVACY', divisionCount: undefined }} />)
-
-    expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('운용 방식')
-    expect(screen.getByTestId('strategy-summary-grid')).toHaveTextContent('매매표')
-    expect(screen.getByTestId('strategy-summary-grid')).not.toHaveTextContent('분할')
-  })
-
   it('보유 수량이 없으면 기본 선택이 기록 남기고 종료이고 확인 시 보관 요청 뒤 계좌 화면으로 이동한다', async () => {
     const { requests } = await renderDetail(<StrategyDetail accountId="account-1" strategy={{ ...baseStrategy, currentHoldings: 0 }} />, {
       api: { 'PATCH /api/trading-cycles/{id}/archive': undefined },
@@ -295,172 +272,6 @@ describe('StrategyDetail header card', () => {
     expect(screen.getByRole('radio', { name: /^삭제/ })).toBeChecked()
   })
 
-  it('shows recurring withdrawal mode in the operating-mode card without duplicating the strategy type', async () => {
-    await renderDetail(<StrategyDetail
-      accountId="account-1"
-      strategy={{
-        ...baseStrategy,
-        type: 'VR',
-        ticker: 'TQQQ',
-        divisionCount: undefined,
-        initialDeposit: 2000,
-        vr: {
-          value: 3000,
-          bandWidth: 15,
-          intervalWeeks: 4,
-          recurringAmount: -100,
-          currentPool: 2000,
-          poolLimit: 500,
-          poolLimitRate: 0.5,
-          gradient: 20,
-          initialGradient: 20,
-          gGraceWeeks: 52,
-          gStepWeeks: 26,
-          gMax: 20,
-          initialPoolLimitRate: 0.5,
-          pGraceWeeks: 52,
-          pStepWeeks: 26,
-          poolLimitFloor: 0.3,
-        },
-      }}
-    />)
-
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('전략타입')
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('VR')
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('운용 방식')
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('인출식($100.00)')
-    expect(screen.getByTestId('strategy-meta-grid')).not.toHaveTextContent('다음 사이클')
-    expect(screen.queryByTestId('strategy-summary-grid')).not.toBeInTheDocument()
-
-    const vrGrid = screen.getByTestId('strategy-vr-grid')
-    expect(vrGrid).toHaveTextContent('밴드 폭')
-    expect(vrGrid).toHaveTextContent('15%')
-    expect(vrGrid).toHaveTextContent('주기')
-    expect(vrGrid).toHaveTextContent('4주')
-    expect(vrGrid).toHaveTextContent('시작일')
-    expect(vrGrid).toHaveTextContent('다음 사이클 시작')
-    expect(vrGrid).toHaveTextContent('미설정')
-    expect(vrGrid).toHaveTextContent('G값')
-    expect(vrGrid).toHaveTextContent('V값')
-    expect(vrGrid).toHaveTextContent('$3,000.00')
-    expect(vrGrid).toHaveTextContent('Pool')
-    expect(vrGrid).toHaveTextContent('$2,000.00')
-    expect(vrGrid).toHaveTextContent('Pool 한도')
-    expect(vrGrid).toHaveTextContent('$500.00')
-    expect(vrGrid).toHaveTextContent('50%')
-    expect(screen.queryByText('매매표')).not.toBeInTheDocument()
-  })
-
-  it('shows the VR start date and next rollover date when startDate is set', async () => {
-    await renderDetail(<StrategyDetail
-      accountId="account-1"
-      strategy={{
-        ...baseStrategy,
-        type: 'VR',
-        ticker: 'TQQQ',
-        divisionCount: undefined,
-        initialDeposit: 2000,
-        startDate: '2026-08-01',
-        vr: {
-          value: 3000,
-          bandWidth: 15,
-          intervalWeeks: 4,
-          nextRolloverDate: '2026-08-29',
-          recurringAmount: -100,
-          poolLimit: 500,
-          poolLimitRate: 0.5,
-          gradient: 20,
-          initialGradient: 20,
-          gGraceWeeks: 52,
-          gStepWeeks: 26,
-          gMax: 20,
-          initialPoolLimitRate: 0.5,
-          pGraceWeeks: 52,
-          pStepWeeks: 26,
-          poolLimitFloor: 0.3,
-        },
-      }}
-    />)
-
-    const vrGrid = screen.getByTestId('strategy-vr-grid')
-    expect(vrGrid).toHaveTextContent('시작일')
-    expect(vrGrid).toHaveTextContent('2026. 8. 1.')
-    expect(vrGrid).toHaveTextContent('다음 사이클 시작')
-    expect(vrGrid).toHaveTextContent('2026. 8. 29.')
-  })
-
-  it('shows a dash for the next rollover when the server gives none but startDate is set', async () => {
-    await renderDetail(<StrategyDetail
-      accountId="account-1"
-      strategy={{ ...baseStrategy, type: 'VR', ticker: 'TQQQ', divisionCount: undefined, initialDeposit: 2000, startDate: '2026-08-01', vr: vrSummary() }}
-    />)
-
-    expect(screen.getByTestId('strategy-vr-grid')).toHaveTextContent(/다음 사이클 시작-/)
-  })
-
-  it('shows the saving mode amount when recurringAmount is positive', async () => {
-    await renderDetail(<StrategyDetail
-      accountId="account-1"
-      strategy={{
-        ...baseStrategy,
-        type: 'VR',
-        ticker: 'TQQQ',
-        divisionCount: undefined,
-        initialDeposit: 2000,
-        vr: {
-          value: 3000,
-          bandWidth: 15,
-          intervalWeeks: 4,
-          recurringAmount: 200,
-          poolLimit: 1500,
-          poolLimitRate: 0.75,
-          gradient: 10,
-          initialGradient: 10,
-          gGraceWeeks: 52,
-          gStepWeeks: 26,
-          gMax: 20,
-          initialPoolLimitRate: 0.5,
-          pGraceWeeks: 52,
-          pStepWeeks: 26,
-          poolLimitFloor: 0.3,
-        },
-      }}
-    />)
-
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('적립식($200.00)')
-  })
-
-  it('shows the hold mode label when recurringAmount is zero', async () => {
-    await renderDetail(<StrategyDetail
-      accountId="account-1"
-      strategy={{
-        ...baseStrategy,
-        type: 'VR',
-        ticker: 'TQQQ',
-        divisionCount: undefined,
-        initialDeposit: 2000,
-        vr: {
-          value: 3000,
-          bandWidth: 15,
-          intervalWeeks: 4,
-          recurringAmount: 0,
-          poolLimit: 1000,
-          poolLimitRate: 0.5,
-          gradient: 10,
-          initialGradient: 10,
-          gGraceWeeks: 52,
-          gStepWeeks: 26,
-          gMax: 20,
-          initialPoolLimitRate: 0.5,
-          pGraceWeeks: 52,
-          pStepWeeks: 26,
-          poolLimitFloor: 0.3,
-        },
-      }}
-    />)
-
-    expect(screen.getByTestId('strategy-meta-grid')).toHaveTextContent('거치식')
-  })
 })
 
 describe('StrategyDetail server trading day (KST 토요일 새벽 = 미국 금요일 장 중)', () => {
@@ -897,7 +708,7 @@ describe('StrategyDetail ledger check', () => {
       expect(screen.getByTestId('estimated-orders')).toHaveTextContent('BUY-TQQQ')
       expect(screen.getByText(LEDGER_WARNING.detail)).toBeInTheDocument()
       expect(screen.queryByText(BANNER)).not.toBeInTheDocument()
-      expect(screen.getByText(/3\.0회차/)).toBeInTheDocument()
+      expect(screen.getByTestId('strategy-summary')).toHaveTextContent('3.0 / 20회')
     })
 
     it('거래일(false)이면 클라 판정이 휴장이어도 지금 모습 그대로다', async () => {

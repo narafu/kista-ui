@@ -35,8 +35,8 @@ function serve() {
 const ruleSummary = () => screen.getByTestId('rule-summary')
 const ruleFooter = () => screen.getByTestId('rule-footer')
 const ruleField = (label: string) => screen.getByText(label, { selector: 'dt' }).nextElementSibling as HTMLElement
-// KpiCard 타일 — 라벨 span → 라벨 줄 div → 타일
-const tile = (label: string) => screen.getByText(label).parentElement!.parentElement!
+// 요약 카드 칸 — 라벨 p → 칸
+const tile = (label: string) => screen.getByText(label, { selector: 'p' }).parentElement!
 
 describe('DcaStrategyDetail', () => {
   it('예수금: 원장 예수금을 계좌 통화로, 모르면 -', async () => {
@@ -51,32 +51,29 @@ describe('DcaStrategyDetail', () => {
     serve()
     renderDetail()
     expect(await screen.findByText('+25.0%')).toBeInTheDocument()
-    expect(screen.getAllByText('3주').length).toBeGreaterThan(0) // 보유 타일 + 이력 수량
-    expect(screen.getByText('$80.00')).toBeInTheDocument()
+    expect(screen.getByText('보유 3주 · 평단가 $80.00')).toBeInTheDocument()
     expect(screen.getAllByText('$300.00').length).toBeGreaterThan(0) // 보유 타일 + 규칙 금액
     expect(screen.queryByText('이 전략 체결 기준')).not.toBeInTheDocument()
   })
-  it('currentHoldings·평단가가 null이면 보유 타일은 모두 -', async () => {
+  it('currentHoldings·평단가가 null이면 보유 값은 모두 -', async () => {
     serve()
     renderDetail({ ...strategy, dca: { rules: [rule], currentHoldings: null, avgPrice: null } })
-    expect(tile('보유 수량')).not.toHaveTextContent('0주')
-    for (const l of ['보유 수량', '평단가', '평가금액', '수익률']) expect(tile(l)).toHaveTextContent('-')
+    expect(screen.getByTestId('strategy-summary')).toHaveTextContent('평가금액-보유 - · 평단가 -')
   })
   it('규칙 카드: 요약·조건·부족 정책·다음 판정, 옛 방향 타일·설정 그리드·추가 조건 카드는 없다', async () => {
     serve()
     renderDetail()
-    const card = screen.getByRole('heading', { name: '규칙' }).parentElement as HTMLElement
-    expect(within(card).getByText('$300.00')).toBeInTheDocument() // 금액은 오른쪽 열
-    // 주기·주문 방식은 배지 옆 요약 한 줄, 금액·조건은 라벨 행이다
+    const card = screen.getByRole('heading', { name: '규칙' }).parentElement!.parentElement!
+    expect(within(card).getByText('$300.00')).toBeInTheDocument()
+    // 주기·주문 방식은 배지 옆 요약 한 줄, 조건은 라벨 행이다
     expect(ruleSummary()).toHaveTextContent('매월 말일 · MOC')
-    expect(ruleField('금액')).toHaveTextContent('$300.00')
     expect(within(card).getByText('매수')).toBeInTheDocument()
     expect(ruleField('조건')).toHaveTextContent('RSI(14) 35 이하')
     expect(ruleField('잔고 부족 시')).toHaveTextContent('잔량')
     expect(ruleFooter()).toHaveTextContent(`다음 판정 ${fmtDate('2026-10-31')} · 최근 -`)
     expect(within(card).queryByText('방향')).not.toBeInTheDocument()
     expect(screen.queryByTestId('dca-config-grid')).not.toBeInTheDocument()
-    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['전략 정보', '규칙', '회차별 실행 이력', '잔고 이력', '전략 운영'])
+    expect(screen.getAllByRole('heading', { level: 2 }).map((h) => h.textContent)).toEqual(['규칙', '회차별 실행 이력', '잔고 이력', '전략 운영'])
   })
   it('규칙 카드: 최근 결과는 skip 사유만, 조건 없음 문구', async () => {
     serve()
@@ -107,6 +104,17 @@ describe('DcaStrategyDetail', () => {
     renderDetail({ ...strategy, status: 'PAUSED' })
     expect(ruleFooter()).toHaveTextContent('다음 판정 일시중지 중 · 최근 -')
     expect(ruleFooter()).not.toHaveTextContent(fmtDate('2026-10-31'))
+  })
+  it('요약 카드: 가장 이른 다음 판정일과 시작일, 일시중지면 날짜 대신 일시중지 중', async () => {
+    serve()
+    const later = { ...rule, ruleKey: 'r2', nextExecution: { ...rule.nextExecution!, kstTradeDate: '2026-11-30' } }
+    const s = { ...strategy, startDate: '2026-12-06', dca: { ...strategy.dca!, rules: [later, rule] } }
+    const { unmount } = renderDetail(s)
+    expect(tile('다음 판정일')).toHaveTextContent('2026. 10. 31.')
+    expect(tile('다음 판정일')).toHaveTextContent('시작일 2026. 12. 6.')
+    unmount()
+    renderDetail({ ...s, status: 'PAUSED' })
+    expect(tile('다음 판정일')).toHaveTextContent('일시중지 중')
   })
   it('공포탐욕지수 조건은 (CNN) 출처를 붙인다', async () => {
     serve()
