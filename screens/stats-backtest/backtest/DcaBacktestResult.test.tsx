@@ -9,7 +9,7 @@ const SUMMARY: BacktestSummary = {
   finalAsset: 1150, totalInvested: 1000, totalReturnRate: 0.08, cagr: null, mdd: -0.12, tradeCount: 5, cycleCount: 1,
 }
 const DCA: BacktestDcaStats = {
-  cashFlowMode: 'DEPOSIT_PER_ROUND', principalReturnRate: 0.15, totalDeposited: 1000, totalBuyAmount: 1000,
+  cashFlowMode: 'DEPOSIT_PER_ROUND', principalReturnRate: 0.15, totalDeposited: 1000, endingCash: 150, totalBuyAmount: 1000,
   totalBuyQuantity: 20, averageBuyPrice: 50, roundCount: 7, orderedCount: 5, filledCount: 4, unfilledCount: 1,
   skips: [{ reason: 'DATA_UNAVAILABLE', count: 2 }],
   rules: [{ ruleNumber: 1, orderedCount: 5, filledCount: 4, skippedCount: 2 }],
@@ -23,7 +23,7 @@ describe('DCA 백테스트 결과', () => {
     expect(screen.getByText('+15.0%')).toBeInTheDocument()
     expect(screen.getByText('시간가중 수익률')).toBeInTheDocument()
     expect(screen.getByText('+8.0%')).toBeInTheDocument()
-    expect(screen.getByText('회차 입금 $1,000.00')).toBeInTheDocument()
+    expect(screen.getByText('회차 입금 $1,000.00 · 현금 $150.00')).toBeInTheDocument()
     expect(screen.getByText('주문 5 · 체결 4 · 미체결 1')).toBeInTheDocument()
   })
 
@@ -32,6 +32,7 @@ describe('DCA 백테스트 결과', () => {
 
     expect(screen.getByText('원금 없음')).toBeInTheDocument()
     expect(screen.queryByText(/회차 입금/)).not.toBeInTheDocument()
+    expect(screen.getByText('현금 $150.00')).toBeInTheDocument()
   })
 
   it('건너뛴 사유는 meta 라벨로, 규칙별 결과는 요청 순번으로 보인다', () => {

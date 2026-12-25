@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useId, useRef, type Ref } from 'react'
+import { useId, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import type { VrFields } from '../model/vrFields'
@@ -8,6 +8,7 @@ import { type StrategyFieldSettings } from '@domains/meta/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { OptionChoiceGroup, RecurringModeField, VrRampFields, VR_FIELD_LABEL_CLASS } from '@domains/strategy/ui/VrFieldControls'
 import { AmountInput } from '@shared/ui/AmountInput'
+import { useOpenOnNewError } from '@shared/ui/form/useOpenOnNewError'
 
 interface Props {
   fields: VrFields
@@ -41,15 +42,8 @@ function VrAdvancedSettings({
   fields, setField, disabled, vrRampDefaults, settings, errors, inputRefs,
 }: Pick<Props, 'fields' | 'setField' | 'vrRampDefaults' | 'settings' | 'errors' | 'inputRefs'> & { disabled: boolean }) {
   const id = useId()
-  const detailsRef = useRef<HTMLDetailsElement>(null)
-  // 접힌 칸에 새 오류가 붙으면 연다(서버 400 포커스가 보이는 칸으로 가게) — 이미 있던 오류의 칸을 고치는 입력이나 사용자가 닫는 것은 막지 않는다
-  const errorKeys = ADVANCED_ERROR_KEYS.filter((key) => errors?.[key]).join()
-  const seenKeys = useRef(new Set<string>())
-  useEffect(() => {
-    const current = errorKeys ? errorKeys.split(',') : []
-    if (current.some((key) => !seenKeys.current.has(key)) && detailsRef.current) detailsRef.current.open = true
-    seenKeys.current = new Set(current)
-  }, [errorKeys])
+  // 접힌 칸에 새 오류가 붙으면 연다(서버 400 포커스가 보이는 칸으로 가게)
+  const detailsRef = useOpenOnNewError(ADVANCED_ERROR_KEYS.filter((key) => errors?.[key]))
   const initialValueErrorId = errors?.initialValue ? `${id}-initialValue-error` : undefined
   return (
     <details ref={detailsRef} className="mt-4 group">

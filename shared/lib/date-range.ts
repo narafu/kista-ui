@@ -36,6 +36,19 @@ export function kstDateMinusDays(days: number): string {
   return dt.toISOString().slice(0, 10)
 }
 
+// 미국 일봉 확정 시각(뉴욕 16:16) — kista-api DailyBarSettlement와 같은 규칙. 정규 마감 16:00 + 통합 시세 지연 15분
+const US_BAR_SETTLED_MINUTES = 16 * 60 + 16
+
+/** 지금 확정 일봉이 있을 수 있는 마지막 뉴욕 날짜(YYYY-MM-DD) — 뉴욕 16:16 뒤면 뉴욕 오늘, 전이면 어제(휴장일이면 그날 봉은 없다) */
+export function usLastSettledDate(now: Date = new Date()): string {
+  const parts = Object.fromEntries(new Intl.DateTimeFormat('en-CA', {
+    timeZone: 'America/New_York', year: 'numeric', month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit', hourCycle: 'h23',
+  }).formatToParts(now).map((p) => [p.type, p.value]))
+  const nyToday = new Date(Date.UTC(Number(parts.year), Number(parts.month) - 1, Number(parts.day)))
+  if (Number(parts.hour) * 60 + Number(parts.minute) < US_BAR_SETTLED_MINUTES) nyToday.setUTCDate(nyToday.getUTCDate() - 1)
+  return nyToday.toISOString().slice(0, 10)
+}
+
 /** KST 오늘이 속한 주의 시작일(일요일, YYYY-MM-DD) */
 export function kstWeekStartDate(): string {
   const dt = kstTodayAsUtcDate()

@@ -13,6 +13,7 @@ import { createReconfigureVrFormSchema, type ReconfigureVrFormValues } from './m
 import { describeVrChanges } from './model/reconfigureVrChanges'
 import type { ReconfigureVrStrategy } from './model/reconfigureVrStrategy'
 import { ParamsSection, RampSection, initialRecurringMode } from './ReconfigureVrSections'
+import { focusFirstInvalid } from '@shared/ui/form/focusFirstInvalid'
 
 interface Props {
   accountId: string
@@ -48,14 +49,6 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   const handleReconfigureSuccess = () => handleDone()
 
   const [confirmOpen, setConfirmOpen] = useState(false)
-
-  function focusFirstInvalid(formEl: HTMLFormElement, framesLeft = 5) {
-    requestAnimationFrame(() => {
-      const invalid = formEl.querySelector<HTMLElement>('[aria-invalid="true"]')
-      if (invalid) invalid.focus()
-      else if (framesLeft > 0) focusFirstInvalid(formEl, framesLeft - 1)
-    })
-  }
 
   const schema = useMemo(
     () => createReconfigureVrFormSchema({
@@ -131,7 +124,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   // 형식·교차 검증(zod)을 통과했을 때만 확인 다이얼로그를 연다 — 서버가 거절한 입력이면 사유로 포커스를 옮긴다
   const onSubmit = form.handleSubmit(
     () => (serverError ? serverErrorRef.current?.focus() : setConfirmOpen(true)),
-    () => focusFirstInvalid(formRef.current!),
+    () => focusFirstInvalid(formRef.current),
   )
 
   // 확인 단계에 무엇이 바뀌는지 전후로 보인다 — 다이얼로그가 열린 동안만 계산한다
