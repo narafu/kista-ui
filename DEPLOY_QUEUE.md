@@ -1,7 +1,7 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-25 17:03 KST (맥북)
-- 운영(origin/main): 39c201ae
+- 마지막 갱신: 2026-12-25 17:10 KST (맥북)
+- 운영(origin/main): 13d78c2c
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
 
@@ -56,7 +56,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 7 | 12-30(수) 10:17 api 뒤 | 예정 | duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
 | 8 | 12-23(수) 13:10. api duet/fix/auth-access-ttl보다 먼저 | 완료 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 아이맥 |
 | 9 | 12-23(수) #0-1 완료 뒤 단독으로 | 완료 | feat/csp-enforce (0d63d599). CSP를 기록 전용에서 차단으로 바꾸고 nonce 정책을 기록 전용으로 더한다 | 없음 | 맥북 |
-| 10 | 12-25(금) 17:05 단독으로 | 배포 중 | refactor/strategy-detail (4b8fd337). 전략 상세 화면 재구성 | 없음 | 맥북 |
+| 10 | 12-25(금) 17:05 단독으로 | 완료 | refactor/strategy-detail (4b8fd337). 전략 상세 화면 재구성 | 없음 | 맥북 |
 | 11 | 12-25(금) 12:17 api 뒤 | 완료 | fix/finance-bulk-ownership (e8ad70ad). 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분. 운영 6c2a3db5 | **api 먼저:** api #4-1 duet/fix/finance-review (67c46bc71) | 아이맥 |
 | 12 | 12-27(일) 15:00 목표. #10과 #1, #2, #4, #4-1, #11이 main에 들어간 뒤. 늦어지면 함께 연기 | 요청 | refactor/form-controls (SHA 미정, 원격 브랜치는 백업본이라 그대로 병합 금지). 입력칸·폼 정리. #10 위에 쌓은 브랜치라 #10 뒤에만 나간다. eedad116은 #4-1(e51b2259)과 같은 변경이라 옮길 때 뺀다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
 | 13 | 12-25(금) 13:17 api 뒤 | 완료 | feat/fcm-fid (6cb9b284). 푸시 등록을 FCM 토큰에서 FID로 전환. 운영 39c201ae | **api 먼저:** api #18 duet/feat/fcm-fid (c8dc0e14c) | 아이맥 |
@@ -124,3 +124,4 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 12-24 17:02 | #19 CSP 2단계 준비: 점이 든 주소도 인증 가드·기록 전용 nonce 정책 통과 | eb0558fc | 맥북 |
 | 12-25 12:34 | #11 가계부 일괄 등록의 개인·그룹 구분, 기록 점검의 동명 계좌 구분 | 6c2a3db5 | 아이맥 |
 | 12-25 13:33 | #13, #13-1 푸시 등록 FID 전환, 로그아웃·푸시 끄기 때 Firebase 등록 해지 | 39c201ae | 아이맥 |
+| 12-25 17:10 | #10 전략 상세 화면 재구성 | 13d78c2c | 맥북 |
