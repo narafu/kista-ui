@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -14,7 +13,7 @@ import { Badge } from '@shared/ui/Badge'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { fmtDate, fmtMoney } from '@shared/lib/format'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
-import { useUrlRange } from '@shared/lib/hooks/use-url-state'
+import { useUrlRange, useUrlState } from '@shared/lib/hooks/use-url-state'
 import { DcaExecutionFilters } from './DcaExecutionFilters'
 import { ALL_FILTER_VALUE } from './OrderHistoryFilters'
 import { OrderQuantity } from './StrategyOrderHistory'
@@ -22,10 +21,13 @@ import { OrderQuantity } from './StrategyOrderHistory'
 type ExecutionItem = DcaExecution
 
 export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string; rules: DcaRule[] }) {
-  const { labelOf } = useMeta()
+  const { meta, labelOf } = useMeta()
   const { rangeType, setRangeType, customFrom, setCustomFrom, customTo, setCustomTo } = useUrlRange('dca')
-  const [direction, setDirection] = useState(ALL_FILTER_VALUE)
-  const [ruleKey, setRuleKey] = useState(ALL_FILTER_VALUE)
+  // 주소에 모르는 방향이나 지워진 규칙이 있으면 전체로 읽고, 전체는 주소에 남기지 않는다
+  const [direction, setDirectionParam] = useUrlState('dcaDirection', (raw) => meta.orderDirections?.find((d) => d.code === raw)?.code ?? ALL_FILTER_VALUE)
+  const [ruleKey, setRuleParam] = useUrlState('dcaRule', (raw) => rules.find((r) => r.ruleKey === raw)?.ruleKey ?? ALL_FILTER_VALUE)
+  const setDirection = (v: string) => setDirectionParam(v === ALL_FILTER_VALUE ? null : v)
+  const setRuleKey = (v: string) => setRuleParam(v === ALL_FILTER_VALUE ? null : v)
   const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
   const { items, isLoading, isError, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDcaExecutionsQuery(
     strategyId,
