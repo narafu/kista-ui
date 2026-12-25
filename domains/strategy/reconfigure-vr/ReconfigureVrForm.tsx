@@ -2,6 +2,7 @@
 
 import { useRouter } from 'next/navigation'
 import { useEffect, useMemo, useRef, useState } from 'react'
+import { $api } from '@shared/api/client'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { serverErrorFieldNames, useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
@@ -10,14 +11,14 @@ import { useReconfigureVrMutation } from '@domains/strategy/hooks/useStrategyMut
 import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
 import type { ReconfigureVrRequest } from '@domains/strategy/model/types'
 import { createReconfigureVrFormSchema, type ReconfigureVrFormValues } from './model/reconfigureVrFormSchema'
-import { describeVrChanges } from './model/reconfigureVrChanges'
-import type { ReconfigureVrStrategy } from './model/reconfigureVrStrategy'
+import { changedVrFields, describeVrChanges } from './model/reconfigureVrChanges'
+import { hasVr, type ReconfigureVrStrategy } from './model/reconfigureVrStrategy'
 import { ParamsSection, RampSection, initialRecurringMode } from './ReconfigureVrSections'
 import { focusFirstInvalid } from '@shared/ui/form/focusFirstInvalid'
 
 interface Props {
   accountId: string
-  strategy: ReconfigureVrStrategy
+  strategyId: string
 }
 
 // ReconfigureVrFormValues는 zod 스키마상 각 필드가 number|null|undefined이지만
@@ -39,7 +40,14 @@ function toReconfigureVrRequest(values: ReconfigureVrFormValues): ReconfigureVrR
   }
 }
 
-export function ReconfigureVrForm({ accountId, strategy }: Props) {
+// 전략은 prop이 아니라 단건 캐시에서 읽는다 — 재설정 뒤 뒤로 가기로 돌아오면 브라우저가 저장 전 페이지를 다시 쓰는데,
+// 캐시에는 저장 응답이 들어 있어 옛 설정으로 폼이 열리지 않는다
+export function ReconfigureVrForm({ accountId, strategyId }: Props) {
+  const { data: strategy } = $api.useSuspenseQuery('get', '/api/trading-cycles/{id}', { params: { path: { id: strategyId } } })
+  return hasVr(strategy) ? <ReconfigureVrFields accountId={accountId} strategy={strategy} /> : null
+}
+
+function ReconfigureVrFields({ accountId, strategy }: { accountId: string; strategy: ReconfigureVrStrategy }) {
   const router = useRouter()
   const vr = strategy.vr
 
@@ -74,24 +82,29 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
     mutate: (body, options) => reconfigure.mutate({ params: { path: { id: strategy.id } }, body }, options),
   }
 
+  // 화면을 연 때의 값 — 여기서 바뀐 칸만 보낸다(그사이 다른 곳에서 바꾼 설정을 옛 값으로 되돌리지 않게)
+  const [defaultValues] = useState<ReconfigureVrFormValues>(() => ({
+    bandWidth: vr.bandWidth,
+    intervalWeeks: vr.intervalWeeks,
+    recurringAmount: vr.recurringAmount,
+    recurringMode: initialRecurringMode(vr.recurringAmount),
+    initialGradient: vr.initialGradient,
+    gGraceWeeks: vr.gGraceWeeks,
+    gStepWeeks: vr.gStepWeeks,
+    gMax: vr.gMax,
+    initialPoolLimitRate: vr.initialPoolLimitRate,
+    pGraceWeeks: vr.pGraceWeeks,
+    pStepWeeks: vr.pStepWeeks,
+    poolLimitFloor: vr.poolLimitFloor,
+  }))
+  const initialRequest = toReconfigureVrRequest(defaultValues)
+  const toPayload = (values: ReconfigureVrFormValues) => changedVrFields(initialRequest, toReconfigureVrRequest(values))
+
   const form = useAppForm({
     schema,
     mutation,
-    toPayload: toReconfigureVrRequest,
-    defaultValues: {
-      bandWidth: vr.bandWidth,
-      intervalWeeks: vr.intervalWeeks,
-      recurringAmount: vr.recurringAmount,
-      recurringMode: initialRecurringMode(vr.recurringAmount),
-      initialGradient: vr.initialGradient,
-      gGraceWeeks: vr.gGraceWeeks,
-      gStepWeeks: vr.gStepWeeks,
-      gMax: vr.gMax,
-      initialPoolLimitRate: vr.initialPoolLimitRate,
-      pGraceWeeks: vr.pGraceWeeks,
-      pStepWeeks: vr.pStepWeeks,
-      poolLimitFloor: vr.poolLimitFloor,
-    },
+    toPayload,
+    defaultValues,
   })
 
   const disabled = form.isPending
@@ -99,7 +112,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   // 서버 검증 — 바디는 제출 바디 그대로. 거절은 지금 입력의 결과만 막고, 검증 중·실패면 막지 않는다(제출에서 서버가 다시 거른다)
   const validation = useStrategyValidationQuery(
     { kind: 'vr-config', strategyId: strategy.id },
-    toReconfigureVrRequest(form.watch()),
+    toPayload(form.watch()),
     { enabled: true },
   )
   // 같은 칸에 화면 검증 오류가 있으면 서버의 같은 지적은 겹쳐 보이지 않게 숨긴다
@@ -128,7 +141,7 @@ export function ReconfigureVrForm({ accountId, strategy }: Props) {
   )
 
   // 확인 단계에 무엇이 바뀌는지 전후로 보인다 — 다이얼로그가 열린 동안만 계산한다
-  const changes = confirmOpen ? describeVrChanges(toReconfigureVrRequest(form.formState.defaultValues as ReconfigureVrFormValues), toReconfigureVrRequest(form.getValues())) : []
+  const changes = confirmOpen ? describeVrChanges(initialRequest, toReconfigureVrRequest(form.getValues())) : []
 
   return (
     <form ref={formRef} onSubmit={onSubmit} className="space-y-6">

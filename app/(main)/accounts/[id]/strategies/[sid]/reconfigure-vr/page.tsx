@@ -1,5 +1,9 @@
+import { dehydrate } from '@tanstack/react-query'
 import type { Metadata } from 'next'
 import { notFound, redirect } from 'next/navigation'
+import { $api } from '@shared/api/client'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
 import { actionState } from '@domains/strategy/model/actionState'
 import { loadStrategyForAccount } from '@domains/strategy/create-strategy/model/loadStrategyFormContext'
@@ -28,10 +32,16 @@ export default async function ReconfigureVrPage({ params }: Props) {
     redirect(`/accounts/${id}/strategies/${sid}`)
   }
 
+  // 폼이 전략을 단건 캐시로 읽는다(수정 화면과 같은 방식) — 첫 페인트용으로 심어 둔다
+  const queryClient = createQueryClient()
+  queryClient.setQueryData($api.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: sid } } }).queryKey, strategy)
+
   return (
     <div className="max-w-lg mx-auto">
-      <PageHeader eyebrow={strategy.ticker} eyebrowHref={`/accounts/${id}/strategies/${sid}`} title="VR 재설정" description="밴드 폭·주기·램프 재설정. 투자금 추가·인출은 전략 상세에서 합니다." />
-      <ReconfigureVrForm accountId={id} strategy={strategy} />
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <PageHeader eyebrow={strategy.ticker} eyebrowHref={`/accounts/${id}/strategies/${sid}`} title="VR 재설정" description="밴드 폭·주기·램프 재설정. 투자금 추가·인출은 전략 상세에서 합니다." />
+        <ReconfigureVrForm accountId={id} strategyId={sid} />
+      </HydrationBoundary>
     </div>
   )
 }

@@ -1,6 +1,8 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
 import { describe, expect, it } from 'vitest'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { ReconfigureVrForm } from './ReconfigureVrForm'
@@ -43,13 +45,17 @@ const PASSED = { fieldErrors: [], warnings: [], derived: {} }
 
 function renderForm(target: ReconfigureVrStrategy = strategy, validation: ApiHandlers['POST /api/trading-cycles/{id}/vr-config-validations'] = PASSED, put: unknown = strategy) {
   ;({ requests } = mockApi({
+    'GET /api/trading-cycles/{id}': target as never,
     'POST /api/trading-cycles/{id}/vr-config-validations': validation,
     'PUT /api/trading-cycles/{id}/vr-config': put as never,
     // 저장 뒤 훅이 전략 목록을 다시 맞춘다
     'GET /api/trading-cycles': { items: [strategy] } as never,
     'GET /api/accounts/{accountId}/trading-cycles': { items: [strategy] } as never,
   }))
-  return renderApp(<ReconfigureVrForm accountId="account-1" strategy={target} />)
+  // 페이지가 심어 두는 전략 단건 캐시
+  const queryClient = createQueryClient()
+  queryClient.setQueryData($api.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: target.id } } }).queryKey, target)
+  return renderApp(<ReconfigureVrForm accountId="account-1" strategyId={target.id} />, { queryClient })
 }
 
 // 보낸 PUT 바디 — JSON을 거치므로 undefined 필드는 없다
@@ -116,32 +122,37 @@ describe('ReconfigureVrForm', () => {
     expect(submitted()).toBeUndefined()
   })
 
-  it('확인 다이얼로그에서 확정하면 현재 폼 값으로 뮤테이션을 호출한다', async () => {
+  it('바꾼 칸만 보낸다 — 손대지 않은 칸은 서버가 현재 값을 이어받아, 화면을 연 뒤 바뀐 설정을 되돌리지 않는다', async () => {
     renderForm(strategy)
+    fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
 
-    const body = await submittedAfterSend()
-    expect(body).toEqual(expect.objectContaining({
-      bandWidth: 15,
-      intervalWeeks: 4,
-      initialGradient: 10,
-      initialPoolLimitRate: 0.75,
-    }))
+    expect(await submittedAfterSend()).toEqual({ bandWidth: 20 })
+  })
+
+  it('저장 뒤 다시 열면 전략 캐시의 새 설정으로 시작한다', async () => {
+    const saved = { ...strategy, vr: { ...strategy.vr, bandWidth: 20 } }
+    const { queryClient, unmount } = renderForm(strategy, PASSED, saved)
+    fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
+    fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+    fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+    await waitFor(() => expect(useRouter().push).toHaveBeenCalled())
+    unmount()
+
+    renderApp(<ReconfigureVrForm accountId="account-1" strategyId={strategy.id} />, { queryClient })
+    expect(screen.getByLabelText('밴드 폭')).toHaveValue('20')
   })
 
   it('서버 검증은 제출과 같은 바디를 받고, 지금 입력에 대한 거절이면 확인 다이얼로그를 열지 않는다', async () => {
     renderForm(strategy, { fieldErrors: [{ field: 'bandWidth', detail: '밴드 폭은 허용 범위를 벗어났습니다.' }], warnings: [], derived: {} })
+    fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '99' } })
+    await waitFor(() => expect(requests.filter((r) => r.method === 'POST').at(-1)?.body).toEqual({ bandWidth: 99 }))
     expect(await screen.findByText('밴드 폭은 허용 범위를 벗어났습니다.')).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     // onSubmit은 비동기 검증(form.trigger) 뒤에 판정한다 — 거절이면 사유로 포커스를 옮기므로 그때까지 기다린 뒤 확인한다
     await waitFor(() => expect(screen.getByText('밴드 폭은 허용 범위를 벗어났습니다.')).toHaveFocus())
     expect(screen.queryByText('VR 전략을 재설정하시겠습니까?')).not.toBeInTheDocument()
-    expect(requests.find((r) => r.method === 'POST')?.body).toEqual({
-      bandWidth: 15, intervalWeeks: 4, recurringAmount: -100,
-      initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20,
-      initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5,
-    })
   })
 
   it('섹션 제목에 (선택)을 붙이지 않는다', () => {
@@ -200,7 +211,7 @@ describe('ReconfigureVrForm', () => {
     expect(await screen.findByText('입력값 사전 확인을 불러오지 못했습니다. 제출하면 서버가 다시 확인합니다.', {}, { timeout: 3000 })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
-    expect(await submittedAfterSend()).toEqual(expect.objectContaining({ bandWidth: 15 }))
+    expect(await submittedAfterSend()).toEqual({})
   })
 
   it('재설정 성공 시 사이클이 교체되므로 주문 미리보기 등을 무효화한 뒤 상세로 이동한다', async () => {
@@ -281,20 +292,14 @@ describe('ReconfigureVrForm', () => {
   })
 
   it('재설정 바디: 밴드·주기 변경 + 확인 → mutate 바디 고정', async () => {
-    // 거치(recurringAmount 0)에서 시작 — UI는 거치 선택 시 금액을 0으로 채우므로 값이 null이 되는 경로는 없다(?? 0은 방어 폴백)
     renderForm({ ...strategy, vr: { ...strategy.vr, recurringAmount: 0 } })
     fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
     fireEvent.change(screen.getByLabelText('리밸런싱 주기'), { target: { value: '8' } })
     fireEvent.click(screen.getByRole('button', { name: '재설정' }))
     fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
 
-    // 거치는 recurringAmount: 0
     const body = await submittedAfterSend()
-    expect(body).toEqual({
-      bandWidth: 20, intervalWeeks: 8, recurringAmount: 0,
-      initialGradient: 10, gGraceWeeks: 52, gStepWeeks: 26, gMax: 20,
-      initialPoolLimitRate: 0.75, pGraceWeeks: 52, pStepWeeks: 26, poolLimitFloor: 0.5,
-    })
+    expect(body).toEqual({ bandWidth: 20, intervalWeeks: 8 })
     // 투자금 추가·인출은 전략 상세(CapitalForm)로 옮겼다 — 폐기된 키를 보내지 않는다
     for (const key of ['injectShares', 'injectSharePrice', 'injectDeposit', 'withdrawShares', 'withdrawDeposit']) {
       expect(Object.keys(body)).not.toContain(key)

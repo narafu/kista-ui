@@ -20,6 +20,11 @@ const CHANGE_FIELDS: readonly { key: ChangeKey; label: string; format: (v: numbe
   { key: 'pStepWeeks', label: 'Pool 한도 단계 주기', format: weeks },
 ]
 
+/** 화면을 연 때와 달라진 칸만 남긴다. 비운 칸(undefined)은 보내지 않아 서버가 현재 값을 이어받는다 */
+export function changedVrFields(current: ReconfigureVrRequest, next: ReconfigureVrRequest): ReconfigureVrRequest {
+  return Object.fromEntries(Object.entries(next).filter(([key, value]) => value != null && value !== current[key as ChangeKey]))
+}
+
 /** 지금 값과 보낼 값을 비교해 "밴드 폭 15% → 20%" 목록을 만든다. 비운 칸(undefined)은 서버가 현재 값을 이어받아 바뀌지 않는다 */
 export function describeVrChanges(current: ReconfigureVrRequest, next: ReconfigureVrRequest): string[] {
   return CHANGE_FIELDS.flatMap(({ key, label, format }) => {
