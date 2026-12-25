@@ -20,6 +20,8 @@ export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) 
   const mutation = $api.useMutation('delete', '/api/admin/users/{userId}', {
     // 탈퇴는 그 사용자의 계좌·거래·로그도 사라진다
     meta: { invalidates: ['/api/admin/dashboard/stats', '/api/admin/trades', '/api/admin/accounts', '/api/admin/logs'] },
+    // 목록이 먼저 갱신되면 이 행이 사라져 mutate의 onSuccess가 불리지 않는다 — 완료 안내는 훅에서 띄운다
+    onSuccess: () => { toast.success(`${nickname} 님을 탈퇴 처리했습니다`) },
   })
 
   return (
@@ -52,7 +54,6 @@ export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) 
         pendingLabel="처리 중…"
         mutation={mutation}
         variables={{ params: { path: { userId } } }}
-        onSuccess={() => toast.success(`${nickname} 님을 탈퇴 처리했습니다`)}
       />
       {isSelf && (
         <span id={reasonId} className="sr-only">본인 계정은 탈퇴 처리할 수 없습니다</span>

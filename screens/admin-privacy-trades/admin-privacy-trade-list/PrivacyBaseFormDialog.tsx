@@ -15,6 +15,7 @@ import { $api } from '@shared/api/client'
 import { FormField } from '@shared/ui/form/FormField'
 import { fmtDate, todayKst } from '@shared/lib/format'
 import type { AdminPrivacyBase, AdminPrivacyBaseCreateRequest, AdminPrivacyBaseUpdateRequest } from '@domains/admin/privacy/model/types'
+import { releaseDateHint } from './releaseDateHint'
 import { PrivacyOrderFields } from './PrivacyOrderFields'
 import { isWholeAtLeast, newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
 
@@ -46,7 +47,7 @@ export function PrivacyBaseFormDialog({ base, open, onClose }: Props) {
       open={open}
       onClose={onClose}
       title={base ? `${fmtDate(base.releaseDate)} ${base.ticker} 수정` : 'P 매매표 등록'}
-      description={base ? '사이클 시작금액, 평단가, 보유, 실현손익을 입력하세요.' : '날짜, 종목, 사이클 시작금액, 주문을 입력하세요.'}
+      description={base ? '사이클 시작금액, 평단가, 보유, 실현손익을 입력하세요.' : '발행일, 종목, 사이클 시작금액, 주문을 입력하세요.'}
     >
       {(close) => <PrivacyBaseForm base={base} onDone={close} />}
     </FormDialog>
@@ -95,13 +96,14 @@ function PrivacyBaseForm({ base, onDone }: { base?: AdminPrivacyBase; onDone: ()
   })
   const { fields: orderRows, append, remove } = useFieldArray({ control: form.control, name: 'orders' })
   const { control, isPending } = form
+  const releaseDate = form.watch('releaseDate')
 
   return (
     <form onSubmit={form.submit} className="space-y-4 py-2">
       {!base && (
         // iOS 사파리의 date 입력은 고유 최소 폭이 있어 2열에서 옆 칸을 침범한다 — 모바일은 한 줄씩 둔다
         <div className="grid grid-cols-1 gap-3 sm:grid-cols-2">
-          <FormField control={control} name="releaseDate" label="날짜" required>
+          <FormField control={control} name="releaseDate" label="발행일" required hint={releaseDateHint(releaseDate)}>
             {(f) => <Input {...f} type="date" disabled={isPending} />}
           </FormField>
           <FormField control={control} name="ticker" label="종목" required>

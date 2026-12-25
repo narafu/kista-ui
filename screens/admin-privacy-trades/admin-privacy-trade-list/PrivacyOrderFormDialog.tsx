@@ -4,30 +4,31 @@ import { FormDialog } from '@shared/ui/FormDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { $api } from '@shared/api/client'
-import type { AdminPrivacyOrder, AdminPrivacyOrderCreateRequest, AdminPrivacyOrderUpdateRequest } from '@domains/admin/privacy/model/types'
+import type { AdminPrivacyBase, AdminPrivacyOrder, AdminPrivacyOrderCreateRequest, AdminPrivacyOrderUpdateRequest } from '@domains/admin/privacy/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { describeBase } from './PrivacyBaseRows'
 import { PrivacyOrderFields } from './PrivacyOrderFields'
 import { newOrderDraft, privacyOrderSchema, toOrderRequest } from './privacyOrderSchema'
 import type { Control, FieldValues } from 'react-hook-form'
 
 interface Props {
-  baseId: string
+  base: AdminPrivacyBase
   // 있으면 수정(가격·수량만), 없으면 추가
   order?: AdminPrivacyOrder
   open: boolean
   onClose: () => void
 }
 
-export function PrivacyOrderFormDialog({ baseId, order, open, onClose }: Props) {
+export function PrivacyOrderFormDialog({ base, order, open, onClose }: Props) {
   const { labelOf } = useMeta()
   return (
     <FormDialog
       open={open}
       onClose={onClose}
       title={order ? `${labelOf('orderDirections', order.direction)} ${labelOf('orderTypes', order.orderType)} 주문 수정` : '주문 추가'}
-      description={order ? '가격, 수량을 입력하세요.' : '방향, 유형, 가격, 수량을 입력하세요.'}
+      description={`${describeBase(base)}. ${order ? '가격, 수량을 입력하세요.' : '방향, 유형, 가격, 수량을 입력하세요.'}`}
     >
-      {(close) => <PrivacyOrderForm baseId={baseId} order={order} onDone={close} />}
+      {(close) => <PrivacyOrderForm baseId={base.id} order={order} onDone={close} />}
     </FormDialog>
   )
 }

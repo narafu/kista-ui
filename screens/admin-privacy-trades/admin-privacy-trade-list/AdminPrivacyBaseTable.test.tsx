@@ -135,7 +135,7 @@ describe('AdminPrivacyBaseTable desktop table', () => {
     const table = screen.getByTestId('admin-privacy-desktop-table')
     const desktopTable = within(table)
 
-    const dateHeader = desktopTable.getByRole('columnheader', { name: '날짜' })
+    const dateHeader = desktopTable.getByRole('columnheader', { name: '발행일' })
     const tickerHeader = desktopTable.getByRole('columnheader', { name: '종목' })
     const startHeader = desktopTable.getByRole('columnheader', { name: /시작금액/ })
     const holdingsHeader = desktopTable.getByRole('columnheader', { name: '보유' })
@@ -215,7 +215,7 @@ describe('AdminPrivacyBaseTable empty states', () => {
     const table = screen.getByTestId('admin-privacy-desktop-table')
     fireEvent.click(within(table).getByRole('button', { name: '2026. 7. 2. NVDA 주문 명세' }))
     fireEvent.click(within(table).getByRole('button', { name: /\$100\.25.*삭제$/ }))
-    expect(screen.getByText('매수 LOC $100.25 × 1주 주문을 삭제합니다.')).toBeInTheDocument()
+    expect(screen.getByText('2026. 7. 2. 발행 NVDA 매매표의 매수 LOC $100.25 × 1주 주문을 삭제합니다.')).toBeInTheDocument()
   })
 
   it('수량이 빈 매도는 잔량 전부로, 수량이 빈 매수는 "-"로 보인다', () => {
@@ -274,6 +274,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     await userEvent.click(within(table).getByRole('button', { name: /주문 추가/ }))
 
     const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('2026. 7. 2. 발행 NVDA 매매표')
     await pick('방향', '매도')
     await pick('유형', 'MOC')
     await userEvent.type(within(dialog).getByLabelText('가격'), '50.5')
@@ -294,6 +295,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     await userEvent.click(within(table).getByRole('button', { name: /\$100\.25.*수정$/ }))
 
     const dialog = screen.getByRole('dialog')
+    expect(dialog).toHaveTextContent('2026. 7. 2. 발행 NVDA 매매표')
     expect(within(dialog).getByLabelText('가격')).toHaveValue(100.25)
     await userEvent.clear(within(dialog).getByLabelText('가격'))
     await userEvent.type(within(dialog).getByLabelText('가격'), '101.5')
@@ -315,7 +317,9 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     const dialog = screen.getByRole('dialog')
     // 종목은 메타 후보의 첫 종목이 기본으로 골라져 있다
     expect(within(dialog).getByLabelText('종목')).toHaveTextContent('SOXL')
-    fireEvent.change(within(dialog).getByLabelText('날짜'), { target: { value: '2026-08-01' } })
+    fireEvent.change(within(dialog).getByLabelText('발행일'), { target: { value: '2026-07-31' } })
+    // 발행일 다음 날 세션에 적용된다(kista-api PrivacyDates.tradeDateOf)
+    expect(within(dialog).getByText('2026. 8. 1. 한국 거래일에 적용됩니다. 발행일이 미국 휴장일이면 적용되지 않습니다.')).toBeInTheDocument()
     await userEvent.type(within(dialog).getByLabelText('사이클 시작금액'), '1000')
     await userEvent.type(within(dialog).getByLabelText('평단가 (보유 0이면 비움)'), '12.5')
     await userEvent.clear(within(dialog).getByLabelText('보유'))
@@ -332,7 +336,7 @@ describe('AdminPrivacyBaseTable dialog requests', () => {
     expect(posts).toHaveLength(1)
     expect(posts[0].path).toBe('/api/admin/privacy-trade-bases')
     expect(posts[0].body).toEqual({
-        releaseDate: '2026-08-01', ticker: 'SOXL', currentCycleStart: 1000, currentCycleRealizedPnl: 0, avgPrice: 12.5, holdings: 7,
+        releaseDate: '2026-07-31', ticker: 'SOXL', currentCycleStart: 1000, currentCycleRealizedPnl: 0, avgPrice: 12.5, holdings: 7,
         orders: [
           { direction: 'BUY', orderType: 'LIMIT', price: 10, quantity: 1 },
           { direction: 'SELL', orderType: 'LIMIT', price: 20.5, quantity: null },

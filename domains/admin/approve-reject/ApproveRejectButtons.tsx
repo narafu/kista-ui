@@ -12,12 +12,18 @@ import { cn } from '@shared/lib/utils'
 interface Props {
   userId: string
   nickname: string
+  // 이미 반려한 사용자 — 승인으로 되돌리기만 한다
+  rejected?: boolean
 }
 
-export function ApproveRejectButtons({ userId, nickname }: Props) {
+export function ApproveRejectButtons({ userId, nickname, rejected = false }: Props) {
   const [openDialog, setOpenDialog] = useState<'approve' | 'reject' | null>(null)
   // 승인·거절은 같은 PATCH 하나 — 어느 쪽이 진행 중인지는 보낸 status로 읽는다. 사용자 목록은 전역 규칙, 대시보드 통계(대기 건수)는 meta로 더한다
-  const mutation = $api.useMutation('patch', '/api/admin/users/{userId}/status', { meta: { invalidates: ['/api/admin/dashboard/stats'] } })
+  const mutation = $api.useMutation('patch', '/api/admin/users/{userId}/status', {
+    meta: { invalidates: ['/api/admin/dashboard/stats'] },
+    // 목록이 통계보다 먼저 갱신되면 이 버튼이 사라져 mutate의 onSuccess가 불리지 않는다 — 완료 안내는 훅에서 띄운다
+    onSuccess: (_data, { body }) => { toast.success(body.status === 'ACTIVE' ? `${nickname} 님을 승인했습니다` : `${nickname} 님의 가입을 거절했습니다`) },
+  })
   const loading = mutation.isPending
   const pendingStatus = loading ? mutation.variables?.body.status : undefined
 
@@ -42,13 +48,12 @@ export function ApproveRejectButtons({ userId, nickname }: Props) {
         size="default"
         destructive={false}
         title="가입을 승인하시겠습니까?"
-        description={`${nickname} 님을 승인합니다. 승인 즉시 서비스 이용이 시작됩니다.`}
+        description={`${rejected ? '반려한 ' : ''}${nickname} 님을 승인합니다. 승인 즉시 서비스 이용이 시작됩니다.`}
         confirmLabel="승인"
         mutation={mutation}
         variables={{ params: { path: { userId } }, body: { status: 'ACTIVE' } }}
-        onSuccess={() => toast.success(`${nickname} 님을 승인했습니다`)}
       />
-      <ConfirmDialog
+      {!rejected && <ConfirmDialog
         trigger={
           <button
             type="button"
@@ -67,8 +72,7 @@ export function ApproveRejectButtons({ userId, nickname }: Props) {
         confirmLabel="거절"
         mutation={mutation}
         variables={{ params: { path: { userId } }, body: { status: 'REJECTED' } }}
-        onSuccess={() => toast.success(`${nickname} 님의 가입을 거절했습니다`)}
-      />
+      />}
     </div>
   )
 }

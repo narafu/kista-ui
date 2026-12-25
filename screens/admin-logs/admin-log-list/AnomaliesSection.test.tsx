@@ -81,7 +81,7 @@ describe('AnomaliesSection', () => {
   it('비활성 기준 일수를 제목에 보이고, 기준을 바꾸면 anoDays로 이동하며 기본값은 파라미터를 지운다', () => {
     render(<AnomaliesSection anomalies={{ pausedAccounts: [], inactiveAccounts: [] }} inactiveDays={14} />)
 
-    expect(screen.getByRole('heading', { name: /비활성 계좌 \(14일 거래 없음\)/ })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: /비활성 계좌 \(14일 주문 없음\)/ })).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '14일', pressed: true })).toBeInTheDocument()
     fireEvent.click(screen.getByRole('button', { name: '30일' }))
     expect(push).toHaveBeenLastCalledWith('/admin/logs?anoDays=30')
