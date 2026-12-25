@@ -45,12 +45,14 @@ describe('LogoutButton', () => {
   })
 
   it('토큰 삭제 중 세션 만료로 자동 로그아웃이 먼저 일어나도 카카오계정까지 로그아웃한다', async () => {
-    unregisterPushMock.mockImplementation(() => logout()) // fetchWithSession이 갱신 거절에 부르는 것과 같다(되돌아오지 않는다)
+    unregisterPushMock.mockImplementation(() => logout('session_expired')) // fetchWithSession이 갱신 거절에 부르는 것과 같다(되돌아오지 않는다)
     render(<LogoutButton />)
     await userEvent.click(screen.getByRole('button', { name: '로그아웃' }))
 
     await vi.waitFor(() => expect(window.location.href).not.toBe(''))
     expect(window.location.href).toContain('https://kauth.kakao.com/oauth/logout')
+    // 등록한 리다이렉트 주소 그대로여야 카카오가 받아 준다 — 만료 이유를 붙이지 않는다
+    expect(new URL(window.location.href).searchParams.get('logout_redirect_uri')).toBe('http://localhost:3000/dashboard')
   })
 
   it('푸시 토큰 삭제가 멈춰도 3초 뒤에는 로그아웃한다', async () => {

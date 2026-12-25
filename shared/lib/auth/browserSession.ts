@@ -18,6 +18,9 @@ export function refreshSession(): Promise<RefreshOutcome> {
   return refreshInFlight
 }
 
+// 자동 로그아웃의 기본 이유 — 대시보드(DashboardLogoutErrorToast)가 왜 로그아웃됐는지 알린다
+export const SESSION_EXPIRED = 'session_expired'
+
 // 리다이렉트는 호출마다 그대로 해 bfcache로 복원된 페이지의 이후 401도 다시 logout·이동한다
 let logoutInFlight: Promise<void> | null = null
 // 사용자가 로그아웃을 눌렀다. beforeEnd의 요청이 401로 자동 로그아웃을 먼저 일으켜도 카카오계정까지 끝내야 해서 호출 사이에 공유한다
@@ -37,7 +40,8 @@ export async function logout(
     .then(() => {}, () => {})
     .finally(() => { logoutInFlight = null })
   await logoutInFlight
-  const target = reason ? `/dashboard?error=${reason}` : '/dashboard'
+  // 사용자가 직접 로그아웃한 것이면 도중의 401이 붙인 이유를 싣지 않는다 — 안내가 틀리고, 카카오에 등록한 리다이렉트 주소와도 달라진다
+  const target = reason && !kakaoRequested ? `/dashboard?error=${reason}` : '/dashboard'
   const clientId = kakaoRequested ? getKakaoClientId() : undefined
   window.location.href = clientId
     ? `https://kauth.kakao.com/oauth/logout?client_id=${clientId}&logout_redirect_uri=${encodeURIComponent(`${window.location.origin}${target}`)}`
@@ -66,10 +70,10 @@ export async function fetchWithSession(send: () => Promise<Response>, { reloadOn
   const errorCode = await readErrorCode(res)
   const refreshed = await refreshSession()
   if (refreshed === 'unavailable') return new Response(null, { status: 503 })
-  if (refreshed === 'rejected') return logout(errorCode === 'TOKEN_BLACKLISTED' ? 'token_blacklisted' : undefined)
+  if (refreshed === 'rejected') return logout(errorCode === 'TOKEN_BLACKLISTED' ? 'token_blacklisted' : SESSION_EXPIRED)
   // 갱신 성공 → 브라우저 쿠키가 이미 교체됐으므로 원래 요청 재시도
   const retry = await send()
-  if (retry.status === 401) return logout()
+  if (retry.status === 401) return logout(SESSION_EXPIRED)
   // 상태·역할이 바뀌어 옛 AT가 거절됐다(승인·반려·재신청·역할 변경). 화면 분기는 proxy가 AT 클레임으로 하므로
   // 지금 화면을 다시 불러 새 클레임으로 가르게 한다 — 안 하면 반려된 사용자가 다음 이동까지 보호 화면에 머문다
   if (reloadOnStale && errorCode === 'TOKEN_STALE_ROLE') window.location.reload()

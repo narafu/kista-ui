@@ -1,9 +1,10 @@
 'use client'
 
-import { useState } from 'react'
+import { useState, useSyncExternalStore } from 'react'
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
-import { ensurePushRegistered, pushFailureMessage, unregisterPush } from '@domains/user/fcm/api'
+import { Button } from '@/components/ui/button'
+import { devicePushState, ensurePushRegistered, pushFailureMessage, unregisterPush } from '@domains/user/fcm/api'
 import type { NotificationChannel } from '@domains/user/model/types'
 import { Spinner } from '@shared/ui/Spinner'
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
@@ -20,10 +21,38 @@ interface Props {
   hasTelegram: boolean
 }
 
+// 권한은 바뀌어도 알려 주는 이벤트가 없어 그릴 때마다 읽는다
+const noSubscription = () => () => {}
+
 export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
   const mutation = $api.useMutation('patch', '/api/settings/notification-channel', { meta: { invalidates: ['/api/auth/me'] } })
   const [pendingChannel, setPendingChannel] = useState<NotificationChannel | null>(null)
   const [pushIssue, setPushIssue] = useState<'denied' | 'error' | null>(null)
+
+  const [enablingDevice, setEnablingDevice] = useState(false)
+  // 권한만 허용되고 등록은 실패한 상태 — 권한만 보면 켜진 것으로 보여 다시 시도할 버튼이 사라진다
+  const [registrationFailed, setRegistrationFailed] = useState(false)
+  // 채널은 계정 설정이고 푸시 등록은 기기마다 따로다. 서버 렌더에서는 기기를 알 수 없어 비운다
+  const deviceState = useSyncExternalStore(noSubscription, devicePushState, () => null)
+  const usesPush = currentChannel === 'FCM' || currentChannel === 'ALL'
+  const deviceProblem = deviceState !== 'granted' ? deviceState : registrationFailed ? 'needs-prompt' : null
+  const deviceIssue = usesPush ? deviceProblem : null
+
+  // 채널은 그대로 두고 이 기기만 등록한다 — iOS는 클릭 안에서 바로 권한을 물어야 한다
+  async function enableThisDevice() {
+    setEnablingDevice(true)
+    try {
+      const result = await ensurePushRegistered({ prompt: true })
+      setRegistrationFailed(result !== 'registered')
+      if (result === 'registered') toast.success('푸시 알림을 등록했습니다')
+      else toast.error(pushFailureMessage(result))
+    } catch {
+      setRegistrationFailed(true)
+      toast.error(pushFailureMessage('token-failed'))
+    } finally {
+      setEnablingDevice(false)
+    }
+  }
 
   async function handleChannelSelect(next: NotificationChannel) {
     if (next === currentChannel || pendingChannel !== null) return
@@ -48,6 +77,7 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
           return
         }
         setPushIssue(null)
+        setRegistrationFailed(false)
         await mutation.mutateAsync({ body: { channel: next } })
         toast.success('푸시 알림을 등록했습니다')
         return
@@ -101,7 +131,16 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
           텔레그램 알림을 받으려면 위에서 텔레그램 봇을 먼저 연결해주세요.
         </p>
       )}
-      {pushIssue === 'denied' && (
+      {deviceIssue === 'needs-prompt' && (
+        <div className="mt-2 flex flex-wrap items-center justify-between gap-2">
+          <p className="text-sm text-warn">이 기기에서는 푸시 알림이 꺼져 있습니다.</p>
+          <Button type="button" variant="outline" size="sm" onClick={enableThisDevice} disabled={enablingDevice || pendingChannel !== null}>
+            {enablingDevice ? '켜는 중…' : '이 기기에서 켜기'}
+          </Button>
+        </div>
+      )}
+      {deviceIssue === 'unsupported' && <p className="text-sm mt-2 text-warn">{pushFailureMessage('unsupported')}</p>}
+      {(pushIssue === 'denied' || deviceIssue === 'denied') && (
         <p className="text-sm mt-2 text-status-error">
           알림이 차단되어 있습니다. 브라우저 설정 &gt; 알림에서 이 사이트를 허용해주세요.
         </p>

@@ -2,6 +2,7 @@ import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CreateAccountStepper } from './CreateAccountStepper'
+import { EMPTY_STEP_DATA, toAccountRequest } from './createAccountForm'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 
@@ -178,12 +179,12 @@ describe('CreateAccountStepper 단계', () => {
   }
   const posts = (requests: { method: string; path: string; body: unknown }[], path: string) => requests.filter((r) => r.method === 'POST' && r.path === path)
 
-  it('연결 테스트는 입력한 키로 나간다', async () => {
+  it('연결 테스트는 입력한 키로 나간다(복사하며 붙은 앞뒤 공백은 뺀다)', async () => {
     const { requests } = mockApi(created as never)
     const user = userEvent.setup()
     renderApp(<CreateAccountStepper />)
     await toApiStep(user)
-    await fillKeys(user, '1234567890', 'abcdefghij')
+    await fillKeys(user, ' 1234567890', 'abcdefghij ')
     await user.click(screen.getByRole('button', { name: '연결 테스트' }))
     await waitFor(() => expect(posts(requests, '/api/accounts/connection-tests')).toHaveLength(1))
     expect(posts(requests, '/api/accounts/connection-tests')[0]).toMatchObject({ body: { appKey: '1234567890', appSecret: 'abcdefghij', broker: 'TOSS' } })
@@ -469,5 +470,10 @@ describe('CreateAccountStepper 단계', () => {
     } finally {
       vi.useRealTimers()
     }
+  })
+
+  it('등록 바디의 키에서 앞뒤 공백을 뺀다', () => {
+    const data = { ...EMPTY_STEP_DATA, broker: 'MERITZ', nickname: '메리츠', apiKey: ' app-key-1234', apiSecret: 'app-secret-1234\n' }
+    expect(toAccountRequest(data, false)).toMatchObject({ appKey: 'app-key-1234', secretKey: 'app-secret-1234' })
   })
 })

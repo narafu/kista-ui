@@ -54,7 +54,7 @@ export function ConfirmStep({ headingRef, form, error, onBack, onEdit }: Props) 
               <SummaryRow label="계좌번호" mono onEdit={isPending ? undefined : () => onEdit('account')}>{data.accountNo}</SummaryRow>
             )}
             <SummaryRow label={BROKER_CREDENTIAL[broker as CredentialBroker].keyLabel} onEdit={isPending ? undefined : () => onEdit('api')}>
-              {data.apiKey ? `${data.apiKey.slice(0, 6)}…` : '-'}
+              {data.apiKey ? `${data.apiKey.trim().slice(0, 6)}…` : '-'}
             </SummaryRow>
             {expiresOn && (
               <SummaryRow label="API 키 만료일" onEdit={isPending ? undefined : () => onEdit('api')}>{expiresOn}</SummaryRow>

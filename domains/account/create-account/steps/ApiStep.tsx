@@ -7,7 +7,7 @@ import { isEstimatedExpiry, kstTomorrow } from '@domains/account/model/apiKeyExp
 import { BROKER_CREDENTIAL, type CredentialBroker } from '@domains/account/model/brokerCredentials'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { FormField } from '@shared/ui/form/FormField'
-import type { StepField, StepForm } from '../createAccountForm'
+import { trimmedKeys, type StepField, type StepForm } from '../createAccountForm'
 import { SecretInput } from '@shared/ui/SecretInput'
 import type { ConnectionTestMutation } from '@domains/account/hooks/useAccountMutations'
 import { ConnectionTest } from './ConnectionTest'
@@ -55,7 +55,7 @@ export function ApiStep({ headingRef, form, connectionTest, onNext, onBack }: Pr
 
   async function handleTest() {
     if (!(await form.trigger(KEY_FIELDS, { shouldFocus: true }))) return
-    const { apiKey, apiSecret } = form.getValues()
+    const { apiKey, apiSecret } = trimmedKeys(form.getValues())
     connectionTest.mutate({ body: { appKey: apiKey, appSecret: apiSecret, broker } }, { onSuccess: () => form.clearErrors('root.connection') })
   }
 
