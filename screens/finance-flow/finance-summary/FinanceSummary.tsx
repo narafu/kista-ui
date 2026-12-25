@@ -29,12 +29,16 @@ export function FinanceSummary({ type, isLoading, period, onPeriodChange, today 
   const summaryQuery = useFlowSummaryQuery(type, period, { enabled: !isLoading })
   const summary = summaryQuery.data
   // 전월 합은 월간 모드에서만, 전년 동기간 합은 연간 모드에서만 온다.
+  // 올해 합계는 12/31까지지만 전년 비교는 양쪽 다 오늘까지라, total이 아니라 comparableTotal에서 뺀다.
   const previousDelta = summary?.previousTotal != null ? summary.total - summary.previousTotal : null
-  const previousYearDelta = summary?.previousYearTotal != null ? summary.total - summary.previousYearTotal : null
+  const previousYearDelta = summary?.previousYearTotal != null && summary.comparableTotal != null
+    ? summary.comparableTotal - summary.previousYearTotal
+    : null
 
   // 평균은 선택한 연도 기준이라 과거 연도를 보면서 "올해"라고 부르지 않는다
   const selectedYear = period.month.slice(0, 4)
-  const yearlyAverageLabel = selectedYear === today.slice(0, 4) ? '올해 월평균' : `${selectedYear}년 월평균`
+  const isCurrentYear = selectedYear === today.slice(0, 4)
+  const yearlyAverageLabel = isCurrentYear ? '올해 월평균' : `${selectedYear}년 월평균`
 
   // 내년 연간은 미리 넣은 일부 기록뿐이라 12로 나눈 월평균과 올해 전체 대비 증감이 뜻이 없다 — 둘 다 숨긴다.
   const isFutureYearly = period.mode === 'yearly' && selectedYear > today.slice(0, 4)
@@ -59,6 +63,7 @@ export function FinanceSummary({ type, isLoading, period, onPeriodChange, today 
             count={summary.count}
             previousDelta={previousDelta}
             previousYearDelta={isFutureYearly ? null : previousYearDelta}
+            previousYearLabel={isCurrentYear ? '전년 같은 기간 대비' : '전년대비'}
             incomeRatio={summary.incomeRatio ?? null}
             remainingAmount={summary.remaining ?? null}
             yearlyAverage={isFutureYearly ? null : summary.yearlyAverage}

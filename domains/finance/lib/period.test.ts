@@ -1,19 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { autoAdjustedMonth, editDateUpperBound, periodRange } from './period'
 
-describe('periodRange 연간 모드', () => {
-  it('선택 연도가 올해면 1월 1일~오늘까지(YTD)를 반환한다', () => {
-    expect(periodRange({ month: '2026-03', mode: 'yearly' }, '2026-08-23')).toEqual({
-      from: '2026-01-01',
-      to: '2026-08-23',
-    })
-  })
-
-  it('선택 연도가 과거면 mm과 무관하게 1월~12월 전체를 반환한다', () => {
-    expect(periodRange({ month: '2025-03', mode: 'yearly' }, '2026-08-23')).toEqual({
-      from: '2025-01-01',
-      to: '2025-12-31',
-    })
+describe('periodRange', () => {
+  it('연간 모드는 mm과 무관하게 그 해 1월 1일~12월 31일이다', () => {
+    expect(periodRange({ month: '2026-03', mode: 'yearly' })).toEqual({ from: '2026-01-01', to: '2026-12-31' })
   })
 })
 

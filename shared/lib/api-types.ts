@@ -1974,7 +1974,7 @@ export interface paths {
         };
         /**
          * 거래 추이
-         * @description 월간은 월별, 연간은 연도별 합계와 루트 카테고리별 합계. range 생략 시 가장 오래된 거래부터 전체.
+         * @description 월간은 월별, 연간은 연도별(올해도 12월 31일까지) 합계와 루트 카테고리별 합계. range 생략 시 가장 오래된 거래부터 전체.
          */
         get: operations["trend"];
         put?: never;
@@ -1994,7 +1994,7 @@ export interface paths {
         };
         /**
          * 거래 기간 요약
-         * @description 수입·소비·저축 한 유형의 합계·건수·전월/전년 비교·월평균. 기준일은 서버 KST 오늘입니다.
+         * @description 수입·소비·저축 한 유형의 합계·건수·전월/전년 비교·월평균. 연간 합계는 올해도 12월 31일까지입니다. 연간 모드에서 올해를 고르면 서버 KST 오늘을 기준으로 전년 비교는 오늘까지, 월평균은 이번 달 말일까지로 계산합니다.
          */
         get: operations["summary"];
         put?: never;
@@ -5381,7 +5381,7 @@ export interface components {
         FlowSummaryResponse: {
             /**
              * Format: int64
-             * @description 기간 내 합계 (원화 정수)
+             * @description 기간 내 합계 (원화 정수). 연간 모드는 올해도 1월 1일~12월 31일
              * @example 3500000
              */
             total: number;
@@ -5403,7 +5403,12 @@ export interface components {
             previousYearTotal?: number | null;
             /**
              * Format: int64
-             * @description 선택 연도 월평균 (원화 정수, 반올림)
+             * @description 전년 동기간 합(previousYearTotal)과 비교할 선택 연도 합 — 올해면 1월 1일~오늘, 그 밖의 연도면 전체 (연간 모드만)
+             */
+            comparableTotal?: number | null;
+            /**
+             * Format: int64
+             * @description 선택 연도 월평균 (원화 정수, 반올림). 월간 모드는 선택월 말일까지, 연간 모드의 올해는 이번 달 말일까지의 합으로 계산
              * @example 3200000
              */
             yearlyAverage: number;

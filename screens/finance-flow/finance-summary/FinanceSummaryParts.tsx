@@ -64,18 +64,20 @@ function totalSub(
   mode: PeriodMode,
   previousDelta: number | null,
   previousYearDelta: number | null,
+  previousYearLabel: string,
 ): ReactNode {
   if (mode === 'monthly' && previousDelta !== null) return deltaLabel('전월대비', previousDelta)
-  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel('전년대비', previousYearDelta)
+  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel(previousYearLabel, previousYearDelta)
   return undefined
 }
 
-export function FinanceKpis({ mode, total, count, previousDelta, previousYearDelta, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel }: {
+export function FinanceKpis({ mode, total, count, previousDelta, previousYearDelta, previousYearLabel, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel }: {
   mode: PeriodMode
   total: number
   count: number
   previousDelta: number | null
   previousYearDelta: number | null
+  previousYearLabel: string
   incomeRatio: number | null
   remainingAmount: number | null
   yearlyAverage: number | null
@@ -86,7 +88,7 @@ export function FinanceKpis({ mode, total, count, previousDelta, previousYearDel
       <KpiCard
         label="합계"
         value={<Amount value={total} currency="KRW" />}
-        sub={totalSub(mode, previousDelta, previousYearDelta)}
+        sub={totalSub(mode, previousDelta, previousYearDelta, previousYearLabel)}
         valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
       {incomeRatio !== null && (

@@ -60,7 +60,6 @@ function renderList(props: Partial<ListProps> = {}) {
       period={{ month: '2026-08', mode: 'monthly' }}
       isLoading={false}
       isError={false}
-      today="2026-08-23"
       categoryPath={[]}
       onCategoryPathChange={vi.fn()}
       {...props}
@@ -76,11 +75,11 @@ describe('FinanceRecordList 서버 파라미터', () => {
     expect(lastQuery(api)).toEqual({ from: '2026-08-01', to: '2026-08-31', type: 'EXPENSE', sort: 'transactionDate,desc' })
   })
 
-  it('연간 모드는 올해면 1월 1일~오늘 범위를 넘긴다', async () => {
+  it('연간 모드는 올해도 1월 1일~12월 31일 범위를 넘긴다', async () => {
     const api = setup({ pages: [{ items: [tx('2026-08-10', 20000)] }] })
     renderList({ period: { month: '2026-08', mode: 'yearly' } })
     await screen.findByRole('table', { name: '거래내역' })
-    expect(lastQuery(api)).toMatchObject({ from: '2026-01-01', to: '2026-08-23' })
+    expect(lastQuery(api)).toMatchObject({ from: '2026-01-01', to: '2026-12-31' })
   })
 
   it('카테고리 경로의 마지막 id를 categoryId로 넘긴다(하위 트리는 서버가 포함)', async () => {

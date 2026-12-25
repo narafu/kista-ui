@@ -35,8 +35,6 @@ interface Props {
   // 카테고리 트리 로딩·실패(+자동 월 보정 대기) — 거래 목록의 로딩·실패는 이 컴포넌트가 직접 조회해 판정한다.
   isLoading: boolean
   isError: boolean
-  // useFinanceFlowData.ts가 한 번만 계산해 내려주는 "오늘" — 카드마다 todayKst()를 각자 호출하지 않는다.
-  today: string
   // 카테고리 필터 경로 — 예산 대비 카드의 행 클릭으로도 바뀌어 FlowPageView(app)가 소유한다.
   categoryPath: string[]
   onCategoryPathChange: (path: string[]) => void
@@ -45,7 +43,7 @@ interface Props {
   onMemoQueryChange: (query: string) => void
 }
 
-export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, today, categoryPath, onCategoryPathChange, memoQuery, onMemoQueryChange }: Props) {
+export function FinanceRecordList({ type, categoryTree, index, period, isLoading, isError, categoryPath, onCategoryPathChange, memoQuery, onMemoQueryChange }: Props) {
   const deleteMutation = $api.useMutation('delete', '/api/finance/transactions/{id}')
   const deletingIds = usePendingIds('delete', '/api/finance/transactions/{id}')
   const restoreMutation = $api.useMutation('post', '/api/finance/transactions/{id}/restore')
@@ -63,7 +61,7 @@ export function FinanceRecordList({ type, categoryTree, index, period, isLoading
 
   const orderedRootIds = useMemo(() => sortCategoryTree(categoryTree).map((c) => c.id), [categoryTree])
 
-  const { from, to } = periodRange(period, today)
+  const { from, to } = periodRange(period)
   const trimmedMemo = memoQuery.trim()
   // 필터·정렬은 전부 서버 파라미터다(카테고리는 서버가 하위 트리까지 포함). 메모는 타이핑마다 재조회하지 않게 디바운스하되,
   // 비울 때는 바로 반영한다 — 기다리면 새 카테고리에 이전 메모가 걸린 조회가 한 번 더 나가고 빈 결과가 비친다.
