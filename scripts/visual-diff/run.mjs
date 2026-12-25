@@ -123,7 +123,7 @@ function startNext(label, dir, port) {
   // 셸 env가 .env보다 우선 — API 호출을 프록시로 돌린다
   // NEXT_PUBLIC_*도 덮는다 — 복사한 .env의 8080 직결 값으로 폴백해 GET 전용 프록시를 우회하는 경로를 막는다
   const api = `http://localhost:${PORTS.api}`
-  const env = { ...process.env, API_BASE_URL: api, NEXT_PUBLIC_API_BASE_URL: api }
+  const env = { ...process.env, API_BASE_URL: api }
   const child = spawn(path.join(dir, 'node_modules/.bin/next'), ['dev', '--turbopack', '-p', String(port)], { cwd: dir, env, detached: true, stdio: ['ignore', fd, fd] })
   children.push(child)
   return { child, logFile }

@@ -23,7 +23,7 @@
 
 - **쓰기 요청은 출처를 확인한다**: 세션 쿠키로 상태를 바꾸는 핸들러(`apiProxy`·`auth/logout`·`auth/refresh`·`auth/me` DELETE)는 맨 앞에서 `rejectCrossSiteWrite`(`shared/lib/proxy/originGuard.ts`)를 부른다. `Sec-Fetch-Site`가 same-origin·none이 아니면, 그 헤더가 없을 땐 `Origin` 호스트가 Host(Caddy 뒤에선 `X-Forwarded-Host`)와 다르면 403. SameSite=Lax만으로는 다른 사이트의 최상위 POST 폼이 쿠키 삭제(강제 로그아웃)를 일으키는 것을 못 막는다. 새 쓰기 Route Handler를 만들면 같이 부른다
 - **Docker standalone**: Route Handler(Node.js runtime)에서 origin → `request.headers.get('host')` + `request.headers.get('x-forwarded-proto')` 직접 구성. `request.url` 사용 금지
-- **API URL**: `getApiBaseUrl()`/`getApiBaseUrlOrNull()`(`@shared/lib/env`) 경유 필수, `process.env.API_BASE_URL`·`NEXT_PUBLIC_API_BASE_URL` 직접 참조 금지
+- **API URL**: `getApiBaseUrl()`/`getApiBaseUrlOrNull()`(`@shared/lib/env`) 경유 필수, `process.env.API_BASE_URL` 직접 참조 금지. 대체 주소(`NEXT_PUBLIC_*`)를 두지 않는다 — 설정이 빠지면 다른 환경에 조용히 붙지 않고 실패해야 한다
 - **프록시 라우트 인증 게이트**: 브라우저 → 백엔드 프록시는 `app/api/[[...path]]` 하나다. 표(`shared/lib/proxy/upstream.ts`)에 없는 경로는 404, 없는 메서드는 405이고, 기본은 인증 필수(토큰 없으면 백엔드 호출 전에 401)다. 공개(비인증) 엔드포인트는 표의 행에 `public: true`를 명시한다.
   - `public: true`면 쿠키에 토큰이 있어도 Bearer를 붙이지 않는다 — 붙이면 만료 AT가 남은 비회원이 공개 패널 401 → 브라우저 세션 로그아웃·리로드를 맞는다. 그래서 로그인 여부로 응답이 달라지는 엔드포인트에는 쓰지 않는다.
   - 신규 프록시 라우트를 추가하면 kista-api 쪽 엔드포인트가 공개인지 확인하고 `public` 플래그를 맞춘다 — 안 맞추면 공개 엔드포인트인데도 401이 나거나, 인증 필요한 엔드포인트를 실수로 열어둔다.
