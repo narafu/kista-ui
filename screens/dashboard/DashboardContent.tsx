@@ -8,15 +8,16 @@ import { SectionError } from '@shared/ui/SectionError'
 
 interface Props {
   initialWeekStartDate: string
+  initialToday: string
   isAuthenticated: boolean
 }
 
-export function DashboardContent({ initialWeekStartDate, isAuthenticated }: Props) {
+export function DashboardContent({ initialWeekStartDate, initialToday, isAuthenticated }: Props) {
   const query = useAccountsQuery({ enabled: isAuthenticated })
   const accounts = query.data
 
   if (!isAuthenticated) {
-    return <DashboardEmpty initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
+    return <DashboardEmpty initialWeekStartDate={initialWeekStartDate} initialToday={initialToday} isAuthenticated={isAuthenticated} />
   }
 
   // isPending이 아니라 isFetched로 가른다 — 실패한 조회를 다시 받으면 isPending으로 돌아가 아래 화면이 골격으로 바뀌고,
@@ -31,6 +32,7 @@ export function DashboardContent({ initialWeekStartDate, isAuthenticated }: Prop
     return (
       <DashboardOverview
         initialWeekStartDate={initialWeekStartDate}
+        initialToday={initialToday}
         isAuthenticated={isAuthenticated}
         // 문장만 두면 다시 시도할 길이 없다 — 다른 구역과 같은 SectionError(다시 시도 포함)로
         notice={<div className="mb-4"><SectionError message="계좌 정보를 불러오지 못했습니다." error={query.error} /></div>}
@@ -39,8 +41,8 @@ export function DashboardContent({ initialWeekStartDate, isAuthenticated }: Prop
   }
 
   if (accounts.length === 0) {
-    return <DashboardEmpty initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
+    return <DashboardEmpty initialWeekStartDate={initialWeekStartDate} initialToday={initialToday} isAuthenticated={isAuthenticated} />
   }
 
-  return <DashboardOverview initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
+  return <DashboardOverview initialWeekStartDate={initialWeekStartDate} initialToday={initialToday} isAuthenticated={isAuthenticated} />
 }

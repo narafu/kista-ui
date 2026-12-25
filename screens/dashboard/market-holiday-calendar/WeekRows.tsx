@@ -98,7 +98,7 @@ interface CurrentRowProps {
   weekStart: Date
   tradeSummary: Map<string, DayTradeSummary>
   holidaySet: Set<string>
-  todayStr: string | null
+  todayStr: string
   hasAccount: boolean
 }
 
@@ -115,7 +115,7 @@ export function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasA
     const closedLabel = isWeekend
       ? <span className="text-xs px-1.5 py-px rounded bg-muted text-muted-foreground">휴장</span>
       : isHoliday
-        ? <span className="text-xs font-semibold px-1.5 py-px rounded bg-gold/15 text-gold">휴장</span>
+        ? <span className="text-xs font-semibold px-1.5 py-px rounded bg-gold/10 text-gold">휴장</span>
         : null
 
     let badge: React.ReactNode

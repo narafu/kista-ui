@@ -50,7 +50,7 @@ describe('DashboardContent', () => {
     client.setQueryData(accountsKey, { items: [] })
     client.setQueryData(strategiesKey, { items: [] })
 
-    renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated />, { queryClient: client })
+    renderApp(<DashboardContent initialWeekStartDate={WEEK_START} initialToday={WEEK_START} isAuthenticated />, { queryClient: client })
     expect(screen.getByText('첫 계좌 등록')).toBeInTheDocument()
     expect(screen.getAllByTestId('weekly-market-calendar').length).toBeGreaterThan(0)
     expect(screen.getAllByTestId('fear-greed-card').length).toBeGreaterThan(0)
@@ -69,7 +69,7 @@ describe('DashboardContent', () => {
     // 게스트가 401 → 자동로그아웃 리로드 루프에 빠지지 않는지: 계좌·전략 목록 요청이 나가지 않아야 한다
     const { requests } = mockApi({})
 
-    const { queryClient } = renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated={false} />)
+    const { queryClient } = renderApp(<DashboardContent initialWeekStartDate={WEEK_START} initialToday={WEEK_START} isAuthenticated={false} />)
 
     // 비회원은 로그인 벽으로 끝나는 계좌 등록·알림 설정 대신 서비스 소개와 로그인 링크만 본다
     expect(screen.getByRole('heading', { name: /분할매매를 증권사 API로 자동 실행/ })).toBeInTheDocument()
@@ -89,7 +89,7 @@ describe('DashboardContent', () => {
   it('keeps market panels with an inline notice instead of throwing when the account query fails', async () => {
     mockApi({ 'GET /api/accounts': apiError(500, { detail: 'backend unavailable' }), 'GET /api/trading-cycles': { items: [] } })
 
-    renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated />)
+    renderApp(<DashboardContent initialWeekStartDate={WEEK_START} initialToday={WEEK_START} isAuthenticated />)
 
     expect(await screen.findByText('계좌 정보를 불러오지 못했습니다.')).toBeInTheDocument()
     expect(screen.getByTestId('weekly-market-calendar')).toBeInTheDocument()
@@ -104,7 +104,7 @@ describe('DashboardContent', () => {
       'GET /api/accounts': () => (++calls === 1 ? apiError(503) : new Promise<never>(() => {})),
       'GET /api/trading-cycles': { items: [] },
     })
-    const { queryClient } = renderApp(<DashboardContent initialWeekStartDate={WEEK_START} isAuthenticated />)
+    const { queryClient } = renderApp(<DashboardContent initialWeekStartDate={WEEK_START} initialToday={WEEK_START} isAuthenticated />)
     const calendar = (await screen.findAllByTestId('weekly-market-calendar'))[0]
 
     void queryClient.refetchQueries({ queryKey: accountsKey })

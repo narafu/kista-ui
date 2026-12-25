@@ -10,6 +10,7 @@ import { cn } from '@shared/lib/utils'
 
 interface Props {
   initialWeekStartDate: string
+  initialToday: string
   isAuthenticated: boolean
 }
 
@@ -79,13 +80,13 @@ function FirstAccountCards() {
 }
 
 // 비회원과 계좌 0개 회원이 함께 쓴다 — 비회원에게는 로그인 벽으로 끝나는 "계좌 등록"·"알림 설정" 대신 서비스 소개를 보인다
-export function DashboardEmpty({ initialWeekStartDate, isAuthenticated }: Props) {
+export function DashboardEmpty({ initialWeekStartDate, initialToday, isAuthenticated }: Props) {
   return (
     <>
       <PageHeader eyebrow="대시보드" title="개요" className="hidden lg:block" />
       <h1 className="sr-only lg:hidden">개요</h1>
       {isAuthenticated ? <FirstAccountCards /> : <GuestIntroCard />}
-      <DashboardMarkets initialWeekStartDate={initialWeekStartDate} isAuthenticated={isAuthenticated} />
+      <DashboardMarkets initialWeekStartDate={initialWeekStartDate} initialToday={initialToday} isAuthenticated={isAuthenticated} />
     </>
   )
 }
