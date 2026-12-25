@@ -6,6 +6,7 @@ import { Surface } from '@shared/ui/Surface'
 import { CardTitle } from '@shared/ui/CardTitle'
 import { IconButton } from '@shared/ui/IconButton'
 import { Spinner } from '@shared/ui/Spinner'
+import { isMockBroker } from '@shared/lib/api-schema'
 import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { useMonthlyHolidaysQuery } from '@domains/market/hooks/useMarketQueries'
 import { useDailyTradesRangeQuery } from '@domains/strategy/trade/hooks/useDailyTradesRangeQuery'
@@ -20,8 +21,10 @@ const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토']
 
 export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: Props) {
   const { data: accounts } = useAccountsQuery({ enabled: isAuthenticated })
-  const accountIds = accounts?.map((account) => account.id) ?? []
-  const hasAccount = (accounts?.length ?? 0) > 0
+  // 서버 합계가 모의계좌를 빼므로 실계좌가 있을 때만 거래를 조회하고 범례·"체결 없음"을 보인다
+  const accountIds = accounts?.filter((account) => !isMockBroker(account.broker)).map((account) => account.id) ?? []
+  const hasRealAccount = accountIds.length > 0
+  const hasMockAccount = accounts?.some((account) => isMockBroker(account.broker)) ?? false
 
   const [displayWeekStart, setDisplayWeekStart] = useState(
     () => new Date(initialWeekStartDate + 'T00:00:00'),
@@ -59,11 +62,13 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
   const holidaySet = new Set(holidayQueries.flatMap((query) => query.holidays))
 
   // 전주 시작~다음주 끝(3주)을 1회 요청으로 조회 — 계좌별/주별 개별 요청 대신 배치 API 사용
-  const { data: tradeSummary = new Map(), isFetching: anyFetching, isError: tradesFetchFailed } = useDailyTradesRangeQuery(
+  const { data: trades, isFetching: anyFetching, isError: tradesFetchFailed } = useDailyTradesRangeQuery(
     accountIds,
     prevWeekStart,
     addDays(nextWeekStart, 6),
   )
+  // 조회를 끄면 캐시의 옛 거래가 그대로 나온다 — 마지막 실계좌를 지운 뒤 남은 거래를 그리지 않는다
+  const tradeSummary = (hasRealAccount && trades) || new Map()
 
   // 다가오는 휴장일(최대 3개) D-day — 조회된 휴일(표시 범위 달 범위) 중 오늘 이후 날짜 (감사 A-05)
   const upcomingHolidays = todayStr
@@ -97,7 +102,7 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
             </div>
           ))}
           <CompactRow rowStart={prevWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
-          <CurrentRow weekStart={displayWeekStart} tradeSummary={tradeSummary} holidaySet={holidaySet} todayStr={todayStr} hasAccount={hasAccount} />
+          <CurrentRow weekStart={displayWeekStart} tradeSummary={tradeSummary} holidaySet={holidaySet} todayStr={todayStr} hasRealAccount={hasRealAccount} />
           <CompactRow rowStart={nextWeekStart} summary={tradeSummary} holidaySet={holidaySet} />
         </div>
       </div>
@@ -107,7 +112,7 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
           <span className="size-[7px] rounded-full bg-gold shrink-0" />
           미국 휴장
         </span>
-        {accountIds.length > 0 && (
+        {hasRealAccount && (
           <>
             <span className="flex items-center gap-1.5">
               <span className="size-[7px] rounded bg-pos shrink-0" />
@@ -117,22 +122,19 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, isAuthenticated }: 
               <span className="size-[7px] rounded bg-neg shrink-0" />
               매도
             </span>
-            {hasAccount && (
-              <>
-                <span className="flex items-center gap-1.5">
-                  <span className="size-[7px] rounded bg-info shrink-0" />
-                  대기
-                </span>
-                <span className="flex items-center gap-1.5">
-                  <span aria-hidden className="w-[7px] text-center leading-none">-</span>
-                  체결 없음
-                </span>
-              </>
-            )}
+            <span className="flex items-center gap-1.5">
+              <span className="size-[7px] rounded bg-info shrink-0" />
+              대기
+            </span>
+            <span className="flex items-center gap-1.5">
+              <span aria-hidden className="w-[7px] text-center leading-none">-</span>
+              체결 없음
+            </span>
           </>
         )}
       </div>
 
+      {hasMockAccount && <p className="pt-2 text-sm text-muted-foreground">모의계좌 체결은 제외합니다.</p>}
       {tradesFetchFailed && (
         <p className="pt-2 text-sm text-warn">거래 내역을 불러오지 못했습니다.</p>
       )}

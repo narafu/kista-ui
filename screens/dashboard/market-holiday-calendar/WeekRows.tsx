@@ -99,10 +99,10 @@ interface CurrentRowProps {
   tradeSummary: Map<string, DayTradeSummary>
   holidaySet: Set<string>
   todayStr: string | null
-  hasAccount: boolean
+  hasRealAccount: boolean
 }
 
-export function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasAccount }: CurrentRowProps) {
+export function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasRealAccount }: CurrentRowProps) {
   return Array.from({ length: 7 }, (_, i) => {
     const day = addDays(weekStart, i)
     const ds = toDateStr(day)
@@ -131,11 +131,11 @@ export function CurrentRow({ weekStart, tradeSummary, holidaySet, todayStr, hasA
       sub = <span className="text-xs text-muted-foreground">{summary.tradeCount}체결</span>
     } else if (closedLabel) {
       badge = closedLabel
-    } else if (isToday && hasAccount) {
+    } else if (isToday && hasRealAccount) {
       badge = <span className="text-xs font-semibold px-1.5 py-px rounded bg-info-bg text-info">대기</span>
       sub = <span className="text-xs text-muted-foreground">오늘</span>
-    } else if (hasAccount) {
-      // 계좌가 있을 때만 "체결 없음"(-)을 표시한다 — 비회원·계좌 없는 회원에겐 체결이라는 개념이 없어 뜻 없는 기호가 된다
+    } else if (hasRealAccount) {
+      // 실계좌가 있을 때만 "체결 없음"(-)을 표시한다 — 비회원·실계좌 없는 회원에겐 체결이라는 개념이 없어 뜻 없는 기호가 된다
       badge = <span className="text-xs text-muted-foreground">-</span>
     } else {
       badge = null

@@ -104,12 +104,57 @@ describe('WeeklyMarketCalendar', () => {
     const { requests } = calendarApi(withTrades())
     renderCalendar()
 
-    // accountIds.length > 0일 때만 매도/매수/대기 범례가 표시된다
+    // 실계좌가 있을 때만 매도/매수/대기 범례가 표시된다
     // (오늘 셀도 대기 배지를 표시할 수 있어 '대기'는 getAllByText로 확인)
     expect(await screen.findByText('매도')).toBeInTheDocument()
     expect(screen.getByText('매수')).toBeInTheDocument()
     expect(screen.getAllByText('대기').length).toBeGreaterThan(0)
     expect(requests.some((r) => r.path === '/api/daily-trades')).toBe(true)
+  })
+
+  it('모의계좌만 있으면 거래를 조회하지 않고, 체결 없음(-)·범례 대신 제외 안내를 보인다', async () => {
+    const { requests } = calendarApi({ ...withTrades(), 'GET /api/accounts': { items: [account({ id: 'm1', broker: 'MOCK' })] } })
+    renderCalendar()
+
+    expect(await screen.findByText('모의계좌 체결은 제외합니다.')).toBeInTheDocument()
+    expect(screen.queryByText('매수')).not.toBeInTheDocument()
+    expect(screen.queryByText('대기')).not.toBeInTheDocument()
+    expect(screen.queryByText('-')).not.toBeInTheDocument()
+    expect(requests.some((r) => r.path === '/api/daily-trades')).toBe(false)
+  })
+
+  it('실계좌와 모의계좌가 함께 있으면 실계좌 거래를 보이고 모의 제외를 안내한다', async () => {
+    calendarApi({
+      ...withTrades(day('2026-06-30', usd({ buyAmount: 12345, buyCount: 1 }))),
+      'GET /api/accounts': { items: [account({ id: 'a1' }), account({ id: 'm1', broker: 'MOCK' })] },
+    })
+    renderCalendar()
+
+    expect(await screen.findByTitle('매수 $12,345.00')).toBeInTheDocument()
+    expect(screen.getByText('모의계좌 체결은 제외합니다.')).toBeInTheDocument()
+  })
+
+  it('마지막 실계좌가 사라지면 캐시에 남은 거래를 그리지 않는다', async () => {
+    let items = [account({ id: 'a1' }), account({ id: 'm1', broker: 'MOCK' })]
+    calendarApi({
+      ...withTrades(day('2026-06-30', usd({ buyAmount: 12345, buyCount: 1 }))),
+      'GET /api/accounts': () => ({ items }),
+    })
+    const { queryClient } = renderCalendar()
+    await screen.findByTitle('매수 $12,345.00')
+
+    items = [account({ id: 'm1', broker: 'MOCK' })]
+    await queryClient.invalidateQueries()
+
+    await waitFor(() => expect(screen.queryByTitle('매수 $12,345.00')).not.toBeInTheDocument())
+  })
+
+  it('실계좌만 있으면 모의 제외 안내를 보이지 않는다', async () => {
+    calendarApi(withTrades())
+    renderCalendar()
+
+    await screen.findByText('매수')
+    expect(screen.queryByText('모의계좌 체결은 제외합니다.')).not.toBeInTheDocument()
   })
 
   it('비회원이면 계좌·체결 요청이 나가지 않는다 (게스트 401 루프 방지)', async () => {
