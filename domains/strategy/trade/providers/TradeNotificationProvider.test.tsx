@@ -180,6 +180,32 @@ describe('TradeNotificationProvider', () => {
       expect(EventSource.instances).toHaveLength(3)
     })
 
+    describe('replaced(같은 사용자의 연결이 많아 서버가 밀어냄)', () => {
+      it('바로 다시 붙지 않고 30초 뒤에 연결한다', () => {
+        render(<TradeNotificationProvider />)
+        EventSource.instances[0].onopen?.(new Event('open'))
+        const closeSpy = vi.spyOn(EventSource.instances[0], 'close')
+
+        EventSource.instances[0].emit('replaced', 'connection-limit')
+        expect(closeSpy).toHaveBeenCalled()
+        vi.advanceTimersByTime(29_999)
+        expect(EventSource.instances).toHaveLength(1)
+        vi.advanceTimersByTime(1)
+        expect(EventSource.instances).toHaveLength(2)
+      })
+
+      it('기다리는 동안 가려졌다 다시 보이면 바로 한 번만 연결한다', () => {
+        render(<TradeNotificationProvider />)
+        EventSource.instances[0].emit('replaced', 'connection-limit')
+
+        setVisibility('hidden')
+        setVisibility('visible')
+        expect(EventSource.instances).toHaveLength(2)
+        vi.advanceTimersByTime(60_000)
+        expect(EventSource.instances).toHaveLength(2)
+      })
+    })
+
     describe('auth-error', () => {
       const authError = async (index: number) => {
         EventSource.instances[index].onopen?.(new Event('open'))
