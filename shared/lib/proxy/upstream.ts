@@ -8,8 +8,8 @@ export interface ProxyRoute {
   methods: readonly HttpMethod[]
   // 하위 경로 없이 prefix 그대로만 받는다(정적 엔드포인트)
   exact?: true
-  // 비인증 공개 엔드포인트 — 쿠키 토큰을 읽지도 붙이지도 않는다. kista-api JwtAuthFilter는 permitAll 경로에서도
-  // 무효 토큰(만료·블랙리스트·stale role)에 401을 줘, 붙이면 비회원이 브라우저 세션 로그아웃을 맞는다.
+  // 비인증 공개 엔드포인트 — 쿠키 토큰을 읽지도 붙이지도 않는다. 사용자와 무관한 조회에
+  // 주문 권한이 있는 토큰을 실을 이유가 없다(kista-api도 이 경로에서는 무효 토큰을 익명으로 처리한다).
   // 이 표시가 없는 경로의 업스트림 응답과 401에는 no-store가 붙는다(apiProxy)
   public?: true
   // 파일 다운로드(CSV) — 2xx에서 업스트림이 text/csv + Content-Disposition: attachment를 줄 때만 본문을 바이트 그대로 넘긴다

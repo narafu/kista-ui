@@ -37,7 +37,7 @@ export default async function DashboardPage() {
   // 비인증: 체결내역 없는 달력만 표시 (휴장일은 로그인 여부와 무관하게 public 엔드포인트로 로드).
   // 실패한 조회는 dehydrate에 포함되지 않으므로(react-query 기본 shouldDehydrateQuery가
   // status:'success'만 직렬화) 성공한 빈 달로 24시간 hydrate되지 않고 클라이언트가 재조회한다.
-  // 공개 경로라 createServerApi가 토큰을 붙이지 않는다(만료 AT를 붙이면 permitAll 경로도 401)
+  // 공개 경로라 createServerApi가 토큰을 붙이지 않는다(필요 없는 토큰을 보내지 않는다)
   const serverApi = createServerApi(token)
   await Promise.all(months.map((query) =>
     queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/market/holidays', { params: { query } })).catch(() => undefined)))

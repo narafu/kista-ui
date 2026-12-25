@@ -55,17 +55,6 @@ async function routeBySession(request: NextRequest): Promise<NextResponse> {
       ? redirectToLogin(request)
       : NextResponse.next({ request: { headers: requestHeaders } })
 
-  // prefetch 요청은 인증 상태를 변형하지 않음 — AT 갱신 스킵
-  // Next.js <Link> prefetch가 동시에 여러 refresh를 유발해 RTR 경쟁을 일으키는 것을 방지
-  const isPrefetch =
-    request.headers.get('next-router-prefetch') === '1' ||
-    request.headers.get('purpose') === 'prefetch'
-  if (isPrefetch) {
-    // 상태·역할 분기는 클레임만 읽으면 돼 prefetch에도 적용한다(만료·클레임 없는 AT는 갱신하지 않고 그대로 둔다)
-    const landing = !isJwtExpired(token) && hasSessionStatus(token) ? landingFor(token, request.nextUrl) : null
-    return landing ? redirectTo(landing, request) : NextResponse.next({ request: { headers: requestHeaders } })
-  }
-
   // AT 만료 또는 status 클레임 없음(api 13 U1 배포 전에 발급된 AT) → RT로 자동 갱신 (kista-api가 RT를 회전해 새 RT를 Set-Cookie로 돌려줌)
   if (isJwtExpired(token) || !hasSessionStatus(token)) {
     const rt = request.cookies.get(RT_COOKIE)?.value

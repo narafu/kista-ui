@@ -6,6 +6,8 @@ import { cn } from "@/lib/utils"
 
 function Label({ className, ...props }: React.ComponentProps<"label">) {
   return (
+    // 연결(htmlFor)은 이 컴포넌트를 쓰는 쪽이 준다
+    // eslint-disable-next-line jsx-a11y/label-has-associated-control
     <label
       data-slot="label"
       className={cn(

@@ -224,18 +224,6 @@ describe('proxy', () => {
     expect(res.headers.get('location')).toBe('http://localhost:3000/pending')
   })
 
-  // prefetch는 갱신하지 않지만 클레임 분기는 한다 — 반려·대기·비관리자에게 보호 화면 payload를 미리 받아 두지 않게
-  it('prefetch도 클레임으로 분기하고 만료 AT는 갱신 없이 통과시킨다', async () => {
-    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
-    const fetchMock = stubFetch({})
-    const prefetch = { 'next-router-prefetch': '1' }
-    const rejected = await proxy(makeRequest('/accounts', { 'kista-token': at({ status: 'REJECTED' }) }, prefetch))
-    expect(new URL(rejected.headers.get('location')!).pathname).toBe('/rejected')
-    const expired = await proxy(makeRequest('/accounts', { 'kista-token': EXPIRED_AT, refresh_token: 'valid-rt' }, prefetch))
-    expect(expired.headers.get('location')).toBeNull()
-    expect(fetchMock).not.toHaveBeenCalled()
-  })
-
   // ④ api 13 U1 배포 전에 발급된 AT(status 클레임 없음)는 만료 전이라도 한 번 갱신해 새 클레임으로 판정한다
   describe('status 클레임 없는 AT', () => {
     const LEGACY_AT = at({ role: 'USER' })

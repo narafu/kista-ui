@@ -1,6 +1,6 @@
 # app/ — 라우팅 · proxy · 쿠키 · SSE · PWA
 
-## proxy.ts (Edge runtime)
+## proxy.ts (Node.js runtime)
 
 - **상태 → 경로**: `shared/lib/auth/session.ts`의 `landingPath`가 정본이다(proxy·로그인 콜백·승인 대기·반려 화면의 `PendingStatusWatcher` 공용). `/admin/**`은 AT의 `role` 클레임이 ADMIN일 때만 — 비ADMIN → `/dashboard`. 역할은 캐시하지 않는다(역할이 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE`로 거절해 갱신된다). PENDING·REJECTED는 역할을 읽지 않는다(승인 전 토큰에는 role이 없을 수 있다). admin 화면 추가 시 별도 설정 불필요. `app/(admin)/layout.tsx`와 관리자 페이지는 `requireAdminToken()`(`shared/lib/auth/token.ts`)으로 한 번 더 막고 토큰을 받는다(비ADMIN → `notFound()`) — 미들웨어가 빠지는 경로가 생겨도 관리자 화면이 열리지 않게. 페이지에서 토큰 유무를 다시 검사하지 않는다
 - **상태·역할은 AT 클레임(`status`·`role`)에서 읽는다**(서명 미검증 디코드, `shared/lib/auth/jwt.ts`). 상태가 바뀌면 api가 옛 AT를 `TOKEN_STALE_ROLE` 401로 거절 → 브라우저가 refresh·재시도한 뒤 현재 화면을 다시 불러(`fetchWithSession`) proxy가 새 클레임으로 가른다. 대기·반려 화면은 `PendingStatusWatcher`가 `/me`를 30초마다·포커스마다 조회해 이 401을 만든다. `status` 클레임이 없는 AT(api 배포 전 발급)는 proxy가 한 번 갱신한다. 재신청 뒤에는 `reapply()`가 AT를 갱신한다
@@ -16,7 +16,7 @@
 - **Safari `Secure` 쿠키 + HTTP 차단**: Safari는 HTTP 연결의 `Secure` 쿠키 무시. `secure` 플래그는 `NODE_ENV`가 아닌 `x-forwarded-proto === 'https'`로 결정 (`isSecureRequest`)
 - **HTTP-only 쿠키 삭제**: Client JS 불가 → Route Handler에서 `clearSession`(`Max-Age=0`). 브라우저 쪽 로그아웃은 `shared/lib/auth/browserSession.ts`의 `logout()` 하나(LogoutButton·401 처리 공용)
 - **쿠키 수정 후 검증**: 재빌드만으로 기존 세션 미적용 — 브라우저 쿠키 삭제 후 카카오 재로그인. kista-api 로그에 `/api/auth/me` 없으면 `kista-token` 없다는 증거
-- **kista-api JWT 없는 요청 → 401**: `JwtAuthFilter`는 헤더 없으면 조용히 통과 → Spring Security 401. 로그에 WARN 없는 401 = 헤더 자체가 없는 것. 반대로 헤더가 있는데 디코딩 실패(만료 포함)·블랙리스트·stale role이면 permitAll 경로에서도 401(`JWT 인증 실패` WARN)
+- **kista-api JWT 없는 요청 → 401**: `JwtAuthFilter`는 헤더 없으면 조용히 통과 → Spring Security 401. 로그에 WARN 없는 401 = 헤더 자체가 없는 것. 반대로 헤더가 있는데 디코딩 실패(만료 포함)·블랙리스트·stale role이면 401(`JWT 인증 실패` WARN). 공개 읽기(`/api/market/**`·`/api/meta`)·`/api/client-errors`·로그아웃만 무효 토큰을 익명으로 통과시킨다
 - **Spring Security `/error` forward**: 예외 발생 → `/error` forward → anonymous 401. `SecurityConfig`에 `.requestMatchers("/error").permitAll()` 필수. 미설정 시 500이 401로 둔갑 → 브라우저 세션의 자동 로그아웃 유발
 
 ## Route Handler
@@ -25,7 +25,7 @@
 - **Docker standalone**: Route Handler(Node.js runtime)에서 origin → `request.headers.get('host')` + `request.headers.get('x-forwarded-proto')` 직접 구성. `request.url` 사용 금지
 - **API URL**: `getApiBaseUrl()`/`getApiBaseUrlOrNull()`(`@shared/lib/env`) 경유 필수, `process.env.API_BASE_URL` 직접 참조 금지. 대체 주소(`NEXT_PUBLIC_*`)를 두지 않는다 — 설정이 빠지면 다른 환경에 조용히 붙지 않고 실패해야 한다
 - **프록시 라우트 인증 게이트**: 브라우저 → 백엔드 프록시는 `app/api/[[...path]]` 하나다. 표(`shared/lib/proxy/upstream.ts`)에 없는 경로는 404, 없는 메서드는 405이고, 기본은 인증 필수(토큰 없으면 백엔드 호출 전에 401)다. 공개(비인증) 엔드포인트는 표의 행에 `public: true`를 명시한다.
-  - `public: true`면 쿠키에 토큰이 있어도 Bearer를 붙이지 않는다 — 붙이면 만료 AT가 남은 비회원이 공개 패널 401 → 브라우저 세션 로그아웃·리로드를 맞는다. 그래서 로그인 여부로 응답이 달라지는 엔드포인트에는 쓰지 않는다.
+  - `public: true`면 쿠키에 토큰이 있어도 Bearer를 붙이지 않는다 — 사용자와 무관한 조회에 주문 권한이 있는 토큰을 실을 이유가 없다. 그래서 로그인 여부로 응답이 달라지는 엔드포인트에는 쓰지 않는다.
   - 신규 프록시 라우트를 추가하면 kista-api 쪽 엔드포인트가 공개인지 확인하고 `public` 플래그를 맞춘다 — 안 맞추면 공개 엔드포인트인데도 401이 나거나, 인증 필요한 엔드포인트를 실수로 열어둔다.
 - **SSE 인증**: 브라우저 `EventSource`는 커스텀 헤더 미지원 → Route Handler가 Bearer 토큰 포함 후 kista-api로 중계 (`app/api/trades/stream/route.ts` 참고)
 - **SSE 인증 실패 → 401 응답 금지**: `EventSource`는 4xx를 `onerror`로만 받아 상태 코드를 알 수 없음 → 클라이언트가 무한 재연결 루프에 빠짐. 토큰 없을 때 200 SSE 스트림으로 `event: auth-error` 보내고 클라이언트가 이를 받아 세션을 한 번 갱신하고, 그래도 안 되면 재연결 중단 (`app/api/trades/stream/route.ts` 참고)
@@ -58,4 +58,4 @@
 - **FCM 마운트**: `screens/shell/layout/FcmBridge.tsx`(Client Component)가 me 조회(`/api/auth/me`)로 `notificationChannel`을 소비해 `domains/user/fcm/providers/FcmAutoRegister.tsx`/`FcmForegroundListener.tsx`를 렌더링하고, `(main)/layout.tsx`가 `FcmBridge`를 마운트한다. FCM/ALL + 권한 granted 기기에서 FID(Firebase 설치 ID) 자동 등록(멱등), 등록 못 하면(미결정·차단·미지원) 토스트로 안내하고 미결정은 토스트 버튼으로 권한 요청(닫으면 7일 숨김), FCM/ALL이면 `onMessage()` 구독 후 granted 시 서비스 워커 `showNotification()`으로 표시
 - **FCM 토큰 → FID 전환**: 등록은 SDK `onRegistered` + `register()`로 받은 FID를 `/api/fcm/installations`에 보낸다. SDK는 옛 토큰을 서버에서 지우지 않아 토큰과 FID가 함께 남으면 알림이 두 번 온다 — `domains/user/fcm/api`가 `register()` 전에 옛 토큰을 읽어 `replacedToken`으로 보낸다. deprecated `getToken()`은 이 읽기 한 곳에만 둔다(전환한 기기에서 부르면 토큰이 새로 생긴다). 되돌린 옛 ui가 만든 토큰은 값이 달라 SDK의 IndexedDB(`firebase-messaging-database`)에서 읽어 알아낸다 — firebase를 올릴 때 이 이름이 그대로인지 확인한다. api에서 `/api/fcm/tokens`를 지울 때 함께 걷어낸다
 - **푸시 해지**: 알림 끄기·로그아웃은 서버 등록 삭제와 SDK `unregister()`를 나란히 부른다(FID로 전환한 기기만). `PushSubscription.unsubscribe()`는 부르지 않는다 — SDK `register()`가 7일 안의 저장된 등록을 보고 재구독을 건너뛰어 다시 로그인해도 푸시가 오지 않는다. `unregister()`도 응답을 받은 뒤에야 그 기록을 지우므로, 요청 전에 SDK의 IndexedDB(`firebase-messaging-fid-registration-store`)에서 직접 지운다(firebase를 올릴 때 이름과 동작을 다시 확인한다). 401 자동 로그아웃은 등록을 유지한다
-- **PENDING 사용자 API 접근**: kista-api SettingsController는 UserStatus 미검증 → PENDING 상태도 `/api/settings/telegram` 호출 가능
+- **PENDING 사용자 API 접근**: kista-api `RootSecurityPolicy`가 승인 전 계정에 여는 경로는 `/api/auth/me`·승인 요청·`/api/settings/telegram`·알림 수단 변경·푸시 토큰 삭제뿐이다. 나머지는 승인된 계정만 쓴다

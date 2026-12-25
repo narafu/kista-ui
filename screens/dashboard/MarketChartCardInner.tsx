@@ -23,7 +23,7 @@ const LINE_OPTIONS = { lineWidth: 1, priceLineVisible: false, lastValueVisible: 
 // RSI 단일 on/off 토글용 — SegmentedToggle은 택1 그룹이라 쓰지 않고, 카드 헤더 토글(SegmentedToggle sm, 공포·탐욕 카드)과 같은 색·크기를 맞춘다
 function toggleButtonClass(active: boolean) {
   return cn(
-    'flex min-h-8 items-center rounded px-2 text-xs font-medium transition-colors lg:min-h-6 lg:px-1.5',
+    'flex min-h-10 items-center rounded px-2 text-xs font-medium transition-colors lg:min-h-6 lg:px-1.5',
     active ? 'bg-brand-fg-soft text-background' : 'text-muted-foreground hover:text-foreground hover:bg-accent',
   )
 }
