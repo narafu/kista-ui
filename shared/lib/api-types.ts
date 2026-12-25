@@ -5498,6 +5498,11 @@ export interface components {
             income: components["schemas"]["Node"][];
             expense: components["schemas"]["Node"][];
             saving: components["schemas"]["Node"][];
+            /**
+             * Format: int32
+             * @description 미리보기에 넣지 못한 거래 수 — 카테고리가 삭제됐거나 공유가 해제돼 새 기록에 쓸 수 없다. 0보다 크면 화면이 알려야 한다
+             */
+            excludedTransactionCount: number;
         };
         Item: {
             /** Format: uuid */

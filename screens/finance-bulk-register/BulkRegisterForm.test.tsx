@@ -60,6 +60,32 @@ describe('BulkRegisterForm', () => {
     }
   })
 
+  it('쓸 수 없는 카테고리라 목록에서 빠진 거래가 있으면 건수를 알린다', async () => {
+    setup({
+      handlers: {
+        'GET /api/finance/bulk-register/preview': { asset: [], income: incomeNodes, expense: [], saving: [], excludedTransactionCount: 2 } as never,
+      },
+    })
+    renderForm()
+
+    expect(await screen.findByText(/^거래 2건은 카테고리가 삭제됐거나 더 이상 공유되지 않아 목록에서 뺐습니다\./)).toBeInTheDocument()
+    // 거래 구역은 빠진 거래가 있을 수 있어 "기록이 없다"고 하지 않는다. 자산은 빠진 것이 없다
+    expect(within(screen.getByRole('region', { name: '소비' })).getByText('등록할 수 있는 기록이 없습니다.')).toBeInTheDocument()
+    expect(within(screen.getByRole('region', { name: '자산' })).getByText('이 달 등록된 기록이 없습니다.')).toBeInTheDocument()
+  })
+
+  it.each([{ excludedTransactionCount: 0 }, {}])('빠진 거래가 없거나 응답에 건수가 없으면(%o) 알리지 않는다', async (count) => {
+    setup({
+      handlers: {
+        'GET /api/finance/bulk-register/preview': { asset: [], income: incomeNodes, expense: [], saving: [], ...count } as never,
+      },
+    })
+    renderForm()
+
+    await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+    expect(screen.queryByText(/목록에서 뺐습니다/)).not.toBeInTheDocument()
+  })
+
   it('소스월 전환 중(이전 소스월 미리보기 placeholder)엔 확정 버튼을 막는다', async () => {
     const user = userEvent.setup()
     setup({

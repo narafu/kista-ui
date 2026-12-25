@@ -64,9 +64,10 @@ function CategoryGroup({ node, depth, context }: { node: CategoryGroupNode; dept
 }
 
 /** 일괄 등록의 한 구역(자산·수입·소비·저축) — 카테고리 묶음과 구역 전체 포함 스위치 */
-export function BulkRegisterSection({ title, nodes, showAssetColumns = false, rows, showOwnership, failureReasonOf }: {
+export function BulkRegisterSection({ title, nodes, emptyMessage = '이 달 등록된 기록이 없습니다.', showAssetColumns = false, rows, showOwnership, failureReasonOf }: {
   title: string
   nodes: CategoryGroupNode[]
+  emptyMessage?: string
   showAssetColumns?: boolean
 } & Pick<GroupContext, 'rows' | 'showOwnership' | 'failureReasonOf'>) {
   const sectionItems = flattenNodes(nodes).filter((item) => !rows.isSaved(item))
@@ -84,7 +85,7 @@ export function BulkRegisterSection({ title, nodes, showAssetColumns = false, ro
         )}
       </div>
       {nodes.length === 0 ? (
-        <p className="text-sm text-muted-foreground">이 달 등록된 기록이 없습니다.</p>
+        <p className="text-sm text-muted-foreground">{emptyMessage}</p>
       ) : (
         nodes.map((node) => <CategoryGroup key={node.id} node={node} depth={0} context={{ rows, showAssetColumns, showOwnership, failureReasonOf }} />)
       )}

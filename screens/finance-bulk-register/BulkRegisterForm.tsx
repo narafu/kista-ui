@@ -19,7 +19,7 @@ import { useBulkRegisterRows } from './useBulkRegisterRows'
 import { useBulkRegisterSubmit } from './useBulkRegisterSubmit'
 
 // 조회 전·실패 시 useMemo 의존성 참조를 고정한다
-const EMPTY_PREVIEW: BulkRegisterPreview = { asset: [], income: [], expense: [], saving: [] }
+const EMPTY_PREVIEW: BulkRegisterPreview = { asset: [], income: [], expense: [], saving: [], excludedTransactionCount: 0 }
 
 interface Props {
   defaultSourceMonth?: string
@@ -43,7 +43,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   const monthlyClosings = monthlyClosingsData?.items ?? []
   const targetMonthClosed = isMonthClosed(monthlyClosings, targetMonth)
 
-  // 소스월의 자산·수입·소비·저축 기록을 서버가 카테고리 계층 그룹 트리로 묶어 준다(삭제된 카테고리의 거래는 제외).
+  // 소스월의 자산·수입·소비·저축 기록을 서버가 카테고리 계층 그룹 트리로 묶어 준다(새 기록에 쓸 수 없는 카테고리의 거래는 빼고 건수만 준다).
   const previewQuery = useBulkRegisterPreviewQuery(sourceMonth)
   const preview = previewQuery.data ?? EMPTY_PREVIEW
   // 기본값으로 채운 빈 목록만 보면 로딩·실패가 "이 달 기록 없음"으로 보인다 — 원본 data 유무로 판정해
@@ -59,6 +59,8 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   // 소스월을 바꾼 직후엔 이전 소스월 미리보기가 placeholder로 남아 있다 — 그 상태로 확정하면 다른 달 기록이 등록되므로 막는다.
   const submitDisabled = submission.isPending || rows.includedCount === 0 || rows.missingAmountCount > 0 || rows.overLimit || sameMonth || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
 
+  // 빠진 거래가 어느 구역 것인지는 응답에 없다 — 거래 구역이 비었을 때 "기록이 없다"고 단정하지 않는다
+  const transactionEmptyMessage = preview.excludedTransactionCount > 0 ? '등록할 수 있는 기록이 없습니다.' : undefined
   const sectionProps = { rows, showOwnership, failureReasonOf: submission.failureReasonOf }
 
   return (
@@ -94,6 +96,12 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
         </p>
       )}
 
+      {preview.excludedTransactionCount > 0 && (
+        <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+          거래 {preview.excludedTransactionCount}건은 카테고리가 삭제됐거나 더 이상 공유되지 않아 목록에서 뺐습니다. 필요하면 다른 카테고리로 직접 등록하세요.
+        </p>
+      )}
+
       {loadFailed ? (
         <SectionError message="일괄 등록할 기록을 불러오지 못했습니다." />
       ) : loading ? (
@@ -102,9 +110,9 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
         <div className="grid grid-cols-1 gap-4 lg:grid-cols-2">
           <div><BulkRegisterSection title="자산" nodes={preview.asset} showAssetColumns {...sectionProps} /></div>
           <div className="space-y-4">
-            <BulkRegisterSection title="수입" nodes={preview.income} {...sectionProps} />
-            <BulkRegisterSection title="소비" nodes={preview.expense} {...sectionProps} />
-            <BulkRegisterSection title="저축" nodes={preview.saving} {...sectionProps} />
+            <BulkRegisterSection title="수입" nodes={preview.income} emptyMessage={transactionEmptyMessage} {...sectionProps} />
+            <BulkRegisterSection title="소비" nodes={preview.expense} emptyMessage={transactionEmptyMessage} {...sectionProps} />
+            <BulkRegisterSection title="저축" nodes={preview.saving} emptyMessage={transactionEmptyMessage} {...sectionProps} />
           </div>
         </div>
       )}

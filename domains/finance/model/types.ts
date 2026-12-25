@@ -31,7 +31,7 @@ export type BulkRegisterItem = Schema<'Item'>
 
 export type CategoryGroupNode = Schema<'Node'>
 
-export type BulkRegisterPreview = Record<keyof Schema<'BulkRegisterPreviewResponse'>, CategoryGroupNode[]>
+export type BulkRegisterPreview = Schema<'BulkRegisterPreviewResponse'>
 
 // 일괄 등록 실패 한 건 — kind(ASSET=요청 assets, TRANSACTION=transactions)·요청 배열 안 0부터 순번·사유 코드·문구
 export type BulkFailedItem = Schema<'BulkFailedItem'>
