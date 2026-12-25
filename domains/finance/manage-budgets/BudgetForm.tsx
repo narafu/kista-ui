@@ -16,6 +16,7 @@ import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { monthEndDate, monthStartDate } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import { CategoryLoadFailedNotice } from '@domains/finance/ui/CategoryLoadFailedNotice'
 import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { FinanceBudget, FinanceBudgetRequest, FlowType } from '@domains/finance/model/types'
 
@@ -91,7 +92,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
   })
 
   const shareToGroup = form.watch('shareToGroup')
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState({
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded, loadFailed } = useCategoryPathState({
     type,
     groupLedger: initial ? !!initial.groupId : canShareToGroup && shareToGroup,
     seedCategoryId: seed?.categoryId ?? defaultCategoryId,
@@ -137,6 +138,7 @@ export function BudgetForm({ type, initial, duplicateFrom, defaultCategoryId, on
         )}
       </FormField>
       {excluded && <GroupLedgerCategoryNotice />}
+      {loadFailed && <CategoryLoadFailedNotice />}
 
       {/* 예산은 월 단위라 날짜 대신 월을 고른다 — 네이티브 type="month"는 데스크탑 사파리가 지원하지 않아 YearMonthSelect */}
       <div role="group" aria-labelledby="budgetPeriodLabel" className="space-y-2">

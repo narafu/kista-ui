@@ -1,6 +1,6 @@
 'use client'
 
-import { useEffect, useMemo, useState } from 'react'
+import { useEffect, useMemo } from 'react'
 import { Button } from '@/components/ui/button'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
@@ -12,14 +12,14 @@ import { useTableSort } from '@shared/lib/hooks/use-table-sort'
 import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { buildCategoryIndex } from '@domains/finance/lib/categoryIndex'
-import { collectSubtreeIds } from '@domains/finance/lib/categoryTree'
+import { collectSubtreeIds, existingCategoryPath } from '@domains/finance/lib/categoryTree'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { usePendingIds, useShareToggle } from '@domains/finance/hooks/useShareToggle'
 import { useDeleteManyAssetSnapshotsMutation, useRestoreManyAssetSnapshotsMutation, withFailureReason } from '@domains/finance/hooks/useFinanceMutations'
+import type { AssetFilters } from '@domains/finance/ui/AssetFilterProvider'
 import type { FinanceCategory, MonthlyClosing } from '@domains/finance/model/types'
 import { AssetRecordFilters, ALL_FILTER_VALUE } from './AssetRecordFilters'
-import type { AssetFilterValue } from './AssetRecordFilters'
 import { AssetRecordTable, AssetRecordMobileList, SORT_OPTIONS } from './AssetRecordRows'
 import type { AssetRowContext, SortKey } from './AssetRecordRows'
 import { filterAssetRecords, sortAssetRecords } from './assetRecordView'
@@ -27,19 +27,22 @@ import { useRowSelection } from './useRowSelection'
 
 interface Props {
   month: string
-  // 카테고리 필터 경로 — 자산 요약의 카테고리 행 클릭과 공유하는 상태라 페이지(app)가 소유한다.
-  categoryPath: string[]
-  onCategoryPathChange: (path: string[]) => void
+  // 자산 요약의 카테고리 행 클릭과 공유하고 수정·복제 화면을 다녀와도 남도록 가계부 레이아웃의 Provider가 소유한다
+  filters: AssetFilters
+  onFiltersChange: (patch: Partial<AssetFilters>) => void
 }
 
 // 조회 전 useMemo 의존성 참조를 고정한다
 const EMPTY_CATEGORIES: FinanceCategory[] = []
 const EMPTY_CLOSINGS: MonthlyClosing[] = []
 
-export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: Props) {
+export function AssetRecordList({ month, filters, onFiltersChange }: Props) {
+  const { assetClass, market, memoQuery } = filters
   const { data, isLoading, isError, error } = $api.useQuery('get', '/api/finance/asset-snapshots', { params: { query: { month } } })
   const snapshots = useMemo(() => data?.items ?? [], [data])
   const categories = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } }).data?.items ?? EMPTY_CATEGORIES
+  // 필터를 건 뒤 지워진 카테고리는 빼고 남은 상위까지만 거른다(목록을 받기 전에는 그대로 둔다)
+  const categoryPath = useMemo(() => existingCategoryPath(categories, filters.categoryPath), [categories, filters.categoryPath])
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
   const monthClosed = isMonthClosed(monthlyClosings, month)
   const { meta, labelOf } = useMeta()
@@ -52,9 +55,6 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
   const shareToggle = useShareToggle('asset-snapshots')
   const canShare = useCanShareToGroup()
 
-  const [assetClass, setAssetClass] = useState<AssetFilterValue>(ALL_FILTER_VALUE)
-  const [market, setMarket] = useState<AssetFilterValue>(ALL_FILTER_VALUE)
-  const [memoQuery, setMemoQuery] = useState('')
   const { sortKey, sortDirection, handleSort } = useTableSort<SortKey>('category', 'asc')
 
   // 계단식 필터가 중간 depth에서 멈추면 그 하위 카테고리 전부를 포함해 매칭한다.
@@ -144,10 +144,10 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
           memoQuery={memoQuery}
           assetClasses={meta.assetClasses}
           markets={meta.markets}
-          onCategoryPathChange={onCategoryPathChange}
-          onAssetClassChange={setAssetClass}
-          onMarketChange={setMarket}
-          onMemoQueryChange={setMemoQuery}
+          onCategoryPathChange={(path) => onFiltersChange({ categoryPath: path })}
+          onAssetClassChange={(value) => onFiltersChange({ assetClass: value })}
+          onMarketChange={(value) => onFiltersChange({ market: value })}
+          onMemoQueryChange={(value) => onFiltersChange({ memoQuery: value })}
         />
         <div className="flex items-start gap-2">
           {sorted.length > 0 && <MobileSortControl options={SORT_OPTIONS} activeKey={sortKey} direction={sortDirection} onSort={handleSort} />}

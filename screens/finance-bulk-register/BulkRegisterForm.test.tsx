@@ -2,6 +2,7 @@ import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { onlineManager } from '@tanstack/react-query'
 import { toast } from 'sonner'
+import type { ReactNode } from 'react'
 import { describe, it, expect } from 'vitest'
 import { useRouter } from 'next/navigation'
 import { $api } from '@shared/api/client'
@@ -11,6 +12,7 @@ import { renderApp } from '@testing/renderApp'
 import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
 import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
 import { bulkRegisterPreviewQuery } from '@domains/finance/model/aggregateQueries'
+import { AssetFilterProvider, useAssetFilters } from '@domains/finance/ui/AssetFilterProvider'
 import { BulkRegisterForm } from './BulkRegisterForm'
 
 // 서버 미리보기 트리 — 대분류(월급, 하위 카테고리 있음) > 소분류(기본급, 리프) 2단. 대분류는 전체 토글을
@@ -46,7 +48,13 @@ function setup({ assetNodes = [], closings = [], groups = [], handlers = {} }: S
   })
 }
 
-const renderForm = () => renderApp(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
+// 등록하면 자산 목록 필터를 비운다 — 가계부 레이아웃의 Provider 안에서 그린다
+function MemoFilter() {
+  const { filters, setFilters } = useAssetFilters()
+  return <button type="button" onClick={() => setFilters({ memoQuery: '연금' })}>{`필터:${filters.memoQuery}`}</button>
+}
+const renderInLedger = (form: ReactNode) => renderApp(<AssetFilterProvider><MemoFilter />{form}</AssetFilterProvider>)
+const renderForm = () => renderInLedger(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />)
 const submitRequest = (api: ReturnType<typeof mockApi>) => api.requests.find((r) => r.method === 'POST' && r.path === '/api/finance/bulk-register')
 const submitRequests = (api: ReturnType<typeof mockApi>) => api.requests.filter((r) => r.method === 'POST' && r.path === '/api/finance/bulk-register')
 const memosOf = (request: ApiRequest) => (request.body as { transactions: { memo: string }[] }).transactions.map((t) => t.memo)
@@ -218,7 +226,7 @@ describe('BulkRegisterForm', () => {
       // 예전에 받아 둔 빈 달 — 화면을 열면 다시 받는다
       const queryClient = createQueryClient()
       queryClient.setQueryData(bulkRegisterPreviewQuery($api, '2026-08').queryKey, EMPTY_MONTH, { updatedAt: 1 })
-      renderApp(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />, { queryClient })
+      renderApp(<AssetFilterProvider><BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" /></AssetFilterProvider>, { queryClient })
       await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
       await user.click(submitButtons()[0])
       const dialog = await screen.findByRole('alertdialog')
@@ -628,7 +636,7 @@ describe('BulkRegisterForm', () => {
 
   it('소스월과 대상월이 같으면 확정을 막고 안내한다', async () => {
     setup({ handlers: { 'GET /api/finance/bulk-register/preview': { asset: [], income: incomeNodes, expense: [], saving: [] } as never } })
-    renderApp(<BulkRegisterForm defaultSourceMonth="2026-08" defaultTargetMonth="2026-08" />)
+    renderInLedger(<BulkRegisterForm defaultSourceMonth="2026-08" defaultTargetMonth="2026-08" />)
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
     expect(screen.getByText(/소스월과 대상월이 같습니다/)).toBeInTheDocument()
@@ -773,6 +781,9 @@ describe('BulkRegisterForm', () => {
 
       expect(await screen.findByText(/이미 저장됐을 수 있어 포함을 껐습니다/)).toBeInTheDocument()
       expect(submitButtons()[0]).toBeDisabled()
+      // 사용자가 뺀 줄과 구분되고, 전체 포함 스위치가 함께 켜지 않는다
+      expect(screen.getAllByText('저장 확인 필요')).toHaveLength(2)
+      expect(screen.queryByRole('switch', { name: '수입 전체 포함' })).not.toBeInTheDocument()
 
       await user.click(screen.getByRole('switch', { name: '기본급 그룹2 4,000원 그룹 기록 포함' }))
       await user.click(submitButtons()[0])
@@ -780,6 +791,35 @@ describe('BulkRegisterForm', () => {
       await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '등록' }))
       await waitFor(() => expect(submitRequests(api)).toHaveLength(3))
       expect(memosOf(submitRequests(api)[2])).toEqual(['그룹2'])
+    })
+
+    it('전체 포함을 끄면 다시 켠 저장 확인 필요 줄도 함께 꺼진다', async () => {
+      const user = userEvent.setup()
+      setupMixed((request) => (isGroupRequest(request) ? apiError(400, { detail: '거절' }) : apiError(502)))
+      renderForm()
+      await ownerOf('기본급 개인1 1,000원')
+      await user.click(submitButtons()[0])
+      await screen.findAllByText('저장 확인 필요')
+
+      const unconfirmed = () => screen.getByRole('switch', { name: '기본급 개인1 1,000원 포함' })
+      await user.click(unconfirmed())
+      expect(unconfirmed()).toBeChecked()
+      await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+      expect(submitButtons()[0]).toBeDisabled()
+      // 끄면 구역이 접히므로 다시 펼쳐 본다
+      await user.click(screen.getByRole('button', { name: '수입' }))
+      expect(unconfirmed()).not.toBeChecked()
+    })
+
+    it('등록하면 자산 목록 필터를 비워 새 기록이 가려지지 않게 한다', async () => {
+      const user = userEvent.setup()
+      setupMixed(() => reply(2))
+      renderForm()
+      await ownerOf('기본급 개인1 1,000원')
+      await user.click(screen.getByRole('button', { name: '필터:' }))
+      expect(screen.getByRole('button', { name: '필터:연금' })).toBeInTheDocument()
+      await user.click(submitButtons()[0])
+      expect(await screen.findByRole('button', { name: '필터:' })).toBeInTheDocument()
     })
 
     it('저장된 줄은 다른 월에서 소유를 바꿔도 등록한 값으로 보인다', async () => {
