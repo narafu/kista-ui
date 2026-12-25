@@ -1,18 +1,27 @@
 'use client'
 
 import { useEffect, useRef } from 'react'
+import dynamic from 'next/dynamic'
 import { Skeleton } from '@/components/ui/skeleton'
 import { BacktestForm } from '@domains/strategy/run-backtest/BacktestForm'
 import { useBacktestForm } from '@domains/strategy/run-backtest/model/useBacktestForm'
 import { fmtCompactUsd, fmtUsd } from '@shared/lib/format'
 import { BELOW_LG_QUERY } from '@shared/lib/breakpoints'
+import { asyncFallback } from '@shared/ui/AsyncSection'
 import { CardTitle } from '@shared/ui/CardTitle'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Surface } from '@shared/ui/Surface'
-import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
+import { loadEquityLineChart } from '@shared/ui/chart/loadEquityLineChart'
 import { BacktestSummaryCards } from './BacktestSummaryCards'
 import { DcaBacktestSummaryCards } from './DcaBacktestSummaryCards'
 import { DcaBacktestBreakdown } from './DcaBacktestBreakdown'
+
+// 차트는 실행 결과에만 있다 — 첫 코드에서 빼고 화면이 뜬 뒤 미리 받는다
+const EquityLineChart = dynamic(loadEquityLineChart, {
+  ssr: false,
+  // 범례(28px) + 차트 높이 — 바뀔 때 아래 내용이 밀리지 않게
+  loading: () => asyncFallback({ isLoading: true, skeleton: 'chart', fallbackClassName: 'h-[268px] sm:h-[308px]' }),
+})
 
 // 사이클이 이보다 많으면 세로선이 추이를 덮는다 — 선을 빼고 개수는 요약 카드의 '사이클 수'로 본다
 const MAX_CYCLE_MARKERS = 12
@@ -23,6 +32,7 @@ export function cycleMarkers(dates: string[]) {
 
 export function BacktestPageContent() {
   const backtest = useBacktestForm()
+  useEffect(() => { void loadEquityLineChart() }, [])
   const result = backtest.result
   const resultRef = useRef<HTMLDivElement>(null)
 

@@ -7,7 +7,7 @@ import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { Button } from '@/components/ui/button'
-import { BudgetFormDialog } from '@domains/finance/manage-budgets/BudgetFormDialog'
+import { LazyBudgetFormDialog, usePreloadBudgetFormDialog } from '@domains/finance/manage-budgets/LazyBudgetFormDialog'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { Amount } from '@shared/ui/Amount'
@@ -153,6 +153,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
   // 예산 미설정 카테고리 빠른 등록 대상 — 닫힘 애니메이션 동안 본문이 바뀌지 않게 닫혀도 남겨 둔다
   const [addCategoryId, setAddCategoryId] = useState<string>()
   const [addOpen, setAddOpen] = useState(false)
+  usePreloadBudgetFormDialog()
   // 0원(아직 안 쓴) 예산 항목 펼침 — 그 순간만 의미 있는 화면 상태라 URL이 아니라 useState
   const [showUnused, setShowUnused] = useState(false)
 
@@ -234,7 +235,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
           </div>
         )}
       </div>
-      <BudgetFormDialog type={type} target={{ mode: 'create' }} open={addOpen} onClose={() => setAddOpen(false)} defaultCategoryId={addCategoryId} />
+      {addOpen && <LazyBudgetFormDialog type={type} target={{ mode: 'create' }} open onClose={() => setAddOpen(false)} defaultCategoryId={addCategoryId} />}
     </Surface>
   )
 }
