@@ -9,6 +9,7 @@ export interface StrategyOrdersParams extends PeriodQuery {
   direction?: string
   orderType?: string
   status?: string
+  hasFill?: boolean // true면 체결 수량이 있는 주문만 — 부분 체결, 일부 체결 뒤 취소 포함
   size?: number
 }
 

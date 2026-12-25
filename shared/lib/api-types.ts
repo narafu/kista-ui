@@ -1618,7 +1618,7 @@ export interface paths {
         };
         /**
          * 전략 주문 내역 조회
-         * @description [페이지형] 전략 기준 주문 내역. 정렬: 매매일 내림차순, id 내림차순(id는 UUID v7이라 같은 날 주문은 대체로 생성 역순이며 2026-10-13 이전 v4 행은 id 순). 필터 from·to(매매일, 둘 다 포함)·direction·orderType·status는 전부 선택이고 서버 기본값이 없다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
+         * @description [페이지형] 전략 기준 주문 내역. 정렬: 매매일 내림차순, id 내림차순(id는 UUID v7이라 같은 날 주문은 대체로 생성 역순이며 2026-10-13 이전 v4 행은 id 순). 필터 from·to(매매일, 둘 다 포함)·direction·orderType·status는 전부 선택이고 서버 기본값이 없다. hasFill=true면 체결 수량이 있는 주문만(부분 체결, 체결 뒤 취소 포함) 준다. 필터는 모두 AND다. 기간: range(메타 dateRangePresets) 또는 from·to, 함께 쓰면 400. cursor는 이전 응답의 nextCursor(불투명 값)를 그대로 넘긴다.
          */
         get: operations["getStrategyOrders"];
         put?: never;
@@ -9707,6 +9707,7 @@ export interface operations {
                 direction?: "BUY" | "SELL";
                 orderType?: "LOC" | "MOC" | "LIMIT" | "MOO" | "LIMIT_VWAP";
                 status?: "PLANNED" | "SUBMITTING" | "PLACED" | "FILLED" | "PARTIALLY_FILLED" | "FAILED" | "CANCELLED";
+                hasFill?: boolean;
                 cursor?: string;
                 size?: number;
             };
