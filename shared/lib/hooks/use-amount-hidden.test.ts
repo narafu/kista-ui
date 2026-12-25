@@ -8,7 +8,37 @@ async function loadHook() {
 }
 
 describe('useAmountHiddenPreference', () => {
-  beforeEach(() => window.localStorage.clear())
+  beforeEach(() => {
+    window.localStorage.clear()
+    document.cookie = 'kista-amount-hidden=; Path=/; Max-Age=0'
+  })
+
+  it('설정을 바꾸면 다음 서버 렌더가 읽도록 쿠키에도 남긴다', async () => {
+    const useAmountHiddenPreference = await loadHook()
+    const { result } = renderHook(() => useAmountHiddenPreference())
+    expect(document.cookie).toContain('kista-amount-hidden=0')
+
+    act(() => result.current.setAmountHidden(true))
+    expect(document.cookie).toContain('kista-amount-hidden=1')
+  })
+
+  it('쿠키와 저장값이 어긋나면 저장값을 따르고 쿠키를 맞춘다', async () => {
+    window.localStorage.setItem('kista-amount-hidden', '1')
+    document.cookie = 'kista-amount-hidden=0; Path=/'
+    const useAmountHiddenPreference = await loadHook()
+    const { result } = renderHook(() => useAmountHiddenPreference())
+
+    expect(result.current.masked).toBe(true)
+    expect(document.cookie).toContain('kista-amount-hidden=1')
+  })
+
+  it('저장값이 없고 쿠키에 감추기가 남아 있으면 가린다', async () => {
+    document.cookie = 'kista-amount-hidden=1; Path=/'
+    const useAmountHiddenPreference = await loadHook()
+    const { result } = renderHook(() => useAmountHiddenPreference())
+
+    expect(result.current.masked).toBe(true)
+  })
 
   it('저장된 설정이 켜져 있으면 금액을 가린다', async () => {
     window.localStorage.setItem('kista-amount-hidden', '1')

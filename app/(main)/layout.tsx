@@ -8,6 +8,9 @@ import { TradeNotificationBridge } from '@screens/shell/layout/TradeNotification
 import { getMetaBundle } from '@domains/meta/api'
 import { getAuthToken } from '@shared/lib/auth/token'
 import { hasValidToken, isAdminToken } from '@shared/lib/auth/jwt'
+import { AMOUNT_HIDDEN_KEY, parseAmountHidden } from '@shared/lib/amountHiddenSetting'
+import { AmountHiddenProvider } from '@shared/ui/AmountHiddenProvider'
+import { cookies } from 'next/headers'
 import Link from 'next/link'
 import { ShieldCheck, LogOut, LogIn } from 'lucide-react'
 import { LogoutButton } from '@domains/user/logout/LogoutButton'
@@ -28,8 +31,11 @@ export default async function MainLayout({ children }: Props) {
   // 관리자 메뉴 노출 — AT의 role 클레임(화면 편의만, 권한은 api가 막는다). 죽은 토큰의 클레임은 믿지 않는다
   const isAdmin = isAuthenticated && isAdminToken(token)
 
+  const amountHidden = parseAmountHidden((await cookies()).get(AMOUNT_HIDDEN_KEY)?.value)
+
   return (
     <MetaProvider meta={meta}>
+      <AmountHiddenProvider saved={amountHidden}>
         {/* 모바일은 앱 셸(h-dvh) 안에서 main만 스크롤한다 — iOS standalone PWA에서 문서 스크롤 시 visualViewport가 어긋나
             position:fixed 하단 네비가 화면 밖으로 밀리던 문제(app_error_logs MOBILE_NAV_VIEWPORT_*)를 네비를 flex 형제로 둬 구조적으로 없앤다 */}
         <div className="flex lg:min-h-screen max-lg:h-dvh max-lg:overflow-hidden bg-background">
@@ -88,6 +94,7 @@ export default async function MainLayout({ children }: Props) {
         {/* 비회원은 체결 스트림 대상이 아니다 — 연결하면 auth-error 응답만 받고 끊긴다 */}
         {isAuthenticated && <TradeNotificationBridge />}
         </div>
+      </AmountHiddenProvider>
     </MetaProvider>
   )
 }

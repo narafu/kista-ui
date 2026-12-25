@@ -89,7 +89,7 @@
 - **체결 SSE는 refresh 없이 무효화만 한다**: `TradeNotificationProvider`는 `trade` 이벤트에 토스트와 주입된 `onTrade`만 부른다(다시 연결될 때 `onResync`도 같은 목록). refresh를 같이 부르면 prefetch 키가 hydrate와 refetch로 두 번 조회된다.
   - 새 화면 규칙: 체결로 바뀌는 값을 Server Component에서 계산해 prop으로 넘기지 않는다(체결 뒤 갱신되지 않는다). `createServerApi(token).queryOptions`로 prefetch+hydrate하고 그 경로를 무효화 대상에 넣는다(예: `/accounts/[id]`의 예수금·평가금은 `GET /api/accounts/{accountId}/portfolio`, 전략 수정 폼의 `currentHoldings`·`vr.value`는 `StrategyFormPage`가 `GET /api/trading-cycles/{id}` 캐시에서 읽는다).
   - 대상은 `screens/shell/layout/TradeNotificationBridge.tsx`의 `TRADE_DEPENDENT_PATHS`(경로 접두)이고 `TradeNotificationBridge.test.tsx`가 고정한다. 대상이 체결 도메인 밖(전략·주문·통계)이라 `domains/strategy/trade`가 아니라 앱 셸이 정한다.
-  - 제외: 시드 미리보기·원장 합산·시세·계좌 목록·단건(원장 합산은 전략 mutation이 다시 받는다), housing·etf 시장 시계열·regions(체결과 무관). housing-comparison은 내 수익률을 담아 대상이고 정확 경로(`{ exact: true }`)로 무효화한다. 전략 폼 서버 검증은 POST 키라 닿지 않는다.
+  - 제외: 시드 미리보기·시세·계좌 목록·단건, housing·etf 시장 시계열·regions(체결과 무관). housing-comparison은 내 수익률을 담아 대상이고 정확 경로(`{ exact: true }`)로 무효화한다. 전략 폼 서버 검증은 POST 키라 닿지 않는다.
   - payload의 `accountId`·`strategyId`로 좁히지 않는다: 즉시 다시 받는 활성 쿼리는 대부분 체결된 계좌·전략의 것이라 줄어드는 요청이 거의 없고, 경로 변수별 predicate·null 폴백을 하나 빠뜨리면 갱신 누락 버그가 다시 생긴다. 비활성 쿼리 재조회가 실제 부하로 측정되면 그때 전환한다.
 
 ### 공용 UI 사용 규칙
@@ -113,7 +113,8 @@
 - **`SectionError` "다시 시도"는 마운트된 error 쿼리만 다시 받는다**: React Query 밖의 실패(서버 prop 등)에 쓰면 버튼이 아무것도 하지 않는다. mutation에는 쓰지 않는다.
 - **금액**: 사용자 자신의 금액(예수금·평가금·손익·원금·시드·VR V/pool·적립·인출액)은 `Amount`로 그린다. "금액 감추기" 설정을 따른다. 주당 가격·시세·퍼센트·백테스트 결과는 가리지 않는다.
   - 링크·버튼 안과 차트 툴팁은 `revealable={false}`(버튼 중첩 불가, 툴팁은 포인터가 떠나면 사라진다). `Amount`가 못 그리는 축약·`title` 문자열만 `useAmountHiddenPreference().masked` + `maskAmount`로 가린다.
-  - 서버 렌더·첫 렌더는 설정을 읽기 전이라 가린 채 그린다(실제 금액이 HTML에 나오지 않게).
+  - 서버 렌더·첫 렌더는 쿠키 사본(`kista-amount-hidden`, 정본은 localStorage)을 `(main)/layout.tsx`가 읽어 `AmountHiddenProvider`로 넘긴 값으로 그린다. 쿠키가 없거나 `AmountHiddenProvider` 밖이면 설정을 모르므로 가린 채 그린다(실제 금액이 HTML에 나오지 않게).
+  - 원화 차트 Y축 눈금은 `krwYAxis(values, masked)`가 가린다.
   - 계좌번호처럼 서버가 가려 준 값은 `RevealableValue`다. 금액 설정에 묶으면 기본값(꺼짐) 때문에 계좌번호가 드러난다.
 - **숫자 입력**: 자체 단위 상자의 우측 정렬 입력은 `AmountInput`(`currency` 또는 `maxDecimals`), 공용 `Input` 스타일을 유지해야 하는 폼은 `InputWithUnit`(input의 오른쪽 여백·`aria-describedby={unitId}`는 호출부가 단다). `type="number"` 스피너·`min`이 필요한 폼은 공용 `Input`. `FormField` 칸에 `AmountInput`을 쓸 때는 `amountFieldProps(f)`를 펼친다(id·ref·값과 FormField의 `aria-describedby` 전체 — 힌트까지 읽힌다).
 - **월·연 선택**: 네이티브 `<input type="month">`는 데스크탑 사파리가 지원하지 않아 `YearMonthSelect`·`YearSelect`를 쓴다. 미래 월이 필요하면 `maxYear`를 넘긴다(가계부 조회 기간·일괄 등록 대상 월은 `lastSelectableYear(today)` = 내년). 월 단위 교차 제약(from ≤ to)은 소비자가 `onValueChange`에서 맞춘다(`BenchmarkFilterBar`).
