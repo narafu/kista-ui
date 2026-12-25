@@ -10,6 +10,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { fmtShortYearMonth, todayKst } from '@shared/lib/format'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
+import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { Amount } from '@shared/ui/Amount'
 import { flowCategoryColor } from '@domains/finance/lib/colors'
 import { orderedFlowRootIds } from '@domains/finance/lib/categoryTree'
@@ -34,6 +35,7 @@ interface Props {
 
 export default function FinanceTrendInner({ type, range, categoryTree, index, period, isLoading }: Props) {
   const [byCategory, setByCategory] = useState(false)
+  const { masked } = useAmountHiddenPreference()
 
   // 월간은 월별, 연간은 연도별 버킷(range 'all'이면 가장 오래된 거래부터). byCategory는 루트별 합 배열이라
   // 라인 dataKey가 바로 찾도록 rootId → 합계 맵으로 바꿔 둔다.
@@ -96,7 +98,7 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
               title={period.mode === 'yearly' ? '연도별 추이' : '월별 추이'}
               height="md"
               xFormat={fmtShortYearMonth}
-              yAxis={krwYAxis(plottedValues)}
+              yAxis={krwYAxis(plottedValues, masked)}
               legend={byCategory}
               tooltip={{
                 formatter: (value, name) => [<Amount key="amount" value={Number(value)} currency="KRW" revealable={false} />, name],

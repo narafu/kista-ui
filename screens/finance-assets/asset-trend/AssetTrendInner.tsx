@@ -11,6 +11,7 @@ import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 import { fmtShortYearMonth } from '@shared/lib/format'
+import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { ASSET_CLASS_ORDER, orderedAssetCategoryIds } from '@domains/finance/lib/aggregate'
@@ -60,6 +61,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
   // 서버가 점마다 순자산·총자산·루트 카테고리별·자산군별(0 포함) 금액을 모두 준다 — 모드 전환은 재조회 없이 고른다.
   const { data, isLoading, isError, error, isPlaceholderData } = useAssetTrendQuery(range, month)
   const { labelOf } = useMeta()
+  const { masked } = useAmountHiddenPreference()
   const categoryLabel = useAssetCategoryLabel()
   const [mode, setMode] = useState<TrendMode>('netWorth')
   const [pickedSelector, setPickedSelector] = useState<string | null>(null)
@@ -159,7 +161,7 @@ export default function AssetTrendInner({ month, range = 12 }: Props) {
           title="월별 추이"
           height="fill"
           xFormat={fmtShortYearMonth}
-          yAxis={krwYAxis(plottedValues)}
+          yAxis={krwYAxis(plottedValues, masked)}
           legend={mode === 'netWorth' || isAll}
           // hover 가독성 — 세로 가이드선 + 강조 점 + 큰 금액 글씨로 어느 달의 값인지 바로 읽히게 한다
           tooltip={{
