@@ -149,6 +149,32 @@ describe('strategy mutations', () => {
     expect(queryClient.getQueryState(seedPreviewKey)?.isInvalidated).toBe(false)
   })
 
+  it.each([
+    ['종료', 'PATCH /api/trading-cycles/{id}/archive', useArchiveStrategyMutation],
+    ['삭제', 'DELETE /api/trading-cycles/{id}', useDeleteStrategyMutation],
+    ['일시중지', 'PATCH /api/trading-cycles/{id}/pause', usePauseStrategyMutation],
+    ['재개', 'PATCH /api/trading-cycles/{id}/resume', useResumeStrategyMutation],
+  ] as const)('%s가 실패하면 상세·목록·주문 조회를 다시 받게 하고 통계는 건드리지 않는다', async (_name, route, useMutationHook) => {
+    mockApi({ [route]: apiError(409, { detail: '주문을 취소하지 못했습니다' }) })
+    const { queryClient, wrapper } = setup()
+    seedLists(queryClient, [strategyA])
+    seed(queryClient, archivedKey, [strategyA])
+    queryClient.setQueryData(detailKey(strategyA.id), strategyA)
+    const previewKey = $api.queryOptions('get', '/api/trading-cycles/{id}/preview', { params: { path: { id: strategyA.id } } }).queryKey
+    const ordersKey = ['get', '/api/trading-cycles/{id}/orders', { params: { path: { id: strategyA.id } } }]
+    const statsKey = ['get', '/api/stats/summary', undefined]
+    for (const key of [previewKey, ordersKey, statsKey]) queryClient.setQueryData(key as readonly unknown[], {})
+
+    const { result } = renderHook(() => useMutationHook(), { wrapper })
+    await expect(result.current.mutateAsync(idVars(strategyA.id))).rejects.toThrow()
+
+    for (const key of [detailKey(strategyA.id), allKey, accountKey('account-1'), archivedKey, previewKey, ordersKey]) {
+      expect(queryClient.getQueryState(key as readonly unknown[])?.isInvalidated).toBe(true)
+    }
+    expect(queryClient.getQueryState(statsKey)?.isInvalidated).toBe(false)
+    await waitFor(() => expect(toast.error).toHaveBeenCalledTimes(1))
+  })
+
   it('목록 캐시가 없으면 전체·계좌별 목록을 받아 채운 뒤에야 onSaved가 돈다', async () => {
     let resolveAll!: () => void
     const allGate = new Promise<void>((resolve) => { resolveAll = resolve })
