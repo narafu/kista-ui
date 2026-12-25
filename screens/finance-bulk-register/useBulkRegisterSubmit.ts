@@ -6,6 +6,7 @@ import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { ApiError, apiInlineMsg } from '@shared/api/errors'
 import { MUTATION_FALLBACK_MESSAGE } from '@shared/lib/query/createQueryClient'
+import { EMPTY_ASSET_FILTERS, useAssetFilters } from '@domains/finance/ui/AssetFilterProvider'
 import { monthEndDate } from '@domains/finance/lib/period'
 import type { BulkFailedItem, BulkRegisterPreview } from '@domains/finance/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
@@ -25,6 +26,7 @@ export interface BulkRegisterOutcome {
   failureTexts: string[]
 }
 
+const NO_IDS: ReadonlySet<string> = new Set()
 const NO_ROWS: ReadonlyMap<string, RowState> = new Map()
 
 /**
@@ -34,6 +36,7 @@ const NO_ROWS: ReadonlyMap<string, RowState> = new Map()
 export function useBulkRegisterSubmit({ sourceMonth, targetMonth }: { sourceMonth: string; targetMonth: string }) {
   const router = useRouter()
   const queryClient = useQueryClient()
+  const { setFilters } = useAssetFilters()
   const { labelOf } = useMeta()
   // 두 요청의 실패를 결과 안내와 토스트 하나로 모아 보인다 — 전역 토스트를 끈다
   const mutation = $api.useMutation('post', '/api/finance/bulk-register', { meta: { silent: true } })
@@ -100,6 +103,8 @@ export function useBulkRegisterSubmit({ sourceMonth, targetMonth }: { sourceMont
       }
     }
 
+    // 가계부로 돌아갔을 때 걸어 둔 필터에 새 기록이 가려 저장되지 않은 것처럼 보이지 않게 비운다(다시 등록하면 중복된다)
+    setFilters(EMPTY_ASSET_FILTERS)
     // 실패한 mutation은 무효화하지 않는다 — 가계부에서 저장 여부를 확인할 때 낡은 목록이 보이지 않게 한다
     if (newlyUnconfirmed.size > 0) {
       void invalidateApiPaths(queryClient, ['/api/finance'])
@@ -130,6 +135,8 @@ export function useBulkRegisterSubmit({ sourceMonth, targetMonth }: { sourceMont
     outcomeTitleRef,
     // 이 월 조합으로 이미 저장된 줄 — 서버에 멱등 키가 없어 다시 보내면 중복된다
     savedRows: outcome?.savedRows ?? NO_ROWS,
+    // 저장됐는지 알 수 없는 줄 — 사용자가 직접 뺀 줄과 구분해 보이고, 전체 포함 스위치로는 켜지 않는다
+    unconfirmedIds: outcome?.unconfirmedIds ?? NO_IDS,
     /** 이 줄의 실패 사유(실패하지 않았으면 undefined) */
     failureReasonOf: (itemId: string) => {
       const failed = outcome?.byRow[itemId]

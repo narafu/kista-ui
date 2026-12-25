@@ -2,7 +2,7 @@ import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
-import { mockApi } from '@testing/mockApi'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { monthEndDate } from '@domains/finance/lib/period'
 import { todayKst } from '@shared/lib/format'
@@ -215,5 +215,11 @@ describe('TransactionFormDialog 제출 요청', () => {
 
     expect(await screen.findByText(/기록 점검이 완료되어 잠겨 있습니다/)).toBeInTheDocument()
     expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
+  })
+
+  it('카테고리 목록을 받지 못하면 고를 것이 없는 이유를 알린다', async () => {
+    setup({ 'GET /api/finance/categories': apiError(503) })
+    renderApp(<TransactionFormDialog open onClose={vi.fn()} type="EXPENSE" />)
+    expect(await screen.findByText('카테고리 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.')).toBeInTheDocument()
   })
 })

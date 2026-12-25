@@ -37,7 +37,7 @@
 
 ## 카테고리 CRUD
 
-- **생성**: POST는 `type` 필수다(누락 시 400이 아니라 오분류된 409)
+- **생성**: POST는 `type` 필수다(누락 시 400)
 - **수정**: **PUT은 `parentId`/`type`을 서버가 무시**한다 — 이름·정렬순서만 실제 반영(카테고리 이동 불가)
 - **삭제**: 같은 장부의 하위 트리를 cascade 소프트 삭제하며 참조 중인 기록은 그대로 유지되고 집계에도 남는다(서버가 참조 검사 안 함). 하위에 다른 장부 카테고리가 섞여 있으면 409(`SubtreeConflictException`) — detail은 전역 토스트가 그대로 띄운다
 - **시스템 카테고리**(`system:true`): 그룹 스코프 엔드포인트(`/api/finance/categories`)에서 수정·삭제 시 서버가 403
@@ -81,7 +81,7 @@
 
 ## 계좌 CRUD·그룹
 
-- **계좌**: flat 목록이다. 목록 화면은 `accountNoMasked`만 쓰고, 전체 `accountNo`는 수정할 때 단건 조회로만 받는다(목록의 `accountNo`는 곧 빠진다)
+- **계좌**: flat 목록이다. 목록 화면은 `accountNoMasked`만 쓰고, 전체 `accountNo`는 수정할 때 단건 조회로만 받는다(목록의 `accountNo`는 항상 null이다)
 - **그룹**: 생성/삭제/이름수정 API가 없다 — 그룹은 무그룹 유저가 초대 코드를 발급할 때 서버가 만든다(1인 1그룹, 정책은 `manage-group/CLAUDE.md`)
   - 초대 코드는 발급 응답에서 한 번만 내려오고 재조회 불가다
   - 멤버 응답(`FinanceGroupMember`)은 `userId`·`role`·`nickname`(없을 수 있음)이다 — `nickname ?? userId.slice(0,8)`로 그린다

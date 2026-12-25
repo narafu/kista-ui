@@ -16,7 +16,7 @@ export function BulkRegisterOutcomeNotice({ outcome, titleRef }: {
       </h2>
       <p className="text-sm text-muted-foreground">
         {outcome.unconfirmedIds.size > 0
-          ? '응답을 받지 못한 항목은 이미 저장됐을 수 있어 포함을 껐습니다. 가계부에서 확인한 뒤 저장되지 않은 항목만 다시 켜서 등록하세요.'
+          ? '응답을 받지 못한 항목은 이미 저장됐을 수 있어 포함을 껐습니다. 가계부에서 확인한 뒤 "저장 확인 필요" 표시가 있는 줄 중 저장되지 않은 것만 다시 켜서 등록하세요.'
           : outcome.succeeded > 0
             ? '등록된 항목은 이미 저장돼 다시 보내지 않습니다. 원인을 고친 뒤 남은 항목만 다시 등록할 수 있습니다.'
             : '저장된 항목은 없습니다. 원인을 고친 뒤 다시 등록할 수 있습니다.'}

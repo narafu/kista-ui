@@ -48,6 +48,18 @@ export function getCascadeLevels(categories: FinanceCategory[], selectedPath: st
   return levels
 }
 
+// 경로에서 지금 트리에 이어지는 앞부분만 남긴다 — 그대로면 같은 배열을 돌려준다. 트리를 받기 전(빈 배열)에는 판정하지 않는다
+export function existingCategoryPath(categories: FinanceCategory[], path: string[]): string[] {
+  if (categories.length === 0) return path
+  let nodes = categories
+  for (const [depth, id] of path.entries()) {
+    const node = nodes.find((n) => n.id === id)
+    if (!node) return path.slice(0, depth)
+    nodes = node.children
+  }
+  return path
+}
+
 // sortOrder 오름차순, 동순위는 가나다순(ko locale)으로 트리 전체(재귀)를 정렬한 새 배열을 반환한다.
 // 관리자 화면이 정렬순서 0을 허용하면서(일반 사용자는 1부터) 동순위 충돌이 늘어 표시 순서 tie-break이 필요해졌다.
 export function sortCategoryTree(categories: FinanceCategory[]): FinanceCategory[] {

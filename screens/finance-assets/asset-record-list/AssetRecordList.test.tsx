@@ -1,10 +1,12 @@
 import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
 import { toast } from 'sonner'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
+import { EMPTY_ASSET_FILTERS, type AssetFilters } from '@domains/finance/ui/AssetFilterProvider'
 import { AssetRecordList } from './AssetRecordList'
 import type { AssetSnapshot } from '@domains/finance/model/types'
 
@@ -43,9 +45,12 @@ function setup({ snapshots = [], categories = [], closings = [], handlers = {} }
   })
 }
 
-const noop = () => {}
-const renderList = (props: Partial<React.ComponentProps<typeof AssetRecordList>> = {}) =>
-  renderApp(<AssetRecordList month="2026-08" categoryPath={[]} onCategoryPathChange={noop} {...props} />)
+// 필터 상태는 가계부 레이아웃의 Provider가 갖는다 — 여기서는 같은 모양의 로컬 상태로 준다
+function ListWithFilters({ month, initial }: { month: string; initial: Partial<AssetFilters> }) {
+  const [filters, setFilters] = useState<AssetFilters>({ ...EMPTY_ASSET_FILTERS, ...initial })
+  return <AssetRecordList month={month} filters={filters} onFiltersChange={(patch) => setFilters((prev) => ({ ...prev, ...patch }))} />
+}
+const renderList = (initial: Partial<AssetFilters> = {}) => renderApp(<ListWithFilters month="2026-08" initial={initial} />)
 
 describe('AssetRecordList', () => {
   it('categoryPath가 주어지면 그 카테고리(하위 포함) 기록만 표시한다', async () => {
@@ -63,6 +68,12 @@ describe('AssetRecordList', () => {
 
     expect((await screen.findAllByText('계좌A')).length).toBeGreaterThan(0)
     expect(screen.queryByText('계좌B')).not.toBeInTheDocument()
+  })
+
+  it('걸어 둔 카테고리가 지워졌으면 남은 상위까지만 거른다', async () => {
+    setup({ categories: [{ id: 'root-a', name: 'A', children: [] }], snapshots: [snapshot({ id: 'a1', categoryId: 'root-a', accountName: '계좌A' })] })
+    renderList({ categoryPath: ['deleted'] })
+    expect((await screen.findAllByText('계좌A')).length).toBeGreaterThan(0)
   })
 
   it('선택한 달(month)을 쿼리로 넘긴다 — 월 필터는 서버가 한다', async () => {

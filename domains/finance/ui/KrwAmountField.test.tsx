@@ -65,4 +65,29 @@ describe('KrwAmountField', () => {
 
     expect(screen.getByText('값 123456789012')).toBeInTheDocument()
   })
+
+  it('가운데를 고쳐도 커서가 그 자리에 남아 다음 숫자가 이어진다', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial="1234567" />)
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: '금액' })
+    await user.click(input)
+    input.setSelectionRange(4, 4) // 1,23|4,567
+
+    await user.keyboard('{Backspace}8')
+
+    expect(input).toHaveValue('1,284,567')
+    expect(input.selectionStart).toBe(4)
+  })
+
+  it('맨 앞 숫자를 지워 앞자리 0이 사라져도 커서는 남은 숫자 앞에 있다', async () => {
+    const user = userEvent.setup()
+    render(<Harness initial="10500" />)
+    const input = screen.getByRole<HTMLInputElement>('textbox', { name: '금액' })
+    await user.click(input)
+    input.setSelectionRange(1, 1)
+
+    await user.keyboard('{Backspace}2')
+
+    expect(input).toHaveValue('2,500')
+  })
 })

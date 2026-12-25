@@ -72,7 +72,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   // 소스월을 바꾼 직후엔 이전 소스월 미리보기가 placeholder로 남아 있다 — 그 상태로 확정하면 다른 달 기록이 등록되므로 막는다.
   const submitDisabled = submission.isPending || rows.includedCount === 0 || rows.missingAmountCount > 0 || rows.overLimit || sameMonth || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData || targetLoading
 
-  const sectionProps = { rows, showOwnership, failureReasonOf: submission.failureReasonOf }
+  const sectionProps = { rows, showOwnership, failureReasonOf: submission.failureReasonOf, unconfirmedIds: submission.unconfirmedIds }
 
   return (
     <div className="space-y-4">

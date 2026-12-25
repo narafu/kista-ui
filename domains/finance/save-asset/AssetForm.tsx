@@ -16,6 +16,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { isInvestmentCategoryId } from '@domains/finance/lib/aggregate'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import { CategoryLoadFailedNotice } from '@domains/finance/ui/CategoryLoadFailedNotice'
 import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { AssetSnapshot, AssetSnapshotRequest, FinanceAccount, MonthlyClosing } from '@domains/finance/model/types'
 import { DEFAULT_STRATEGY_SUGGESTIONS } from '@domains/user/model/types'
@@ -78,14 +79,13 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
   const monthClosed = isEntryLocked(monthlyClosings, entryDate, mode, initial)
   // 경로로 풀리지 않는 categoryId(복제 원본의 삭제된 카테고리·그룹 기록에서 빠진 개인 카테고리·목록 로드 실패)는 제출을 잠근다 — 경로 기준으로 판정.
   // 카테고리를 아직 고르지 않은 경우(categoryId '')는 잠금이 아니라 zod의 필드 오류다
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId: pathCategoryId, excluded, categoriesQuery } = useCategoryPathState({
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId: pathCategoryId, excluded, categoriesQuery, loadFailed: categoriesFailed } = useCategoryPathState({
     type: 'ASSET',
     groupLedger: mode === 'edit' ? !!initial?.groupId : canShareToGroup && shareToGroup,
     seedCategoryId: initial?.categoryId,
     keptCategoryId: mode === 'edit' ? initial?.categoryId : undefined,
     keptCategoryName: initial?.categoryName,
   })
-  const categoriesFailed = categoriesQuery.isError && !categoriesQuery.data
 
   // 계좌 — 내 목록(내 개인 ∪ 현재 그룹 계좌)은 개인·그룹 기록 어느 쪽에 연결해도 된다(그룹 기록은 그 그룹 계좌·본인 개인 계좌, 서버 L5).
   // 수정은 기록이 이미 가리키는 목록 밖 계좌(다른 그룹원의 개인 계좌·삭제된 계좌)를 선택지에 남긴다(그대로 두면 서버가 다시 검사하지 않는다).
@@ -142,9 +142,7 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
           {excluded ? <GroupLedgerCategoryNotice /> : categoryUnresolved && categoriesQuery.isSuccess && (
             <p className="text-xs text-status-error">선택한 카테고리를 찾을 수 없습니다. 카테고리를 다시 선택하세요.</p>
           )}
-          {categoriesFailed && (
-            <p className="text-xs text-status-error">카테고리 목록을 불러오지 못했습니다. 잠시 후 다시 시도해주세요.</p>
-          )}
+          {categoriesFailed && <CategoryLoadFailedNotice />}
 
           {!fixedAssetMeta && <MarketAssetClassFields control={form.control} meta={meta} disabled={isPending} />}
 
