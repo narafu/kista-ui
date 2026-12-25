@@ -1,4 +1,5 @@
-import { render, screen } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi } from 'vitest'
 import { ShareableRowActions } from './ShareableRowActions'
 
@@ -50,6 +51,31 @@ describe('ShareableRowActions', () => {
   it('duplicateHref면 복제 버튼을 <a>로 렌더한다', () => {
     render(<ShareableRowActions {...baseProps} onEdit={vi.fn()} duplicateHref="/finance/new?duplicateFrom=1" />)
     expect(screen.getByRole('link', { name: '점심 식대 복제' })).toHaveAttribute('href', '/finance/new?duplicateFrom=1')
+  })
+
+  it('공유는 바로 전환하고, 귀속은 결과를 알린 뒤 확인해야 전환한다', async () => {
+    const user = userEvent.setup()
+    const onToggleShare = vi.fn()
+    const { rerender } = render(<ShareableRowActions {...baseProps} canShare onToggleShare={onToggleShare} onEdit={vi.fn()} />)
+    await user.click(screen.getByRole('button', { name: '점심 식대 공유' }))
+    expect(onToggleShare).toHaveBeenCalledTimes(1)
+
+    rerender(<ShareableRowActions {...baseProps} canShare hasGroupId onToggleShare={onToggleShare} onEdit={vi.fn()} unshareNote="하위 항목도 함께 돌아갑니다." />)
+    const unshare = screen.getByRole('button', { name: '점심 식대 귀속' })
+    expect(unshare).toHaveAttribute('title', '입력한 사람의 개인 소유로 되돌리기')
+    await user.click(unshare)
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveAccessibleDescription('점심 식대 항목이 입력한 사람의 개인 소유로 돌아가고, 다른 그룹원은 볼 수 없게 됩니다. 다시 공유하는 것은 입력한 사람만 할 수 있습니다. 하위 항목도 함께 돌아갑니다.')
+    expect(onToggleShare).toHaveBeenCalledTimes(1)
+
+    await user.click(within(dialog).getByRole('button', { name: '취소' }))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    expect(onToggleShare).toHaveBeenCalledTimes(1)
+
+    await user.click(unshare)
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '되돌리기' }))
+    expect(onToggleShare).toHaveBeenCalledTimes(2)
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
   })
 
   it('컴파일 타임에 onEdit/editHref를 동시에 넘기거나 둘 다 생략하면 타입 에러가 난다', () => {

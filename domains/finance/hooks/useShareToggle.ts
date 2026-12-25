@@ -31,7 +31,7 @@ export function useShareToggle(resource: ShareableResource) {
     onSuccess: () => { toast.success('그룹에 공유했습니다') },
   })
   const unshare = $api.useMutation('patch', unsharePath, {
-    onSuccess: () => { toast.success('개인 소유로 되돌렸습니다') },
+    onSuccess: () => { toast.success('입력한 사람의 개인 소유로 되돌렸습니다') },
   })
 
   // shared: 지금 그룹 소유인가(groupId 유무) — true면 귀속(unshare), false면 공유(share)

@@ -77,6 +77,7 @@ function GroupSection({ groupId, myUserId, onInvite }: GroupSectionProps) {
       <LeaveGroupDialog
         open={leaveDialog.open}
         onOpenChange={leaveDialog.onOpenChange}
+        memberCount={membersQuery.data?.items.length}
         isPending={leaveMutation.isPending}
         onConfirm={handleLeave}
       />
@@ -133,6 +134,8 @@ export function GroupManager() {
 interface LeaveGroupDialogProps {
   open: boolean
   onOpenChange: (open: boolean) => void
+  /** 멤버 수 — 아직 모르면(로딩·실패) undefined */
+  memberCount: number | undefined
   isPending: boolean
   onConfirm: () => void
 }
@@ -140,14 +143,20 @@ interface LeaveGroupDialogProps {
 // 1인 1그룹 정책으로 개인 그룹 개념 자체가 사라져 GroupSection은 실제 그룹에 소속된 경우에만
 // 렌더된다 — 이 다이얼로그도 항상 실제 그룹 탈퇴 상황에서만 열린다.
 // 탈퇴해도 그룹에 공유한 데이터의 group_id는 이관되지 않는다(kista-api leaveGroup) —
-// 본인은 더 이상 조회할 수 없고 남은 멤버는 계속 조회한다.
-function LeaveGroupDialog({ open, onOpenChange, isPending, onConfirm }: LeaveGroupDialogProps) {
+// 본인은 더 이상 조회할 수 없고 남은 멤버는 계속 조회한다. 마지막 멤버가 나가면 서버가 그룹을 지워 아무도 조회할 수 없다.
+function leaveDescription(memberCount: number | undefined): string {
+  if (memberCount === undefined) return '탈퇴하면 이 그룹에 공유한 데이터를 더 이상 볼 수 없습니다. 남은 멤버가 없으면 그룹이 없어지고, 그룹에 저장한 기록은 아무도 다시 볼 수 없습니다.'
+  if (memberCount <= 1) return '마지막 멤버라 탈퇴하면 그룹이 없어지고, 그룹에 저장한 기록은 아무도 다시 볼 수 없습니다. 남길 기록은 먼저 개인 소유로 되돌리세요.'
+  return '탈퇴하면 이 그룹에 공유한 데이터를 더 이상 볼 수 없습니다. 데이터 자체는 삭제되지 않고 남은 멤버가 계속 볼 수 있습니다.'
+}
+
+function LeaveGroupDialog({ open, onOpenChange, memberCount, isPending, onConfirm }: LeaveGroupDialogProps) {
   return (
     <ConfirmDialog
       open={open}
       onOpenChange={onOpenChange}
       title="그룹에서 탈퇴하시겠습니까?"
-      description="탈퇴하면 이 그룹에 공유한 데이터를 더 이상 볼 수 없습니다. 데이터 자체는 삭제되지 않고 남은 멤버가 계속 볼 수 있습니다."
+      description={leaveDescription(memberCount)}
       confirmLabel="탈퇴"
       onConfirm={onConfirm}
       pending={isPending}

@@ -157,6 +157,8 @@ describe('CategoryManager', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('그룹에 같은 이름의 카테고리가 있습니다: 기타자산'))
 
     await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 귀속' }))
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(/하위 카테고리도 함께 돌아가고, 이 카테고리를 쓴 그룹 기록은 다른 그룹원에게 "삭제된 카테고리"로 보입니다\.$/)
+    await user.click(screen.getByRole('button', { name: '되돌리기' }))
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 사람이 만든 하위 카테고리가 있어 공유를 해제할 수 없습니다'))
 
     await user.click(within(screen.getByText('공유대분류').closest('li') as HTMLElement).getByRole('button', { name: '공유대분류 삭제' }))
