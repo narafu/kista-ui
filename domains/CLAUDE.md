@@ -42,7 +42,7 @@
   - `equity-curve`·`cycles`는 전략 타입 필터(`type=INFINITE|PRIVACY|VR`)를 공유하고, `summary`는 전략 유형 비교 목적상 항상 전체 집계다.
   - `summary`·`equity-curve`·`housing-benchmark`(PORTFOLIO)는 `currency`로 합산 통화를 받는다(생략 시 USD). 통화 목록 `availableCurrencies`는 요청 통화와 무관해 `useStatsCurrency`가 USD summary에서 읽는다. 선택이 없으면 USD, 없으면 첫 통화다. 통화 무관 무효화는 `invalidateApiPaths(queryClient, ['/api/stats/summary'])`(접두).
   - `cycles`는 `accountId`·`ticker`(서버 enum — 잘못된 값은 400)·`status`(`ACTIVE|CLOSED`) 필터(`StatsCyclesFilters`, 전부 AND)를 받는 커서 페이지형이다(서버 정렬 `created_at DESC, id DESC`).
-  - 미종료 사이클은 `byType[].winRate`/`avgReturnRate`/`avgDurationDays`와 `pnl`/`returnRate`/`durationDays`/`endDate`/`endAmount`가 `null`일 수 있다 — 렌더할 때 null 가드 필수.
+  - 미종료 사이클은 `byType[].avgReturnRate`/`avgDurationDays`와 `pnl`/`returnRate`/`endDate`가 `null`일 수 있다 — 렌더할 때 null 가드 필수.
 - **서버 TTL**: `summary`/`equity-curve`/`housing-benchmark`는 kista-api가 사용자 단위 5-10분 TTL 캐시를 둔다. `summary`/`equity-curve`는 체결·투자금 변경 때 kista-api가 그 키를 비우지만 `housing-benchmark`는 비우지 않고 TTL(10분)로만 바뀐다. 그래서 `invalidateApiPaths(queryClient, ['/api/stats'])` 직후 다시 받아도 이전 값이 올 수 있다 — React Query 캐시 문제로 오진하지 않는다.
 
 ## admin
