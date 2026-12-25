@@ -1,4 +1,5 @@
 import { screen } from '@testing-library/react'
+import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
@@ -36,6 +37,14 @@ function renderSummary({ type = 'EXPENSE', period = { month: '2026-08', mode: 'm
 }
 
 describe('FinanceSummary 조회·상태', () => {
+  it('일괄 등록으로 미리 넣은 기록을 볼 수 있게 내년까지 고른다', async () => {
+    mockSummary()
+    renderSummary({ period: { month: '2026-08', mode: 'yearly' } })
+    await userEvent.setup().click(screen.getByRole('button', { name: '기준 연도 2026년' }))
+    expect(await screen.findByRole('button', { name: '2027년' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '2028년' })).not.toBeInTheDocument()
+  })
+
   it('유형·기간으로 서버 요약을 조회하고, 부모가 기간을 확정하기 전엔 조회를 미룬다', async () => {
     const { requests } = mockSummary()
     const { unmount } = renderSummary({ isLoading: true })

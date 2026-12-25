@@ -23,6 +23,18 @@ const SERIES_OPTIONS: { value: 'total' | 'category'; label: string }[] = [
   { value: 'category', label: '카테고리별' },
 ]
 
+// 아직 값이 다 쌓이지 않은 구간(이번 달·올해부터 마지막 점까지)의 점 — 내년까지 고를 수 있어 여러 개일 수 있다.
+// 다 과거면 빈 배열이다.
+export function inProgressPoints<T extends { period: string }>(points: T[], today: string): T[] {
+  return points.filter((point) => isInProgress(point.period, today))
+}
+
+// period는 'YYYY' 또는 'YYYY-MM'이다. 오늘을 점의 길이에 맞춰 잘라 비교한다 — 화면의 월간·연간 모드로 정하면 모드를 바꾸고
+// 새 응답이 오기 전(이전 응답을 그대로 그리는 동안) 형식이 어긋나 지난 달까지 진행 중으로 보인다.
+function isInProgress(period: string, today: string): boolean {
+  return period >= today.slice(0, period.length)
+}
+
 interface Props {
   type: FinanceCategoryType
   range: TrendRange
@@ -58,18 +70,20 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
 
   const hasData = trend.some((point) => point.amount !== 0)
   const stale = trendQuery.isPlaceholderData
-  const currentPeriod = period.mode === 'yearly' ? todayKst().slice(0, 4) : todayKst().slice(0, 7)
-  // 진행 중인 마지막 구간(이번 달·올해)은 아직 덜 쌓인 값이라 급락처럼 보인다 — 그 구간을 음영으로 따로 표시한다.
-  // 이번 구간이 마지막 점이고 앞 점이 있을 때만(과거만 보는 기간이면 해당 없음)
+  const today = todayKst()
+  // 이번 달·올해부터는 아직 덜 쌓인 값이라 급락처럼 보인다 — 그 구간을 앞 점부터 음영으로 따로 표시한다.
+  // 앞 점이 없으면(전부 진행 중) 비교할 과거가 없어 표시하지 않는다.
+  const pending = inProgressPoints(trend, today)
+  const firstPending = pending[0]
   const lastPoint = trend.at(-1)
-  const prevPoint = trend.at(-2)
-  const inProgress = prevPoint != null && lastPoint?.period === currentPeriod
+  const prevPoint = trend.at(-pending.length - 1)
+  const inProgress = firstPending != null && lastPoint != null && prevPoint != null
   // 화면에 그리는 선의 값만 — 합계 선은 늘 그린다
   const plottedValues = trend.flatMap((point) => [
     point.amount,
     ...(byCategory ? orderedRootIds.map((rootId) => point.byCategory[rootId] ?? 0) : []),
   ])
-  const periodLabel = (value: string) => (value === currentPeriod ? `${fmtShortYearMonth(value)} (진행 중)` : fmtShortYearMonth(value))
+  const periodLabel = (value: string) => (isInProgress(value, today) ? `${fmtShortYearMonth(value)} (진행 중)` : fmtShortYearMonth(value))
 
   return (
     <div className="flex flex-1 flex-col gap-3">
@@ -150,9 +164,9 @@ export default function FinanceTrendInner({ type, range, categoryTree, index, pe
               ))}
             </ChartFrame>
           </div>
-          {inProgress && lastPoint && (
+          {inProgress && (
             <p className="text-xs text-muted-foreground">
-              {fmtShortYearMonth(lastPoint.period)}은 아직 진행 중이라 값이 다 쌓이지 않았습니다.
+              {fmtShortYearMonth(firstPending.period)}{pending.length > 1 ? '부터는' : '은'} 아직 진행 중이라 값이 다 쌓이지 않았습니다.
             </p>
           )}
         </>

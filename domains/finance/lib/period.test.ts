@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { autoAdjustedMonth, periodRange } from './period'
+import { autoAdjustedMonth, editDateUpperBound, periodRange } from './period'
 
 describe('periodRange 연간 모드', () => {
   it('선택 연도가 올해면 1월 1일~오늘까지(YTD)를 반환한다', () => {
@@ -14,6 +14,15 @@ describe('periodRange 연간 모드', () => {
       from: '2025-01-01',
       to: '2025-12-31',
     })
+  })
+})
+
+describe('editDateUpperBound', () => {
+  it.each([
+    ['내년 말일까지 받는다', '2026-08-01', '2027-12-31'],
+    ['이미 그 뒤로 저장된 거래는 원래 날짜까지 받는다', '2062-01-05', '2062-01-05'],
+  ])('%s', (_title, originalDate, expected) => {
+    expect(editDateUpperBound('2026-12-26', originalDate)).toBe(expected)
   })
 })
 
