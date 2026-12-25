@@ -14,13 +14,13 @@ import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
 import { CascadingCategorySelect } from '@domains/finance/ui/CascadingCategorySelect'
 import { KrwAmountField } from '@domains/finance/ui/KrwAmountField'
 import { todayKst } from '@shared/lib/format'
-import { registerWindowUpperBound } from '@domains/finance/lib/period'
+import { editDateUpperBound, registerWindowUpperBound } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
 import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
-import { initialTransactionDate, isDateAfterMax, isTransactionLocked } from './transactionFormHelpers'
-import { FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
+import { initialTransactionDate, isTransactionLocked } from './transactionFormHelpers'
+import { FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 const EMPTY_CLOSINGS: MonthlyClosing[] = []
 
@@ -56,8 +56,8 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
   const mode = initial ? 'edit' : 'create'
   const today = todayKst()
   // 등록·복제는 "오늘 기준" 상한(이번 달 말일, 하한 없음)까지만 — 조회 중인 기간과 무관하다(과거 달을 보는 중에도 오늘 날짜로 등록할 수 있게).
-  // 수정은 날짜 제약이 없다 — 등록 시점을 잘못 고른 내역을 어느 날짜로든 옮길 수 있게(자산 기록 수정과 같다)
-  const maxDate = initial ? undefined : registerWindowUpperBound(today)
+  // 수정은 조회할 수 있는 마지막 해(내년) 말일까지 — 등록 시점을 잘못 고른 내역을 옮기되 화면에서 찾을 수 없는 해로는 보내지 않는다.
+  const maxDate = initial ? editDateUpperBound(today, initial.transactionDate) : registerWindowUpperBound(today)
   const seed = initial ?? duplicateFrom
 
   // 그룹 소속일 때만 노출, 기본값 켜짐(그룹 저장 우선) — 수정 모드는 groupId가 이미 고정돼 있어 대상 아님.
@@ -112,7 +112,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
   const transactionDate = form.watch('transactionDate')
   const monthClosed = isTransactionLocked(monthlyClosings, transactionDate, initial)
 
-  const dateOutOfWindow = transactionDate !== '' && isDateAfterMax(transactionDate, maxDate)
+  const dateOutOfWindow = transactionDate > maxDate
   // 잠금 — 월 마감·기간 밖 날짜는 무엇을 입력해도 제출할 수 없다(이유는 아래 안내·날짜 hint). 빈 값은 zod가 제출 시 알린다
   const locked = monthClosed || dateOutOfWindow
 
@@ -165,11 +165,11 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
         required
         hint={dateOutOfWindow && (
           <span className="text-destructive">
-            {maxDate}까지만 등록할 수 있습니다.
+            {maxDate}까지만 {mode === 'edit' ? '저장' : '등록'}할 수 있습니다.
           </span>
         )}
       >
-        {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={maxDate ?? FINANCE_DATE_MAX} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
+        {(f) => <Input {...f} type="date" min={FINANCE_DATE_MIN} max={maxDate} disabled={form.isPending} aria-invalid={f['aria-invalid'] || dateOutOfWindow || undefined} className="h-11" />}
       </FormField>
 
       <FormField control={form.control} name="memo" label="메모">

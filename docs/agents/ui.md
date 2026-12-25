@@ -112,7 +112,7 @@
   - 서버 렌더·첫 렌더는 설정을 읽기 전이라 가린 채 그린다(실제 금액이 HTML에 나오지 않게).
   - 계좌번호처럼 서버가 가려 준 값은 `RevealableValue`다. 금액 설정에 묶으면 기본값(꺼짐) 때문에 계좌번호가 드러난다.
 - **숫자 입력**: 자체 단위 상자의 우측 정렬 입력은 `AmountInput`(`currency` 또는 `maxDecimals`), 공용 `Input` 스타일을 유지해야 하는 폼은 `InputWithUnit`(input의 `pr-8`·`aria-describedby={unitId}`는 호출부가 단다). `type="number"` 스피너·`min`이 필요한 폼은 공용 `Input`.
-- **월·연 선택**: 네이티브 `<input type="month">`는 데스크탑 사파리가 지원하지 않아 `YearMonthSelect`·`YearSelect`를 쓴다. 미래 월이 필요하면 `maxYear`를 넘긴다(일괄 등록 대상 월은 `currentYear + 1`). 월 단위 교차 제약(from ≤ to)은 소비자가 `onValueChange`에서 맞춘다(`BenchmarkFilterBar`).
+- **월·연 선택**: 네이티브 `<input type="month">`는 데스크탑 사파리가 지원하지 않아 `YearMonthSelect`·`YearSelect`를 쓴다. 미래 월이 필요하면 `maxYear`를 넘긴다(가계부 조회 기간·일괄 등록 대상 월은 `lastSelectableYear(today)` = 내년). 월 단위 교차 제약(from ≤ to)은 소비자가 `onValueChange`에서 맞춘다(`BenchmarkFilterBar`).
 - **삭제 실행 취소**: 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 지우고 `deleteWithUndo`·`toastUndoableDelete`로 토스트에 "실행 취소"를 단다. 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 다건은 부분 실패여도 지운 건은 되돌린다.
 - **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.
 - **차트**: recharts는 `shared/ui/chart`만 import한다(`PrivacyBaseChartInner`·`FearGreedGauge` 제외). 차트 하나를 위한 prop을 `ChartFrame`에 넣지 않고 `xAxis`·`yAxis`·`tooltip` 덮어쓰기로 푼다 지연 로딩 차트는 `dynamic()` 안쪽 파일만 이 폴더를 import한다.

@@ -7,6 +7,7 @@ import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { lastSelectableYear } from '@domains/finance/lib/period'
 import { useAssetSummaryQuery } from '@domains/finance/hooks/useFinanceQueries'
 import { AssetClassSection, CategorySection, SummaryKpis } from './AssetOverviewParts'
 
@@ -43,7 +44,7 @@ export function AssetOverview({ month, summaryMonth, onMonthChange, today, selec
     <Surface size="compact" className="flex flex-col gap-4 overflow-hidden text-sm">
       <div className="flex flex-row items-center justify-between gap-3 pb-3">
         <div className="flex items-center gap-2"><SectionTitle>자산 요약</SectionTitle><RefreshingStatus active={isPlaceholderData} /></div>
-        <YearMonthSelect value={month} onValueChange={onMonthChange} today={today} />
+        <YearMonthSelect value={month} onValueChange={onMonthChange} today={today} maxYear={lastSelectableYear(today)} />
       </div>
       <div aria-busy={isPlaceholderData}>
         {isLoading ? (

@@ -55,6 +55,18 @@ export function registerWindowUpperBound(today: string): string {
   return monthEndDate(today.slice(0, 7))
 }
 
+// 조회 기간·일괄 등록 대상월로 고를 수 있는 마지막 연도 — 연말에 다음 해 기록을 미리 넣고 바로 볼 수 있게 내년까지다.
+export function lastSelectableYear(today: string): number {
+  return Number(today.slice(0, 4)) + 1
+}
+
+// 거래 수정의 날짜 상한 — 고를 수 없는 연도로 옮기면 화면에서 다시 찾을 수 없어 lastSelectableYear 말일까지만 받는다.
+// 이미 그 뒤로 저장된 거래는 원래 날짜까지 허용해 금액·메모를 고칠 수 있게 한다.
+export function editDateUpperBound(today: string, originalDate: string): string {
+  const upperBound = `${lastSelectableYear(today)}-12-31`
+  return originalDate > upperBound ? originalDate : upperBound
+}
+
 // 추이·구성비 차트의 표시 기간 — 숫자는 버킷 개수(월간=개월, 연간=년), 'all'은 기록 전체.
 export type TrendRange = number | 'all'
 

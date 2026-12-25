@@ -7,7 +7,7 @@ import { YearSelect } from '@shared/ui/YearSelect'
 import { ratioToPercent } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
-import type { Period, PeriodMode } from '@domains/finance/lib/period'
+import { lastSelectableYear, type Period, type PeriodMode } from '@domains/finance/lib/period'
 import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 
 
@@ -29,12 +29,14 @@ export function PeriodControls({ period, onPeriodChange, today }: {
           value={period.month}
           onValueChange={(month) => onPeriodChange({ ...period, month })}
           today={today}
+          maxYear={lastSelectableYear(today)}
         />
       ) : (
         <YearSelect
           value={Number(period.month.slice(0, 4))}
           onValueChange={(year) => onPeriodChange({ ...period, month: `${year}-${period.month.slice(5, 7)}` })}
           today={today}
+          maxYear={lastSelectableYear(today)}
         />
       )}
       <SegmentedToggle
