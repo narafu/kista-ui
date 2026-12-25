@@ -2,6 +2,7 @@ import { cn } from '@shared/lib/utils'
 import { Badge } from '@shared/ui/Badge'
 import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
+import { DELETED_CATEGORY_LABEL } from '@domains/finance/lib/categoryIndex'
 import type { FinanceCategory } from '@domains/finance/model/types'
 
 interface Props {
@@ -53,6 +54,7 @@ export function CategoryRow({
           canShare={showShare}
           hasGroupId={!!category.groupId}
           onToggleShare={() => onToggleShare?.(category)}
+          unshareNote={`하위 카테고리도 함께 돌아가고, 이 카테고리를 쓴 그룹 기록은 다른 그룹원에게 "${DELETED_CATEGORY_LABEL}"로 보입니다.`}
           sharePending={isSharePending(category.id)}
           onEdit={() => onEdit(category)}
           onDelete={() => onDelete(category)}

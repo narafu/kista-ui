@@ -1,6 +1,10 @@
+'use client'
+
+import { useState } from 'react'
 import Link from 'next/link'
 import { Copy, Pencil, Share2, Trash2, Undo2 } from 'lucide-react'
 import { cn } from '@shared/lib/utils'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { IconButton } from '@shared/ui/IconButton'
 import { ICON_LINK_GHOST_CLASS } from '@shared/ui/iconButtonStyles'
 
@@ -24,6 +28,8 @@ type Props = {
   hasGroupId: boolean
   // 공유(개인 → 그룹)·귀속(그룹 → 개인) 전환 — hasGroupId로 방향이 정해진다(useShareToggle.toggle)
   onToggleShare: () => void
+  // 귀속 확인에 덧붙일 문장 — 이 행 말고 함께 바뀌는 것이 있을 때(카테고리의 하위 등)
+  unshareNote?: string
   // 이 행의 공유·귀속 요청 중(행별 — 다른 행 버튼은 막지 않는다)
   sharePending?: boolean
   onDelete: () => void
@@ -43,25 +49,41 @@ type Props = {
 // disabled 버튼이라 클릭은 이미 막힌다 — opacity만 낮추고 pointer-events는 남겨 hover 시 title(tooltip)이 뜨게 한다.
 const DIMMED = 'opacity-40'
 
-type ShareProps = Pick<Props, 'itemLabel' | 'canShare' | 'hasGroupId' | 'onToggleShare'> & {
+type ShareProps = Pick<Props, 'itemLabel' | 'canShare' | 'hasGroupId' | 'onToggleShare' | 'unshareNote'> & {
   sharePending: boolean
   shareDisabled: boolean
   lockTitle?: string
 }
 
-function ShareButton({ itemLabel, canShare, hasGroupId, onToggleShare, sharePending, shareDisabled, lockTitle }: ShareProps) {
+// 공유는 바로, 귀속은 확인 뒤 전환한다 — 그룹원 누구나 누를 수 있는데 누른 사람이 되돌릴 수 없다(재공유는 입력한 사람만)
+function ShareButton({ itemLabel, canShare, hasGroupId, onToggleShare, unshareNote, sharePending, shareDisabled, lockTitle }: ShareProps) {
+  const [confirmOpen, setConfirmOpen] = useState(false)
   if (!canShare) return null
   return (
-    <IconButton
-      aria-label={`${itemLabel} ${hasGroupId ? '귀속' : '공유'}`}
-      onClick={onToggleShare}
-      disabled={sharePending || shareDisabled}
-      // 되돌리기 화살표만으로는 뜻이 불분명하다 — 마우스를 올리면 무엇을 하는지 문장으로 알린다
-      title={shareDisabled ? lockTitle : hasGroupId ? '개인 소유로 되돌리기' : '그룹에 공유하기'}
-      className={cn(shareDisabled && DIMMED)}
-    >
-      {hasGroupId ? <Undo2 className="size-4" /> : <Share2 className="size-4" />}
-    </IconButton>
+    <>
+      <IconButton
+        aria-label={`${itemLabel} ${hasGroupId ? '귀속' : '공유'}`}
+        onClick={hasGroupId ? () => setConfirmOpen(true) : onToggleShare}
+        disabled={sharePending || shareDisabled}
+        // 되돌리기 화살표만으로는 뜻이 불분명하다 — 마우스를 올리면 무엇을 하는지 문장으로 알린다
+        title={shareDisabled ? lockTitle : hasGroupId ? '입력한 사람의 개인 소유로 되돌리기' : '그룹에 공유하기'}
+        className={cn(shareDisabled && DIMMED)}
+      >
+        {hasGroupId ? <Undo2 className="size-4" /> : <Share2 className="size-4" />}
+      </IconButton>
+      {hasGroupId && (
+        // 진행 표시는 행 버튼(sharePending)이 맡으므로 확인하면 바로 닫는다
+        <ConfirmDialog
+          open={confirmOpen}
+          onOpenChange={setConfirmOpen}
+          title="개인 소유로 되돌리시겠습니까?"
+          description={`${itemLabel} 항목이 입력한 사람의 개인 소유로 돌아가고, 다른 그룹원은 볼 수 없게 됩니다. 다시 공유하는 것은 입력한 사람만 할 수 있습니다.${unshareNote ? ` ${unshareNote}` : ''}`}
+          confirmLabel="되돌리기"
+          onConfirm={() => { setConfirmOpen(false); onToggleShare() }}
+          pending={false}
+        />
+      )}
+    </>
   )
 }
 
@@ -113,7 +135,7 @@ function EditButton({ itemLabel, editHref, onEdit, editDisabled, lockTitle }: Ed
  * IconButton과 동일한 ICON_LINK_GHOST_CLASS를 공유해 onClick 버전과 구분되지 않는다.
  */
 export function ShareableRowActions({
-  itemLabel, canShare, hasGroupId, onToggleShare, sharePending = false,
+  itemLabel, canShare, hasGroupId, onToggleShare, unshareNote, sharePending = false,
   onDuplicate, duplicateHref, onEdit, editHref, onDelete, deletePending = false,
   locked = false, lockShare = false, lockTitle,
 }: Props) {
@@ -121,7 +143,7 @@ export function ShareableRowActions({
   return (
     <div className="flex shrink-0 items-center gap-1">
       <ShareButton
-        itemLabel={itemLabel} canShare={canShare} hasGroupId={hasGroupId} onToggleShare={onToggleShare}
+        itemLabel={itemLabel} canShare={canShare} hasGroupId={hasGroupId} onToggleShare={onToggleShare} unshareNote={unshareNote}
         sharePending={sharePending} shareDisabled={lockShare} lockTitle={lockTitle}
       />
       <DuplicateButton itemLabel={itemLabel} duplicateHref={duplicateHref} onDuplicate={onDuplicate} />

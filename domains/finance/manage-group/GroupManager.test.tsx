@@ -152,6 +152,22 @@ describe('GroupManager', () => {
     expect(requests.find((r) => r.method === 'DELETE')?.path).toBe('/api/finance/groups/group-shared/members/user-b')
   })
 
+  it.each([
+    ['다른 멤버가 있으면 남은 멤버가 계속 본다고', { members: [{ userId: me.id, role: 'OWNER' as const }, { userId: 'user-other', role: 'MEMBER' as const }] }, '탈퇴하면 이 그룹에 공유한 데이터를 더 이상 볼 수 없습니다. 데이터 자체는 삭제되지 않고 남은 멤버가 계속 볼 수 있습니다.'],
+    ['마지막 멤버면 그룹이 없어진다고', { members: [{ userId: me.id, role: 'OWNER' as const }] }, '마지막 멤버라 탈퇴하면 그룹이 없어지고, 그룹에 저장한 기록은 아무도 다시 볼 수 없습니다. 남길 기록은 먼저 개인 소유로 되돌리세요.'],
+    ['멤버를 불러오지 못했으면 두 경우를 모두', { handlers: { 'GET /api/finance/groups/{id}/members': apiError(500) } }, '탈퇴하면 이 그룹에 공유한 데이터를 더 이상 볼 수 없습니다. 남은 멤버가 없으면 그룹이 없어지고, 그룹에 저장한 기록은 아무도 다시 볼 수 없습니다.'],
+  ])('탈퇴 확인은 %s 알린다', async (_name, options, description) => {
+    const user = userEvent.setup()
+    setup(options)
+    renderApp(<GroupManager />)
+
+    if ('members' in options) await screen.findByText('나')
+    else await screen.findByText('멤버 목록을 불러오지 못했습니다.')
+    await user.click(await screen.findByRole('button', { name: '그룹 탈퇴' }))
+
+    expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(description)
+  })
+
   it('그룹 탈퇴를 확인하면 내 userId로 멤버 DELETE 요청을 보낸다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({
