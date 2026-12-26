@@ -9,7 +9,7 @@ import type { User } from '../model/types'
 // 호출부가 서버 데이터를 useState로 복사해 직접 낙관적 UI를 흉내내지 않도록(SSOT 위반) 이 훅이
 // 낙관적 업데이트까지 캡슐화한다.
 // 롤백은 실패한 필드 하나만 이전 값으로 되돌리고 나머지는 "현재" 캐시를 그대로 둔다 — 같은 화면에
-// 동시에 열린 다른 토글(TradingAlertToggle 3개 등)이 그 사이 성공시킨 값을 이 롤백이 통째로 스냅샷
+// 동시에 열린 다른 토글(NotificationTypeToggle 6개)이 그 사이 성공시킨 값을 이 롤백이 통째로 스냅샷
 // 복원하며 덮어쓰지 않도록. 실패 토스트는 전역 MutationCache가 띄운다.
 export function useUpdateNotificationPrefMutation() {
   const queryClient = useQueryClient()

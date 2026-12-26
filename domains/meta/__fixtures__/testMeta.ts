@@ -146,9 +146,12 @@ export const testMeta = {
     { code: 'ALL', label: '텔레그램 + 앱 푸시' },
   ],
   notificationTypes: [
-    { code: 'TRADING_ALERT', label: '매매 알림' },
-    { code: 'MARKET_ALERT', label: '시장 알림' },
-    { code: 'FINANCE_REMINDER', label: '가계부 리마인더' },
+    { code: 'TRADING_ALERT', label: '매매 결산' },
+    { code: 'CYCLE_ALERT', label: '진행 상황' },
+    { code: 'PROBLEM_ALERT', label: '문제 알림' },
+    { code: 'API_KEY_ALERT', label: 'API 키 만료' },
+    { code: 'MARKET_ALERT', label: '장 시작/마감' },
+    { code: 'FINANCE_REMINDER', label: '가계부 등록' },
   ],
   marketSessions: [
     { code: 'DIRECT', label: '주문 가능' },
