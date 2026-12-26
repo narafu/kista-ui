@@ -1954,7 +1954,7 @@ export interface paths {
         };
         /**
          * 종목 일봉 캔들 조회 (계좌 무관 공용 시세)
-         * @description [전량형: count ≤ 600 또는 기간 ≤ 5년] from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회 — 200개 한도 없음. 없으면 최신 count개(최대 600)
+         * @description [전량형: count ≤ 600 또는 기간 ≤ 5년] from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회이고 시작일은 최근 5년 이내여야 합니다. 없으면 최신 count개(최대 600). 전략 종목과 대시보드 차트 종목만 조회할 수 있고 그 밖의 종목은 400입니다.
          */
         get: operations["getCandles"];
         put?: never;
@@ -8126,7 +8126,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 저장 성공(실패해도 항상 204 — 리포트 실패가 사용자 경험에 영향을 주지 않도록 격리) */
+            /** @description 저장 성공(저장에 실패하거나 저장 한도를 넘어도 204 — 리포트 실패가 사용자 경험에 영향을 주지 않도록 격리) */
             204: {
                 headers: {
                     [name: string]: unknown;
