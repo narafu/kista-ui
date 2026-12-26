@@ -1,5 +1,6 @@
 import { AdminSidebar } from '@screens/shell/layout/AdminSidebar'
 import { AdminTopBar } from '@screens/shell/layout/AdminTopBar'
+import { FcmBridge } from '@screens/shell/layout/FcmBridge'
 import { PullToRefresh } from '@shared/ui/pull-to-refresh/PullToRefresh'
 import { MetaProvider } from '@domains/meta/providers/MetaProvider'
 import { getMetaBundle } from '@domains/meta/api'
@@ -26,6 +27,7 @@ export default async function AdminLayout({ children }: { children: React.ReactN
           </main>
         </div>
       </div>
+      <FcmBridge />
     </MetaProvider>
   )
 }

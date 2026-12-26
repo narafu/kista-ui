@@ -19,6 +19,10 @@ vi.mock('@screens/shell/layout/AdminTopBar', () => ({
   AdminTopBar: () => <header data-testid='admin-top-bar' />,
 }))
 
+vi.mock('@screens/shell/layout/FcmBridge', () => ({
+  FcmBridge: () => <div data-testid='fcm-bridge' />,
+}))
+
 vi.mock('@shared/ui/pull-to-refresh/PullToRefresh', () => ({
   PullToRefresh: () => <div data-testid='pull-to-refresh' />,
 }))
@@ -35,7 +39,7 @@ describe('AdminLayout', () => {
     notFoundMock.mockClear()
   })
 
-  it('renders pull-to-refresh for admin pages', async () => {
+  it('관리자 화면에서도 당겨서 새로고침과 푸시 수신을 둔다', async () => {
     // AdminLayout은 async Server Component라 RTL의 render()가 직접 다루지 못한다 —
     // 컴포넌트 호출을 먼저 await해 반환된 엘리먼트를 render()에 넘긴다.
     cookie.token = jwt({ role: 'ADMIN', status: 'ACTIVE' })
@@ -45,6 +49,7 @@ describe('AdminLayout', () => {
     render(ui)
 
     expect(screen.getByTestId('pull-to-refresh')).toBeInTheDocument()
+    expect(screen.getByTestId('fcm-bridge')).toBeInTheDocument()
   })
 
   it.each([

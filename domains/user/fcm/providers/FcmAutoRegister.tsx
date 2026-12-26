@@ -1,12 +1,12 @@
 'use client'
 
-import { useEffect } from 'react'
+import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
 import { ensurePushRegistered, pushFailureMessage, type PushRegistration } from '../api'
-import type { NotificationChannel } from '@shared/lib/api-schema'
 
 interface Props {
-  notificationChannel: NotificationChannel
+  /** 이 기기가 등록될 때마다(토스트 버튼 포함) 부른다 */
+  onRegistered?: () => void
 }
 
 const TOAST_ID = 'fcm-auto-register'
@@ -28,14 +28,16 @@ function snooze() {
 }
 
 // 토스트 action 클릭(사용자 제스처) 안에서 권한을 묻는다 — iOS는 제스처 밖 requestPermission을 막는다
-async function enableFromToast() {
+async function enableFromToast(onRegistered: () => void) {
   const result = await ensurePushRegistered({ prompt: true }).catch((): PushRegistration => 'token-failed')
-  if (result === 'registered') toast.success('푸시 알림을 등록했습니다')
-  else toast.error(pushFailureMessage(result))
+  if (result === 'registered') {
+    toast.success('푸시 알림을 등록했습니다')
+    onRegistered()
+  } else toast.error(pushFailureMessage(result))
 }
 
-// isMounted: 채널 변경 등으로 언마운트되며 닫힌 토스트는 사용자가 닫은 게 아니라 숨김 기간을 두지 않는다
-function notify(result: PushRegistration, isMounted: () => boolean) {
+// isMounted: 푸시를 끄는 등으로 언마운트되며 닫힌 토스트는 사용자가 닫은 게 아니라 숨김 기간을 두지 않는다
+function notify(result: PushRegistration, isMounted: () => boolean, onRegistered: () => void) {
   // FID 발급·서버 등록 실패는 일시적일 수 있어 다음 진입에서 다시 시도한다
   if (result === 'registered' || result === 'token-failed' || result === 'register-failed' || isSnoozed()) return
   const common = { id: TOAST_ID, duration: TOAST_MS, closeButton: true, onDismiss: () => isMounted() && snooze() }
@@ -43,29 +45,32 @@ function notify(result: PushRegistration, isMounted: () => boolean) {
     toast.info('이 기기에서 푸시 알림이 꺼져 있습니다', {
       ...common,
       description: '알림을 받으려면 권한을 허용해주세요.',
-      action: { label: '푸시 알림 켜기', onClick: () => void enableFromToast() },
+      action: { label: '푸시 알림 켜기', onClick: () => void enableFromToast(onRegistered) },
     })
   } else {
     toast.warning('이 기기에서 푸시 알림을 받을 수 없습니다', { ...common, description: pushFailureMessage(result) })
   }
 }
 
-// 푸시 알림 채널 사용자: 이 기기를 푸시 대상으로 자동 등록한다(권한 팝업 없이).
+// 개인·관리자 알림 중 하나라도 푸시를 쓰는 사용자(FcmBridge가 판단): 이 기기를 푸시 대상으로 자동 등록한다(권한 팝업 없이).
 // 등록할 수 없으면(미결정·차단·미지원) 토스트로 알리고, 미결정이면 토스트 버튼(사용자 제스처)으로 권한을 요청한다.
-export function FcmAutoRegister({ notificationChannel }: Props) {
-  useEffect(() => {
-    if (notificationChannel !== 'FCM' && notificationChannel !== 'ALL') return
+export function FcmAutoRegister({ onRegistered }: Props) {
+  const registered = useEffectEvent(() => onRegistered?.())
 
+  useEffect(() => {
     let mounted = true
     ensurePushRegistered({ prompt: false })
-      .then((result) => mounted && notify(result, () => mounted))
+      .then((result) => {
+        if (result === 'registered') registered()
+        if (mounted) notify(result, () => mounted, () => registered())
+      })
       .catch(() => {})
-    // 채널을 바꾸면(텔레그램 전환·ALL 재등록) 낡은 안내를 거둔다
+    // 푸시를 끄면 낡은 안내를 거둔다
     return () => {
       mounted = false
       toast.dismiss(TOAST_ID)
     }
-  }, [notificationChannel])
+  }, [])
 
   return null
 }
