@@ -2,19 +2,22 @@ import { render, waitFor } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { FcmAutoRegister } from './FcmAutoRegister'
 
-const { ensurePushRegistered, toastMock } = vi.hoisted(() => ({
+const { ensurePushRegistered, hasPushPermission, toastMock } = vi.hoisted(() => ({
+  hasPushPermission: vi.fn(),
   ensurePushRegistered: vi.fn(),
   toastMock: { info: vi.fn(), warning: vi.fn(), success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }))
 vi.mock('sonner', () => ({ toast: toastMock }))
 vi.mock('../api', () => ({
   ensurePushRegistered: (...args: unknown[]) => ensurePushRegistered(...args),
+  hasPushPermission: () => hasPushPermission(),
   pushFailureMessage: (result: string) => `msg:${result}`,
 }))
 
 describe('FcmAutoRegister', () => {
   beforeEach(() => {
     ensurePushRegistered.mockReset().mockResolvedValue('registered')
+    hasPushPermission.mockReset().mockReturnValue(false)
     localStorage.clear()
   })
   afterEach(() => {
@@ -80,6 +83,17 @@ describe('FcmAutoRegister', () => {
     toastMock.warning.mock.calls[0][1].onDismiss()
     render(<FcmAutoRegister />)
     await waitFor(() => expect(toastMock.warning).toHaveBeenCalledTimes(2))
+  })
+
+  it('설정에서 이 기기를 등록해 안내를 거두면 숨김 기간을 두지 않는다', async () => {
+    ensurePushRegistered.mockResolvedValue('needs-prompt')
+    const { unmount } = render(<FcmAutoRegister />)
+    await waitFor(() => expect(toastMock.info).toHaveBeenCalledTimes(1))
+    hasPushPermission.mockReturnValue(true)
+    toastMock.info.mock.calls[0][1].onDismiss() // sonner는 toast.dismiss()로 닫아도 부른다
+    unmount()
+    render(<FcmAutoRegister />)
+    await waitFor(() => expect(toastMock.info).toHaveBeenCalledTimes(2))
   })
 
   it('켜기 버튼의 등록이 throw해도 실패 토스트를 띄운다', async () => {

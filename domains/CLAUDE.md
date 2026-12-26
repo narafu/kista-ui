@@ -26,9 +26,9 @@
 
 ## user
 
-- **fcm**: 푸시 등록은 `ensurePushRegistered({ prompt })` 하나(권한 확인→SW→토큰→서버 등록, prompt=false는 이미 허용된 기기만 — 차단은 `denied`, 미결정은 `needs-prompt`), 실패 문구는 `pushFailureMessage`(미지원이면 iOS 홈 화면 앱 안내로 갈린다), 끄기는 `unregisterPush`, 허용 여부는 `hasPushPermission`. `Notification.permission`은 `domains/user/fcm/api/index.ts` 한 곳에서만 읽는다.
+- **fcm**: 푸시 등록은 `ensurePushRegistered({ prompt })` 하나(권한 확인→SW→토큰→서버 등록, prompt=false는 이미 허용된 기기만 — 차단은 `denied`, 미결정은 `needs-prompt`), 실패 문구는 `pushFailureMessage`(미지원이면 iOS 홈 화면 앱 안내로 갈린다), 알림 수단에서 푸시를 뺄 때는 `releaseDeviceIfUnused`(기기 등록 하나를 개인·관리자 알림이 함께 써서 새 `/api/auth/me`의 `pushEnabled`가 false일 때만 해지), 로그아웃은 `unregisterPush`, 허용 여부는 `hasPushPermission`. `Notification.permission`은 `domains/user/fcm/api/index.ts` 한 곳에서만 읽는다.
 - **reapply**: `/api/auth/approval-requests`를 POST한 뒤 `refreshSession()`으로 AT를 갱신한다(상태 클레임이 바뀐다).
-- **telegram-connect**: 승인 대기 화면(`PendingTelegramConnect`)과 설정 화면(`TelegramSection`)이 폼(`TelegramConnectForm`·`useTelegramConnectForm`)과 해제 버튼(`TelegramDisconnectButton`)을 함께 쓴다.
+- **telegram-connect**: 승인 대기 화면(`PendingTelegramConnect`)과 설정 화면(`TelegramSection`)이 폼(`TelegramConnectForm`·`useTelegramConnectForm`)과 해제 버튼(`TelegramDisconnectButton`)을 함께 쓴다. 요청을 뺀 조각(`TelegramPanel`·`useTelegramForm`·`DisconnectTelegramDialog`, 수단 카드 `notification-channel/ChannelPicker`)은 관리자 알림도 쓴다.
 
 ## market
 
@@ -52,6 +52,7 @@
   - 오류 로그 일괄 삭제(`useDeleteAdminErrorLogsMutation`)는 건별 DELETE라 `invalidateApiPaths`로 목록을 다시 받는다(받은 행을 다 지우면 남은 페이지에 닿지 못한다).
   - 사용자 드롭다운 후보는 `useAdminUserOptions(selectedId)`(첫 200명 + URL로 들어온 후보 밖 id). 사용자→계좌→전략 체인은 `/api/admin/users/{userId}/accounts` 하나를 `enabled`로 쓴다 — 계좌 응답이 계좌별 전략을 함께 줘서 전략 목록을 따로 받지 않는다. 전략 상태 변경은 `/api/admin/users`·거래·로그를 함께 무효화한다.
 - **privacy**: 표는 커서 페이지형 `/api/admin/privacy-trade-bases`(`useAdminPrivacyBasesQuery`, 기간은 `range`·`from`/`to`·`sinceYearlyReset` 중 하나, 화면 프리셋은 `privacyRangeParams`가 바꾼다 — 'ytd'는 종목별 최근 연초 재설정 이후). 차트·종목 드롭다운은 전량형 `/series`(최근 5년). 등록·수정·삭제는 전역 규칙이 목록·시계열을 함께 다시 받는다.
+- **관리자 알림**(`domains/admin/notification`): 로그인한 관리자 자신의 설정이다. 운영 설정 폼의 저장과 별개로 바로 저장하고, 봇을 연결·해제하면 서버가 수단까지 바꾼다(ui가 수단을 따로 PATCH하지 않는다). 수단을 바꾸면 `/api/auth/me`도 다시 받는다.
 - **운영 설정**(`domains/admin/settings`): `$api`로 `GET/PUT /api/admin/settings`를 쓴다. 편집 타입(`RuntimeConfig`·`RuntimeFieldSettings`)은 `model/runtimeSettings.ts`다. 자산 등록 폼의 운용전략 추천 목록은 여기가 아니라 유저별 설정이다(`User.strategySuggestions`, `domains/finance/manage-strategy-suggestions`).
   - 저장은 optimistic update 없이 응답을 캐시에 넣고 `router.refresh()`로 레이아웃 meta를 다시 받는다. 승인 필수 해제 시 호출부 `onSuccess`가 `invalidateApiPaths`로 관리자 사용자 목록·통계를 `refetchType: 'all'`로 다시 받는다.
   - 폼은 `useAppForm`(`defaultValues: 서버값`)이다 — 편집 전에는 새 서버값을 따라가고(캐시의 옛 값으로 열린 뒤 재조회가 도착하는 경우), 편집을 시작하면 따라가지 않는다. 저장에 성공하면 저장 응답으로 `reset`한다. 저장이 끝날 때까지는 `inert`로 편집을 잠근다(Base UI 스위치·체크박스·라디오는 `fieldset disabled`로 잠기지 않는다). 변경 취소는 마지막 서버값으로 되돌린다. PUT은 설정 전체를 보내므로 편집 중 다른 곳에서 저장한 값은 덮어쓴다. 저장 전 검증: 전략 필드·ETF 벤치마크의 빈 허용값, 기본값 포함 여부, 고정 필드 단일값, VR 고정 `HOLD` 정책. 분할 수·주기는 1 이상의 정수, 밴드 폭은 양수만 추가한다(서버도 정수 칸 소수를 400으로 거절한다). 서버의 칸별 거절은 `fieldErrors`(`strategies[VR].fields.bandWidth` 같은 맵 키 경로)로 와 `serverFieldErrors`가 RHF 이름으로 바꿔 그 칸에 붙인다 — 접힌 전략의 칸은 마운트되지 않아 폼 아래 한 줄로 보인다. 증권사 토글은 모의계좌를 맨 뒤에 둔다.

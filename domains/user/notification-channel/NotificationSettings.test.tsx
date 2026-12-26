@@ -3,13 +3,15 @@ import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { NotificationSettings } from './NotificationSettings'
 
 const { refreshMock, ensurePushRegisteredMock, unregisterPushMock, toastMock } = vi.hoisted(() => ({
   refreshMock: vi.fn(),
   ensurePushRegisteredMock: vi.fn(),
   unregisterPushMock: vi.fn(),
-  toastMock: { success: vi.fn(), error: vi.fn() },
+  toastMock: { success: vi.fn(), error: vi.fn(), dismiss: vi.fn() },
 }))
 
 vi.mock('next/navigation', () => ({
@@ -35,6 +37,7 @@ describe('NotificationSettings — FCM 해제', () => {
     unregisterPushMock.mockReset().mockResolvedValue(undefined)
     toastMock.success.mockClear()
     toastMock.error.mockClear()
+    toastMock.dismiss.mockClear()
   })
 
   afterEach(() => {
@@ -96,6 +99,17 @@ describe('NotificationSettings — FCM 해제', () => {
     expect(unregisterPushMock).not.toHaveBeenCalled()
   })
 
+  it('받아 둔 내 정보가 아직 푸시를 쓴다고 해도 바꾼 뒤의 값으로 판단해 해지한다', async () => {
+    mockApi({ ...patchHandlers(), 'GET /api/auth/me': { pushEnabled: false } as never })
+    const queryClient = createQueryClient()
+    queryClient.setQueryData($api.queryOptions('get', '/api/auth/me').queryKey, { pushEnabled: true } as never)
+    renderApp(<NotificationSettings currentChannel="FCM" hasTelegram={false} />, { queryClient })
+
+    await userEvent.click(screen.getByRole('button', { name: /끄기/ }))
+
+    await waitFor(() => expect(unregisterPushMock).toHaveBeenCalledTimes(1))
+  })
+
   it('TELEGRAM에서 FCM으로 전환하면 등록 뒤 채널을 바꾸고 성공 토스트를 띄운다', async () => {
     const { requests } = mockApi(patchHandlers())
     ensurePushRegisteredMock.mockResolvedValue('registered')
@@ -107,6 +121,8 @@ describe('NotificationSettings — FCM 해제', () => {
     expect(ensurePushRegisteredMock).toHaveBeenCalledWith({ prompt: true })
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('푸시 알림을 등록했습니다'))
     expect(requests[0]).toMatchObject({ method: 'PATCH', body: { channel: 'FCM' } })
+    // 진입할 때 띄운 '이 기기에서 푸시 알림이 꺼져 있습니다' 안내가 남지 않게 거둔다
+    expect(toastMock.dismiss).toHaveBeenCalledWith('fcm-auto-register')
     expect(unregisterPushMock).not.toHaveBeenCalled()
   })
 
@@ -146,6 +162,7 @@ describe('NotificationSettings — 이 기기의 푸시 상태', () => {
     ensurePushRegisteredMock.mockReset()
     toastMock.success.mockClear()
     toastMock.error.mockClear()
+    toastMock.dismiss.mockClear()
   })
   afterEach(() => vi.unstubAllGlobals())
 
@@ -162,6 +179,7 @@ describe('NotificationSettings — 이 기기의 푸시 상태', () => {
     await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('푸시 알림을 등록했습니다'))
     expect(ensurePushRegisteredMock).toHaveBeenCalledWith({ prompt: true })
     expect(requests).toHaveLength(0)
+    expect(toastMock.dismiss).toHaveBeenCalledWith('fcm-auto-register')
     expect(screen.queryByText('이 기기에서는 푸시 알림이 꺼져 있습니다.')).not.toBeInTheDocument()
   })
 

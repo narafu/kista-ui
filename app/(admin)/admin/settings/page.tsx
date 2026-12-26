@@ -21,6 +21,8 @@ export default async function AdminSettingsPage() {
   await Promise.all([
     queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/admin/settings')),
     queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/admin/notification-settings')),
+    // 첫 조회가 진행 중일 때 알림 수단을 바꾸면 옛 응답이 남는다 — 푸시 기기 판단(pushEnabled)에 쓰는 내 정보도 미리 받는다
+    queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/auth/me')),
   ])
 
   return (

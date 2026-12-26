@@ -46,7 +46,7 @@ function Content({ settings }: { settings: Schema<'AdminNotificationSettingsResp
   return (
     <Surface>
       {settings.noReachableAdmin && (
-        <div className="mb-4 flex gap-2 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-warn">
+        <div role="alert" className="mb-4 flex gap-2 rounded-lg border border-warn bg-warn-bg px-3 py-2 text-sm text-warn">
           <AlertTriangle className="mt-0.5 size-4 shrink-0" /> 지금 관리자 알림을 받을 수 있는 관리자가 없습니다. 오류가 나도 알림이 가지 않습니다.
         </div>
       )}

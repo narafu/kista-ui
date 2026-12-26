@@ -2,14 +2,14 @@
 
 import { useEffect, useEffectEvent } from 'react'
 import { toast } from 'sonner'
-import { ensurePushRegistered, pushFailureMessage, type PushRegistration } from '../api'
+import { ensurePushRegistered, hasPushPermission, pushFailureMessage, type PushRegistration } from '../api'
+import { PUSH_PROMPT_TOAST_ID } from '../pushPrompt'
 
 interface Props {
   /** 이 기기가 등록될 때마다(토스트 버튼 포함) 부른다 */
   onRegistered?: () => void
 }
 
-const TOAST_ID = 'fcm-auto-register'
 // 안내를 닫으면(닫기 버튼·스와이프) 이 기간 동안 다시 띄우지 않는다
 const SNOOZE_KEY = 'kista-push-prompt-snoozed-at'
 const SNOOZE_MS = 7 * 24 * 60 * 60 * 1000
@@ -36,11 +36,12 @@ async function enableFromToast(onRegistered: () => void) {
   } else toast.error(pushFailureMessage(result))
 }
 
-// isMounted: 푸시를 끄는 등으로 언마운트되며 닫힌 토스트는 사용자가 닫은 게 아니라 숨김 기간을 두지 않는다
+// isMounted: 푸시를 끄는 등으로 언마운트되며 닫힌 토스트는 사용자가 닫은 게 아니라 숨김 기간을 두지 않는다.
+// 설정에서 이 기기를 등록해 거둔 것도 같다(sonner는 toast.dismiss()로 닫아도 onDismiss를 부른다) — 그때는 권한이 있다
 function notify(result: PushRegistration, isMounted: () => boolean, onRegistered: () => void) {
   // FID 발급·서버 등록 실패는 일시적일 수 있어 다음 진입에서 다시 시도한다
   if (result === 'registered' || result === 'token-failed' || result === 'register-failed' || isSnoozed()) return
-  const common = { id: TOAST_ID, duration: TOAST_MS, closeButton: true, onDismiss: () => isMounted() && snooze() }
+  const common = { id: PUSH_PROMPT_TOAST_ID, duration: TOAST_MS, closeButton: true, onDismiss: () => isMounted() && !hasPushPermission() && snooze() }
   if (result === 'needs-prompt') {
     toast.info('이 기기에서 푸시 알림이 꺼져 있습니다', {
       ...common,
@@ -68,7 +69,7 @@ export function FcmAutoRegister({ onRegistered }: Props) {
     // 푸시를 끄면 낡은 안내를 거둔다
     return () => {
       mounted = false
-      toast.dismiss(TOAST_ID)
+      toast.dismiss(PUSH_PROMPT_TOAST_ID)
     }
   }, [])
 

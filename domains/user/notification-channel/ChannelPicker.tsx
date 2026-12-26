@@ -5,6 +5,7 @@ import { useQueryClient } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
 import { devicePushState, ensurePushRegistered, pushFailureMessage } from '@domains/user/fcm/api'
+import { PUSH_PROMPT_TOAST_ID } from '@domains/user/fcm/pushPrompt'
 import { releaseDeviceIfUnused } from '@domains/user/fcm/releaseDevice'
 import type { NotificationChannel } from '@domains/user/model/types'
 import { Spinner } from '@shared/ui/Spinner'
@@ -51,6 +52,7 @@ export function ChannelPicker({ currentChannel, hasTelegram, onChange, onDeviceR
       const result = await ensurePushRegistered({ prompt: true })
       setRegistrationFailed(result !== 'registered')
       if (result === 'registered') {
+        toast.dismiss(PUSH_PROMPT_TOAST_ID)
         toast.success('푸시 알림을 등록했습니다')
         onDeviceRegistered?.()
       } else toast.error(pushFailureMessage(result))
@@ -86,6 +88,7 @@ export function ChannelPicker({ currentChannel, hasTelegram, onChange, onDeviceR
         }
         setPushIssue(null)
         setRegistrationFailed(false)
+        toast.dismiss(PUSH_PROMPT_TOAST_ID)
         await onChange(next)
         toast.success('푸시 알림을 등록했습니다')
         return

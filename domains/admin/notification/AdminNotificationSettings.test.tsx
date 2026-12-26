@@ -3,6 +3,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import type { Schema } from '@shared/lib/api-schema'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi, type ApiHandlers, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AdminNotificationSettings } from './AdminNotificationSettings'
@@ -37,7 +39,10 @@ function setup(overrides: Partial<Settings> = {}, handlers: ApiHandlers = {}) {
     'DELETE /api/admin/notification-settings/telegram': change(() => ({ hasTelegram: false, telegramBotUsername: null, channel: 'FCM' })),
     ...handlers,
   })
-  renderApp(<AdminNotificationSettings />)
+  // 레이아웃의 FcmBridge가 받아 둔 내 정보 — 수단을 바꾼 뒤에는 이 값이 아니라 새로 받은 값으로 판단해야 한다
+  const queryClient = createQueryClient()
+  queryClient.setQueryData($api.queryOptions('get', '/api/auth/me').queryKey, { pushEnabled: true } as never)
+  renderApp(<AdminNotificationSettings />, { queryClient })
   const writes = () => requests.filter((r) => r.method !== 'GET')
   return { requests, writes, set: (next: Partial<Settings>) => { state = { ...state, ...next } } }
 }
@@ -62,7 +67,7 @@ describe('AdminNotificationSettings', () => {
   it('받을 수 있는 관리자가 없으면 경고하고, 이 기기를 등록하면 다시 확인한다', async () => {
     devicePushStateMock.mockReturnValue('needs-prompt')
     const { set } = setup({ channel: 'FCM', noReachableAdmin: true })
-    expect(await screen.findByText(WARNING)).toBeInTheDocument()
+    expect(await screen.findByRole('alert')).toHaveTextContent(WARNING)
 
     set({ noReachableAdmin: false })
     await userEvent.click(screen.getByRole('button', { name: '이 기기에서 켜기' }))
