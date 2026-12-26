@@ -209,7 +209,7 @@ export const testMeta = {
     { code: 'NONE', label: '만료일 없음' },
   ],
   orderPreviewWarningCodes: [
-    { code: 'LEDGER_SHORTFALL', label: '전략 원장 예수금 부족' },
+    { code: 'LEDGER_SHORTFALL', label: '전략 매수 가능 금액 부족' },
     { code: 'ACCOUNT_CASH_SHORTFALL', label: '계좌 예수금 부족' },
     { code: 'ACCOUNT_CASH_PARTIAL', label: '보정 주문 거절 가능' },
     { code: 'HOLDINGS_SHORTFALL', label: '보유 수량 부족' },

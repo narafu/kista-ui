@@ -21,10 +21,10 @@ function addDaysToKstDate(days: number): string {
 }
 
 // 실제 DTO에서 파생 — 목 리터럴에서 필요한 필드만 채우고 나머지는 Partial로 생략
-const SHORT: LedgerCheck = { remainingLedger: 50, requiredBuyUsd: 100, sufficient: false, trimmed: false }
+const SHORT: LedgerCheck = { remainingLedger: 50, requiredBuyUsd: 100, sufficient: false, trimmed: false, requiredBuyQuantity: 2, fittedBuyQuantity: 0 }
 // 서버가 만든 경고 — 카드는 코드만 보고 문장(detail)은 쓰지 않는다
 const w = (code: OrderWarning['code']): OrderWarning => ({ code, detail: `${code} 서버 문장` })
-const OK: LedgerCheck = { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false }
+const OK: LedgerCheck = { remainingLedger: 500, requiredBuyUsd: 100, sufficient: true, trimmed: false, requiredBuyQuantity: 2, fittedBuyQuantity: 2 }
 
 // 분할 수를 쓰는 전략 타입(INFINITE)만 divisionCounts가 있다
 const CARD_META = { strategyTypes: [strategyTypeMeta({ code: 'INFINITE', divisionCounts: [20, 30, 40] })] }
@@ -212,7 +212,7 @@ describe('StrategyCard mobile row', () => {
 
     expect(screen.getByTestId('strategy-order-border-accent')).toHaveAttribute('style', expect.stringContaining('border-color: var(--status-error);'))
     // 색만으로 전달하지 않도록 같은 판정을 배지 텍스트로도 보여준다 (모바일·PC 레이아웃 각각)
-    expect(screen.getAllByText('전략 원장 예수금 부족')).toHaveLength(2)
+    expect(screen.getAllByText('전략 매수 가능 금액 부족')).toHaveLength(2)
   })
 
   it('marks borders red with an account-level badge when the account cash is short', () => {
@@ -362,7 +362,7 @@ describe('StrategyCard mobile row', () => {
 
     renderCard(<StrategyCard accountId="account-1" strategy={strategy} />)
 
-    expect(screen.getAllByText('전략 원장 예수금 부족')).toHaveLength(2)
+    expect(screen.getAllByText('전략 매수 가능 금액 부족')).toHaveLength(2)
     expect(screen.queryByText('보유 수량 부족')).not.toBeInTheDocument()
   })
 

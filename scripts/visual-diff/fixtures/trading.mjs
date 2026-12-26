@@ -12,14 +12,14 @@ export const setMode = (m) => {
 const ord = (ticker, direction, quantity, price, orderType = 'LOC', timing = 'AT_CLOSE') => ({ ticker, orderType, timing, direction, quantity, price })
 const placed = (id, ticker, direction, quantity, price, status = 'PLACED') => ({ id, ticker, direction, orderType: 'LOC', timing: 'AT_CLOSE', quantity, price, status })
 const pos = (ticker) => ({ ticker, holdings: 42, averagePrice: 28.15, deposit: 1234.56, totalAssets: 3773.53, priceOffsetRate: 10, currentRound: 31.8, unitAmount: 125, referencePrice: 28.15, targetPrice: 30.97 })
-const okLedger = { remainingLedger: 1234.56, requiredBuyUsd: 250, sufficient: true, trimmed: false }
+const okLedger = { remainingLedger: 1234.56, requiredBuyUsd: 250, sufficient: true, trimmed: false, requiredBuyQuantity: 9, fittedBuyQuantity: 9 }
 
 function preview(ticker) {
   const orders = [ord(ticker, 'BUY', 4, 28.15), ord(ticker, 'BUY', 5, 27.5), ord(ticker, 'SELL', 42, 30.97, 'LIMIT', 'AT_OPEN')] // INFINITE 목표가 매도 = LIMIT 개장 선접수
   const base = { tradeDate: '2026-10-05', position: pos(ticker), orders, skipReason: null, todayOrders: [], otherStrategiesPlannedBuyUsd: 100, ledgerCheck: okLedger, accountCashCheck: null, accountHoldingsCheck: null, warnings: [], marketClosedToday: false }
   switch (mode) {
-    case 'deficit': return { ...base, ledgerCheck: { ...okLedger, remainingLedger: 177, requiredBuyUsd: 304, sufficient: false } }
-    case 'trimmed': return { ...base, ledgerCheck: { ...okLedger, trimmed: true } }
+    case 'deficit': return { ...base, ledgerCheck: { ...okLedger, remainingLedger: 177, requiredBuyUsd: 304, sufficient: false, fittedBuyQuantity: 0 } }
+    case 'trimmed': return { ...base, ledgerCheck: { ...okLedger, trimmed: true, fittedBuyQuantity: 4 } }
     case 'executed': return { ...base, todayOrders: [placed('p1', ticker, 'BUY', 4, 28.15), placed('p2', ticker, 'BUY', 5, 27.5, 'FILLED')] }
     case 'skip': return { ...base, orders: [], skipReason: 'SCHEDULED_START_NOT_REACHED' }
     case 'empty': return { ...base, orders: [] }

@@ -1,7 +1,8 @@
 import { SKIP_REASON_LABELS } from '@domains/strategy/order/model/skipReason'
-import type { SkipReason, OrderWarning, OrderWarningCode } from '@domains/strategy/order/model/types'
+import type { LedgerCheck, SkipReason, OrderWarning, OrderWarningCode } from '@domains/strategy/order/model/types'
 import { ApiError, apiInlineMsg } from '@shared/api/errors'
 import type { OrderDirection } from '@shared/lib/api-schema'
+import { fmtShares } from '@shared/lib/format'
 
 // 휴장 중 다음 주문 카드 부제 — tradeDate('yyyy-MM-dd')는 UTC 자정으로 파싱되므로 요일도 UTC로 읽는다
 export function estimateSubtitle(tradeDate: string): string {
@@ -20,10 +21,17 @@ export function pausedSkipReasonLabel(reason: SkipReason): string {
 export function directionUnplacedMessage(direction: OrderDirection, warnings: OrderWarning[]): string {
   const has = (code: OrderWarningCode) => warnings.some((w) => w.code === code)
   if (direction === 'SELL') return has('HOLDINGS_SHORTFALL') ? '보유 수량 부족으로 매도 거절 가능' : '오늘 접수된 매도 주문이 없습니다'
-  if (has('LEDGER_SHORTFALL')) return '전략 원장 예수금 부족으로 매수 미접수'
+  if (has('LEDGER_SHORTFALL')) return '전략 매수 가능 금액 부족으로 매수 미접수'
   if (has('ACCOUNT_CASH_PARTIAL')) return '계좌 예수금 부족으로 보정 주문 거절 가능'
   if (has('ACCOUNT_CASH_SHORTFALL')) return '계좌 예수금 부족으로 매수 거절 가능'
   return '오늘 접수된 매수 주문이 없습니다'
+}
+
+// 매수를 줄여 접수할 때의 안내 — 수량 필드가 없는 이전 api 응답이면 수량 없이 알린다(배포 순서·api 되돌리기 대비).
+// 수량은 아직 저장되지 않은 매수만의 합이라, 이미 접수된 매수가 있으면 목록과 어긋나 보여 역시 뺀다
+export function trimmedBuyNotice({ requiredBuyQuantity, fittedBuyQuantity }: Partial<LedgerCheck>, hasPlacedBuy: boolean): string {
+  if (hasPlacedBuy || requiredBuyQuantity == null || fittedBuyQuantity == null) return '전략 원장에 맞춰 매수 주문을 줄여 접수합니다.'
+  return `매수 가능 금액에 맞춰 매수 주문을 ${fmtShares(requiredBuyQuantity)}에서 ${fmtShares(fittedBuyQuantity)}로 줄여 접수합니다.`
 }
 
 // 방향별 미접수 경고는 배너가 아니라 "미접수" 목록이 보여준다

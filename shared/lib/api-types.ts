@@ -4584,7 +4584,7 @@ export interface components {
             sufficient: boolean;
         };
         LedgerCheckSummary: {
-            /** @description 전략 원장 잔여 (같은 날 저장된 BUY 차감 후, USD) */
+            /** @description 전략 원장 잔여 (같은 날 저장된 BUY 차감 후, USD). VR은 체결량을 모르는 취소 매수가 있으면 사이클 매수 한도 잔여까지 적용한 값 */
             remainingLedger: number;
             /** @description 오늘 신규 BUY 원본 합계 (USD) */
             requiredBuyUsd: number;
@@ -4592,6 +4592,16 @@ export interface components {
             sufficient: boolean;
             /** @description true면 원장에 맞춰 BUY가 축소돼 저장된다 */
             trimmed: boolean;
+            /**
+             * Format: int32
+             * @description 오늘 신규 BUY 원본 수량 합계 (주)
+             */
+            requiredBuyQuantity: number;
+            /**
+             * Format: int32
+             * @description 실제로 저장될 신규 BUY 수량 합계 (주). 축소가 없으면 requiredBuyQuantity와 같고, 전체가 거절되면 0
+             */
+            fittedBuyQuantity: number;
         };
         NextOrderItem: {
             /**

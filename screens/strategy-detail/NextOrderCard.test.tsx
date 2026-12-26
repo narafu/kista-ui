@@ -162,12 +162,21 @@ describe('NextOrderCard 접수 뒤 남은 계획', () => {
     expect(prices()).toEqual(['89', '87'])
   })
 
+  it('매수를 줄인 수량은 접수된 매수가 없을 때만 안내한다', () => {
+    const ledgerCheck = { remainingLedger: 80, requiredBuyUsd: 100, sufficient: true, trimmed: true, requiredBuyQuantity: 10, fittedBuyQuantity: 9 }
+    const { unmount } = executed({ orders: [order('BUY', 89, 'AT_CLOSE')], todayOrders: [placed(order('SELL', 120))], ledgerCheck })
+    expect(screen.getByText(/10주에서 9주로 줄여 접수합니다/)).toBeInTheDocument()
+    unmount()
+    executed({ orders: [order('BUY', 89), order('BUY', 88)], todayOrders: [placed(order('BUY', 89))], ledgerCheck })
+    expect(screen.getByText('전략 원장에 맞춰 매수 주문을 줄여 접수합니다.')).toBeInTheDocument()
+  })
+
   it('일시중지 중에는 남은 접수 주문만 보이고 미접수·접수 예정 목록은 숨긴다', () => {
     const preview = {
       orders: [order('BUY', 89), order('SELL', 120), order('SELL', 130, 'AT_CLOSE')],
       todayOrders: [placed(order('SELL', 120))],
       warnings: [{ code: 'BUY_UNPLACED', detail: '' }],
-      ledgerCheck: { remainingLedger: 80, requiredBuyUsd: 100, sufficient: true, trimmed: true },
+      ledgerCheck: { remainingLedger: 80, requiredBuyUsd: 100, sufficient: true, trimmed: true, requiredBuyQuantity: 10, fittedBuyQuantity: 9 },
     }
     const { unmount } = executed(preview)
     expect(prices()).toEqual(['120', '89', '130'])

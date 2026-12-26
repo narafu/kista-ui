@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@shared/api/errors'
 import type { OrderWarning } from '@domains/strategy/order/model/types'
-import { directionUnplacedMessage, estimateSubtitle, nextOrderBannerText, pausedSkipReasonLabel, previewErrorMsg, recurringModeLabel } from './orderBannerCopy'
+import { directionUnplacedMessage, estimateSubtitle, nextOrderBannerText, pausedSkipReasonLabel, previewErrorMsg, recurringModeLabel, trimmedBuyNotice } from './orderBannerCopy'
 
 // 서버 OrderPreviewWarning이 만든 문장 그대로 — 클라는 다시 조립하지 않는다
-const LEDGER: OrderWarning = { code: 'LEDGER_SHORTFALL', detail: '전략 원장 예수금 $50.00로는 매수 $100.00를 접수할 수 없습니다.' }
+const LEDGER: OrderWarning = { code: 'LEDGER_SHORTFALL', detail: '전략이 매수에 쓸 수 있는 금액 $50.00로는 매수 $100.00를 접수할 수 없습니다.' }
 const CASH: OrderWarning = { code: 'ACCOUNT_CASH_SHORTFALL', detail: '계좌 예수금 $30.00로는 매수 $200.00를 다 접수할 수 없습니다.' }
 const CASH_PARTIAL: OrderWarning = { code: 'ACCOUNT_CASH_PARTIAL', detail: '계좌 예수금 $250.00로는 매수 $326.41를 다 접수할 수 없습니다. 보정 주문을 뺀 $210.81는 접수할 수 있어 보정 주문만 거절될 수 있습니다.' }
 const HOLDINGS: OrderWarning = { code: 'HOLDINGS_SHORTFALL', detail: '판매 가능 수량 5주로는 매도 12주를 다 접수할 수 없습니다.' }
@@ -50,7 +50,7 @@ describe('nextOrderBannerText', () => {
 
 describe('directionUnplacedMessage', () => {
   it('explains the ledger rejection for BUY and otherwise only states that nothing was placed', () => {
-    expect(directionUnplacedMessage('BUY', [LEDGER])).toBe('전략 원장 예수금 부족으로 매수 미접수')
+    expect(directionUnplacedMessage('BUY', [LEDGER])).toBe('전략 매수 가능 금액 부족으로 매수 미접수')
     expect(directionUnplacedMessage('BUY', [CASH])).toBe('계좌 예수금 부족으로 매수 거절 가능')
     expect(directionUnplacedMessage('BUY', [CASH_PARTIAL])).toBe('계좌 예수금 부족으로 보정 주문 거절 가능')
     expect(directionUnplacedMessage('BUY', [])).toBe('오늘 접수된 매수 주문이 없습니다')
@@ -59,6 +59,18 @@ describe('directionUnplacedMessage', () => {
   it('states that no SELL was placed unless holdings are short', () => {
     expect(directionUnplacedMessage('SELL', [LEDGER])).toBe('오늘 접수된 매도 주문이 없습니다')
     expect(directionUnplacedMessage('SELL', [HOLDINGS])).toBe('보유 수량 부족으로 매도 거절 가능')
+  })
+})
+
+describe('trimmedBuyNotice', () => {
+  const base = { remainingLedger: 80, requiredBuyUsd: 100, sufficient: true, trimmed: true }
+
+  it('매수가 몇 주에서 몇 주로 줄었는지 알린다', () => {
+    expect(trimmedBuyNotice({ ...base, requiredBuyQuantity: 10, fittedBuyQuantity: 9 }, false)).toBe('매수 가능 금액에 맞춰 매수 주문을 10주에서 9주로 줄여 접수합니다.')
+  })
+
+  it.each([base, { ...base, requiredBuyQuantity: 10 }, { ...base, fittedBuyQuantity: 9 }])('수량이 빠진 이전 api 응답이면 수량 없이 알린다', (ledger) => {
+    expect(trimmedBuyNotice(ledger, false)).toBe('전략 원장에 맞춰 매수 주문을 줄여 접수합니다.')
   })
 })
 

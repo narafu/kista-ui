@@ -11,7 +11,7 @@ import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import type { Strategy } from '@domains/strategy/model/types'
 import { hasWarning } from '@domains/strategy/order/model/warnings'
 import type { NextOrderPreview } from '@domains/strategy/order/model/types'
-import { estimateSubtitle } from './orderBannerCopy'
+import { estimateSubtitle, trimmedBuyNotice } from './orderBannerCopy'
 import { SORT_OPTIONS, type SortKey } from './OrderRows'
 import { MobileSortControl } from '@shared/ui/MobileSortControl'
 import { useTableSort } from '@shared/lib/hooks/use-table-sort'
@@ -154,7 +154,7 @@ export function NextOrderCard({
           <p className="text-sm text-muted-foreground mt-0.5">{subtitle}</p>
           {/* 카드 밖에 두면 PC 2단에서 카드 아래로 떨어져 어느 주문 이야기인지 끊긴다 */}
           {canExecute && preview?.ledgerCheck?.sufficient === true && preview.ledgerCheck.trimmed && (
-            <p className="mt-2 text-sm text-muted-foreground">전략 원장에 맞춰 매수 주문을 줄여 접수합니다.</p>
+            <p className="mt-2 text-sm text-muted-foreground">{trimmedBuyNotice(preview.ledgerCheck, placedOrders.some((o) => o.direction === 'BUY'))}</p>
           )}
         </div>
         <div
