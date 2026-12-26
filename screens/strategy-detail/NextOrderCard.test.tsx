@@ -1,5 +1,5 @@
 import type { ComponentProps } from 'react'
-import { render, screen, within } from '@testing-library/react'
+import { render, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query'
@@ -9,6 +9,9 @@ import type { Strategy } from '@domains/strategy/model/types'
 import type { NextOrderPreview } from '@domains/strategy/order/model/types'
 import { orderPreview } from '@domains/strategy/order/model/fixtures'
 import { strategy as buildStrategy } from '@domains/strategy/model/fixtures'
+import { $api } from '@shared/api/client'
+import { mockApi } from '@testing/mockApi'
+import { renderApp } from '@testing/renderApp'
 import { NextOrderCard } from './NextOrderCard'
 
 const XL = '(min-width: 1280px)'
@@ -176,5 +179,57 @@ describe('NextOrderCard 접수 뒤 남은 계획', () => {
     expect(prices()).toEqual(['120'])
     expect(screen.queryByText(/매수 주문을 줄여 접수합니다/)).not.toBeInTheDocument()
     expect(screen.queryByText('오늘 접수된 매수 주문이 없습니다')).not.toBeInTheDocument()
+  })
+})
+
+describe('NextOrderCard 취소 뒤 재조회', () => {
+  it.each([
+    ['전체 취소', '모두 취소'],
+    ['취소', '주문 취소'],
+  ])('"%s"하면 주문 내역도 다시 받게 한다 — 체결 대기 안내가 취소한 주문을 기다리지 않게', async (trigger, confirm) => {
+    mockApi({
+      'DELETE /api/trading-cycles/{id}/execute': { cancelledCount: 1, failedCount: 0, credentialFailedCount: 0 },
+      'DELETE /api/orders/{orderId}': undefined,
+    })
+    const strategy = buildStrategy({ id: 's1' })
+    const preview = orderPreview({ todayOrders: [{ id: 'o1', ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' }] })
+    const { queryClient } = renderApp(
+      <NextOrderCard strategy={strategy} preview={preview as NextOrderPreview} isLoadingPreview={false} isPreviewError={false} previewError={null}
+        mode="executed" canExecute bannerText={null} toggle={{ strategy, blocked: false, label: '일시중지', pause: idle, resume: idle }} />,
+    )
+    const { queryKey } = $api.queryOptions('get', '/api/trading-cycles/{id}/orders', { params: { path: { id: 's1' }, query: { status: 'PLACED', size: 1 } } })
+    queryClient.setQueryData(queryKey, { items: [], hasMore: false, nextCursor: null })
+
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: trigger })[0])
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: confirm }))
+    await waitFor(() => expect(queryClient.getQueryState(queryKey)?.isInvalidated).toBe(true))
+  })
+
+  it('한 건을 취소하면 주문 내역을 다 받기 전에도 다음 주문을 취소할 수 있다', async () => {
+    const { requests } = mockApi({
+      'DELETE /api/orders/{orderId}': undefined,
+      'GET /api/trading-cycles/{id}/orders': () => new Promise<never>(() => {}),
+    })
+    const strategy = buildStrategy({ id: 's1' })
+    const order = { ticker: 'TQQQ', timing: 'AT_OPEN', direction: 'BUY', orderType: 'LOC', quantity: 5, price: 20, status: 'PLACED' } as const
+    const preview = orderPreview({ todayOrders: [{ id: 'o1', ...order }, { id: 'o2', ...order }] })
+    function Orders() {
+      $api.useQuery('get', '/api/trading-cycles/{id}/orders', { params: { path: { id: 's1' } } })
+      return null
+    }
+    renderApp(
+      <>
+        <Orders />
+        <NextOrderCard strategy={strategy} preview={preview as NextOrderPreview} isLoadingPreview={false} isPreviewError={false} previewError={null}
+          mode="executed" canExecute bannerText={null} toggle={{ strategy, blocked: false, label: '일시중지', pause: idle, resume: idle }} />
+      </>,
+    )
+    const user = userEvent.setup()
+    await user.click(screen.getAllByRole('button', { name: '취소' })[0])
+    await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '주문 취소' }))
+    await waitFor(() => expect(requests.some((r) => r.method === 'DELETE')).toBe(true))
+    await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+    await waitFor(() => expect(screen.queryByText('취소 중…')).not.toBeInTheDocument())
   })
 })
