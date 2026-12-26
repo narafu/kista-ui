@@ -14,6 +14,8 @@ export interface ProxyRoute {
   public?: true
   // 파일 다운로드(CSV) — 2xx에서 업스트림이 text/csv + Content-Disposition: attachment를 줄 때만 본문을 바이트 그대로 넘긴다
   download?: true
+  // 요청 본문 상한(바이트). 넘으면 끝까지 읽지 않고 413을 준다
+  maxBodyBytes?: number
 }
 
 const ALL: readonly HttpMethod[] = ['GET', 'POST', 'PUT', 'PATCH', 'DELETE']
@@ -29,7 +31,8 @@ const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/backtest/dca', methods: ['POST'], exact: true },
   { prefix: '/api/backtest/dca/coverage', methods: ['GET'], exact: true },
   // 로그인 전 화면(error.tsx·global-error.tsx)에서도 오류 리포트를 보낸다
-  { prefix: '/api/client-errors', methods: ['POST'], exact: true, public: true },
+  // 누구나 보낼 수 있어 본문을 제한한다(kista-api Caddy도 이 경로를 약 32KB로 제한한다)
+  { prefix: '/api/client-errors', methods: ['POST'], exact: true, public: true, maxBodyBytes: 32 * 1024 },
   { prefix: '/api/daily-trades', methods: ['GET'], exact: true },
   { prefix: '/api/fcm/installations', methods: ['POST'], exact: true },
   // 위 행이 정확한 경로를 먼저 받으므로 이 행은 /api/fcm/installations/{fid}만 받는다(아래 tokens도 같다)

@@ -9,6 +9,7 @@ export interface MarketChartCategory {
   options: MarketChartOption[]
 }
 
+// 종목을 추가할 때는 kista-api MarketHolidayService의 CHART_SYMBOLS에 먼저 넣어 배포한다 — 목록에 없는 종목의 캔들 조회는 400이다
 export const MARKET_CHART_CATEGORIES: MarketChartCategory[] = [
   {
     title: '주식형 자산',

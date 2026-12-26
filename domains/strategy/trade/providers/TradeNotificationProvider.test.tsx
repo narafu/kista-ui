@@ -180,6 +180,17 @@ describe('TradeNotificationProvider', () => {
       expect(EventSource.instances).toHaveLength(3)
     })
 
+    it('서버가 5분마다 끊으면 매번 1초 뒤에 다시 연결한다', () => {
+      render(<TradeNotificationProvider />)
+      for (let i = 0; i < 3; i++) {
+        EventSource.instances[i].onopen?.(new Event('open'))
+        vi.advanceTimersByTime(5 * 60_000)
+        EventSource.instances[i].onerror?.(new Event('error'))
+        vi.advanceTimersByTime(1_000)
+        expect(EventSource.instances).toHaveLength(i + 2)
+      }
+    })
+
     describe('replaced(같은 사용자의 연결이 많아 서버가 밀어냄)', () => {
       it('바로 다시 붙지 않고 30초 뒤에 연결한다', () => {
         render(<TradeNotificationProvider />)

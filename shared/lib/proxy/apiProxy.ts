@@ -50,7 +50,9 @@ async function forward(
   if (method !== 'GET' && method !== 'DELETE') {
     const ct = request.headers.get('content-type')
     if (ct) headers['Content-Type'] = ct
-    body = (await request.text()) || undefined
+    const text = route.maxBodyBytes ? await readLimited(request, route.maxBodyBytes) : await request.text()
+    if (text === null) return NextResponse.json({ error: 'Payload Too Large' }, { status: 413 })
+    body = text || undefined
   }
 
   const res = await fetchUpstream(`${getApiBaseUrl()}${pathname}${search}`, {
@@ -73,6 +75,26 @@ async function forward(
     return NextResponse.json({ error: 'Failed' }, { status: 502 })
   }
   return new NextResponse(text, { status: res.status, headers: { 'Content-Type': 'application/json' } })
+}
+
+// 상한을 넘으면 null. Content-Length는 없거나 틀릴 수 있어 실제로 읽은 바이트도 센다
+async function readLimited(request: NextRequest, maxBytes: number): Promise<string | null> {
+  if (Number(request.headers.get('content-length')) > maxBytes) return null
+  const reader = request.body?.getReader()
+  if (!reader) return ''
+  const decoder = new TextDecoder()
+  let text = ''
+  let size = 0
+  for (;;) {
+    const { done, value } = await reader.read()
+    if (done) return text + decoder.decode()
+    size += value.byteLength
+    if (size > maxBytes) {
+      await reader.cancel()
+      return null
+    }
+    text += decoder.decode(value, { stream: true })
+  }
 }
 
 // 다운로드 경로는 첨부(attachment) CSV만 넘긴다 — 브라우저가 렌더하지 않고 파일로 받으므로 같은 출처 렌더 위험이 없다.
