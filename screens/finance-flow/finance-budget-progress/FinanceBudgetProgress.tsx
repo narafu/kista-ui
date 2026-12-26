@@ -63,9 +63,41 @@ function barFillClass(isGroup: boolean, isOver: boolean, overIsGood: boolean, ne
   return overIsGood ? 'bg-status-ok' : 'bg-status-error'
 }
 
+function isNearLimit(remaining: number, usagePercent: number, overIsGood: boolean): boolean {
+  return remaining >= 0 && !overIsGood && usagePercent >= NEAR_LIMIT_PERCENT
+}
+
+/** 실적/할당과 사용률·잔여(초과) 두 줄 — 카테고리 행과 카드 제목 옆 전체 합계가 같은 표기를 쓴다 */
+function BudgetFigures({ actual, allocated, remaining, usagePercent, isGroup = false, overIsGood, revealable }: Omit<BreakdownBarProps, 'label'> & {
+  // 행 전체가 버튼인 곳은 금액 보기 버튼을 중첩할 수 없어 false
+  revealable: boolean
+}) {
+  const isOver = remaining < 0
+  const nearLimit = !isGroup && isNearLimit(remaining, usagePercent, overIsGood)
+  return (
+    <span className="flex w-auto min-w-[9rem] shrink-0 flex-col items-end">
+      <span className="text-sm font-medium tabular-nums">
+        {/* Σ는 스크린리더가 "시그마"로 읽으므로 시각용으로만 두고 뜻은 sr-only로 전한다 */}
+        {isGroup && <><span aria-hidden>Σ </span><span className="sr-only">하위 합계 </span></>}
+        <span><Amount value={actual} currency="KRW" revealable={revealable} /> / <Amount value={allocated} currency="KRW" revealable={revealable} /></span>
+      </span>
+      <span className="flex items-baseline gap-1 text-xs tabular-nums">
+        {allocated > 0 && <span className="text-muted-foreground">{Math.round(usagePercent)}% ·</span>}
+        <span className={!isOver ? (nearLimit ? 'text-warn' : 'text-muted-foreground') : overIsGood ? 'text-status-ok' : 'text-destructive'}>
+          {isOver ? (
+            <>{overIsGood ? '초과 달성' : '초과'} <Amount value={Math.abs(remaining)} currency="KRW" revealable={revealable} /></>
+          ) : (
+            <>잔여 <Amount value={remaining} currency="KRW" revealable={revealable} /></>
+          )}
+        </span>
+      </span>
+    </span>
+  )
+}
+
 function BreakdownBar({ label, actual, allocated, remaining, usagePercent, isGroup = false, overIsGood }: BreakdownBarProps) {
   const isOver = remaining < 0
-  const nearLimit = !isGroup && !isOver && !overIsGood && usagePercent >= NEAR_LIMIT_PERCENT
+  const nearLimit = !isGroup && isNearLimit(remaining, usagePercent, overIsGood)
   // 모바일: 1행 라벨·금액, 2행 전체 폭 막대 — 한 줄에 두면 금액 열이 폭을 다 써서 막대가 거의 사라진다.
   return (
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap">
@@ -75,23 +107,7 @@ function BreakdownBar({ label, actual, allocated, remaining, usagePercent, isGro
         className="order-last basis-full sm:order-none sm:flex-1"
         fillClassName={barFillClass(isGroup, isOver, overIsGood, nearLimit)}
       />
-      <span className="flex w-auto min-w-[9rem] shrink-0 flex-col items-end">
-        <span className="text-sm font-medium tabular-nums">
-          {/* Σ는 스크린리더가 "시그마"로 읽으므로 시각용으로만 두고 뜻은 sr-only로 전한다 */}
-          {isGroup && <><span aria-hidden>Σ </span><span className="sr-only">하위 합계 </span></>}
-          <span><Amount value={actual} currency="KRW" revealable={false} /> / <Amount value={allocated} currency="KRW" revealable={false} /></span>
-        </span>
-        <span className="flex items-baseline gap-1 text-xs tabular-nums">
-          {allocated > 0 && <span className="text-muted-foreground">{Math.round(usagePercent)}% ·</span>}
-          <span className={!isOver ? (nearLimit ? 'text-warn' : 'text-muted-foreground') : overIsGood ? 'text-status-ok' : 'text-destructive'}>
-            {isOver ? (
-              <>{overIsGood ? '초과 달성' : '초과'} <Amount value={Math.abs(remaining)} currency="KRW" revealable={false} /></>
-            ) : (
-              <>잔여 <Amount value={remaining} currency="KRW" revealable={false} /></>
-            )}
-          </span>
-        </span>
-      </span>
+      <BudgetFigures actual={actual} allocated={allocated} remaining={remaining} usagePercent={usagePercent} isGroup={isGroup} overIsGood={overIsGood} revealable={false} />
     </span>
   )
 }
@@ -161,12 +177,32 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
   const budgetTree = progressQuery.data?.nodes ?? []
   const unbudgeted = progressQuery.data?.unbudgeted ?? []
   const unusedCount = countUnused(budgetTree)
-  // 총 예산 사용률은 UI에서 합산하지 않는다(ui-api-contract: 합계·비율은 서버 책임) — 서버가 총계를 주면 다시 단다
+  // 전체 합계는 서버 총계를 그대로 그린다. 실적은 예산 미설정 내역까지 포함해 요약 카드의 합계와 같다.
+  // 예산이 하나도 없으면 비교할 대상이 없어 두지 않는다
+  const total = !isLoading && !isError && progressQuery.data?.total.allocated ? progressQuery.data.total : undefined
   const overIsGood = type !== 'EXPENSE'
 
   return (
     <Surface size="compact" className="flex flex-col gap-4 overflow-hidden text-sm">
-      <div className="flex items-center gap-2 pb-3"><SectionTitle>{`${labelOf('financeCategoryTypes', type)} 예산 대비`}</SectionTitle><RefreshingStatus active={progressQuery.isPlaceholderData} /></div>
+      <div className="flex flex-wrap items-start justify-between gap-x-3 gap-y-2 pb-3">
+        <div className="flex items-center gap-2"><SectionTitle>{`${labelOf('financeCategoryTypes', type)} 예산 대비`}</SectionTitle><RefreshingStatus active={progressQuery.isPlaceholderData} /></div>
+        {total && (
+          <div role="group" aria-label="전체 합계" aria-busy={progressQuery.isPlaceholderData} className="ml-auto flex flex-col items-end pr-1">
+            <BudgetFigures
+              actual={total.actual}
+              allocated={total.allocated}
+              remaining={total.remaining}
+              usagePercent={total.usageRatio * 100}
+              overIsGood={overIsGood}
+              revealable
+            />
+            {/* 아래 행들의 합과 다른 이유를 밝힌다 */}
+            {total.unbudgeted > 0 && (
+              <span className="text-xs tabular-nums text-muted-foreground">예산 미설정 <Amount value={total.unbudgeted} currency="KRW" /> 포함</span>
+            )}
+          </div>
+        )}
+      </div>
       <div aria-busy={progressQuery.isPlaceholderData}>
         {isLoading || progressQuery.isLoading ? (
           <LoadingRow />

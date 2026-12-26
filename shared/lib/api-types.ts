@@ -1994,7 +1994,7 @@ export interface paths {
         };
         /**
          * 예산 대비 실적
-         * @description 예산 카테고리 트리(소계 포함)와 예산 없는 실적 카테고리.
+         * @description 예산 카테고리 트리(소계 포함), 예산 없는 실적 카테고리, 전체 총계.
          */
         get: operations["budgetProgress"];
         put?: never;
@@ -5422,6 +5422,35 @@ export interface components {
             nodes: components["schemas"]["BudgetProgressNode"][];
             /** @description 예산에 덮이지 않은 실적 카테고리 (카테고리 표시 순서) */
             unbudgeted: components["schemas"]["BudgetProgressUnbudgeted"][];
+            /** @description 그 유형의 기간 전체 총계 (예산·거래가 없어도 항상 있음) */
+            total: components["schemas"]["BudgetProgressTotal"];
+        };
+        BudgetProgressTotal: {
+            /**
+             * Format: int64
+             * @description 예산 없는 실적까지 포함한 전체 실적 (같은 조건 요약의 total과 같음)
+             */
+            actual: number;
+            /**
+             * Format: int64
+             * @description 최상위 노드 allocated 합 (상위 예산이 있으면 하위 예산은 더하지 않음)
+             */
+            allocated: number;
+            /**
+             * Format: int64
+             * @description allocated - actual, 음수면 초과
+             */
+            remaining: number;
+            /**
+             * Format: int64
+             * @description actual 중 예산에 덮이지 않은 금액 (unbudgeted 항목 amount 합)
+             */
+            unbudgeted: number;
+            /**
+             * @description actual/allocated 0~, scale 4 (allocated 0이면 0)
+             * @example 0.8333
+             */
+            usageRatio: number;
         };
         BudgetProgressUnbudgeted: {
             /** Format: uuid */
