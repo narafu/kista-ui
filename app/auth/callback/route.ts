@@ -3,6 +3,7 @@ import type { NextRequest } from 'next/server'
 import { getApiBaseUrlOrNull } from '@shared/lib/env'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
 import { readJwtClaims } from '@shared/lib/auth/jwt'
+import { RT_COOKIE } from '@shared/lib/auth/cookies'
 import { upstreamSetCookies } from '@shared/lib/auth/refresh'
 import { landingPath, SESSION_STATUSES, writeSession } from '@shared/lib/auth/session'
 import { clearKakaoState, KAKAO_STATE_COOKIE, kakaoRedirectUri, readKakaoState, requestOrigin } from '@shared/lib/auth/kakaoLogin'
@@ -48,6 +49,9 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
   }
 
   const redirectUri = kakaoRedirectUri(request)
+  // 다시 로그인하면 kista-api가 이 브라우저의 옛 세션만 끝내도록 들고 있던 RT를 넘긴다.
+  // 형식(base64url)이 깨진 값은 뺀다 — 헤더에 담지 못하는 문자면 fetch가 TypeError를 던져 로그인이 계속 막힌다
+  const rt = request.cookies.get(RT_COOKIE)?.value
 
   try {
     const res = await fetch(`${apiUrl}/api/auth/kakao/callback`, {
@@ -55,6 +59,7 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
       headers: {
         'Content-Type': 'application/json',
         'User-Agent': request.headers.get('user-agent') ?? 'unknown',
+        ...(rt && /^[\w-]+$/.test(rt) && { Cookie: `${RT_COOKIE}=${rt}` }),
       },
       body: JSON.stringify({ code, redirectUri }),
       cache: 'no-store',
