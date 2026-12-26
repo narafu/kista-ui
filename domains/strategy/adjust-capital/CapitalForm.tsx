@@ -16,6 +16,7 @@ import { useInjectCapitalMutation, useWithdrawCapitalMutation } from '@domains/s
 import type { Strategy } from '@domains/strategy/model/types'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { createInjectCapitalFormSchema, createWithdrawCapitalFormSchema } from './model/capitalFormSchema'
+import { cycleEndNotice, endsCycle } from './model/fullWithdrawal'
 
 export type CapitalKind = 'inject' | 'withdraw'
 
@@ -83,6 +84,12 @@ interface Props {
 export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
   const c = KIND[kind]
   const [confirmOpen, setConfirmOpen] = useState(false)
+  // 확정을 누른 시점의 사이클 종료 안내 — strategy는 캐시라 성공 직후 보유 0으로 바뀌어, 다시 계산하면 처리 중에 문구가 바뀐다
+  const [submitted, setSubmitted] = useState<{ endNotice: string | null } | null>(null)
+  const changeConfirmOpen = (open: boolean) => {
+    setSubmitted(null)
+    setConfirmOpen(open)
+  }
   const { findStrategyType } = useMeta()
 
   // 성공 토스트와 종속 조회(주문 미리보기·이력·원장 합산·통계) 무효화는 hook이 한다 — pending이 끝난 뒤 onDone으로 닫힌다
@@ -110,9 +117,13 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
   // 실패하면 확인창을 닫아 칸·버튼 위 서버 오류가 보이게 한다(재설정 폼과 같음)
   const { isError: failed, isSuccess: done } = kind === 'inject' ? inject : withdraw
   useEffect(() => {
-    if (failed) setConfirmOpen(false)
+    if (!failed) return
+    setSubmitted(null)
+    setConfirmOpen(false)
   }, [failed])
   const values = useWatch({ control: form.control }) as Values
+  const liveEndNotice = kind === 'withdraw' && endsCycle(strategy, values.shares) ? cycleEndNotice(strategy) : null
+  const endNotice = submitted ? submitted.endNotice : liveEndNotice
 
   // DCA는 거래일 배치가 아니라 규칙 회차마다 주문한다 — 반영 시점을 회차로 쓰고, 예수금 외에 바뀌는 계산이 없어 효과 문구는 두지 않는다
   const isDca = strategy.type === 'DCA'
@@ -133,12 +144,12 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
 
   return (
     // 검증을 통과했을 때만 확인 다이얼로그를 연다. 실패 시 handleSubmit이 오류 칸으로 포커스를 옮긴다
-    <form onSubmit={form.handleSubmit(() => setConfirmOpen(true))} className="space-y-6">
+    <form onSubmit={form.handleSubmit(() => changeConfirmOpen(true))} className="space-y-6">
       <div className="space-y-1 text-sm text-muted-foreground">
         {kind === 'withdraw' && strategy.currentHoldings != null && <p>현재 보유 {fmtShares(strategy.currentHoldings)}</p>}
         {kind === 'withdraw' && strategy.ledgerDeposit != null && <p>현재 장부 예수금 <Amount value={strategy.ledgerDeposit} currency={currency} /></p>}
-        {isVr
-          ? <p>{VR_NOTE[kind]}</p>
+        {isVr ? <p>{VR_NOTE[kind]}</p>
+          : endNotice ? <p>{endNotice}</p>
           : <p>{timing}부터 반영되고, 이번 사이클 수익률에서는 {c.part}이 빠집니다. {effectCaption}</p>}
       </div>
 
@@ -155,16 +166,21 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
 
       <ConfirmDialog
         open={confirmOpen}
-        onOpenChange={setConfirmOpen}
+        onOpenChange={changeConfirmOpen}
         title={c.confirmTitle}
-        description={isVr
+        description={endNotice
+          ? <>{summary}을(를) 인출합니다. {endNotice} 이 작업은 되돌릴 수 없습니다.</>
+          : isVr
           ? <>{summary}을(를) {c.confirmVerb}. 현재 사이클 안에서 바로 반영되며, {values[c.field] ? `매수 한도는 다음 롤오버부터 바뀝니다(전략의 첫 미국장이 열리기 전이면 첫 사이클부터). ${VR_BUDGET[kind]} ` : ''}이 작업은 되돌릴 수 없습니다.</>
           : <>{summary}을(를) {c.confirmVerb}. {timing}부터 반영되며, 이 작업은 되돌릴 수 없습니다.</>}
         confirmLabel={`${c.action} 확정`}
         pendingLabel={`${c.action} 중…`}
         // 사용자가 고른 동작을 마무리하는 버튼이라 기본 색으로 둔다 — 파괴적 색(옅은 빨강)이면 뒤 시트의 [추가]·[인출]보다 약해 보인다
         destructive={false}
-        onConfirm={() => form.submit()}
+        onConfirm={() => {
+          setSubmitted({ endNotice })
+          void form.submit()
+        }}
         // 성공 뒤 폼이 닫히는 동안에도 잠근다 — 뒤로 가기와 닫힘 애니메이션 사이에 다시 누르면 한 번 더 나간다
         pending={form.isPending || done}
       />
