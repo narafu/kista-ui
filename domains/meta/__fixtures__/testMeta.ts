@@ -153,6 +153,11 @@ export const testMeta = {
     { code: 'MARKET_ALERT', label: '장 시작/마감' },
     { code: 'FINANCE_REMINDER', label: '가계부 등록' },
   ],
+  adminNotificationTypes: [
+    { code: 'ERROR', label: '오류·경보' },
+    { code: 'SIGNUP', label: '가입 신청' },
+    { code: 'SYSTEM', label: '작업·안내' },
+  ],
   marketSessions: [
     { code: 'DIRECT', label: '주문 가능' },
     { code: 'BLOCKED', label: '주문 불가' },

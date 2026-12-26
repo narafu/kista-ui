@@ -2751,6 +2751,90 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/notification-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * 관리자 알림 설정 조회
+         * @description 봇 토큰과 채팅 ID는 싣지 않습니다.
+         */
+        get: operations["getAdminNotificationSettings"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/notification-settings/channel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 관리자 알림 수단 변경
+         * @description NONE / TELEGRAM / FCM / ALL 중 선택. 봇을 연결하지 않고 텔레그램을 고르면 거절합니다.
+         */
+        patch: operations["updateAdminNotificationChannel"];
+        trace?: never;
+    };
+    "/api/admin/notification-settings/telegram": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * 관리자 알림 텔레그램 연결
+         * @description 봇 토큰을 확인해 암호화 저장하고 알림 수단에 텔레그램을 더합니다.
+         */
+        put: operations["updateAdminTelegram"];
+        post?: never;
+        /**
+         * 관리자 알림 텔레그램 해제
+         * @description 저장된 봇을 지우고 알림 수단에서 텔레그램을 뺍니다.
+         */
+        delete: operations["removeAdminTelegram"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/notification-settings/types/{type}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 관리자 알림 종류 on/off
+         * @description 종류 코드는 메타 번들의 adminNotificationTypes를 따릅니다.
+         */
+        patch: operations["updateAdminNotificationType"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4310,6 +4394,11 @@ export interface components {
              * @description 재신청 가능 시각 (쿨다운 중이면 해제 시각, 아니면 null)
              */
             reapplyAvailableAt?: string | null;
+            /**
+             * @description 푸시 기기를 등록해 둬야 하는지 — 개인 알림이나 관리자 알림 중 하나라도 푸시를 쓰면 true
+             * @example true
+             */
+            pushEnabled: boolean;
         };
         TokenResponse: {
             /**
@@ -5187,6 +5276,8 @@ export interface components {
             userRoles: components["schemas"]["EnumMeta"][];
             /** @description 계정 상태 목록 */
             userStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 관리자 알림 종류 목록 */
+            adminNotificationTypes: components["schemas"]["EnumMeta"][];
         };
         StrategyFieldsMeta: {
             /** @description 종목 생성 설정 (customizable/allowedValues/defaultValue) */
@@ -6161,6 +6252,40 @@ export interface components {
             platform: string;
             /** @description 이 기기가 전에 등록한 FCM 토큰. 보내면 삭제해 알림이 두 번 가지 않게 한다 */
             replacedToken?: string | null;
+        };
+        AdminNotificationSettingsResponse: {
+            /**
+             * @description 관리자 알림 수단 (TELEGRAM/FCM/ALL/NONE)
+             * @example FCM
+             * @enum {string}
+             */
+            channel: "NONE" | "TELEGRAM" | "FCM" | "ALL";
+            /**
+             * @description 관리자 알림 전용 텔레그램 봇 연결 여부
+             * @example true
+             */
+            hasTelegram: boolean;
+            /**
+             * @description 관리자 알림을 받을 수 있는 관리자가 한 명도 없는지
+             * @example false
+             */
+            noReachableAdmin: boolean;
+            /**
+             * @description 텔레그램 봇 username (null이면 미연결)
+             * @example kista_admin_bot
+             */
+            telegramBotUsername?: string | null;
+            /** @description 종류별 on/off — 모든 종류를 담는다 (예: {"ERROR": true}) */
+            types: {
+                [key: string]: boolean;
+            };
+        };
+        NotificationTypeEnabledRequest: {
+            /**
+             * @description 해당 종류 수신 여부
+             * @example true
+             */
+            enabled: boolean;
         };
     };
     responses: never;
@@ -11446,6 +11571,133 @@ export interface operations {
         responses: {
             /** @description 삭제 성공 */
             204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    getAdminNotificationSettings: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 조회 성공 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminNotificationSettingsResponse"];
+                };
+            };
+        };
+    };
+    updateAdminNotificationChannel: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationChannelRequest"];
+            };
+        };
+        responses: {
+            /** @description 변경 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 알 수 없는 수단이거나 봇이 연결되지 않음 */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateAdminTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TelegramUpdateRequest"];
+            };
+        };
+        responses: {
+            /** @description 저장 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 유효하지 않은 Bot Token */
+            400: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    removeAdminTelegram: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description 해제 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    updateAdminNotificationType: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                type: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NotificationTypeEnabledRequest"];
+            };
+        };
+        responses: {
+            /** @description 변경 성공 */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description 알 수 없는 종류 */
+            400: {
                 headers: {
                     [name: string]: unknown;
                 };

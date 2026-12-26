@@ -36,7 +36,7 @@ const routes: ApiHandlers = {
   // 관리자 스모크의 로그인 계정 — 사용자 목록의 본인 행과 id가 같다
   'GET /api/auth/me': {
     id: 'e2e-admin', nickname: 'e2e 관리자', status: 'ACTIVE', role: 'ADMIN',
-    hasTelegram: false, notificationChannel: 'NONE', notificationPrefs: {}, strategySuggestions: [],
+    hasTelegram: false, notificationChannel: 'NONE', pushEnabled: false, notificationPrefs: {}, strategySuggestions: [],
   },
   'GET /api/admin/users': {
     items: [

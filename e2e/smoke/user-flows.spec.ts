@@ -106,7 +106,7 @@ test('세션이 만료되면 대시보드로 보내고 로그아웃된 이유를
 // 오류가 나는지는 코드를 받는 시점에 달려 있어 전제로 두지 않는다. 거르는 규칙은 GlobalErrorReporter.test.tsx가 고정한다
 test('없는 기록의 주소는 404 화면을 보여주고 오류로 보고하지 않는다', async ({ page }) => {
   const reports: unknown[] = []
-  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { id: 'e2e-user', status: 'ACTIVE', role: 'USER', notificationChannel: 'FCM' } }))
+  await page.route('**/api/auth/me', (route) => route.fulfill({ json: { id: 'e2e-user', status: 'ACTIVE', role: 'USER', notificationChannel: 'FCM', pushEnabled: true } }))
   await page.route('**/api/client-errors', (route) => {
     reports.push(route.request().postDataJSON())
     return route.fulfill({ status: 204, body: '' })
