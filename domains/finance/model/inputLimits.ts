@@ -14,5 +14,5 @@ export const FINANCE_DATE_MAX = '2100-12-31'
 // 자산 등록 폼 운용전략 추천 목록(설정) — 항목 글자 수·항목 수
 export const STRATEGY_SUGGESTION_MAX_LENGTH = 30
 export const STRATEGY_SUGGESTION_MAX_COUNT = 20
-// 일괄 등록 한 번에 보내는 항목 수 — 자산·거래 각각
+// 일괄 등록 한 번에 보내는 항목 수 — 자산·거래 각각. 늘리면 deploy/server/caddy/kista-ui.caddy의 본문 상한도 본다
 export const BULK_REGISTER_MAX_ITEMS = 500

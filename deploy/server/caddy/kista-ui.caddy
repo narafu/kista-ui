@@ -5,6 +5,11 @@
 {$UI_DOMAIN} {
 	# 공용 보안 헤더·접근 로그(/data/access/kista-ui.log) — kista-infra Caddyfile `(site)` snippet 소유(infra 7556a9c 배포 뒤 추가)
 	import site kista-ui
+	# proxy.ts를 지나는 요청은 Next가 로그인 확인 전에 본문을 메모리에 모으고, apiProxy는 토큰이 유효한지 모른 채 본문을 읽는다 — 넘으면 413.
+	# 가장 큰 정상 요청은 가계부 일괄 등록(자산·거래 각 500건)이다. 건수나 글자 수 상한을 늘리면 여기도 다시 본다
+	request_body {
+		max_size 2MB
+	}
 	encode zstd gzip
 	reverse_proxy kista-ui:3000 {
 		import upstream /api/health
