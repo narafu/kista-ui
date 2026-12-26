@@ -58,7 +58,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   // 소스월을 바꾼 직후엔 이전 소스월 미리보기가 placeholder로 남아 있다 — 그 상태로 확정하면 다른 달 기록이 등록되므로 막는다.
   const submitDisabled = submission.isPending || rows.includedCount === 0 || rows.missingAmountCount > 0 || rows.overLimit || sameMonth || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
 
-  const sectionProps = { rows, showOwnership, failureReasonOf: submission.failureReasonOf }
+  const sectionProps = { rows, showOwnership, failureReasonOf: submission.failureReasonOf, outcome: submission.outcome }
 
   return (
     <div className="space-y-4">
@@ -68,7 +68,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           <YearMonthSelect value={sourceMonth} onValueChange={setSourceMonth} today={today} label="소스" disabled={submission.isPending} />
           <span>기록으로</span>
           <YearMonthSelect value={targetMonth} onValueChange={setTargetMonth} today={today} label="대상" maxYear={lastSelectableYear(today)} disabled={submission.isPending} />
-          <span>모두 등록</span>
+          <span>일괄 등록</span>
         </div>
       </div>
 
