@@ -358,4 +358,10 @@ describe('proxy matcher', () => {
   ])('정적 파일 %s는 건너뛴다', (url) => {
     expect(matches(url)).toBe(false)
   })
+
+  it('오류 리포트는 건너뛴다 — 지나면 Next가 본문을 다 모은 뒤에야 apiProxy의 상한이 돈다', () => {
+    expect(matches('/api/client-errors')).toBe(false)
+    expect(matches('/api/client-errors/x')).toBe(true)
+    expect(matches('/api/accounts')).toBe(true)
+  })
 })

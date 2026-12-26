@@ -94,6 +94,48 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     expect(getAuthToken).not.toHaveBeenCalled()
   })
 
+  // 로그인 없이 받는 경로라 본문을 다 읽기 전에 끊는다
+  describe('오류 리포트 본문 상한(32KB)', () => {
+    const LIMIT = 32 * 1024
+    const post = (body: BodyInit, headers?: Record<string, string>) =>
+      apiProxy(new NextRequest('https://kista.test/api/client-errors', { method: 'POST', headers, body, duplex: 'half' }))
+
+    it('상한까지는 한글을 포함해 그대로 넘긴다', async () => {
+      const body = '가'.repeat(100) + 'a'.repeat(LIMIT - 300)
+      expect((await post(body)).status).toBe(200)
+      expect(fetchMock.mock.calls[0][1].body).toBe(body)
+    })
+
+    it('글자 수가 아니라 바이트로 세어 1바이트라도 넘으면 413', async () => {
+      expect((await post('가'.repeat(100) + 'a'.repeat(LIMIT - 299))).status).toBe(413)
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('Content-Length가 상한을 넘으면 본문을 읽지 않고 413', async () => {
+      const pull = vi.fn((c: ReadableStreamDefaultController) => c.close())
+      const response = await post(new ReadableStream({ pull }, { highWaterMark: 0 }), { 'Content-Length': String(LIMIT + 1) })
+      expect(response.status).toBe(413)
+      expect(pull).not.toHaveBeenCalled()
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('Content-Length가 없으면 상한을 넘는 순간 읽기를 멈추고 413', async () => {
+      // 끝이 있는 본문이어야 상한이 사라졌을 때 멈추지 않고 실패한다
+      let left = 10
+      const pull = vi.fn((c: ReadableStreamDefaultController) => (left-- > 0 ? c.enqueue(new Uint8Array(LIMIT / 2)) : c.close()))
+      const cancel = vi.fn()
+      const response = await post(new ReadableStream({ pull, cancel }, { highWaterMark: 0 }))
+      expect(response.status).toBe(413)
+      expect(pull).toHaveBeenCalledTimes(3)
+      expect(cancel).toHaveBeenCalled()
+      expect(fetchMock).not.toHaveBeenCalled()
+    })
+
+    it('다른 경로에는 상한이 없다', async () => {
+      expect((await dispatch('POST', '/api/finance/transactions/bulk', 'a'.repeat(LIMIT + 1))).status).toBe(200)
+    })
+  })
+
   it.each([
     ['GET', '/api/internal/jobs'],
     ['GET', '/api/auth/unknown'],
