@@ -46,6 +46,26 @@ describe('/api/auth/logout POST', () => {
     expect(headers.Cookie).toBeUndefined()
   })
 
+  // 한쪽 쿠키가 깨져도 fetch가 TypeError로 끝나 나머지 토큰까지 살아남으면 안 된다
+  it.each([
+    ['RT', { refresh_token: '€', 'kista-token': 'at-1' }, { cookie: null, authorization: 'Bearer at-1' }],
+    ['AT', { refresh_token: 'rt-1', 'kista-token': '€' }, { cookie: 'refresh_token=rt-1', authorization: null }],
+  ])('%s 쿠키 값이 깨졌으면 그 값만 빼고 api를 부른다', async (_name, values, expected) => {
+    vi.stubEnv('API_BASE_URL', 'http://api.test')
+    stubCookies(values)
+    const sent: Headers[] = []
+    // 실제 fetch처럼 헤더에 담을 수 없는 문자면 TypeError를 던진다
+    vi.stubGlobal('fetch', vi.fn(async (_url: string, init: RequestInit) => {
+      sent.push(new Headers(init.headers))
+      return new Response(null, { status: 204 })
+    }))
+
+    const { POST } = await import('./route')
+    await POST(request())
+
+    expect(sent.map((h) => ({ cookie: h.get('cookie'), authorization: h.get('authorization') }))).toEqual([expected])
+  })
+
   it('api 호출이 실패해도 쿠키는 지운다', async () => {
     vi.stubEnv('API_BASE_URL', 'http://api.test')
     stubCookies({ refresh_token: 'rt-1', 'kista-token': 'at-1' })

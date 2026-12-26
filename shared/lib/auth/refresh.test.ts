@@ -78,10 +78,18 @@ describe('refreshAccessToken', () => {
     expect(await refreshAccessToken({ rt: 'rt1', userAgent: 'ua' })).toBe(REFRESH_UNAVAILABLE)
   })
 
-  it('요청 전에 나는 TypeError(cause 없음 — 쿠키 값 이상)는 매번 반복되므로 null', async () => {
+  it('요청 전에 나는 TypeError(cause 없음)는 매번 반복되므로 null', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     vi.stubGlobal('fetch', vi.fn().mockRejectedValue(new TypeError('Cannot convert argument to a ByteString')))
     expect(await refreshAccessToken({ rt: 'rt1', userAgent: 'ua' })).toBeNull()
+  })
+
+  it.each(['€', 'a\u0001b', 'a; x=1'])('RT 형식이 깨졌으면(%j) api를 부르지 않고 null', async (rt) => {
+    vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+    const fetchMock = vi.fn().mockRejectedValue(new TypeError('fetch failed', { cause: new Error('invalid cookie header') }))
+    vi.stubGlobal('fetch', fetchMock)
+    expect(await refreshAccessToken({ rt, userAgent: 'ua' })).toBeNull()
+    expect(fetchMock).not.toHaveBeenCalled()
   })
 
   it.each([400, 401, 403])('%i 응답은 거절로 보고 null', async (status) => {
