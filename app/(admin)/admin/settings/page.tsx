@@ -2,6 +2,7 @@ import type { Metadata } from 'next'
 import { dehydrate } from '@tanstack/react-query'
 import { requireAdminToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
+import { AdminNotificationSettings } from '@domains/admin/notification/AdminNotificationSettings'
 import { AdminSettingsForm } from '@domains/admin/settings/ui/AdminSettingsForm'
 import { SystemCategoryManager } from '@domains/finance/manage-categories/SystemCategoryManager'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
@@ -16,12 +17,19 @@ export const metadata: Metadata = {
 export default async function AdminSettingsPage() {
   const token = await requireAdminToken()
   const queryClient = createQueryClient()
-  await queryClient.prefetchQuery(createServerApi(token).queryOptions('get', '/api/admin/settings'))
+  const serverApi = createServerApi(token)
+  await Promise.all([
+    queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/admin/settings')),
+    queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/admin/notification-settings')),
+  ])
 
   return (
     <div>
       <PageHeader title="운영 설정" description="신규 가입·계좌·전략 생성 정책" className="mb-6" />
-      <HydrationBoundary state={dehydrate(queryClient)}><AdminSettingsForm /></HydrationBoundary>
+      <HydrationBoundary state={dehydrate(queryClient)}>
+        <AdminSettingsForm />
+        <AdminNotificationSettings />
+      </HydrationBoundary>
 
       <div className="mt-10 mb-6">
         <SectionTitle>가계부 공통 카테고리</SectionTitle>

@@ -102,6 +102,8 @@ export const STALE_TIMES: ReadonlyArray<readonly [path: string, staleTime: numbe
   ['/api/backtest/dca/coverage', 60 * MINUTE],
   // 운영 설정 편집 화면. 앱 전역 소비는 meta(getMetaBundle, no-store)
   ['/api/admin/settings', 0],
+  // 다른 관리자의 변경이 '받을 수 있는 관리자 없음' 경고를 바꾼다
+  ['/api/admin/notification-settings', 0],
   // 거래 판단에 쓰는 라이브 값 — 마운트마다 다시 읽는다(시세, 추가·인출·등록으로 바뀌는 DCA 가용 예수금)
   ['/api/accounts/{accountId}/prices', 0],
   ['/api/accounts/{accountId}/strategy-seed-preview', 0],
