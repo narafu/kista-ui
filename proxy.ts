@@ -12,9 +12,6 @@ import { NONCE_HEADER, nonceCsp } from '@shared/lib/csp'
 const PROTECTED_PREFIXES = ['/accounts', '/stats', '/settings', '/finance', '/admin']
 
 export async function proxy(request: NextRequest) {
-  // API 라우트는 통과
-  if (request.nextUrl.pathname.startsWith('/api/')) return NextResponse.next({ request: { headers: request.headers } })
-
   // 개발 서버는 eval·HMR을 써서 CSP를 붙이지 않는다(next.config.ts와 같은 기준)
   if (process.env.NODE_ENV !== 'production') return routeBySession(request)
 
@@ -142,6 +139,6 @@ function redirectToLogin(request: NextRequest): NextResponse {
 export const config = {
   // 정적 파일만 이름으로 뺀다 — 점이 든 주소를 통째로 빼면 `/no.such` 같은 404 화면에 인증 가드와 nonce 정책이 붙지 않는다.
   // public/에 파일을 더하면 여기에도 더한다(proxy.test.ts가 잡는다)
-  // api/client-errors도 뺀다 — 여기를 지나는 요청은 Next가 본문을 최대 10MB까지 모은 뒤 넘겨, 로그인 없이 받는 오류 리포트의 상한(apiProxy)이 늦게 돈다
-  matcher: ['/((?!_next/static/|_next/image$|api/client-errors$|(?:favicon\\.ico|manifest\\.webmanifest|firebase-messaging-sw\\.js|apple-touch-icon(?:-precomposed)?\\.png|icon-(?:192|512)\\.png|logo\\.png)$).*)'],
+  // api/도 뺀다 — 여기를 지나는 요청은 Next가 본문을 최대 10MB까지 모은 뒤 넘겨, Route Handler의 인증·본문 상한(apiProxy)이 늦게 돈다
+  matcher: ['/((?!_next/static/|_next/image$|api/|(?:favicon\\.ico|manifest\\.webmanifest|firebase-messaging-sw\\.js|apple-touch-icon(?:-precomposed)?\\.png|icon-(?:192|512)\\.png|logo\\.png)$).*)'],
 }
