@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-26 21:03 KST (맥북)
+- 마지막 갱신: 2026-12-26 21:06 KST (맥북)
 - 운영(origin/main): 38966be0
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -90,7 +90,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 40 | api #42 정상 확인 직후 단독으로. 2027-02-20(토) 10:45 목표. api #42가 밀리면 함께 연기 | 예정 | feat/admin-notification-settings (7a06d810, 로컬. 그대로 병합 금지). 관리자 알림 설정 화면. #6, #15~#17, #24~#28, #30 뒤에만 나간다. 고유 커밋 7개만 최신 main으로 옮기고, 스펙은 그때 운영 api로 다시 만든다. 다시 검증하고 새 SHA를 적는다. **되돌릴 때는 이 ui를 api보다 먼저 되돌린다** | **api 먼저:** api #42 feat/admin-notification-settings | 맥북 |
 | 41 | api #45 정상 확인 직후 단독으로. 2027-02-26(금) 10:45 목표. api #45가 밀리면 함께 연기 | 예정 | fix/dca-keep-quantity-note (62f40c24, 로컬. 그대로 병합 금지). DCA 매수에서 예수금이 모자랄 때의 안내 문구를 고친다. #28과 같은 문장을 고치므로 #28 뒤에만 나간다. 스펙은 설명 2곳만 바뀐다. 고유 커밋 1개만 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. api를 되돌리면 이 문구도 되돌린다 | **api 먼저:** api #45 fix/dca-keep-quantity-followup | 맥북 |
 | 42 | api #46 정상 확인 직후 단독으로. 2027-02-27(토) 10:45 목표. api #46이 밀리면 함께 연기 | 예정 | fix/infinite-full-withdraw-copy (d340ff6a, 그대로 병합 금지). 무한매수 보유 주식을 전량 인출하면 사이클이 끝난다는 안내. #3, #7, #26, #28과 같은 폼을 고치고 #3과는 CapitalForm.tsx가 충돌한다. 고유 커밋 1개만 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. **api보다 먼저 내지 않고, 되돌릴 때는 이 ui를 api보다 먼저 되돌린다** | **api 먼저:** api #46 duet/fix/infinite-full-withdraw-closes-cycle (255cfc534)과 후속 fix/infinite-full-withdraw-followup | 맥북 |
-| 43 | api #47 정상 확인 직후 단독으로. 2027-03-02(화) 10:45 목표. api #47이 밀리면 함께 연기 | 요청 | fix/next-order-trimmed-quantity (af19332c, 로컬. 그대로 병합 금지). 다음 주문에서 매수 수량을 줄여 접수할 때 바뀌는 수량을 안내한다. API 스펙 변경 있음(추가만). 고유 커밋 1개만 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. api를 되돌려도 화면은 깨지지 않는다 | **api 먼저:** api #47 fix/vr-bootstrap-budget-followup | 맥북 |
+| 43 | api #47 정상 확인 직후 단독으로. 2027-03-02(화) 10:45 목표. api #47이 밀리면 함께 연기 | 요청 | fix/next-order-trimmed-quantity (af19332c, 그대로 병합 금지). 다음 주문에서 매수 수량을 줄여 접수할 때 바뀌는 수량을 안내한다. API 스펙 변경 있음(추가만). 고유 커밋 1개만 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. api를 되돌려도 화면은 깨지지 않는다 | **api 먼저:** api #47 fix/vr-bootstrap-budget-followup | 맥북 |
 
 - #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
 - 12-24에는 10:17, 12:17, 14:17에 api가 재기동한다. #1은 이 시각들을 피한다.
