@@ -114,7 +114,8 @@ const SHORTFALLS = ['PARTIAL', 'REJECT'] as const
 
 // 규칙 편집 화면의 규모·부족 시 정책 — 보유 비율은 매도 규칙만 쓴다.
 // 전략 원장 기준 안내는 실전략에만 보인다(백테스트는 모의 예수금·보유로 판정).
-// 105% 안내는 둘 다 보인다 — 매수는 시장가 유형도 기준가의 1.05배 지정가로 나간다(kista-api PriceCapPolicy)
+// 지정가 안내는 둘 다 보인다 — 매수는 시장가 유형도 기준가의 1.05배 지정가로 나가고, 예수금이 모자라면
+// 기준가까지 낮춰 계획 수량을 지킨다. 기준가로도 모자랄 때만 부족 시 정책을 쓴다(kista-api DcaCycleOrderStrategy)
 export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'> & { backtest?: boolean }) {
   const amountId = useId()
   const percentId = useId()
@@ -171,7 +172,7 @@ export function DcaSizingSection({ form, backtest = false }: Pick<Props, 'form'>
             </SelectionCard>
           ))}
         </div>
-        {direction === 'BUY' && <Caption>{!backtest && '이 전략의 남은 예수금 기준입니다. '}기준가의 105% 지정가로 접수하므로 주문 금액의 약 105%가 필요하고, 그보다 비싸지면 체결되지 않습니다.</Caption>}
+        {direction === 'BUY' && <Caption>{!backtest && '이 전략의 남은 예수금 기준입니다. '}기준가의 105% 지정가로 접수하고, 예수금이 모자라면 지정가를 기준가까지 낮춰 수량을 맞춥니다. 그래도 모자라면 위 설정을 따릅니다. 지정가보다 비싸지면 체결되지 않습니다.</Caption>}
         {!backtest && direction === 'SELL' && <Caption>이 전략의 보유 수량에서 이미 낸 매도 주문을 뺀 수량 기준입니다.</Caption>}
       </div>
     </>
