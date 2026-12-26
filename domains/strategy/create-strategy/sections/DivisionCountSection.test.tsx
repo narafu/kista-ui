@@ -31,6 +31,13 @@ describe('DivisionCountSection', () => {
     expect(setDivisionCount).toHaveBeenCalledWith(60)
   })
 
+  it.each([[true, true], [false, false]])('고를 수 없으면(수정 %s, 관리자 허용 %s) 지금 값만 읽기 전용으로 보인다', (isEdit, customizable) => {
+    render(<DivisionCountSection {...baseProps} isEdit={isEdit} customizable={customizable} />)
+
+    expect(screen.getByText('20분할')).toBeInTheDocument()
+    expect(screen.queryByRole('button')).not.toBeInTheDocument()
+  })
+
   it('hides when the strategy type does not use division count', () => {
     render(<DivisionCountSection {...baseProps} visible={false} />)
 

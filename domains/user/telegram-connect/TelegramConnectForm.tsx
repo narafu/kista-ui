@@ -16,10 +16,10 @@ export function TelegramConnectForm({ form, onCancel, actionsClassName }: Props)
   return (
     <form onSubmit={form.submit} className="flex flex-col gap-3">
       <FormField control={form.control} name="botToken" id="telegram-bot-token" label="Bot Token" className="space-y-2 text-left">
-        {(f) => <SecretInput {...f} secretName="Bot Token" placeholder="123456:ABC-DEF…" className="h-12" disabled={form.isPending} />}
+        {(f) => <SecretInput {...f} secretName="Bot Token" placeholder="123456:ABC-DEF…" disabled={form.isPending} />}
       </FormField>
       <FormField control={form.control} name="chatId" id="telegram-chat-id" label="Chat ID" className="space-y-2 text-left">
-        {(f) => <Input {...f} placeholder="-100123456789" className="h-12" disabled={form.isPending} maxLength={50} />}
+        {(f) => <Input {...f} placeholder="-100123456789" disabled={form.isPending} maxLength={50} />}
       </FormField>
       <FormActions form={form} label="연결하기" pendingLabel="연결 중…" onCancel={onCancel} className={actionsClassName} />
     </form>

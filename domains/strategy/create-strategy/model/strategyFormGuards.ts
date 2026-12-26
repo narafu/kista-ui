@@ -150,7 +150,7 @@ export function computeCannotSubmit(input: {
 export type SeedCheck = 'ok' | 'loading' | 'failed'
 
 // 제출 불가 사유를 표시할 입력칸 — null이면 폼 하단에 둔다(여러 칸에 걸친 사유, 접힌 고급 설정 안의 밴드 폭·주기·램프)
-export type SubmitReasonField = 'holdings' | 'scheduledStart' | 'recurring' | 'ticker' | 'reinvestPercent'
+export type SubmitReasonField = 'holdings' | 'scheduledStart' | 'recurring' | 'ticker' | 'reinvestPercent' | 'seed'
 
 export interface SubmitDisabled {
   message: string
@@ -248,7 +248,7 @@ export function computeSubmitDisabled(input: {
         })()
       : (() => {
           if (seedUnavailableReason === 'NO_PRIVACY_BASE') return reason(`P 매매표가 없어 ${initial ? '수정' : '등록'}할 수 없습니다.`)
-          if (revealInputReasons && isBelowMinSeed && minSeed !== null) return reason(`최소 투자금 $${fmtUsd(minSeed)} 이상이 필요합니다.`)
+          if (revealInputReasons && isBelowMinSeed && minSeed !== null) return reason(`최소 투자금 $${fmtUsd(minSeed)} 이상이 필요합니다.`, 'seed')
           if (revealInputReasons && isInvalidSeed) return reason('예수금은 0보다 커야 합니다.')
           if (seedCheck === 'loading') return reason('최소 투자금을 확인하는 중입니다.')
           if (seedCheck === 'failed') return reason('최소 투자금을 확인하지 못했습니다. 다시 시도해주세요.')

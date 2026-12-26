@@ -97,7 +97,7 @@ function FilterSelect({ id, label, items, value, onValueChange, disabled }: Filt
     <div className="grid min-w-0 gap-2 text-sm">
       <Label htmlFor={triggerId} className="font-medium">{label}</Label>
       <Select items={items} value={value} onValueChange={(v) => { if (v) onValueChange(v) }} disabled={disabled}>
-        <SelectTrigger id={triggerId} aria-label={`${label} 선택`} className="h-10 w-full min-w-0">
+        <SelectTrigger size="compact" id={triggerId} aria-label={`${label} 선택`} className="w-full min-w-0">
           <SelectValue placeholder={`${label} 선택`} />
         </SelectTrigger>
         <SelectContent>

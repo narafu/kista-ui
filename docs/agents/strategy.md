@@ -67,7 +67,8 @@
 - **서버 검증·가용 예수금**: 검증 쿼리는 `useStrategyForm` 한 곳이다. DCA 등록은 디바운스된 바디에 규칙이 있을 때만 보내고(`enabled`에 바디 판정 함수), DCA 수정은 검증하지 않는다
   - 예수금 입력은 다른 전략과 같은 `SeedInputSection`이고, 등록 때만 가용 예수금 참고값·비율 채우기를 보인다(초과해도 경고만, `minSeed` 없음)
   - 값은 등록 검증(바디 = `buildDcaCreatePayload`, 못 만들면 검증 생략)의 `derived.availableCash`다. `derived`가 없으면(`hasValidationDerived`) `DcaSection`이(규칙 추가 전 400 등) `GET /api/accounts/{id}/strategy-seed-preview?type=DCA&ticker=`(소비처 `$api.useQuery` + `select`, 실패해도 알림·재시도 없음, `staleTime: 0`은 `STALE_TIMES`)를 쓴다
-- **서버 거절 표시**: 지금 입력에 대한 서버 거절은 등록하지 않고 보유·시작예정일·규칙(`dca…`) 칸에, 그 밖은 등록 버튼 위에 보인다
+- **서버 거절 표시**: 지금 입력에 대한 서버 거절은 등록하지 않고 종목·보유·시작예정일·적립금·재투자 비율·규칙(`dca…`) 칸에, 그 밖은 등록 버튼 위에 보인다
+  - 칸이 정해진 거절은 다른 칸이 함께 틀려도 모두 보인다(`resolveSubmitReason`의 `fieldReasons`). 버튼 위에는 칸이 없는 사유 하나만 둔다 — 최소 투자금 미달은 예수금 칸(`SeedAmountInput`)이 그려 버튼 위에 되풀이하지 않는다
   - 하단은 `aria-live="polite"`로 알리고 누르면 그 사유로 포커스한다. 규칙이 없을 때는 서버의 빈 규칙 거절을 숨긴다
   - VR 재설정도 같은 방식으로 확인 다이얼로그를 열지 않고 사유로 포커스한다
 
@@ -201,7 +202,8 @@
   - `isScheduledStart(strategy)`가 true면 상태 배지 그룹에 "N월 N일 시작예정" 배지(`--info`/`--info-bg` 토큰)를 추가한다
   - 주문 내역의 방향·유형·상태 Select는 모바일에서 동일 너비 3열, PC에서 한 행으로 배치해 가로 넘침을 만들지 않는다
   - 필터는 기간 조회 결과에 AND 조건으로 적용한 뒤 서버가 걸러 "더 보기"로 잇고, 원본 주문 없음과 필터 결과 없음을 서로 다른 빈 상태로 표시한다
-- **`strategy-card`**: VR은 분할 배지 대신 compact `V $3,000.00` 형식의 배지를 표시한다. 리버스모드 배지는 모바일·PC 둘 다 표시한다
+- **`strategy-card`**: 네 유형이 `StrategyCardShell`(링크·상태 띠·공통 배지·모바일/PC 배치)을 함께 쓰고 유형별 내용만 칸으로 넘긴다. PC 하단 정보 행의 내용은 모바일에서 배지 행에 둔다
+  - VR은 분할 배지 대신 compact `V $3,000.00` 형식의 배지를 표시한다. 리버스모드 배지는 모바일·PC 둘 다 표시한다
   - 왼쪽 변은 일시중지일 때만 회색(`--muted-foreground`)이다. 이유: 운영중에 표시하면 주문 테두리와 색 의미가 겹친다. 일시중지면 배지 행에 meta 라벨(`strategyStatuses`) 배지를 함께 둔다
   - 위/오른쪽/아래 변은 운영중일 때만 서버 `warnings` 코드로 표시한다. 클라이언트는 판정하지 않고 코드→색·라벨만 매핑한다(`domains/strategy/order/model/signal.ts`의 `WARNING_TONE_RULES`·`topOrderWarning`, 위에서부터 우선순위): `LEDGER_SHORTFALL`(빨강) > `ACCOUNT_CASH_PARTIAL`(주황) > `ACCOUNT_CASH_SHORTFALL`(빨강) > `HOLDINGS_SHORTFALL`(빨강) > `BUY_UNPLACED`·`SELL_UNPLACED`(주황). 해당 코드가 없고 오늘 접수된 주문이 있으면 녹색이다
   - 색만으로 전달하지 않는다 — 빨강·주황은 배지 텍스트를 배지 행에(라벨은 메타 `orderPreviewWarningCodes`, 배지가 한 줄 고정이라 금액은 넣지 않고 상세 배너에서 서버 detail 그대로 보여준다), 녹색은 `sr-only` 텍스트("오늘 주문 접수됨")를 함께 둔다

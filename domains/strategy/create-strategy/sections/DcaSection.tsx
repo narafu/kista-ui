@@ -57,7 +57,7 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
   const previewCash = preview.data == null ? null : Math.max(0, preview.data)
   const availableCash = model.hasValidationDerived ? model.availableCash : previewCash
 
-  const reason = (slot: 'holdings' | 'scheduledStart' | 'rules' | 'ticker') => (model.submitDisabledField === slot ? model.submitDisabledReason ?? undefined : undefined)
+  const reasons = model.fieldReasons
   const needsHoldingsHint = values.rules.some((r) => r.direction === 'SELL' || r.conditions.some((c) => c.indicator === 'AVG_PRICE'))
   const rulesError = errors.rules
   const rulesErrorMessage = rulesError?.root?.message ?? rulesError?.message ?? (rulesError ? '규칙 입력값을 확인하세요.' : undefined)
@@ -79,17 +79,17 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
           loading={pending}
           onTickerChange={(code) => setValue('ticker', code)}
           customizable={model.tickerCustomizable}
-          error={reason('ticker')}
+          error={reasons.ticker}
         />
         {!initial && (
           <InitialHoldingsSection
             loading={pending}
             validateOnChange
             caption={needsHoldingsHint && values.initialHoldings == null ? '보유 0에서 시작합니다. 이미 보유 중이면 입력하세요.' : undefined}
-            error={holdingsInvalid ? undefined : reason('holdings')}
+            error={holdingsInvalid ? undefined : reasons.holdings}
           />
         )}
-        {!initial && <ScheduledStartSection loading={pending} error={reason('scheduledStart')} />}
+        {!initial && <ScheduledStartSection loading={pending} error={reasons.scheduledStart} />}
         {initial ? (
           <ReadOnlySeedSection type={initial.type} ledgerDeposit={initial.ledgerDeposit} />
         ) : (
@@ -111,7 +111,7 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
             onSelect={(i) => ruleEditor.open(i, values.rules[i].direction)}
             onAdd={(direction) => ruleEditor.open(null, direction)}
             registerRowRef={ruleEditor.registerRowRef}
-            error={rulesErrorMessage ?? reason('rules')}
+            error={rulesErrorMessage ?? reasons.rules}
           />
         </fieldset>
         {footer}

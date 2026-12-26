@@ -5,7 +5,7 @@ import { ChoiceButton } from '@domains/strategy/ui/VrFieldControls'
 import { DcaRuleList } from '@domains/strategy/ui/DcaRuleList'
 import type { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
-import { FIELD_LABEL_CLASS } from './fieldLabelClasses'
+import { GROUP_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult
@@ -23,7 +23,7 @@ export function DcaBacktestRules({ backtest, editing }: Props) {
     <>
       {modes.length > 0 && (
         <div>
-          <Label id="backtestDcaCashFlowLabel" className={FIELD_LABEL_CLASS}>현금 흐름</Label>
+          <Label id="backtestDcaCashFlowLabel" className={GROUP_LABEL_CLASS}>현금 흐름</Label>
           <div role="group" aria-labelledby="backtestDcaCashFlowLabel" className="grid grid-cols-2 gap-2">
             {modes.map((m) => (
               <ChoiceButton

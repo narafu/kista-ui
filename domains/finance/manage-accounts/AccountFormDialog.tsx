@@ -104,7 +104,7 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
             value={f.value}
             onValueChange={(value) => { if (value) f.onChange(value) }}
           >
-            <SelectTrigger id={f.id} className="w-full h-11" disabled={form.isPending}>
+            <SelectTrigger id={f.id} className="w-full" disabled={form.isPending}>
               <SelectValue />
             </SelectTrigger>
             <SelectContent>
@@ -115,23 +115,23 @@ function AccountForm({ account, onDone }: { account?: FinanceAccount; onDone: ()
       </FormField>
 
       <FormField control={form.control} name="name" id="accountName" label="계좌 이름" required>
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} />}
       </FormField>
 
       <FormField control={form.control} name="institution" id="accountInstitution" label="기관">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} />}
       </FormField>
 
       <FormField control={form.control} name="accountNo" label="계좌번호">
-        {(f) => <Input {...f} onChange={(e) => f.onChange(digitsOnly(e.target.value))} inputMode="numeric" disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
+        {(f) => <Input {...f} onChange={(e) => f.onChange(digitsOnly(e.target.value))} inputMode="numeric" disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} />}
       </FormField>
 
       <FormField control={form.control} name="owner" id="accountOwner" label="소유자">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_NAME_MAX_LENGTH} />}
       </FormField>
 
       <FormField control={form.control} name="memo" id="accountMemo" label="메모">
-        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} className="h-11" />}
+        {(f) => <Input {...f} disabled={form.isPending} maxLength={FINANCE_MEMO_MAX_LENGTH} />}
       </FormField>
 
       {!account && canShareToGroup && (

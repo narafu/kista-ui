@@ -1,10 +1,10 @@
 'use client'
 
 import { useId } from 'react'
-import { cn } from '@shared/lib/utils'
 import { fmtMoney } from '@shared/lib/format'
 import { CURRENCY_SCALE } from '@shared/lib/api-schema'
 import { useDecimalAmountText } from '@shared/lib/hooks/use-decimal-amount-text'
+import { AMOUNT_BOX_CLASS, AMOUNT_UNIT_CLASS } from '@shared/ui/amountBoxClass'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
 
 interface Props {
@@ -33,7 +33,7 @@ function SeedStatusLines({ value, deposit, minSeed, belowMinSeed, cashWarning }:
     return (
       <>
         {below && (
-          <p className="mt-2 text-sm text-status-error tabular-nums">
+          <p role="alert" className="mt-2 text-sm text-status-error tabular-nums">
             <span className="font-bold">최소 투자금 미달</span> {minText}
           </p>
         )}
@@ -60,21 +60,14 @@ export function SeedAmountInput({ value, onChange, deposit, minSeed, belowMinSee
 
   return (
     <div className="min-w-0">
-      <div
-        className={cn(
-          'min-w-0 rounded-lg border bg-card flex items-center px-3.5 h-11',
-          // 강조 테두리는 포커스·오류 때만 — 상시 켜 두면 포커스나 오류처럼 보인다. 포커스는 공용 Input과 같은 ring
-          disabled ? 'border-input opacity-50'
-            : invalid ? 'border-destructive focus-within:ring-3 focus-within:ring-destructive/20'
-            : 'border-input focus-within:border-ring focus-within:ring-3 focus-within:ring-ring/50',
-        )}
-      >
+      <div className={AMOUNT_BOX_CLASS}>
         {/* 통화는 뒤의 USD 하나로만 보인다. 단위를 품은 컨테이너가 테두리·포커스를 그리므로 안쪽은 공용 Input이 아닌 투명 raw input */}
         <input
           type="text"
           inputMode="decimal"
           aria-label="예수금 (USD)"
           aria-describedby={statusId}
+          aria-invalid={invalid || undefined}
           value={text}
           disabled={disabled}
           placeholder="0"
@@ -83,7 +76,7 @@ export function SeedAmountInput({ value, onChange, deposit, minSeed, belowMinSee
           onFocus={selectAllOnFocus}
           className="flex-1 border-0 outline-none bg-transparent font-extrabold text-foreground text-right min-w-0 text-lg"
         />
-        <span className="text-xs font-semibold text-muted-foreground ml-1.5">USD</span>
+        <span className={AMOUNT_UNIT_CLASS}>USD</span>
       </div>
 
       <SeedStatus id={statusId} value={value} deposit={deposit} minSeed={minSeed} belowMinSeed={belowMinSeed} cashWarning={cashWarning} />

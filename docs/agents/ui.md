@@ -38,10 +38,10 @@
 - **차트에는 이름을 준다**: recharts 3의 `accessibilityLayer`(기본 켜짐)가 svg를 탭 순서에 넣는데, 이름이 없으면 이름 없는 포커스 지점이 된다. `ChartFrame`은 `title`이 필수 prop이고 svg `title`과 `figure`의 `aria-label`에 같이 쓴다.
 - **가린 금액**: `Amount`는 ● 글자를 `aria-hidden`으로 숨기고 sr 전용 문구("금액 보기" 버튼 이름, 버튼이 없으면 "숨긴 금액")를 둔다.
 - **모달을 여는 트리거에 `disabled`를 걸지 않는다**: 트랜지션 대기 중 `disabled`가 되면 포커스가 body로 빠져, 모달을 닫은 뒤 트리거로 돌아오지 못한다.
-  - 공용 `Button`은 `disabled` + `focusableWhenDisabled`를 쓴다 — Base UI가 native `disabled` 대신 `aria-disabled`를 걸고 클릭·키 입력을 막는다(`NewStrategyButton`). 흐림은 공용 버튼 variant에 내장돼 따로 붙이지 않는다.
+  - 공용 `Button`은 `disabled` + `focusableWhenDisabled`를 쓴다 — Base UI가 native `disabled` 대신 `aria-disabled`를 걸고 클릭·키 입력을 막는다(`NewAssetButton`). 흐림은 공용 버튼 variant에 내장돼 따로 붙이지 않는다.
   - 확인 다이얼로그(`ConfirmDialog`)의 열기 버튼은 `trigger` prop에 `<button aria-disabled={처리중} onClick={blockTriggerWhile(처리중)}>`로 넘긴다 — Base UI 트리거로 그려져 포커스 복귀와 `aria-haspopup`·`aria-expanded`를 얻고, `onClick`이 열기 핸들러를 막는다(`shared/ui/blockTriggerWhile`, `ChangeRoleButton`).
 - **링크·raw 버튼의 포커스 링은 `FOCUS_RING`**(`shared/ui/focusRing.ts`): 공용 `Button`을 못 쓰는 내비 링크·탭에도 키보드 포커스가 보이게 한다(사이드바·관리자 탭).
-- **모바일 터치 영역은 40px 이상**: `buttonVariants`의 size가 `max-lg:min-h-10`(xs는 9)을, `Input`·`SelectTrigger`가 `max-lg:min-h-10`을 이미 갖는다. 보이는 크기를 줄이려고 `h-*`를 덮어도 모바일 최소 높이는 남는다 — `min-h`를 지우지 않는다.
+- **모바일 터치 영역은 40px 이상**: `buttonVariants`의 size가 `max-lg:min-h-10`(xs는 9)을, `Input`·`SelectTrigger`는 두 크기 모두 모바일 40px 이상이다. 버튼은 보이는 크기를 줄이려고 `h-*`를 덮어도 모바일 최소 높이는 남는다 — `min-h`를 지우지 않는다.
   - 예외: 차트 카드 머리의 작은 토글(공포탐욕 카드 기간의 `SegmentedToggle size="sm"`, 시장 차트의 RSI 토글)은 모바일 32px(`min-h-8`)로 둔다 — 차트 머리의 좁은 줄에 여러 개가 붙어 40px이면 줄이 넘친다. 주 동작 버튼·선택 트리거(`YearSelect`·`YearMonthSelect` 등)는 예외가 아니다.
 - **heading 레벨을 건너뛰지 않는다**: 페이지 `h1`(`PageHeader`) 바로 아래 섹션 제목은 `h2`다. 섹션 제목은 `SectionTitle`(h2)이다.
 - **페이지 최상위에 `<main>` 랜드마크가 하나 있어야 한다**: `(main)`/`(admin)` 레이아웃 밖의 화면(`(auth)`, `/pending`, `/rejected`)은 각 layout이 `<main>`으로 감싼다.
@@ -97,7 +97,7 @@
 - **버튼**: 스타일 SSOT는 `components/ui/button-variants.ts`의 `buttonVariants`다. `asChild` 대신 `cn(buttonVariants({ variant, size }))`를 쓰고 raw `<button>`에 색·높이를 직접 주지 않는다.
   - `brand`(그라데이션): 화면(탭)당 하나뿐인 최상위 등록·실행 진입점에만 쓴다(자산·거래·계좌·전략 등록). 남발하면 CTA 위계가 무너진다. PageHeader 우측 CTA는 `size: 'cta'`.
   - `brand-soft`: 설정 화면 CRUD 목록의 "항목 추가"류 2단계 CTA(`size: 'sm'`)와 기간 필터 "적용" 같은 브랜드 톤 보조 액션. 한 화면에 여럿 있을 수 있어 그라데이션 대신 이 단계로 낮춘다.
-  - 폼 제출은 `default`, 하단 제출·취소 행은 `FormActions`. 그 밖의 단독 주요 버튼(위저드 이전·다음, 재신청)은 `size: 'form'`(h-12)으로 높이를 맞춘다. Input 옆 인라인 버튼은 Input 높이(`AcceptInvitationForm` h-11).
+  - 폼 제출은 `default`, 하단 제출·취소 행은 `FormActions`. 그 밖의 단독 주요 버튼(위저드 이전·다음, 재신청)은 `size: 'form'`(h-12)으로 높이를 맞춘다. Input 옆 인라인 버튼은 Input 높이(폼은 `h-11`, `compact` 옆은 `size: 'lg'`).
   - 삭제·탈퇴·연결 해제 같은 파괴적 텍스트 트리거와 확인 다이얼로그 최종 버튼은 `destructive`로 통일한다 — outline·ghost+빨간 글씨·텍스트 링크를 섞지 않는다. 위계를 더 낮추는 예외는 그 파일에 근거를 주석으로 남긴다.
 - **아이콘 전용 버튼은 `IconButton`**(44px 히트영역, `aria-label` 필수). `<Link>` 아이콘 버튼은 `ICON_LINK_GHOST_CLASS`(`shared/ui/iconButtonStyles.ts`) 완성 문자열을 그대로 쓴다 — 손으로 이어 붙이면 스타일이 드리프트한다.
 - **Base UI Select**: `items` prop을 쓰면 각 항목에 `value`와 표시용 `label`을 함께 준다.
@@ -112,7 +112,7 @@
   - 링크·버튼 안과 차트 툴팁은 `revealable={false}`(버튼 중첩 불가, 툴팁은 포인터가 떠나면 사라진다). `Amount`가 못 그리는 축약·`title` 문자열만 `useAmountHiddenPreference().masked` + `maskAmount`로 가린다.
   - 서버 렌더·첫 렌더는 설정을 읽기 전이라 가린 채 그린다(실제 금액이 HTML에 나오지 않게).
   - 계좌번호처럼 서버가 가려 준 값은 `RevealableValue`다. 금액 설정에 묶으면 기본값(꺼짐) 때문에 계좌번호가 드러난다.
-- **숫자 입력**: 자체 단위 상자의 우측 정렬 입력은 `AmountInput`(`currency` 또는 `maxDecimals`), 공용 `Input` 스타일을 유지해야 하는 폼은 `InputWithUnit`(input의 `pr-8`·`aria-describedby={unitId}`는 호출부가 단다). `type="number"` 스피너·`min`이 필요한 폼은 공용 `Input`. `FormField` 칸에 `AmountInput`을 쓸 때는 `amountFieldProps(f)`를 펼친다(id·ref·값과 FormField의 `aria-describedby` 전체 — 힌트까지 읽힌다).
+- **숫자 입력**: 자체 단위 상자의 우측 정렬 입력은 `AmountInput`(`currency` 또는 `maxDecimals`), 공용 `Input` 스타일을 유지해야 하는 폼은 `InputWithUnit`(input의 오른쪽 여백·`aria-describedby={unitId}`는 호출부가 단다). `type="number"` 스피너·`min`이 필요한 폼은 공용 `Input`. `FormField` 칸에 `AmountInput`을 쓸 때는 `amountFieldProps(f)`를 펼친다(id·ref·값과 FormField의 `aria-describedby` 전체 — 힌트까지 읽힌다).
 - **월·연 선택**: 네이티브 `<input type="month">`는 데스크탑 사파리가 지원하지 않아 `YearMonthSelect`·`YearSelect`를 쓴다. 미래 월이 필요하면 `maxYear`를 넘긴다(일괄 등록 대상 월은 `currentYear + 1`). 월 단위 교차 제약(from ≤ to)은 소비자가 `onValueChange`에서 맞춘다(`BenchmarkFilterBar`).
 - **삭제 실행 취소**: 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 지우고 `deleteWithUndo`·`toastUndoableDelete`로 토스트에 "실행 취소"를 단다. 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 다건은 부분 실패여도 지운 건은 되돌린다.
 - **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.
@@ -128,6 +128,9 @@
 - **카드 그리드 3열 이상과 2패널 분할은 `xl`부터**: 사이드바(232px)를 빼면 `lg`(1024px) 본문은 약 720px라 3열 카드·2패널 안 2열이 잘린다. `lg`에서는 2열까지.
 - **KPI 금액 값은 `KPI_AMOUNT_VALUE_CLASS`**(`shared/ui/kpi-card/KpiCard`): 큰 원화 금액이 숫자 중간에서 줄바꿈되지 않게 크기 단계·`tabular-nums`·`break-keep`을 한곳에서 정한다.
 - **카드 안 제목은 `CardTitle`(h3)**: 한글 제목에 `uppercase`·`tracking-widest`를 쓰지 않는다(자간만 벌어진다).
+- **입력칸 높이는 `size`로만 고른다**(`components/ui/control-size.ts`, `h-*`는 lint가 막는다): 폼 칸은 `form`(44px, `Input`·`SelectTrigger`의 기본값), 목록 위 필터·표 안 칸은 `compact`(PC 36px·모바일 40px, `YearMonthSelect`의 기본값). 모서리는 `rounded-lg`로 덮지 않는다. 단위를 품은 숫자 상자(`AmountInput`·`SeedAmountInput`)는 `amountBoxClass.ts`를 함께 쓴다 — 오류 테두리는 안쪽 입력의 `aria-invalid`를 따라간다.
+- **폼 라벨 굵기**: 칸 라벨은 `FormField`(`Label`) 기본인 보통 굵기, 선택 카드 묶음·구역 제목만 굵게 쓴다. 묶음 안에 든 선택 카드(VR 밴드 폭·주기)는 칸 라벨이다. 전략 폼은 `StrategyFieldLabel`이 `htmlFor` 유무로 가른다.
+- **오류 문구는 `text-status-error`**: `text-destructive`는 파괴적 버튼·필수 표시(`*`)·입력칸 테두리에 쓴다.
 - **입력칸 테두리는 `border-border-input`**(라이트·다크 3:1 이상). `--border`는 장식 구분선용이라 입력 경계에 쓰지 않는다.
 - **가로 스크롤 표에는 `scroll-cue-x`**: 오른쪽에 더 있는 열이 있으면 가장자리 그림자로 알린다(`DataList`·관리자 표).
 - **pos/neg는 시세·손익 방향에만, `status-*`는 상태에만**: 설정값 배지·오류 화면·최대 낙폭처럼 방향이 아닌 값에 pos/neg를 칠하지 않는다.

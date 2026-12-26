@@ -52,7 +52,7 @@ export function StrategySelect({ choices, value, onChange }: {
     <div className="grid grid-cols-1 gap-1">
       <Label htmlFor="benchmark-strategy-select" className="text-xs font-medium text-muted-foreground">전략</Label>
       <Select items={items} value={toSelectValue(items, toStrategyValue(value))} onValueChange={(next) => { if (next && next !== EMPTY_ITEM) onChange(fromStrategyValue(next)) }}>
-        <SelectTrigger id="benchmark-strategy-select" aria-label="전략" className="h-10 w-full">
+        <SelectTrigger size="compact" id="benchmark-strategy-select" aria-label="전략" className="w-full">
           <SelectValue placeholder={strategies.length === 0 ? emptyLabel : '전체'} />
         </SelectTrigger>
         <SelectContent>
@@ -87,7 +87,7 @@ export function EtfSelect({ options, value, onChange }: {
   return (
     <AssetSelectField>
       <Select items={items} value={toSelectValue(items, value)} onValueChange={(next) => { if (next) onChange(next) }}>
-        <SelectTrigger id="benchmark-asset-select" aria-label="벤치마크 자산" className="h-10 w-full">
+        <SelectTrigger size="compact" id="benchmark-asset-select" aria-label="벤치마크 자산" className="w-full">
           <SelectValue placeholder="자산 선택" />
         </SelectTrigger>
         <SelectContent>
@@ -110,7 +110,7 @@ export function RegionSelect({ choices, value, onChange }: {
   return (
     <AssetSelectField>
       <Select items={items} value={toSelectValue(items, value)} onValueChange={(next) => { if (next) onChange(next) }} disabled={items.length === 0}>
-        <SelectTrigger id="benchmark-asset-select" aria-label="벤치마크 자산" className="h-10 w-full">
+        <SelectTrigger size="compact" id="benchmark-asset-select" aria-label="벤치마크 자산" className="w-full">
           <SelectValue placeholder={emptyListLabel(choices.status, '지역 목록 불러오는 중', '지역 목록 조회 실패', '선택할 지역이 없습니다')} />
         </SelectTrigger>
         <SelectContent>
@@ -145,16 +145,17 @@ export function CustomDateRange({ range, onChange, defaultTo }: CustomRangeProps
       {/* iOS 사파리의 date 입력은 고유 최소 폭이 있어 좁은 화면에서 둘을 한 줄에 두면 서로 겹친다 — 모바일은 세로로 쌓는다 */}
       <div className="mt-2 grid grid-cols-1 gap-2 sm:flex sm:items-center">
         <Input
+          size="compact"
           type="date"
           aria-label="시작일"
           value={draft.from}
           max={draft.to}
           {...invalidProps}
           onChange={(event) => change({ ...draft, from: event.target.value })}
-          className="h-10"
         />
         <span aria-hidden className="hidden shrink-0 text-xs text-muted-foreground sm:inline">~</span>
         <Input
+          size="compact"
           type="date"
           aria-label="종료일"
           value={draft.to}
@@ -162,10 +163,9 @@ export function CustomDateRange({ range, onChange, defaultTo }: CustomRangeProps
           max={defaultTo}
           {...invalidProps}
           onChange={(event) => change({ ...draft, to: event.target.value })}
-          className="h-10"
         />
       </div>
-      {error ? <p id="benchmark-custom-range-error" role="alert" className="mt-2 text-sm text-destructive">{error}</p> : null}
+      {error ? <p id="benchmark-custom-range-error" role="alert" className="mt-2 text-sm text-status-error">{error}</p> : null}
     </>
   )
 }
@@ -182,7 +182,7 @@ export function CustomMonthRange({ range, onChange, defaultTo }: CustomRangeProp
         today={defaultTo}
         maxYear={Number(range.to.slice(0, 4))}
         onValueChange={(month) => onChange({ ...range, from: month > range.to ? range.to : month })}
-        className="h-10 w-full"
+        className="w-full"
       />
       <span className="shrink-0 text-xs text-muted-foreground">~</span>
       <YearMonthSelect
@@ -192,7 +192,7 @@ export function CustomMonthRange({ range, onChange, defaultTo }: CustomRangeProp
         minYear={Number(range.from.slice(0, 4))}
         maxYear={Number(maxMonth.slice(0, 4))}
         onValueChange={(month) => onChange({ ...range, to: month < range.from ? range.from : month > maxMonth ? maxMonth : month })}
-        className="h-10 w-full"
+        className="w-full"
       />
     </div>
   )

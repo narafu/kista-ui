@@ -8,6 +8,7 @@ import type { StrategyFormValues } from '../model/strategyFormSchema'
 
 interface Props {
   loading: boolean
+  // 칸 아래 설명 — 비워도 되는 칸임을 알린다
   caption?: ReactNode
   // 평단가·수량 쌍에 걸친 사유(가드·서버 거절) — 두 입력칸 아래에 한 번 표시
   error?: string
@@ -20,7 +21,7 @@ const PAIR = ['initialAvgPrice', 'initialHoldings'] as const
 
 // 중간부터 시작 — 이미 종목을 보유 중인 사용자가 기존 평단가·수량을 입력해 그 지점부터 전략을 시작하는 공통 입력(등록 전용)
 // 칸 이름은 요청 바디 이름이라 제출 400의 fieldErrors가 이 칸에 붙는다
-export function InitialHoldingsSection({ loading, caption, error, validateOnChange = false }: Props) {
+export function InitialHoldingsSection({ loading, caption = '이미 보유한 종목이 있을 때만 입력하세요.', error, validateOnChange = false }: Props) {
   const id = useId()
   const { control, trigger, getFieldState } = useFormContext<StrategyFormValues>()
   const avgPrice = useController({ control, name: 'initialAvgPrice' })
@@ -28,6 +29,8 @@ export function InitialHoldingsSection({ loading, caption, error, validateOnChan
   const pairErrorId = error ? `${id}-error` : undefined
   const avgPriceError = avgPrice.fieldState.error?.message
   const quantityError = quantity.fieldState.error?.message
+  const captionId = `${id}-caption`
+  const describe = (errorId: string | undefined) => ({ describedBy: [errorId, captionId].filter(Boolean).join(' '), invalid: errorId ? true : undefined })
 
   const onChange = (field: { onChange: (v: number | null) => void }, value: number | null) => {
     field.onChange(value)
@@ -48,9 +51,8 @@ export function InitialHoldingsSection({ loading, caption, error, validateOnChan
             onBlur={avgPrice.field.onBlur}
             unit="USD"
             disabled={loading}
-            unitClassName="ml-1.5"
             currency="USD"
-            errorId={avgPriceError ? `${id}-avgPrice-error` : pairErrorId}
+            {...describe(avgPriceError ? `${id}-avgPrice-error` : pairErrorId)}
           />
           {avgPriceError && <p id={`${id}-avgPrice-error`} role="alert" className="mt-1 text-sm text-status-error">{avgPriceError}</p>}
         </div>
@@ -64,14 +66,13 @@ export function InitialHoldingsSection({ loading, caption, error, validateOnChan
             onBlur={quantity.field.onBlur}
             unit="주"
             disabled={loading}
-            unitClassName="ml-1.5"
-            errorId={quantityError ? `${id}-quantity-error` : pairErrorId}
+            {...describe(quantityError ? `${id}-quantity-error` : pairErrorId)}
           />
           {quantityError && <p id={`${id}-quantity-error`} role="alert" className="mt-1 text-sm text-status-error">{quantityError}</p>}
         </div>
       </div>
       {error && <p id={pairErrorId} role="alert" className="mt-1 text-sm text-status-error">{error}</p>}
-      {caption && <p className="mt-2 text-sm text-muted-foreground">{caption}</p>}
+      <p id={captionId} className="mt-2 text-sm text-muted-foreground">{caption}</p>
     </div>
   )
 }

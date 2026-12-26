@@ -22,7 +22,7 @@ export function MobileSortControl<K extends string>({ options, activeKey, direct
   return (
     <div className="flex shrink-0 items-center gap-2 lg:hidden">
       <Select items={items} value={active ? activeKey : null} onValueChange={(v) => v && v !== activeKey && onSort(v as K)}>
-        <SelectTrigger aria-label="정렬 기준" className="w-28 text-sm">
+        <SelectTrigger size="compact" aria-label="정렬 기준" className="w-28">
           <SelectValue placeholder="정렬" />
         </SelectTrigger>
         <SelectContent>
