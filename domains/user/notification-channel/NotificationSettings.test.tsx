@@ -1,7 +1,7 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it, vi, beforeEach, afterEach } from 'vitest'
-import { mockApi } from '@testing/mockApi'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { NotificationSettings } from './NotificationSettings'
 
@@ -50,7 +50,10 @@ describe('NotificationSettings — FCM 해제', () => {
 
   it('FCM에서 NONE으로 전환하면 채널 변경 뒤 서버 토큰을 해제한다', async () => {
     const order: string[] = []
-    const { requests } = mockApi({ 'PATCH /api/settings/notification-channel': () => { order.push('patch'); return undefined as never } })
+    const { requests } = mockApi({
+      'PATCH /api/settings/notification-channel': () => { order.push('patch'); return undefined as never },
+      'GET /api/auth/me': { pushEnabled: false } as never,
+    })
     unregisterPushMock.mockImplementation(() => { order.push('unregister'); return Promise.resolve() })
     const user = userEvent.setup()
     renderApp(<NotificationSettings currentChannel="FCM" hasTelegram={false} />)
@@ -65,7 +68,7 @@ describe('NotificationSettings — FCM 해제', () => {
   })
 
   it('ALL에서 TELEGRAM으로 전환하면 푸시가 빠지므로 서버 토큰을 해제한다', async () => {
-    const { requests } = mockApi(patchHandlers())
+    const { requests } = mockApi({ ...patchHandlers(), 'GET /api/auth/me': { pushEnabled: false } as never })
     const user = userEvent.setup()
     renderApp(<NotificationSettings currentChannel="ALL" hasTelegram={true} />)
 
@@ -76,6 +79,21 @@ describe('NotificationSettings — FCM 해제', () => {
     await waitFor(() => expect(unregisterPushMock).toHaveBeenCalledTimes(1))
     expect(requests[0]).toMatchObject({ method: 'PATCH', body: { channel: 'TELEGRAM' } })
     expect(refreshMock).not.toHaveBeenCalled()
+  })
+
+  it.each([
+    ['관리자 푸시가 남아 있으면(pushEnabled)', { pushEnabled: true } as never],
+    ['바꾼 뒤 내 정보를 다시 받지 못하면', apiError(503)],
+  ])('개인 푸시를 꺼도 %s 기기를 해지하지 않는다', async (_label, me) => {
+    const { requests } = mockApi({ ...patchHandlers(), 'GET /api/auth/me': me })
+    renderApp(<NotificationSettings currentChannel="FCM" hasTelegram={false} />)
+
+    await userEvent.click(screen.getByRole('button', { name: /끄기/ }))
+
+    await waitFor(() => expect(requests.some((r) => r.path === '/api/auth/me')).toBe(true))
+    await waitFor(() => expect(screen.queryByText('적용 중…')).not.toBeInTheDocument())
+    await new Promise((resolve) => setTimeout(resolve, 20)) // 응답을 읽은 뒤의 판단까지 기다린다
+    expect(unregisterPushMock).not.toHaveBeenCalled()
   })
 
   it('TELEGRAM에서 FCM으로 전환하면 등록 뒤 채널을 바꾸고 성공 토스트를 띄운다', async () => {
