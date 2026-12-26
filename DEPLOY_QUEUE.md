@@ -1,7 +1,7 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-26 10:30 KST (맥북)
-- 운영(origin/main): 571418f6
+- 마지막 갱신: 2026-12-26 10:33 KST (아이맥)
+- 운영(origin/main): 1a371d51
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
 
@@ -46,12 +46,12 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 0-1 | 12-23(수) 14:17 api 뒤 | 완료 | fix/finance-account-no-masked (1f9db83f) | api #1-2 fix/list-account-no-masking (71bab31a2) | 맥북 |
 | 0-2 | 12-23(수) 검증 통과 직후, #0-1보다 먼저 | 완료 | refactor/benchmark (5c27f5a1). 벤치마크 화면 정리 | 없음 | 맥북 |
 | 1 | 12-24(목) 10:17 api 뒤 | 완료 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1), fix/next-order-unplaced-copy (87733205). 통합본 integration/1224-admin (3e103d8c). 운영 fd37e1ff | api #2 관리자 | 아이맥 |
-| 2 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 배포 중 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
+| 2 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
 | 2-1 | 12-25(금) 17:30 단독으로 | 완료 | fix/trade-stream-replaced (7df60d74, 로컬). 연결 상한으로 밀려난 체결 스트림을 30초 뒤에 다시 연결. 운영 571418f6 | 없음. api #3-2(연결 상한)보다 먼저 나가도 된다 | 아이맥 |
 | 3 | 12-29(화) api #7 반영 뒤. #6, #3을 push 한 번으로 | 예정 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
-| 4 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 배포 중 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 | 아이맥 |
-| 4-1 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 배포 중 | fix/backtest-required-inputs (e51b2259). 백테스트 폼 입력 검사 보완 | api #8 백테스트 | 아이맥 |
-| 5 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 배포 중 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 | 아이맥 |
+| 4 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 | 아이맥 |
+| 4-1 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | fix/backtest-required-inputs (e51b2259). 백테스트 폼 입력 검사 보완 | api #8 백테스트 | 아이맥 |
+| 5 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 | 아이맥 |
 | 6 | 12-29(화) api #7 반영 뒤. #6, #3을 push 한 번으로 | 예정 | feat/notification-groups (80e76812) | api #8-0 알림 묶음 | 아이맥 |
 | 7 | 12-30(수) 10:17 api 뒤 | 예정 | duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
 | 8 | 12-23(수) 13:10. api duet/fix/auth-access-ttl보다 먼저 | 완료 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 아이맥 |
@@ -83,8 +83,8 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 33 | api #27-5 완료 뒤 #31, #35와 합쳐 push 한 번으로. 2027-01-30(토) 10:45 목표. api #27-5가 빠지면 이것도 뺀다 | 요청 | fix/dashboard-calendar-exclude-mock (d5196bb7, 그대로 병합 금지). 대시보드 주간 달력의 거래 표시를 실계좌 기준으로 맞춘다. 최신 main으로 옮기고 다시 검증한 뒤 새 SHA를 적는다 | **api 먼저:** api #27-5 fix/daily-trades-exclude-mock. 같은 날 api 직후에 낸다 | 맥북 |
 | 34 | api #8-2 완료 뒤 #27과 합쳐 push 한 번으로. 12-31(목) 11:45 목표. api #8-2가 밀리면 이것만 뺀다 | 요청 | fix/dca-fear-greed-copy (57404fb7, 로컬. 그대로 병합 금지). 적립식 공포탐욕지수 조건의 기준 시점 안내를 주문 방식별로 나눈다. 고유 커밋만 최신 main으로 옮기고 새 SHA를 적는다. api를 되돌리면 이 문구도 되돌린다 | **api 먼저:** api #8-2 duet/fix/fear-greed-live-input | 맥북 |
 | 35 | api #27-4 완료 뒤 #31, #33과 합쳐 push 한 번으로. 2027-01-30(토) 10:45 목표. api #27-4가 밀리면 함께 연기 | 요청 | fix/inactive-account-copy (f684ba7c, 로컬. 그대로 병합 금지). 관리자 비활성 계좌의 기준 문구를 고친다. 고유 커밋만 최신 main으로 옮기고 새 SHA를 적는다 | **api 먼저:** api #27-4 fix/user-facing-guards | 맥북 |
-| 36 | 12-26(토) #2, #4, #4-1, #5와 합쳐 push 한 번으로 | 배포 중 | fix/client-error-body-limits의 2e4c8357, 7c8f3acf만(HEAD 7c8f3acf를 그대로 병합하지 않는다). 오류 리포트 본문 상한과 API 요청 본문 처리 보완. 가운데 51c394d5(API 설명만 갱신)는 빼고 다음 스펙 갱신 때 다시 반영한다 | 없음 | 아이맥 |
-| 37 | 12-26(토) #2, #4, #4-1, #5, #36 완료 직후 단독으로. 맥북 #20보다 먼저. 11:00 목표 | 예정 | fix/caddy-request-body-limit (94e27347, 로컬). kista-ui 도메인의 요청 본문을 Caddy에서 2MB로 제한한다. Caddy 설정이 바뀌어 reconcile이 reload한다. 묶음 뒤 최신 main 위에 올려 낸다 | 없음 | 아이맥 |
+| 36 | 12-26(토) #2, #4, #4-1, #5와 합쳐 push 한 번으로 | 완료 | fix/client-error-body-limits의 2e4c8357, 7c8f3acf만(HEAD 7c8f3acf를 그대로 병합하지 않는다). 오류 리포트 본문 상한과 API 요청 본문 처리 보완. 가운데 51c394d5(API 설명만 갱신)는 빼고 다음 스펙 갱신 때 다시 반영한다 | 없음 | 아이맥 |
+| 37 | 12-26(토) #2, #4, #4-1, #5, #36 완료 직후 단독으로. 맥북 #20보다 먼저. 11:00 목표 | 배포 중 | fix/caddy-request-body-limit (94e27347, 로컬). kista-ui 도메인의 요청 본문을 Caddy에서 2MB로 제한한다. Caddy 설정이 바뀌어 reconcile이 reload한다. 묶음 뒤 최신 main 위에 올려 낸다 | 없음 | 아이맥 |
 | 38 | #30 완료 뒤 단독으로. 2027-01-04(월) 11:45 목표. #30이 밀리면 함께 연기 | 요청 | fix/pause-cancel-failure (17cd8580, 로컬. 그대로 병합 금지). 전략 일시중지 뒤 취소하지 못한 주문을 알리고 다시 취소하게 한다. #12, #14~#17 뒤, #21보다 먼저 나간다. 고유 커밋만 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다 | 없음 | 맥북 |
 
 - #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
@@ -142,3 +142,4 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 12-25 13:33 | #13, #13-1 푸시 등록 FID 전환, 로그아웃·푸시 끄기 때 Firebase 등록 해지 | 39c201ae | 아이맥 |
 | 12-25 17:10 | #10 전략 상세 화면 재구성 | 13d78c2c | 맥북 |
 | 12-25 17:35 | #2-1 밀려난 체결 스트림을 30초 뒤에 다시 연결 | 571418f6 | 아이맥 |
+| 12-26 10:33 | #2, #4, #4-1, #5, #36 성과·백테스트 화면, 스펙 정리(openapi.json 여러 줄 형식), 오류 리포트 본문 상한 | 1a371d51 | 아이맥 |
