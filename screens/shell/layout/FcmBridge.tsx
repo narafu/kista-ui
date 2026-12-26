@@ -1,6 +1,7 @@
 'use client'
 
 import dynamic from 'next/dynamic'
+import { useSyncExternalStore } from 'react'
 import { $api } from '@shared/api/client'
 
 // Firebase 코드는 푸시 채널 사용자만, 화면이 뜬 뒤에 받는다 — 레이아웃에서 정적으로 가져오면 모든 화면의 첫 코드에 실린다.
@@ -19,7 +20,9 @@ const FcmForegroundListener = dynamic(
 export function FcmBridge() {
   const { data: me } = $api.useQuery('get', '/api/auth/me')
   const channel = me?.notificationChannel
-  if (channel !== 'FCM' && channel !== 'ALL') return null
+  // 서버는 me를 모른 채 비워 그린다. 화면(설정)이 me를 미리 받아 두면 hydrate 때 이미 채널을 알아, 바로 그리면 서버 HTML과 어긋난다
+  const mounted = useSyncExternalStore(() => () => {}, () => true, () => false)
+  if (!mounted || (channel !== 'FCM' && channel !== 'ALL')) return null
   return (
     <>
       <FcmAutoRegister notificationChannel={channel} />
