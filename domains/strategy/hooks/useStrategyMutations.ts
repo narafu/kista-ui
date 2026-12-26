@@ -5,6 +5,7 @@ import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { upsertById } from '@shared/lib/query/listCacheSync'
+import { withdrawSuccessMessage } from '../adjust-capital/model/fullWithdrawal'
 import type { Strategy } from '../model/types'
 
 // 전략 mutation은 저장 응답으로 상세·목록 캐시를 직접 고친다(meta.invalidate:false). 전역 규칙에 맡기면
@@ -144,8 +145,10 @@ export function useInjectCapitalMutation(onSaved?: OnSaved) {
 export function useWithdrawCapitalMutation(onSaved?: OnSaved) {
   const queryClient = useQueryClient()
   return $api.useMutation('post', '/api/trading-cycles/{id}/capital-withdrawal', {
-    onSuccess: async (saved) => {
-      toast.success('투자금을 인출했습니다')
+    onSuccess: async (saved, { params, body }) => {
+      // 캐시를 덮어쓰기 전에 읽는다 — 인출 전 상태로 문구를 가른다
+      const before = queryClient.getQueryData<Strategy>(detailKey(params.path.id))
+      toast.success(withdrawSuccessMessage(before, saved, body.shares))
       await writeSaved(queryClient, saved)
       return onSaved?.(saved)
     },

@@ -1,4 +1,5 @@
 import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 import type { Strategy } from '@domains/strategy/model/types'
 import { apiError, mockApi } from '@testing/mockApi'
@@ -181,6 +182,63 @@ describe('CapitalForm 주식 추가·인출(전 전략)', () => {
     await submit('인출')
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
     expect(posts(requests)[0].body).toEqual({ shares: 20 })
+  })
+
+  it('INFINITE 전량 인출: 확인창이 사이클 종료를 알리고, 저장 응답으로 보유가 0이 돼도 처리 중에 문구가 바뀌지 않는다', async () => {
+    const held: Strategy = { ...strategy, currentHoldings: 20 }
+    const ended: Strategy = { ...held, currentHoldings: 0, cycleInProgress: false, status: 'PAUSED' }
+    const { rerender, onDone } = renderForm('withdraw', {}, held)
+    set('인출 주식 수', '19')
+    expect(screen.getByText(/회차가 뒤로 밀립니다/)).toBeInTheDocument()
+    set('인출 주식 수', '20')
+    expect(screen.queryByText(/회차가 뒤로 밀립니다/)).not.toBeInTheDocument()
+    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    const dialog = await screen.findByRole('alertdialog')
+    const expected = '주식 20주을(를) 인출합니다. 보유 주식을 모두 인출하면 진행 중인 사이클이 끝납니다. 다음 사이클 자동 시작이 꺼져 있어 전략이 일시중지되고'
+    expect(dialog).toHaveTextContent(expected)
+    expect(dialog).not.toHaveTextContent('다음 거래일 주문부터 반영')
+    fireEvent.click(screen.getByRole('button', { name: '인출 확정' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    rerender(<CapitalForm kind="withdraw" currency="USD" strategy={ended} onDone={onDone} />)
+    expect(screen.getByRole('alertdialog')).toHaveTextContent(expected)
+  })
+
+  it('확인창이 열린 사이 보유가 인출 수량과 같아지면 사이클 종료 안내로 바뀐다', async () => {
+    const { rerender, onDone } = renderForm('withdraw', {}, { ...strategy, currentHoldings: 20 })
+    set('인출 주식 수', '19')
+    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    expect(await screen.findByRole('alertdialog')).not.toHaveTextContent('사이클이 끝납니다')
+    rerender(<CapitalForm kind="withdraw" currency="USD" strategy={{ ...strategy, currentHoldings: 19 }} onDone={onDone} />)
+    expect(screen.getByRole('alertdialog')).toHaveTextContent('진행 중인 사이클이 끝납니다')
+  })
+
+  it.each([
+    ['PRIVACY', '20'],
+    ['INFINITE', '19'],
+  ] as const)('%s %s주 인출(보유 20주): 확인창은 사이클 종료를 말하지 않는다', async (type, shares) => {
+    renderForm('withdraw', {}, { ...strategy, type, currentHoldings: 20 })
+    set('인출 주식 수', shares)
+    fireEvent.click(screen.getByRole('button', { name: '인출' }))
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('진행 중인 사이클에서 인출합니다')
+    expect(dialog).not.toHaveTextContent('사이클이 끝납니다')
+  })
+
+  it.each([
+    ['PAUSED', '투자금을 인출하고 사이클을 끝냈습니다. 전략을 재개하면 새 사이클이 시작됩니다.'],
+    ['ACTIVE', '투자금을 인출하고 사이클을 끝냈습니다. 전략을 일시중지했으며, 재개하면 새 사이클이 시작됩니다.'],
+  ] as const)('INFINITE 전량 인출 토스트는 덮어쓰기 전 캐시의 상태(%s)로 가른다', async (status, message) => {
+    const success = vi.spyOn(toast, 'success')
+    const held: Strategy = { ...strategy, currentHoldings: 20, status }
+    const { queryClient, onDone } = renderForm('withdraw', {
+      'POST /api/trading-cycles/{id}/capital-withdrawal': { ...held, status: 'PAUSED', currentHoldings: 0, cycleInProgress: false } as never,
+    }, held)
+    queryClient.setQueryData(['get', '/api/trading-cycles/{id}', { params: { path: { id: held.id } } }], held)
+    set('인출 주식 수', '20')
+    await submit('인출')
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(success).toHaveBeenCalledWith(message)
+    success.mockRestore()
   })
 
   it('INFINITE 인출: 보유 수량을 넘으면 막는다', async () => {
