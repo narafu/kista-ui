@@ -1,7 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { cookies } from 'next/headers'
 import { getApiBaseUrlOrNull } from '@shared/lib/env'
-import { KISTA_TOKEN_COOKIE, RT_COOKIE } from '@shared/lib/auth/cookies'
+import { isSendableToken, KISTA_TOKEN_COOKIE, RT_COOKIE } from '@shared/lib/auth/cookies'
 import { clearSession } from '@shared/lib/auth/session'
 import { rejectCrossSiteWrite } from '@shared/lib/proxy/originGuard'
 
@@ -16,13 +16,14 @@ export async function POST(request: NextRequest) {
   const apiUrl = getApiBaseUrlOrNull()
 
   // 백엔드 logout — RT DB 삭제 + AT 블랙리스트 등재 (실패해도 클라이언트 쿠키는 삭제).
-  // 블랙리스트는 Authorization의 AT로 한다 — 빠뜨리면 로그아웃 뒤에도 AT가 만료까지 유효하다. RT가 없어도 AT는 막는다
-  if ((rt || at) && apiUrl) {
+  // 블랙리스트는 Authorization의 AT로 한다 — 빠뜨리면 로그아웃 뒤에도 AT가 만료까지 유효하다. RT가 없어도 AT는 막는다.
+  // 형식이 깨진 쪽은 빼고 나머지만 보낸다
+  if ((isSendableToken(rt) || isSendableToken(at)) && apiUrl) {
     await fetch(`${apiUrl}/api/auth/logout`, {
       method: 'POST',
       headers: {
-        ...(rt && { 'Cookie': `${RT_COOKIE}=${rt}` }),
-        ...(at && { 'Authorization': `Bearer ${at}` }),
+        ...(isSendableToken(rt) && { 'Cookie': `${RT_COOKIE}=${rt}` }),
+        ...(isSendableToken(at) && { 'Authorization': `Bearer ${at}` }),
         'User-Agent': request.headers.get('user-agent') ?? 'unknown',
       },
       cache: 'no-store',
