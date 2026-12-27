@@ -35,7 +35,7 @@ export function StockSplitActions({ split }: { split: StockSplit }) {
         open={dismissing}
         onOpenChange={setDismissing}
         title="주식분할을 해제하시겠습니까?"
-        description={`${split.ticker} ${fmtDate(split.exDate)} 분할을 잘못 감지된 것으로 처리합니다. 이 분할로 막힌 주문이 다시 나갑니다.${splitRatioText(split) ? ' 실제 분할이면 해제하지 마세요. 현재가가 전일 종가와 크게 다르면 해제해도 계속 막힐 수 있습니다.' : ''}`}
+        description={`${split.ticker} ${fmtDate(split.exDate)} 분할을 잘못 감지된 것으로 처리합니다. 이 분할로 막힌 주문이 다시 나갑니다. 실제 분할을 해제하면 환산하지 않은 원장으로 주문이 나갈 수 있습니다.${splitRatioText(split) ? ' 현재가가 전일 종가와 크게 다르면 해제해도 계속 막힐 수 있습니다.' : ''}`}
         confirmLabel="해제"
         mutation={dismiss}
         variables={{ params: { path: { id: split.id } } }}
