@@ -68,7 +68,8 @@ export function AssetForm({ mode, initial, onSuccess, onCancel }: Props) {
   const form = useAppForm({
     schema: assetFormSchema,
     defaultValues: initialFormValues(initial, todayKst(), mode),
-    mutation,
+    // 성공 뒤 목록으로 넘어가는 동안에도 잠근다 — 다시 누르면 한 번 더 저장한다
+    mutation: { ...mutation, isPending: mutation.isPending || createMutation.isSuccess || updateMutation.isSuccess },
     toPayload: ({ shareToGroup, ...values }) => ({ body: buildAssetPayload(values), shareToGroup: canShareToGroup && shareToGroup }),
     successMessage: mode === 'edit' ? '자산 기록을 수정했습니다' : mode === 'duplicate' ? '자산 기록을 복제했습니다' : '자산 기록을 등록했습니다',
     onDone: onSuccess,

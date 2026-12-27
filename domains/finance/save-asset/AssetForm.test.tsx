@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
@@ -154,6 +154,9 @@ describe('AssetForm', () => {
     expect(posts[0].query.get('shareToGroup')).toBe('true')
     expect(posts[0].body).toEqual({ categoryId: SYSTEM_SAVINGS_CATEGORY_ID, entryDate: todayKst(), assetClass: 'CASH', market: 'DOMESTIC', amount: 5000 })
     expect(toast.success).toHaveBeenCalledWith('자산 기록을 등록했습니다')
+    // 이동이 끝나기 전까지(요청은 끝났다) 다시 저장할 수 없다
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(screen.getByRole('button', { name: /중…$/ })).toBeDisabled()
   })
 
   it('등록: 그룹 스위치를 끄면 shareToGroup 쿼리 없이 POST한다', async () => {

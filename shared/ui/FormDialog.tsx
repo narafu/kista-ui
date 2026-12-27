@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState, type ReactNode } from 'react'
+import { Fragment, useRef, useState, type FormEvent, type ReactNode } from 'react'
 import { Dialog, DialogContent, DialogDescription, DialogHeader, DialogTitle } from '@/components/ui/dialog'
 import { useSubviewHistory } from '@shared/lib/subviewHistory'
 
@@ -36,14 +36,22 @@ export function FormDialog({ open, onClose, title, description, children }: Prop
     closedSession.current = session
     leave()
   }
+  // 닫기 시작한 회차의 제출은 폼에 닿기 전에 막는다 — 성공 뒤 popstate·닫힘 애니메이션이 끝날 때까지 폼이 남아 있어, 다시 누르면 한 번 더 저장된다.
+  // 제출 이벤트 없이 저장하는 폼(확인창)은 그 버튼을 직접 잠근다(CapitalForm)
+  const blockClosed = (e: FormEvent) => {
+    if (closedSession.current < session) return
+    e.preventDefault()
+    e.stopPropagation()
+  }
   return (
     <Dialog open={open} onOpenChange={(next) => { if (!next) close() }}>
-      <DialogContent className="top-0 h-dvh max-h-none content-start rounded-none sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:overflow-y-auto sm:rounded-xl sm:p-6">
+      <DialogContent onSubmitCapture={blockClosed} className="top-0 h-dvh max-h-none content-start rounded-none sm:h-auto sm:max-h-[85vh] sm:max-w-lg sm:overflow-y-auto sm:rounded-xl sm:p-6">
         <DialogHeader className="pr-8">
           <DialogTitle>{title}</DialogTitle>
           {description && <DialogDescription>{description}</DialogDescription>}
         </DialogHeader>
-        {children(close)}
+        {/* 닫히는 도중 다시 열면 이전 폼이 남은 채라 새 폼으로 바꾼다 */}
+        <Fragment key={session}>{children(close)}</Fragment>
       </DialogContent>
     </Dialog>
   )

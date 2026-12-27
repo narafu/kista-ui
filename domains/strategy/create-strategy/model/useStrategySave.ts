@@ -21,7 +21,8 @@ export function useStrategySave(accountId: string, initial: Strategy | undefined
   const reconfigure = useReconfigureDcaMutation(handleSaved)
   // 제출 종류(kind)로 mutation을 고른다 — 바디는 스펙 요청 타입이 아니라 빌더 결과라 좁히지 않는다
   return {
-    isPending: create.isPending || update.isPending || reconfigure.isPending,
+    // 성공 뒤 화면이 넘어가는 동안에도 잠근다 — 다시 누르면 한 번 더 저장한다
+    isPending: [create, update, reconfigure].some((m) => m.isPending || m.isSuccess),
     mutate: (s, options) => {
       if (s.kind === 'dca-config') reconfigure.mutate({ params: { path: { id: initial!.id } }, body: s.body }, options)
       else if (s.kind === 'update') update.mutate({ params: { path: { id: initial!.id } }, body: s.body as never }, options)
