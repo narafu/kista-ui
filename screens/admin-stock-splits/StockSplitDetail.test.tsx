@@ -16,7 +16,7 @@ const pending: SplitApplication = {
   strategyId: 'st1', accountId: 'a1', accountNickname: '메인', ownerNickname: '홍길동', broker: 'MERITZ', strategyType: 'INFINITE', status: 'PENDING',
   before: { holdings: 117, avgPrice: 100.01, closingPrice: 110 },
   computed: { holdings: 234, avgPrice: 50.01, closingPrice: 55, fraction: 0 },
-  applied: null, brokerQuantity: 234, blockedReason: null, reasonRequiredMessage: null, cashInLieu: null, appliedAt: null,
+  applied: null, brokerQuantity: 234, blockedReason: null, reasonRequiredMessage: null, closedTradeDates: [], cashInLieu: null, appliedAt: null,
 }
 const applied: SplitApplication = {
   ...pending, status: 'APPLIED', computed: null, brokerQuantity: null, applied: { holdings: 234, avgPrice: 50.01, closingPrice: 55 }, appliedAt: '2027-02-10T01:00:00Z',
@@ -50,7 +50,7 @@ describe('StockSplitDetail', () => {
 
     expect(await screen.findByText('반영 완료')).toBeInTheDocument()
     expect(posts()).toHaveLength(1)
-    expect(posts()[0].body).toEqual({ strategyId: 'st1', expectedBefore: pending.before, holdings: 234, avgPrice: 50.01, closingPrice: 55, cashInLieu: null, reason: null })
+    expect(posts()[0].body).toEqual({ strategyId: 'st1', expectedBefore: pending.before, expectedClosedTradeDates: [], holdings: 234, avgPrice: 50.01, closingPrice: 55, cashInLieu: null, reason: null })
     expect(toast.success).toHaveBeenCalledWith('주식분할을 반영했습니다')
     expect(screen.queryByRole('button', { name: '반영' })).not.toBeInTheDocument()
   })
@@ -76,6 +76,32 @@ describe('StockSplitDetail', () => {
     expect(await screen.findByText('분할 전 체결 보정을 확인하세요.')).toBeInTheDocument()
     await user.click(await applyButton())
     expect(await screen.findByText('사유를 입력하세요.')).toBeInTheDocument()
+  })
+
+  it('마감 리포트 없이 닫을 거래일을 카드·확인창에 보이고 요청에 싣는다', async () => {
+    const closedTradeDates = ['2027-02-08', '2027-02-09']
+    const done = { ...applied, closedTradeDates }
+    const { user, posts, current } = setup({ ...pending, closedTradeDates, reasonRequiredMessage: '그날 체결을 입력값에 포함하세요.' }, {
+      'POST /api/admin/stock-splits/{id}/applications': () => { current.app = done; return done },
+    })
+    expect(await screen.findByText('마감 리포트 없이 닫을 거래일: 2027. 2. 8., 2027. 2. 9.')).toBeInTheDocument()
+    await user.type(screen.getByLabelText('사유'), '체결 포함 확인')
+    await user.click(await applyButton())
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('2027. 2. 8., 2027. 2. 9. 거래일은 마감 리포트 없이 닫습니다.')
+    await user.click(await confirmButton())
+    expect(await screen.findByText(/2027\. 2\. 8\., 2027\. 2\. 9\. 거래일은 마감 리포트 없이 닫았습니다/)).toBeInTheDocument()
+    expect(posts()[0].body).toMatchObject({ expectedClosedTradeDates: closedTradeDates })
+  })
+
+  it('확인창을 열기 전에 닫을 거래일이 새로 생겼으면 확인창 대신 새 값을 보인다', async () => {
+    const { user, current, posts } = setup(pending)
+    await applyButton()
+    current.app = { ...pending, closedTradeDates: ['2027-02-09'] }
+    await user.click(await applyButton())
+
+    expect(await screen.findByText('마감 리포트 없이 닫을 거래일: 2027. 2. 9.')).toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(posts()).toHaveLength(0)
   })
 
   it('막힌 전략은 서버 이유만 보이고 반영할 수 없다', async () => {

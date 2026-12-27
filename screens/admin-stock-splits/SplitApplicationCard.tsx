@@ -11,7 +11,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
 import { $api } from '@shared/api/client'
 import { isMockBroker, type Schema } from '@shared/lib/api-schema'
-import { fmtDateTime, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
+import { fmtDate, fmtDateTime, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { Badge } from '@shared/ui/Badge'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
@@ -23,6 +23,7 @@ import { useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
 import { needsReason, type SplitApplication } from './splitApplication'
 
 const usd = (v: number | null | undefined) => (v == null ? '-' : `$${fmtUsd(v)}`)
+const closedDatesText = (app: SplitApplication) => app.closedTradeDates.map(fmtDate).join(', ')
 const APPLICATIONS_PATH = '/api/admin/stock-splits/{id}/applications'
 // 반영과 끝수 대금은 원장과 감사 로그도 바꾼다
 const INVALIDATES = ['/api/admin/accounts', '/api/admin/logs']
@@ -33,7 +34,7 @@ type Ledger = Schema<'SplitLedgerValues'>
 type Refresh = () => Promise<SplitApplication | undefined>
 
 // 입력값이 딛고 선 서버 값 — 이 값이 바뀌면 옛 입력을 쓰지 않는다
-const basisOf = (app: SplitApplication) => JSON.stringify([app.status, app.before, app.computed, app.blockedReason, app.reasonRequiredMessage])
+const basisOf = (app: SplitApplication) => JSON.stringify([app.status, app.before, app.computed, app.blockedReason, app.reasonRequiredMessage, app.closedTradeDates])
 
 // 값 세 줄(수량·평단·종가)의 이름과 표시 — 카드 본문과 확인창이 함께 쓴다
 const ROWS = [
@@ -155,6 +156,7 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
   const [confirming, setConfirming] = useState(false)
   const [checking, setChecking] = useState(false)
   const { computed, brokerQuantity } = app
+  const closedDates = closedDatesText(app)
   const form = useAppForm({
     schema: applySchema(app),
     defaultValues: {
@@ -166,8 +168,8 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
     },
     mutation: closeOnError(mutation, () => setConfirming(false)),
     toPayload: (v): ApplyRequest => ({
-      // 화면이 본 원장 — 서버가 잠근 뒤 최신 원장과 다르면 거절한다
-      strategyId: app.strategyId, expectedBefore: app.before, holdings: v.holdings!, avgPrice: v.avgPrice, closingPrice: v.closingPrice, cashInLieu: v.cashInLieu, reason: v.reason || null,
+      // 화면이 본 원장과 리포트 없이 닫을 거래일 — 서버가 잠근 뒤 다시 계산한 값과 다르면 거절한다
+      strategyId: app.strategyId, expectedBefore: app.before, expectedClosedTradeDates: app.closedTradeDates, holdings: v.holdings!, avgPrice: v.avgPrice, closingPrice: v.closingPrice, cashInLieu: v.cashInLieu, reason: v.reason || null,
     }),
     successMessage: '주식분할을 반영했습니다',
   })
@@ -180,7 +182,7 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
     setChecking(false)
     if (!latest) toast.error('최신 원장을 확인하지 못했습니다. 잠시 후 다시 시도해주세요.')
     // 값이 바뀌었으면 이 폼은 새 값으로 다시 마운트된다
-    else if (basisOf(latest) !== basisOf(app)) toast.info('원장이 바뀌어 최신 값을 불러왔습니다. 다시 확인하세요.')
+    else if (basisOf(latest) !== basisOf(app)) toast.info('반영할 내용이 바뀌어 최신 값을 불러왔습니다. 다시 확인하세요.')
     else setConfirming(true)
   })
   const values = useWatch({ control }) as { holdings: number | null; avgPrice: number | null; closingPrice: number | null; cashInLieu: number | null }
@@ -210,7 +212,12 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
       </div>
 
       {brokerMismatch && <p role="status" className="rounded-lg bg-warn-bg p-3 text-sm text-warn">{brokerMismatch} 증권사가 분할을 아직 반영하지 않았을 수 있습니다.</p>}
-      {app.reasonRequiredMessage && <p className="rounded-lg bg-warn-bg p-3 text-sm text-warn">{app.reasonRequiredMessage}</p>}
+      {(app.reasonRequiredMessage || closedDates) && (
+        <div className="space-y-1 rounded-lg bg-warn-bg p-3 text-sm text-warn">
+          {app.reasonRequiredMessage && <p>{app.reasonRequiredMessage}</p>}
+          {closedDates && <p>마감 리포트 없이 닫을 거래일: {closedDates}</p>}
+        </div>
+      )}
 
       <div className="grid gap-4 border-t border-border pt-4 lg:grid-cols-[minmax(12rem,1fr)_2fr]">
         <FormField
@@ -244,6 +251,7 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
               <span key={key} className="block tabular-nums text-foreground">{label} {text(app.before[key])} → {text(values[key])}</span>
             ))}
             {values.cashInLieu != null && <span className="block tabular-nums text-foreground">끝수 대금 {usd(values.cashInLieu)}</span>}
+            {closedDates && <span className="block text-warn">{closedDates} 거래일은 마감 리포트 없이 닫습니다.</span>}
             {brokerMismatch && <span className="block text-warn">{brokerMismatch}</span>}
             <span className="mt-2 block">반영하면 되돌릴 수 없습니다.</span>
           </>
@@ -268,6 +276,7 @@ function AppliedBody({ app, target, mutation }: { app: SplitApplication; target:
       <Values rows={[['반영 전', app.before], ['반영한 값', app.applied]]} />
       <p className="text-sm text-muted-foreground">
         {app.appliedAt && `${fmtDateTime(app.appliedAt)}에 반영했습니다. `}
+        {closedDatesText(app) && `${closedDatesText(app)} 거래일은 마감 리포트 없이 닫았습니다. `}
         {app.cashInLieu != null && `끝수 대금 ${usd(app.cashInLieu)}을 더했습니다.`}
       </p>
       {app.cashInLieu == null && <CashInLieuForm app={app} target={target} mutation={mutation} />}
