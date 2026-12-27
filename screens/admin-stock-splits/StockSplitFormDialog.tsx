@@ -32,7 +32,7 @@ export function StockSplitFormDialog({ split, open, onClose }: Props) {
       open={open}
       onClose={onClose}
       title={split ? `${split.ticker} 분할 확정` : '주식분할 등록'}
-      description={`1주가 2주로 나뉘면 이전 1, 이후 2를 입력하세요. 병합은 반대로 입력하세요.${split?.status === 'DISMISSED' ? ' 확정하면 반영할 때까지 이 종목의 주문이 다시 막힙니다.' : ''}`}
+      description={`1주가 2주로 나뉘면 이전 1, 이후 2를 입력하세요. 병합은 반대로 입력하세요.${split?.status === 'DISMISSED' ? ' 확정하면 분할이 발효한 뒤부터 반영할 때까지 이 종목의 주문이 막힙니다.' : ''}`}
     >
       {(close) => <StockSplitForm split={split} onDone={close} />}
     </FormDialog>

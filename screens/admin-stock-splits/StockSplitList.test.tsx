@@ -55,7 +55,7 @@ describe('StockSplitList', () => {
     await screen.findByRole('table')
     expect(table().getAllByRole('button').map((b) => b.textContent)).toEqual(['다시 확정'])
     await userEvent.click(table().getByRole('button', { name: /다시 확정/ }))
-    expect(await screen.findByRole('dialog')).toHaveTextContent('확정하면 반영할 때까지 이 종목의 주문이 다시 막힙니다.')
+    expect(await screen.findByRole('dialog')).toHaveTextContent('확정하면 분할이 발효한 뒤부터 반영할 때까지 이 종목의 주문이 막힙니다.')
   })
 
   it('해제는 확인한 뒤에 보낸다', async () => {
