@@ -19,6 +19,7 @@ export type RangeKey = (typeof EQUITY_CURVE_RANGES)[number]
 interface Props {
   // 곡선 조회 실패 — 제목·토글은 남겨 사이클 성과 타입 필터를 계속 쓸 수 있게 하고 본문만 오류로 바꾼다
   failed: boolean
+  error?: unknown
   rows: NormalizedRow[]
   // 기간·타입 변경 직후 새 데이터 도착 전까지 이전 차트를 보여주는 중(placeholderData)
   stale: boolean
@@ -31,6 +32,7 @@ interface Props {
 
 export function EquityCurveChart({
   failed,
+  error,
   rows,
   stale,
   range,
@@ -43,8 +45,8 @@ export function EquityCurveChart({
   const rangeOptions = EQUITY_CURVE_RANGES.map((value) => ({ value, label: labelOf('dateRangePresets', value) }))
   return (
     <Surface size="flush" className="flex flex-col gap-4 overflow-hidden py-4 text-sm">
-      <div className="px-4 pb-3">
-        <div className="flex flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
+      <div className="flex flex-col items-start gap-4 px-4 pb-3">
+        <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-center sm:justify-between">
           <div>
             <div className="flex items-center gap-2"><SectionTitle>누적 자산 추이</SectionTitle><RefreshingStatus active={stale} /></div>
             {/* 위 KPI는 금액($)이라 같은 화면의 지수를 금액이나 수익률로 읽기 쉽다 — 무엇을 100으로 뒀고 무엇이 움직이는지 적는다 */}
@@ -65,7 +67,7 @@ export function EquityCurveChart({
         />
       </div>
       {failed ? (
-        <div className="px-4 pb-4"><SectionError bare /></div>
+        <div className="px-4 pb-4"><SectionError frame="inset" error={error} /></div>
       ) : (
         <div aria-busy={stale} className="px-2 pb-4 sm:px-6 sm:pb-6">
           <EquityLineChart rows={rows} title="누적 자산 추이" height="lg" />

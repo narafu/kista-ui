@@ -17,7 +17,7 @@ import { StrategyTypeSection } from './sections/StrategyTypeSection'
 import { StrategyTickerSection } from './sections/StrategyTickerSection'
 import { SeedInputSection } from './sections/SeedInputSection'
 import { ReadOnlySeedSection } from './sections/ReadOnlySeedSection'
-import { CycleSeedSection } from './sections/CycleSeedSection'
+import { CycleSeedSection } from '@domains/strategy/ui/CycleSeedSection'
 import { DivisionCountSection } from './sections/DivisionCountSection'
 import { VrSettingsSection } from './sections/VrSettingsSection'
 import { InitialHoldingsSection } from './sections/InitialHoldingsSection'
@@ -73,19 +73,21 @@ function InfiniteBranch({ model, reinvestPercentError }: { model: Model; reinves
   // 칸 검증(zod·서버 400)이 먼저, 없으면 서버 사전 검증 사유
   const cycleReinvestPercentError = (errors as Partial<Record<string, { message?: string }>>).cycleReinvestPercent?.message ?? reinvestPercentError
   return (
-    <CycleSeedSection
-      cycleAutoStart={values.cycleAutoStart}
-      setCycleAutoStart={(v) => setValue('cycleAutoStart', v)}
-      cycleReinvestPercent={values.cycleReinvestPercent}
-      setCycleReinvestPercent={(r) => {
-        setValue('cycleReinvestPercent', r)
-        // 이미 뜬 칸 오류만 다시 검사한다(제출 전에 새로 띄우지 않는다)
-        if (getFieldState('cycleReinvestPercent').error) void trigger('cycleReinvestPercent')
-      }}
-      cycleReinvestPercentError={cycleReinvestPercentError}
-      cycleReinvestPercentRef={cycleReinvestPercentRef}
-      loading={model.form.isPending}
-    />
+    <div className="pt-[18px]">
+      <CycleSeedSection
+        cycleAutoStart={values.cycleAutoStart}
+        setCycleAutoStart={(v) => setValue('cycleAutoStart', v)}
+        cycleReinvestPercent={values.cycleReinvestPercent}
+        setCycleReinvestPercent={(r) => {
+          setValue('cycleReinvestPercent', r)
+          // 이미 뜬 칸 오류만 다시 검사한다(제출 전에 새로 띄우지 않는다)
+          if (getFieldState('cycleReinvestPercent').error) void trigger('cycleReinvestPercent')
+        }}
+        cycleReinvestPercentError={cycleReinvestPercentError}
+        cycleReinvestPercentRef={cycleReinvestPercentRef}
+        loading={model.form.isPending}
+      />
+    </div>
   )
 }
 

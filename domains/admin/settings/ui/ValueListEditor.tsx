@@ -71,7 +71,7 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
       <div className="grid grid-cols-[1fr_auto]">
         <div className="space-y-1.5">
           {suggestions.map((value, index) => (
-            <div key={value} className="flex min-h-11 items-center gap-3 rounded-l-md border border-r-0 border-border bg-background pl-3">
+            <div key={value} className="flex min-h-11 items-center gap-3 rounded-l-lg border border-r-0 border-border bg-background pl-3">
               <Checkbox
                 ref={index === 0 ? inputRef : undefined}
                 checked={isAllowed(value)}
@@ -98,7 +98,7 @@ function ValueChecklist<T extends string | number>({ label, field, error, sugges
           className="gap-1.5"
         >
           {suggestions.map((value) => (
-            <div key={value} className="flex min-h-11 items-center rounded-r-md border border-l-0 border-border bg-background px-3">
+            <div key={value} className="flex min-h-11 items-center rounded-r-lg border border-l-0 border-border bg-background px-3">
               <RadioGroupItem value={value} disabled={!isAllowed(value)} aria-label={`${nameOf(value)} 기본값`} />
             </div>
           ))}
@@ -165,7 +165,7 @@ function ValueInputList<T extends string | number>({ id, label, field, error, in
           className="gap-1.5"
         >
           {field.allowedValues.map((value) => (
-            <div key={String(value)} className="flex h-[46px] items-center gap-2 rounded-l-md border border-r-0 border-border bg-background pl-2">
+            <div key={String(value)} className="flex h-[46px] items-center gap-2 rounded-l-lg border border-r-0 border-border bg-background pl-2">
               <RadioGroupItem value={value} aria-label={`${String(value)}${unit ?? ''} 기본값`} />
               <span className="min-w-0 flex-1 truncate font-mono text-sm">{String(value)}</span>
               {unit && <span aria-hidden className="pr-2 text-xs font-semibold text-muted-foreground">{unit}</span>}
@@ -174,7 +174,7 @@ function ValueInputList<T extends string | number>({ id, label, field, error, in
         </RadioGroup>
         <div className="space-y-1.5">
           {field.allowedValues.map((value) => (
-            <div key={String(value)} className="flex h-[46px] items-center rounded-r-md border border-l-0 border-border bg-background pr-2 pl-2">
+            <div key={String(value)} className="flex h-[46px] items-center rounded-r-lg border border-l-0 border-border bg-background pr-2 pl-2">
               <IconButton
                 aria-label={`${String(value)}${unit ?? ''} 삭제`}
                 onClick={() => deleteValue(value)}
@@ -198,9 +198,7 @@ function ValueInputList<T extends string | number>({ id, label, field, error, in
             maxLength={100}
             aria-label={`${label} 추가`}
             aria-describedby={unit ? unitId : undefined}
-            // 옆의 읽기 전용 값(FieldEditor h-8)과 같은 높이 — 관리자 화면을 정리할 때 함께 정한다
-            // eslint-disable-next-line no-restricted-syntax
-            className={unit ? 'h-8 pr-10' : 'h-8'}
+            className={unit ? 'pr-10' : undefined}
             aria-invalid={Boolean(inputError || error)}
             onChange={(event) => {
               setRaw(event.target.value)
@@ -214,7 +212,7 @@ function ValueInputList<T extends string | number>({ id, label, field, error, in
             }}
           />
         </InputWithUnit>
-        <Button type="button" variant="outline" size="icon" className="size-11" aria-label={`${label} 추가 확정`} onClick={addValue}>
+        <Button type="button" variant="outline" size="icon-lg" aria-label={`${label} 추가 확정`} onClick={addValue}>
           <Plus />
         </Button>
       </div>

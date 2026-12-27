@@ -1,6 +1,5 @@
 'use client'
 
-import { Zap, Activity } from 'lucide-react'
 import { Surface } from '@shared/ui/Surface'
 import { Input } from '@/components/ui/input'
 import { Label } from '@/components/ui/label'
@@ -10,26 +9,35 @@ import { AmountInput } from '@shared/ui/AmountInput'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { amountFieldProps } from '@shared/ui/form/amountFieldProps'
+import { useFieldRef } from '@shared/ui/form/useFieldRef'
+import { fmtDate } from '@shared/lib/format'
 import { useFieldArray } from 'react-hook-form'
 import type { BacktestType } from '@domains/strategy/backtest/model/types'
-import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { ChoiceButton } from '@domains/strategy/ui/VrFieldControls'
+import { CycleSeedSection } from '@domains/strategy/ui/CycleSeedSection'
+import { ReadOnlyBox } from '@domains/strategy/ui/ReadOnlyBox'
+import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
+import { StrategyTypeCards } from '@domains/strategy/ui/StrategyTypeCards'
 import type { UseBacktestFormResult } from './model/useBacktestForm'
 import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import { DcaBacktestRules } from './DcaBacktestRules'
 import { VrBacktestSettings } from './VrBacktestSettings'
-import { GROUP_LABEL_CLASS } from './fieldLabelClasses'
 
 interface Props {
   backtest: UseBacktestFormResult
 }
 
 const TO_HINT_ID = 'backtestTo-hint'
+const HOLDINGS_HINT_ID = 'backtestHoldings-hint'
+
+function joinIds(...ids: (string | undefined)[]) {
+  return ids.filter(Boolean).join(' ')
+}
 
 export function BacktestForm({ backtest }: Props) {
-  const { labelOf } = useMeta()
   const { form, values, options, meta } = backtest
   const disabled = form.isPending
+  // FormField 밖에서 그리는 칸 — 막힌 제출·서버 400의 포커스를 받는다
+  const reinvestPercentRef = useFieldRef(form.control, 'cycleReinvestPercent')
   // 규칙 목록은 필드 배열 — 추가·수정·삭제 뒤 제출한 폼이면 다시 검증해 "규칙 0개" 오류가 따라간다
   const dcaRules = useFieldArray({ control: form.control, name: 'dcaRules' })
   const dcaEditing = useDcaRuleEditor({
@@ -52,48 +60,33 @@ export function BacktestForm({ backtest }: Props) {
 
   return (
     // overflow-clip — hidden과 달리 스크롤 상자를 만들지 않아 아래 실행 버튼 줄이 화면 아래에 붙는다
-    <Surface size="flush" className="flex flex-col gap-4 overflow-clip pt-4 text-sm">
-      <form ref={backtest.formRef} onSubmit={form.submit} noValidate className="flex flex-col gap-5 px-4 pt-6">
+    <Surface size="flush" className="flex flex-col gap-4 overflow-clip pt-4 text-sm sm:pt-6">
+      <form ref={backtest.formRef} onSubmit={form.submit} noValidate className="flex flex-col gap-5 px-4">
         <div>
-          <Label id="backtestTypeLabel" className={GROUP_LABEL_CLASS}>매매 전략</Label>
-          <div role="group" aria-labelledby="backtestTypeLabel" className="grid grid-cols-2 gap-2.5">
-            {meta.strategyTypes.map((t) => {
-              const selected = values.type === t.code
-              const singleTicker = (t.availableTickers?.length ?? 0) <= 1
-              return (
-                <SelectionCard
-                  key={t.code}
-                  selected={selected}
-                  onClick={() => backtest.setType(t.code as BacktestType)}
-                  disabled={disabled}
-                  className="flex items-center gap-2 rounded-lg px-[14px] py-4"
-                >
-                  <span className={selected ? 'size-4 shrink-0 text-selection-fg' : 'size-4 shrink-0 text-muted-foreground'}>
-                    {singleTicker ? <Activity size={16} /> : <Zap size={16} />}
-                  </span>
-                  <span className="text-sm font-[800]">{labelOf('strategyTypes', t.code)}</span>
-                </SelectionCard>
-              )
-            })}
-          </div>
+          <StrategyFieldLabel>매매 전략</StrategyFieldLabel>
+          <StrategyTypeCards types={meta.strategyTypes} value={values.type} onSelect={(code) => backtest.setType(code as BacktestType)} disabled={disabled} />
         </div>
 
         <div>
           <Label className="mb-2">종목</Label>
-          <Select
-            items={options.availableTickers.map((code) => ({ value: code, label: code }))}
-            value={options.ticker}
-            onValueChange={(value) => { if (value) form.setValue('ticker', value) }}
-          >
-            <SelectTrigger aria-label="종목" className="w-full" disabled={disabled || options.availableTickers.length <= 1}>
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {options.availableTickers.map((code) => (
-                <SelectItem key={code} value={code}>{code}</SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
+          {options.availableTickers.length <= 1 ? (
+            <ReadOnlyBox className="text-sm">{options.ticker || '-'}</ReadOnlyBox>
+          ) : (
+            <Select
+              items={options.availableTickers.map((code) => ({ value: code, label: code }))}
+              value={options.ticker}
+              onValueChange={(value) => { if (value) form.setValue('ticker', value) }}
+            >
+              <SelectTrigger aria-label="종목" className="w-full" disabled={disabled}>
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent>
+                {options.availableTickers.map((code) => (
+                  <SelectItem key={code} value={code}>{code}</SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+          )}
         </div>
 
         {/* 모바일은 날짜 입력 두 개를 한 줄에 두면 iOS 달력 값이 겹친다(벤치마크 화면과 같은 이유) — sm부터 나란히.
@@ -105,12 +98,12 @@ export function BacktestForm({ backtest }: Props) {
           </FormField>
           <FormField control={form.control} name="to" id="backtestTo" label="종료일" required>
             {(f) => (
-              <Input {...f} aria-describedby={[TO_HINT_ID, f['aria-describedby']].filter(Boolean).join(' ')}
+              <Input {...f} aria-describedby={joinIds(TO_HINT_ID, f['aria-describedby'])}
                 type="date" max={backtest.maxTo} disabled={disabled} />
             )}
           </FormField>
           {/* 미국장 일봉은 뉴욕 16:16(한국 아침 6시대)에 확정된다 — 그 전 날짜까지만 고를 수 있다 */}
-          <p id={TO_HINT_ID} className="-mt-1 text-xs text-muted-foreground sm:col-span-2">확정된 일봉은 {backtest.maxTo}까지입니다.</p>
+          <p id={TO_HINT_ID} className="-mt-1 text-xs text-muted-foreground sm:col-span-2">확정된 일봉은 {fmtDate(backtest.maxTo)}까지입니다.</p>
         </div>
 
         <FormField control={form.control} name="seed" id="backtestSeed" label="예수금">
@@ -124,6 +117,7 @@ export function BacktestForm({ backtest }: Props) {
           <FormField control={form.control} name="initialAvgPrice" id="backtestAvgPrice" label="평단가">
             {(f) => (
               <AmountInput {...amountFieldProps(f)}
+                describedBy={joinIds(f['aria-describedby'], HOLDINGS_HINT_ID)}
                 onChange={(v) => {
                   f.onChange(v)
                   // 수량 칸 오류는 평단가와의 짝으로 정해진다 — 평단가를 지우면 함께 사라지게 다시 본다
@@ -134,15 +128,17 @@ export function BacktestForm({ backtest }: Props) {
           </FormField>
           <FormField control={form.control} name="initialHoldings" id="backtestQuantity" label="수량">
             {(f) => (
-              <AmountInput {...amountFieldProps(f)} onChange={(v) => f.onChange(v !== null ? Math.round(v) : null)}
+              <AmountInput {...amountFieldProps(f)} describedBy={joinIds(f['aria-describedby'], HOLDINGS_HINT_ID)}
+                onChange={(v) => f.onChange(v !== null ? Math.round(v) : null)}
                 unit="주" disabled={disabled} />
             )}
           </FormField>
+          <p id={HOLDINGS_HINT_ID} className="col-span-2 -mt-1 text-xs text-muted-foreground">이미 보유한 상태로 시작할 때만 입력하세요.</p>
         </div>
 
         {values.type === 'INFINITE' && options.divisionCountOptions.length > 0 && (
           <div>
-            <Label id="backtestDivisionLabel" className={GROUP_LABEL_CLASS}>분할 수</Label>
+            <StrategyFieldLabel id="backtestDivisionLabel">분할 수</StrategyFieldLabel>
             <div role="group" aria-labelledby="backtestDivisionLabel" className="flex gap-2">
               {options.divisionCountOptions.map((n) => (
                 <SelectionCard
@@ -162,34 +158,16 @@ export function BacktestForm({ backtest }: Props) {
         {values.type === 'DCA' && <DcaBacktestRules backtest={backtest} editing={dcaEditing} />}
 
         {(values.type === 'INFINITE' || values.type === 'PRIVACY') && (
-          <div>
-            <Label id="backtestCycleSeedLabel" className={GROUP_LABEL_CLASS}>사이클 연속</Label>
-            <div role="group" aria-labelledby="backtestCycleSeedLabel" className="grid grid-cols-2 gap-2">
-              <ChoiceButton selected={values.cycleAutoStart} disabled={disabled} onClick={() => form.setValue('cycleAutoStart', true)}>
-                다음 사이클 이어가기
-              </ChoiceButton>
-              <ChoiceButton selected={!values.cycleAutoStart} disabled={disabled} onClick={() => form.setValue('cycleAutoStart', false)}>
-                연속 안 함
-              </ChoiceButton>
-            </div>
-            {values.cycleAutoStart && (
-              <FormField
-                control={form.control}
-                name="cycleReinvestPercent"
-                id="backtestReinvestPercent"
-                label="수익 재투자 비율"
-               
-                className="mt-3 space-y-2"
-                // 비율 안내는 이어가기를 고른 때만 — 연속 안 함이면 다음 사이클이 없다
-                hint="익절로 사이클이 끝난 뒤 다음 사이클에 넣을 수익 비율(0~100%) — 손실이면 비율과 무관하게 남은 금액으로 이어갑니다"
-              >
-                {(f) => (
-                  <AmountInput {...amountFieldProps(f)}
-                    unit="%" maxDecimals={0} placeholder="100" disabled={disabled} />
-                )}
-              </FormField>
-            )}
-          </div>
+          <CycleSeedSection
+            cycleAutoStart={values.cycleAutoStart}
+            setCycleAutoStart={(v) => form.setValue('cycleAutoStart', v)}
+            cycleReinvestPercent={values.cycleReinvestPercent}
+            setCycleReinvestPercent={(v) => form.setValue('cycleReinvestPercent', v, { shouldValidate: form.formState.isSubmitted })}
+            cycleReinvestPercentError={form.formState.errors.cycleReinvestPercent?.message}
+            cycleReinvestPercentRef={reinvestPercentRef}
+            loading={disabled}
+            hidePercentWhenOff
+          />
         )}
 
         {values.type === 'VR' && <VrBacktestSettings backtest={backtest} />}

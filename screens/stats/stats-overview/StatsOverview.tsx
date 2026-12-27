@@ -65,9 +65,10 @@ export function StatsOverview() {
         />
       ) : (
         <>
-          {summaryFailed ? <SectionError /> : summary && <StatsKpiRow summary={summary} currency={currency} />}
+          {summaryFailed ? <SectionError error={summaryQuery.error} /> : summary && <StatsKpiRow summary={summary} currency={currency} />}
           <EquityCurveChart
             failed={curveFailed}
+            error={curveQuery.error}
             rows={rows}
             stale={curveQuery.isPlaceholderData}
             range={range}

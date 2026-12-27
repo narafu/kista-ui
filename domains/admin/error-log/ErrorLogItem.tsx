@@ -1,5 +1,6 @@
 'use client'
 
+import { DisclosureSummary } from '@shared/ui/DisclosureSummary'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { AppErrorLog } from '@domains/admin/model/types'
 import { fmtDateTime } from '@shared/lib/format'
@@ -49,10 +50,7 @@ export function ErrorLogItem({ log, checked = false, onCheckedChange, disabled =
               스택 없이 저장된 로그(클라이언트 보고 등)는 대신 안내 */}
           {log.stackTrace?.trim() ? (
             <details className="group mt-1.5">
-              <summary className="cursor-pointer select-none text-sm font-medium text-muted-foreground list-none [&::-webkit-details-marker]:hidden flex items-center gap-1.5 hover:text-foreground">
-                <span aria-hidden className="transition-transform group-open:rotate-90">▸</span>
-                스택트레이스
-              </summary>
+              <DisclosureSummary className="font-medium">스택트레이스</DisclosureSummary>
               <pre className="mt-1 text-sm bg-muted/40 rounded p-2 overflow-x-auto whitespace-pre-wrap break-all">
                 {log.stackTrace}
               </pre>

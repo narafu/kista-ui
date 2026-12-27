@@ -11,7 +11,7 @@
   - 사용자에게 행동을 요청·안내하는 문장은 UI 관행대로 "~하세요."/"~해주세요."를 쓰되 역할로 나눈다. 입력 안내·검증 오류·다음 행동 안내는 "~하세요."(예: "별칭을 입력하세요."), 시스템 실패 뒤 재시도·재확인 요청은 "~해주세요."(예: "잠시 후 다시 시도해주세요.").
 - **토스트**: 호출부 인라인 토스트는 한 문장이면 마침표를 붙이지 않고(예: `'계좌를 추가했습니다'`), 두 문장 이상일 때만 문장마다 붙인다(예: `'복사에 실패했습니다. 코드를 직접 선택해 복사해주세요.'`).
   - 성공 토스트는 능동 "~했습니다"에 마침표 없이 쓴다(`successMessage` 포함). `$api` mutation의 실패 토스트 문구는 전역 `MutationCache`가 서버 `detail`로 띄운다.
-- **같은 사실을 두 곳 이상에서 설명할 때 열거 방식을 맞춘다**: 쉼표 나열과 가운뎃점(·) 나열을 같은 대상에 섞지 않고 항목 구성(개수·단어)도 일치시킨다 — 다이얼로그 설명과 보조 캡션이 같은 삭제 대상을 다르게 나열한 적이 있다(`DeleteAccountButton.tsx`).
+- **같은 사실을 두 곳 이상에서 설명할 때 열거 방식을 맞춘다**: 쉼표 나열과 가운뎃점(·) 나열을 같은 대상에 섞지 않고 항목 구성(개수·단어)도 일치시킨다 — 다이얼로그 설명과 보조 캡션이 같은 삭제 대상을 다르게 나열한 적이 있다. 한 파일 안이면 상수 하나를 함께 쓴다(`DeleteAccountButton`의 `DELETED_DATA`).
 - **같은 개념·행위는 한 플로우 안에서 하나의 용어로 통일한다**: "등록/추가", "재요청/재신청" 같은 동의어가 한 폼의 트리거 버튼·다이얼로그 제목·성공 토스트에서 다르게 쓰이기 쉽다 — 폼을 만들거나 고칠 때 세 곳의 동사가 일치하는지 확인한다.
   - 코드에 "의도적으로 다름" 주석이 있으면 통일하지 않고, 그 경계 안의 진짜 자기모순(관리자 화면 안에서 자기 버튼과 다른 단어)만 고친다. 새 분리가 필요하면 이유를 주석으로 남긴다.
 - **새 카피를 쓰기 전에 기존 문구를 grep한다**(`git grep -n "<키워드>" -- '*.tsx'`): 같은 개념의 문구가 있으면 재사용한다. 좁은 화면·도메인 단위로만 비교하면 역할이 다른 정당한 차이를 "불일치"로 오판하기 쉬우니 앱 전역 grep으로 실제 다수 패턴을 확인한 뒤 고친다.
@@ -105,8 +105,10 @@
 - **외부에 바로 영향을 주는 버튼은 `ConfirmDialog`를 거친다**: 증권사 주문 취소, 전략 일시중지·재개처럼 누르는 즉시 증권사·서버 상태가 바뀌는 버튼. 확인 문구에 대상과 건수(예: "매수 2건")를 적는다.
 - **disabled 버튼 툴팁**: wrapper `div` + `group-hover`.
 - **선택형 카드는 `SelectionCard`**(전략 등록·수정, 알림 수단, 테마, 백테스트 폼): 선택은 테두리로만 표시한다. 체크 배지는 시각적으로 과하다는 사용자 피드백으로 없앴다.
+- **`<details>`의 여닫는 줄은 `DisclosureSummary`**(전략 폼 "고급 설정", 오류 로그 "스택트레이스"): 화살표·포커스 링·모바일 40px 높이가 들어 있다. `<details>`에 `group`을 준다.
 - **세그먼트 셋은 의미로 고른다**: 값 선택 `SegmentedToggle`, 같은 화면 안 내용 전환 `SegmentedTabs`, 라우트 이동 `SectionTabBar`. 균등 분할은 `className="grid grid-cols-N"`, 버튼 크기는 `itemClassName`. 시각은 `segmentedStyles.ts` 상수를 공유하고 활성 클래스를 손으로 다시 쓰지 않는다. 화면마다 `ModeButton`류를 다시 만들지 않는다. "선택 없음"은 센티널 값으로 매핑한다(`StrategyTypeFilterToggle`). `SectionTabBar`는 페이지가 바뀌는 링크라 WAI-ARIA tabs가 아니다.
 - **구역**: 카드 셸은 `Surface`(`default` 설정·폼 / `compact` 목록·차트·요약 / `flush` 가장자리까지), 구역 제목은 `SectionTitle`(className에 크기·굵기·색을 덮지 않는다 — 손수 두는 예외는 상태색 "위험 구역", 계좌 등록 단계 제목, sr-only, ref·id로 포커스·연결하는 제목, 폼 안 하위 구역의 h3). 로딩·실패·빈 상태는 `AsyncSection`·`DataList`(카드 안에서 자리를 유지하려면 `AsyncSection`의 `fallbackClassName`에 높이를 준다).
+- **카드 안의 `SectionError`는 `frame="inset"`**: 기본값은 자체 카드를 둘러 `Surface` 안에서 카드가 두 겹이 된다. `AsyncSection`은 `fallbackClassName`을 주면 틀을 뺀다.
 - **`SectionError` "다시 시도"는 마운트된 error 쿼리만 다시 받는다**: React Query 밖의 실패(서버 prop 등)에 쓰면 버튼이 아무것도 하지 않는다. mutation에는 쓰지 않는다.
 - **금액**: 사용자 자신의 금액(예수금·평가금·손익·원금·시드·VR V/pool·적립·인출액)은 `Amount`로 그린다. "금액 감추기" 설정을 따른다. 주당 가격·시세·퍼센트·백테스트 결과는 가리지 않는다.
   - 링크·버튼 안과 차트 툴팁은 `revealable={false}`(버튼 중첩 불가, 툴팁은 포인터가 떠나면 사라진다). `Amount`가 못 그리는 축약·`title` 문자열만 `useAmountHiddenPreference().masked` + `maskAmount`로 가린다.
@@ -116,9 +118,9 @@
 - **월·연 선택**: 네이티브 `<input type="month">`는 데스크탑 사파리가 지원하지 않아 `YearMonthSelect`·`YearSelect`를 쓴다. 미래 월이 필요하면 `maxYear`를 넘긴다(가계부 조회 기간·일괄 등록 대상 월은 `lastSelectableYear(today)` = 내년). 월 단위 교차 제약(from ≤ to)은 소비자가 `onValueChange`에서 맞춘다(`BenchmarkFilterBar`).
 - **삭제 실행 취소**: 서버가 복구(`…/{id}/restore`)를 주는 삭제는 확인 없이 지우고 `deleteWithUndo`·`toastUndoableDelete`로 토스트에 "실행 취소"를 단다. 두 mutation은 행이 아니라 목록·매니저에 둔다(토스트가 행보다 오래 산다). 다건은 부분 실패여도 지운 건은 되돌린다.
 - **CSV 내보내기는 `CsvExportLink` + `csvExportHref`**: 목록 조회 쿼리 객체를 그대로 넣어 목록과 파일 조건이 갈리지 않게 한다. 링크를 그대로 따라가면 만료 AT의 401이 JSON 파일로 저장된다.
-- **차트**: recharts는 `shared/ui/chart`만 import한다(`PrivacyBaseChartInner`·`FearGreedGauge` 제외). 차트 하나를 위한 prop을 `ChartFrame`에 넣지 않고 `xAxis`·`yAxis`·`tooltip` 덮어쓰기로 푼다 지연 로딩 차트는 `dynamic()` 안쪽 파일만 이 폴더를 import한다.
+- **차트**: 축·툴팁·크기는 `shared/ui/chart`의 `ChartFrame`(자산 곡선은 `EquityLineChart`)이 그리고, 화면은 `recharts`에서 안에 넣을 계열(`Line`·`Area`·`Bar`)만 가져온다. 패널 셋을 잇는 `PrivacyBaseChartInner`만 직접 조립한다. 차트 하나를 위한 prop을 `ChartFrame`에 넣지 않고 `xAxis`·`yAxis`·`tooltip` 덮어쓰기로 푼다. 지연 로딩 차트는 `dynamic()` 안쪽 파일만 `recharts`와 이 폴더를 import한다.
 - **목록 필터 상태는 URL에 둔다**: 키 하나는 `useUrlState`, 기간+커스텀 날짜는 `useUrlRange(prefix)`(한 화면에 목록이 여럿이면 prefix로 키를 나눈다). 그 순간만 의미 있는 상태(펼침·선택·열림)는 `useState`. JS 분기는 `shared/lib/breakpoints.ts` 상수(Tailwind `sm`·`lg`·`xl`과 같은 값)를 쓴다.
-- **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 필터·각주는 `DataList` 밖에 둔다.
+- **`DataList` 모바일 카드는 컬럼의 `mobile` 역할**(`title`·`titleBadge`·`badge`·기본 라벨-값·`hidden`)로만 정한다 — 카드 마크업을 따로 쓰는 탈출구는 없다. 행을 펼쳐 하위 표를 보이는 목록(관리자 계좌 현황·P 매매표)만 `DataList`를 쓰지 않고 표와 카드를 직접 그린다. 필터·각주는 `DataList` 밖에 둔다.
 - **표**: `DataList`를 쓰는 표는 정렬·열 폭을 `DataList`가 한다. 아직 전환하지 않은 표는 `TableHeadCell`·`TableDataCell`을 짝으로 쓰고 다음을 따른다.
   - 헤더·셀은 금액·수량을 포함해 전부 가운데 정렬이다 — `text-right`/`text-left`로 덮지 않는다. 이유: 사용자 결정 — 열 간격을 고르게 하려고 자릿수 어긋남은 감수한다.
   - 숫자 셀은 `tabular-nums whitespace-nowrap`. 열 폭은 `<table>`에 `evenColumnsClass(n)`으로 균등 분배한다(안 주면 남는 폭이 긴 한 열로 몰린다). 내용 폭만 쓸 열(아이콘·체크박스)은 헤더에 `w-px`를 주고 n에서 뺀다. 퍼센트로 고정한 `BenchmarkComparisonSummary`는 예외.

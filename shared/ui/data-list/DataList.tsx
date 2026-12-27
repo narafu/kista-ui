@@ -121,7 +121,8 @@ function MobileCard<T>({ row, columns, grouped }: { row: T; columns: DataListCol
 
 /** 컬럼 정의 하나로 lg 이상 표와 lg 미만 카드, 로딩·실패·빈 상태, 더 보기를 그린다. */
 export function DataList<T>({ label, rows, columns, rowKey, isLoading, isError, error, errorMessage, empty, sort, groupBy, loadMore, tableClassName }: Props<T>) {
-  const fallback = asyncFallback({ isLoading, isError, error, errorMessage, isEmpty: rows.length === 0, empty })
+  // 목록은 늘 카드 안에 놓인다 — 실패 표시가 자체 카드를 그려 두 겹이 되지 않게 여백만 준다
+  const fallback = asyncFallback({ isLoading, isError, error, errorMessage, isEmpty: rows.length === 0, empty, fallbackClassName: isError && !isLoading ? 'px-4 py-10' : undefined })
   if (fallback) return fallback
 
   const groups = groupBy ? groupConsecutiveBy(rows, groupBy.key) : [{ key: '', items: rows }]

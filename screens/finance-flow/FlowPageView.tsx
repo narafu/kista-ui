@@ -21,6 +21,7 @@ export function FlowPageView({ type }: { type: FlowType }) {
     categoryTree,
     isCategoriesLoading,
     isCategoriesError,
+    categoriesError,
     isPeriodPending,
   } = useFinanceFlowData(type)
 
@@ -53,6 +54,7 @@ export function FlowPageView({ type }: { type: FlowType }) {
         period={period}
         isLoading={isPeriodPending || isCategoriesLoading}
         isError={isCategoriesError}
+        error={categoriesError}
         onCategorySelect={handleCategorySelect}
         isKnownCategory={(categoryId) => categoryIndex.has(categoryId)}
       />
@@ -73,6 +75,7 @@ export function FlowPageView({ type }: { type: FlowType }) {
           period={period}
           isLoading={isPeriodPending || isCategoriesLoading}
           isError={isCategoriesError}
+          error={categoriesError}
           categoryPath={categoryPath}
           onCategoryPathChange={setCategoryPath}
           memoQuery={memoQuery}

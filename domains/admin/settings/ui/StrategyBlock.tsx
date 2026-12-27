@@ -42,7 +42,7 @@ export function StrategyBlock({ control, strategy, label, summary, hasError, chi
         </div>
       )}
       {expanded && (
-        <div id={panelId} className="mb-3 rounded-md border border-border bg-muted/30 px-3 sm:px-4">
+        <div id={panelId} className="mb-3 rounded-lg border border-border bg-muted/30 px-3 sm:px-4">
           {children}
         </div>
       )}

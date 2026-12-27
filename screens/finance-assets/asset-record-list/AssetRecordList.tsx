@@ -37,7 +37,7 @@ const EMPTY_CATEGORIES: FinanceCategory[] = []
 const EMPTY_CLOSINGS: MonthlyClosing[] = []
 
 export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: Props) {
-  const { data, isLoading, isError } = $api.useQuery('get', '/api/finance/asset-snapshots', { params: { query: { month } } })
+  const { data, isLoading, isError, error } = $api.useQuery('get', '/api/finance/asset-snapshots', { params: { query: { month } } })
   const snapshots = useMemo(() => data?.items ?? [], [data])
   const categories = $api.useQuery('get', '/api/finance/categories', { params: { query: { type: 'ASSET' } } }).data?.items ?? EMPTY_CATEGORIES
   const monthlyClosings = $api.useQuery('get', '/api/finance/monthly-closings').data?.items ?? EMPTY_CLOSINGS
@@ -127,7 +127,7 @@ export function AssetRecordList({ month, categoryPath, onCategoryPathChange }: P
     return <LoadingRow />
   }
   if (isError && !data) {
-    return <SectionError message="자산 기록을 불러오지 못했습니다." />
+    return <SectionError message="자산 기록을 불러오지 못했습니다." error={error} />
   }
   if (snapshots.length === 0) {
     return <EmptyState message="선택한 달에 자산 기록이 없습니다. 자산 기록 등록 버튼으로 기록을 추가해보세요." />

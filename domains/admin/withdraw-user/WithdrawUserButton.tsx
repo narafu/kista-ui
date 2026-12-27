@@ -1,6 +1,6 @@
 'use client'
 
-import { useState } from 'react'
+import { useId, useState } from 'react'
 import { toast } from 'sonner'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { cn } from '@shared/lib/utils'
@@ -16,6 +16,7 @@ interface Props {
 
 export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) {
   const [open, setOpen] = useState(false)
+  const reasonId = useId()
   const mutation = $api.useMutation('delete', '/api/admin/users/{userId}', {
     // 탈퇴는 그 사용자의 계좌·거래·로그도 사라진다
     meta: { invalidates: ['/api/admin/dashboard/stats', '/api/admin/trades', '/api/admin/accounts', '/api/admin/logs'] },
@@ -30,7 +31,7 @@ export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) 
             // 본인 행은 영구 비활성(disabled), 처리 중에는 포커스 유실을 막기 위해 aria-disabled로 연다
             disabled={isSelf}
             aria-disabled={mutation.isPending}
-            aria-describedby={isSelf ? `self-withdraw-${userId}` : undefined}
+            aria-describedby={isSelf ? reasonId : undefined}
             onClick={blockTriggerWhile(mutation.isPending)}
             className={cn(buttonVariants({ variant: 'destructive', size: 'xs' }))}
           >
@@ -54,7 +55,7 @@ export function WithdrawUserButton({ userId, nickname, isSelf = false }: Props) 
         onSuccess={() => toast.success(`${nickname} 님을 탈퇴 처리했습니다`)}
       />
       {isSelf && (
-        <span id={`self-withdraw-${userId}`} className="sr-only">본인 계정은 탈퇴 처리할 수 없습니다</span>
+        <span id={reasonId} className="sr-only">본인 계정은 탈퇴 처리할 수 없습니다</span>
       )}
     </>
   )

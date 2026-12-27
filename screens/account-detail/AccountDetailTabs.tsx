@@ -15,12 +15,12 @@ interface Props {
 }
 
 export function AccountDetailTabs({ account }: Props) {
-  const { data, isError } = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
+  const { data, isError, error } = $api.useQuery('get', '/api/accounts/{accountId}/trading-cycles', { params: { path: { accountId: account.id } } })
   // 서버는 화면 폭을 모른다(undefined) — 첫 페인트는 두 배치를 모두 보내 CSS로 고르고, 폭을 알면 맞는 하나만 남긴다
   const isXl = useMediaQueryOrUnknown(XL_UP_QUERY)
 
   const summary = <AccountSummaryCard account={account} />
-  const strategies = <StrategyList accountId={account.id} strategies={data?.items as Strategy[] | undefined} isError={isError} />
+  const strategies = <StrategyList accountId={account.id} strategies={data?.items as Strategy[] | undefined} isError={isError} error={error} />
   const trades = <TradesTab accountId={account.id} />
 
   return (
