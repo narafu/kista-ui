@@ -1,7 +1,7 @@
 import { fireEvent, screen, waitFor, within } from '@testing-library/react'
 import { renderApp as render } from '@testing/renderApp'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it } from 'vitest'
 import type { DcaExecution } from '@domains/strategy/model/types'
 import { dcaExecution, dcaRule } from '@domains/strategy/model/fixtures'
 import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
@@ -22,6 +22,8 @@ function serve(items: DcaExecution[], { hasMore = false } = {}) {
 const table = () => within(screen.getByRole('region', { name: '회차별 실행 이력 표' }))
 // 첫 응답 전에는 표 대신 스켈레톤을 그린다
 const loaded = () => screen.findByRole('region', { name: '회차별 실행 이력 표' })
+
+afterEach(() => window.history.replaceState(null, '', '/')) // 필터는 주소에 남는다
 
 describe('DcaExecutionHistory', () => {
   it('더 보기는 hasMore일 때만 보이고 누르면 다음 페이지를 요청한다', async () => {
@@ -123,6 +125,33 @@ describe('DcaExecutionHistory', () => {
     await waitFor(() => expect(last().get('ruleKey')).toBe('a'))
     expect(last().get('direction')).toBe('SELL')
   }, 15000)
+
+  it('고른 필터는 주소에 남아 다시 열어도 유지되고, 전체를 고르면 지운다', async () => {
+    const { requests } = serve([row])
+    const { unmount } = render(<DcaExecutionHistory strategyId="d1" rules={[rule]} />)
+    await selectOption('방향', '매도')
+    await selectOption('규칙', '매일')
+    await waitFor(() => expect(window.location.search).toBe(`?dcaDirection=SELL&dcaRule=${rule.ruleKey}`))
+    unmount()
+
+    render(<DcaExecutionHistory strategyId="d1" rules={[rule]} />)
+    await loaded()
+    expect(requests.at(-1)!.query.get('direction')).toBe('SELL')
+    expect(requests.at(-1)!.query.get('ruleKey')).toBe(rule.ruleKey)
+
+    await selectOption('방향', '전체 방향')
+    await selectOption('규칙', '전체 규칙')
+    await waitFor(() => expect(window.location.search).toBe(''))
+  }, 20000)
+
+  it('주소의 모르는 방향과 지워진 규칙은 전체로 읽는다', async () => {
+    window.history.replaceState(null, '', '?dcaDirection=NOPE&dcaRule=NOPE')
+    const { requests } = serve([row])
+    render(<DcaExecutionHistory strategyId="d1" rules={[rule]} />)
+    await loaded()
+    expect(requests[0].query.has('direction')).toBe(false)
+    expect(requests[0].query.has('ruleKey')).toBe(false)
+  })
 
   it('부분 체결은 체결/주문 수량을 함께 보여 준다', async () => {
     serve([dcaExecution({ order: { id: 'o1', status: 'PARTIALLY_FILLED', filledQuantity: 1, filledPrice: 87.4 } })])

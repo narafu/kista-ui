@@ -1,6 +1,5 @@
 'use client'
 
-import { useState } from 'react'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
@@ -14,7 +13,7 @@ import { Badge } from '@shared/ui/Badge'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { fmtDate, fmtMoney } from '@shared/lib/format'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
-import { useUrlRange } from '@shared/lib/hooks/use-url-state'
+import { useUrlRange, useUrlState } from '@shared/lib/hooks/use-url-state'
 import { DcaExecutionFilters } from './DcaExecutionFilters'
 import { ALL_FILTER_VALUE } from './OrderHistoryFilters'
 import { OrderQuantity } from './StrategyOrderHistory'
@@ -22,10 +21,13 @@ import { OrderQuantity } from './StrategyOrderHistory'
 type ExecutionItem = DcaExecution
 
 export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string; rules: DcaRule[] }) {
-  const { labelOf } = useMeta()
+  const { meta, labelOf } = useMeta()
   const { rangeType, setRangeType, customFrom, setCustomFrom, customTo, setCustomTo } = useUrlRange('dca')
-  const [direction, setDirection] = useState(ALL_FILTER_VALUE)
-  const [ruleKey, setRuleKey] = useState(ALL_FILTER_VALUE)
+  // 주소에 모르는 방향이나 지워진 규칙이 있으면 전체로 읽고, 전체는 주소에 남기지 않는다
+  const [direction, setDirectionParam] = useUrlState('dcaDirection', (raw) => meta.orderDirections?.find((d) => d.code === raw)?.code ?? ALL_FILTER_VALUE)
+  const [ruleKey, setRuleParam] = useUrlState('dcaRule', (raw) => rules.find((r) => r.ruleKey === raw)?.ruleKey ?? ALL_FILTER_VALUE)
+  const setDirection = (v: string) => setDirectionParam(v === ALL_FILTER_VALUE ? null : v)
+  const setRuleKey = (v: string) => setRuleParam(v === ALL_FILTER_VALUE ? null : v)
   const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
   const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useDcaExecutionsQuery(
     strategyId,
@@ -49,7 +51,7 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
   const conditionCell = (r: ExecutionItem) => {
     const conditions = rules.find((x) => x.ruleKey === r.ruleKey)?.conditions ?? []
     return conditions.length === 0 ? '-' : conditions.map((c, i) => (
-      <div key={i}>{formatDcaCondition(c, dcaIndicatorLabel(c.indicator, labelOf('dcaIndicators', c.indicator)), labelOf('dcaOperators', c.operator))}</div>
+      <div key={i} className="not-first:mt-1">{formatDcaCondition(c, dcaIndicatorLabel(c.indicator, labelOf('dcaIndicators', c.indicator)), labelOf('dcaOperators', c.operator))}</div>
     ))
   }
   const statusBadge = (r: ExecutionItem) => (
@@ -60,16 +62,16 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
   const fillPriceText = (r: ExecutionItem) => (!r.order ? '-' : r.order.filledPrice != null ? fmtMoney(r.order.filledPrice, 'USD') : labelOf('orderStatuses', r.order.status))
   const columns: DataListColumn<ExecutionItem>[] = [
     { key: 'direction', header: '방향', mobile: 'title', className: 'whitespace-nowrap', cell: directionBadge },
-    { key: 'schedule', header: '주기', mobile: 'title', className: 'whitespace-nowrap', cell: scheduleCell },
-    { key: 'rule', header: '규칙', className: 'lg:whitespace-nowrap', cell: conditionCell },
+    { key: 'schedule', header: '주기', mobile: 'title', className: 'break-keep', cell: scheduleCell },
+    { key: 'rule', header: '규칙', className: 'break-keep min-[1700px]:whitespace-nowrap', cell: conditionCell },
     { key: 'status', header: '상태', mobile: 'badge', className: 'whitespace-nowrap', cell: statusBadge },
     { key: 'quantity', header: '수량', numeric: true, className: 'break-keep', cell: quantityText },
     { key: 'fillPrice', header: '체결가', numeric: true, className: 'break-keep', cell: fillPriceText },
-    // detail은 가변 길이 자유 텍스트라 최소 너비로 글자 단위 줄바꿈만 막는다
+    // detail은 가변 길이 자유 텍스트라 최소 너비를 두고 낱말 단위로 줄바꿈한다
     {
       key: 'reason',
       header: '사유',
-      className: 'min-w-32',
+      className: 'min-w-15 break-keep',
       cell: (r) => (r.skipReason || r.detail) ? (
         <>
           {r.skipReason && <div>{labelOf('dcaSkipReasons', r.skipReason)}</div>}
@@ -112,8 +114,8 @@ export function DcaExecutionHistory({ strategyId, rules }: { strategyId: string;
           empty={emptyMessage}
           groupBy={{ header: '날짜', key: (r) => fmtDate(r.kstTradeDate) }}
           loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
-          // PC 2단(xl)에서는 반 폭에 7열이 들어가도록 셀 여백·머리글 자간을 줄인다
-          tableClassName="xl:[&_td]:px-1.5 xl:[&_th]:px-1.5 xl:[&_th]:tracking-normal"
+          // PC 2단(xl)에서는 반 폭에 8열이 들어가도록 셀 여백·머리글 자간을 줄이고, 주기·규칙·사유(1400px 미만은 날짜도)는 낱말 단위로 줄바꿈한다
+          tableClassName="xl:[&_td]:px-1 xl:[&_th]:px-1 xl:[&_th]:tracking-normal xl:max-[1400px]:[&_th[scope=rowgroup]]:whitespace-normal"
         />
       </div>
     </Surface>

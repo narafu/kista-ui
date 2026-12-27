@@ -112,7 +112,7 @@ export function NextOrderCard({
     onSuccess: (r) => {
       // 일부가 실패하면 주문이 남아 버튼도 남는다 — 그때 표시를 남기면 나중에 개별 취소로 목록이 비었을 때 엉뚱하게 포커스를 옮긴다
       focusTitleAfterCancelAll.current = r.failedCount === 0
-      void invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview'])
+      void invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/preview', '/api/trading-cycles/{id}/orders'])
       if (r.failedCount === 0) {
         toast.success(`${r.cancelledCount}건을 모두 취소했습니다`)
       } else if (r.credentialFailedCount > 0) {
@@ -124,6 +124,10 @@ export function NextOrderCard({
   })
   const cancelOneMutation = $api.useMutation('delete', '/api/orders/{orderId}', {
     meta: { invalidates: ['/api/trading-cycles/{id}/preview'] },
+    onSuccess: () => {
+      // 주문 내역은 기다리지 않는다 — meta에 넣으면 불러온 페이지를 모두 다시 받을 때까지 다른 주문의 취소가 막힌다
+      void invalidateApiPaths(queryClient, ['/api/trading-cycles/{id}/orders'])
+    },
   })
 
   return (
