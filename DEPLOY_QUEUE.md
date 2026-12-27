@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-27 09:04 KST (맥북)
+- 마지막 갱신: 2026-12-27 11:16 KST (아이맥, #32 배포 중)
 - 운영(origin/main): 38966be0
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -79,7 +79,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 29 | #12, #14와 api #19 완료 뒤 단독으로. 12-26(토) 15:00 목표. 늦어지면 함께 연기 | 완료 | fix/login-forward-session-cookie (203b48af). 다시 로그인할 때 기존 로그인 쿠키를 api에 넘긴다. #27, #28, #21과 같은 파일을 고치므로 그보다 먼저 낸다. 최신 main과 합쳐 전체 검증한 뒤 낸다 | 없음. 짝 api fix/session-token-guards는 뒤에 나가도 된다(ui가 먼저인 편이 낫다) | 맥북 |
 | 30 | #28과 아이맥 #6, #3 완료 뒤 단독으로. 12-29(화) 12:00 목표. api 14:17 배포 전에 끝낸다. #28이 밀리면 함께 연기 | 예정 | test/smoke-flows (SHA 미정, 원격에 없음). CI 스모크 보강과 오류 로그 정리. #28 뒤에만 나간다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
 | 31 | #30과 api #27-4, #27-5 완료 뒤 #33, #35와 합쳐 push 한 번으로. 2027-01-26(화) 09:15 목표. api #27-4가 밀리면 함께 연기 | 예정 | feat/bulk-register-excluded-count (370d89bc, 그대로 병합 금지). 일괄 등록에서 빠진 거래 건수 안내. #26, #28과 같은 화면을 고쳐 최신 main으로 옮기고 다시 검증한 뒤 새 SHA를 적는다 | api #27-4 fix/user-facing-guards. 순서는 무관하지만 api가 나가야 안내가 보인다 | 맥북 |
-| 32 | 12-27(일) 11:07 api 반영 확인 뒤 바로. 11:20 목표. api #16-3이 밀리면 함께 연기 | 예정 | integration/1228-finance-yearly (a36f4e6a, 로컬. main 38966be0 위에 옮긴 준비본이고 그 뒤 main이 바뀌면 다시 옮긴다). 원본 feat/finance-yearly-full-year (34b58d4f, 그대로 병합 금지). 가계부 조회를 내년까지, 연간 조회를 올해도 12월 31일까지로 넓힌다. #2, #4, #4-1, #5가 나간 뒤 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. **api를 되돌리면 이 ui도 이어서 되돌린다** | **api 먼저:** api #16-3 fix/finance-yearly-full-year (6fc57573d) | 아이맥 |
+| 32 | 12-27(일) 11:07 api 반영 확인 뒤 바로. 11:20 목표. api #16-3이 밀리면 함께 연기 | 배포 중 | integration/1228-finance-yearly (a36f4e6a, 로컬. main 38966be0 위에 옮긴 준비본이고 그 뒤 main이 바뀌면 다시 옮긴다). 원본 feat/finance-yearly-full-year (34b58d4f, 그대로 병합 금지). 가계부 조회를 내년까지, 연간 조회를 올해도 12월 31일까지로 넓힌다. #2, #4, #4-1, #5가 나간 뒤 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. **api를 되돌리면 이 ui도 이어서 되돌린다** | **api 먼저:** api #16-3 fix/finance-yearly-full-year (6fc57573d) | 아이맥 |
 | 33 | api #27-5 완료 뒤 #31, #35와 합쳐 push 한 번으로. 2027-01-26(화) 09:15 목표. api #27-5가 빠지면 이것도 뺀다 | 예정 | fix/dashboard-calendar-exclude-mock (d5196bb7, 그대로 병합 금지). 대시보드 주간 달력의 거래 표시를 실계좌 기준으로 맞춘다. 최신 main으로 옮기고 다시 검증한 뒤 새 SHA를 적는다 | **api 먼저:** api #27-5 fix/daily-trades-exclude-mock. 같은 날 api 직후에 낸다 | 맥북 |
 | 34 | api #8-2(12-30 14:17) 반영 확인 뒤 단독으로. 12-30(수) 14:35 목표. api #8-2가 밀리면 함께 연기 | 예정 | fix/dca-fear-greed-copy (57404fb7, 로컬. 그대로 병합 금지). 적립식 공포탐욕지수 조건의 기준 시점 안내를 주문 방식별로 나눈다. 고유 커밋만 최신 main으로 옮기고 새 SHA를 적는다. api를 되돌리면 이 문구도 되돌린다 | **api 먼저:** api #8-2 duet/fix/fear-greed-live-input | 맥북 |
 | 35 | api #27-4 완료 뒤 #31, #33과 합쳐 push 한 번으로. 2027-01-26(화) 09:15 목표. api #27-4가 밀리면 함께 연기 | 예정 | fix/inactive-account-copy (f684ba7c, 로컬. 그대로 병합 금지). 관리자 비활성 계좌의 기준 문구를 고친다. 고유 커밋만 최신 main으로 옮기고 새 SHA를 적는다 | **api 먼저:** api #27-4 fix/user-facing-guards | 맥북 |
