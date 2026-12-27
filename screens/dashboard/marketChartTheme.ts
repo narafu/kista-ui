@@ -9,7 +9,7 @@ export const MA_LINES = [
   { period: 50, key: 'sma50', colorVar: '--asset-series-5' },
   { period: 120, key: 'sma120', colorVar: '--asset-series-6' },
   { period: 200, key: 'sma200', colorVar: '--muted-foreground' },
-] as const // key = 서버 캔들의 SMA 필드(RAW 종가 기준)
+] as const // key = 서버 캔들의 SMA 필드(주식분할 조정(SPLIT) 종가 기준)
 // 기본선은 무채색 — 과매수·과매도 구간만 pos/neg로 칠해 색 자체가 신호가 되게 한다(남색 기본선은 neg 파랑과 1.2~1.4:1로 붙었다)
 const RSI_COLOR_VAR = '--muted-foreground'
 
