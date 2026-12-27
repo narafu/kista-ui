@@ -18039,6 +18039,9 @@
           },
           "reason": {
             "description": "사유. 계산값과 다르거나 조회 응답에 reasonRequiredMessage가 있으면 필수",
+            "maxLength": 500,
+            "minLength": 0,
+            "pattern": "[^\\x00]*",
             "type": [
               "string",
               "null"

@@ -231,7 +231,7 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
           control={control} name="reason" id={`${app.strategyId}-reason`} label="사유" required={reasonRequired}
           hint={reasonRequired && !app.reasonRequiredMessage ? '계산값과 다른 값을 반영하므로 사유가 필요합니다.' : undefined}
         >
-          {(f) => <Input {...f} disabled={isPending} autoComplete="off" />}
+          {(f) => <Input {...f} disabled={isPending} autoComplete="off" maxLength={500} />}
         </FormField>
       </div>
 
