@@ -54,9 +54,9 @@
   - 삭제된 카테고리 거래의 수정 폼은 그 카테고리를 선택지에 남겨 그대로 저장할 수 있다(아래 "기록 폼의 카테고리·계좌 선택지")
   - 예산 관리 목록은 예산 응답에 유형이 없어 목록 밖 카테고리 예산을 어느 유형 화면에도 보이지 못한다(예산 대비에는 나온다)
 - **집계는 서버**: 요약(합계·전월·전년 동기간·월평균·남은 금액·수입 대비 비율)·추이·예산 대비는 서버 집계 엔드포인트(`/transactions/{summary,trend,budget-progress}`, `type`·`mode=MONTHLY|YEARLY`·`month`, 기준일은 서버 Clock KST)를 각 카드가 직접 조회한다
-  - YTD 범위·전년 동기간 대칭·예산 유효 개월 배수 같은 기간 규칙은 서버(kista-api FlowPeriod) 소유다
+  - 기간 규칙은 서버(kista-api FlowPeriod) 소유다: 연간은 올해도 1/1~12/31(예산 배정액도 12개월치), 전년 비교만 양쪽 다 오늘까지라 `comparableTotal - previousYearTotal`로 계산한다(`total`에서 빼지 않는다)
 - **거래 목록은 커서 페이지형**: `useFinanceTransactionsInfiniteQuery`가 서버 `type`·`categoryId`(하위 트리 포함)·`memo`(디바운스)·`sort`(`key,dir`)·`from/to`로 조회하고 "더 보기"(`LoadMoreButton`)로 이어 받는다
-  - `from/to`는 `periodRange(period, today)`다: 월간은 그 달, 올해는 1월~오늘, 과거 연도는 1~12월. 연간 모드의 `Period.month` mm은 신뢰하지 않는다
+  - `from/to`는 `periodRange(period)`다: 월간은 그 달, 연간은 올해도 1~12월(서버 집계와 같은 기간). 연간 모드의 `Period.month` mm은 신뢰하지 않는다
   - 커서는 같은 sort에서만 유효해(다르면 400) 조건이 바뀐 새 키 첫 응답 전(`isPlaceholderData`)엔 더 보기를 막는다
 - **자동 월 보정**: 오늘 기준 12개월 범위의 최신 거래 1건(`useLatestTransactionDateQuery`, 세 타입 전체, 키는 `latestTransactionQuery` — `(flow)/layout.tsx`가 카테고리 3종과 함께 SSR 프리페치)을 조회해 `autoAdjustedMonth`가 "거래가 있는 최근 달"로 옮긴다
   - 보정이 끝나기 전(`isPeriodPending`)엔 집계 카드가 로딩으로 그리고 조회를 미룬다

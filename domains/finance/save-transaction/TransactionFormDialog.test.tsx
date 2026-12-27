@@ -6,7 +6,7 @@ import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { monthEndDate } from '@domains/finance/lib/period'
 import { todayKst } from '@shared/lib/format'
-import { FINANCE_DATE_MAX, FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
+import { FINANCE_DATE_MIN, FINANCE_MEMO_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 import { TransactionFormDialog } from './TransactionFormDialog'
 import type { FinanceCategory, FinanceTransaction } from '@domains/finance/model/types'
 
@@ -169,7 +169,7 @@ describe('TransactionFormDialog 제출 요청', () => {
     expect(requests.filter((r) => r.method === 'POST')).toHaveLength(0)
   })
 
-  it('등록·복제는 이번 달 말일까지만 날짜를 받고(그 뒤는 안내·잠금), 수정은 서버 날짜 범위만 둔다', async () => {
+  it('등록·복제는 이번 달 말일까지만 날짜를 받고(그 뒤는 안내·잠금), 수정은 내년 말일까지 받는다', async () => {
     const user = userEvent.setup()
     const maxDate = monthEndDate(todayKst().slice(0, 7))
     const future = `${Number(maxDate.slice(0, 4)) + 1}${maxDate.slice(4)}`
@@ -190,10 +190,15 @@ describe('TransactionFormDialog 제출 요청', () => {
     expect(screen.getByLabelText('날짜')).toHaveValue(future)
     expect(screen.queryByText(/까지만 등록할 수 있습니다/)).not.toBeInTheDocument()
     expect(screen.getByLabelText('날짜')).toHaveAttribute('min', FINANCE_DATE_MIN)
-    expect(screen.getByLabelText('날짜')).toHaveAttribute('max', FINANCE_DATE_MAX)
+    const editMax = `${Number(todayKst().slice(0, 4)) + 1}-12-31`
+    expect(screen.getByLabelText('날짜')).toHaveAttribute('max', editMax)
+    await user.clear(screen.getByLabelText('날짜'))
+    await user.type(screen.getByLabelText('날짜'), '2062-01-05')
+    expect(screen.getByText(`${editMax}까지만 저장할 수 있습니다.`)).toBeInTheDocument()
+    expect(screen.getByRole('button', { name: '저장' })).toBeDisabled()
   })
 
-  it('서버 날짜 범위(1900-01-01~2100-12-31) 밖이면 날짜 칸이 무효라 제출되지 않는다. 메모는 서버 글자 수 상한을 둔다', async () => {
+  it('서버 날짜 하한(1900-01-01) 앞이면 날짜 칸이 무효라 제출되지 않는다. 메모는 서버 글자 수 상한을 둔다', async () => {
     const user = userEvent.setup()
     const { requests } = setup({ 'PUT /api/finance/transactions/{id}': source as never })
     renderApp(<TransactionFormDialog open onClose={vi.fn()} type="EXPENSE" initial={source} />)

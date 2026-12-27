@@ -10,7 +10,7 @@ import { $api } from '@shared/api/client'
 import { fmtYearMonthKo, todayKst } from '@shared/lib/format'
 import { isMonthClosed } from '@domains/finance/lib/aggregate'
 import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
-import { shiftMonth } from '@domains/finance/lib/period'
+import { lastSelectableYear, shiftMonth } from '@domains/finance/lib/period'
 import { useBulkRegisterPreviewQuery, useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import type { BulkRegisterPreview } from '@domains/finance/model/types'
 import { BulkRegisterOutcomeNotice } from './BulkRegisterOutcomeNotice'
@@ -30,7 +30,6 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   // todayKst() 사용 — new Date()의 getFullYear/getMonth는 브라우저 로컬 타임존이라
   // KST가 아닌 기기·자정 근처(UTC 기준 전날)에서 소스/타겟월 기본값이 하루 어긋날 수 있다.
   const today = todayKst()
-  const currentYear = Number(today.slice(0, 4))
   const [sourceMonth, setSourceMonth] = useState(defaultSourceMonth ?? shiftMonth(today.slice(0, 7), -1))
   const [targetMonth, setTargetMonth] = useState(defaultTargetMonth ?? today.slice(0, 7))
   // 같은 달을 소스·대상으로 고르면 그 달 기록이 그대로 한 벌 더 생긴다 — 확정을 막는다
@@ -68,7 +67,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
         <div className="flex flex-wrap items-center gap-2 text-sm font-semibold">
           <YearMonthSelect value={sourceMonth} onValueChange={setSourceMonth} today={today} label="소스" disabled={submission.isPending} />
           <span>기록으로</span>
-          <YearMonthSelect value={targetMonth} onValueChange={setTargetMonth} today={today} label="대상" maxYear={currentYear + 1} disabled={submission.isPending} />
+          <YearMonthSelect value={targetMonth} onValueChange={setTargetMonth} today={today} label="대상" maxYear={lastSelectableYear(today)} disabled={submission.isPending} />
           <span>모두 등록</span>
         </div>
       </div>

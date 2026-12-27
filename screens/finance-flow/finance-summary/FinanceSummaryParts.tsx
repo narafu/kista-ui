@@ -7,7 +7,7 @@ import { YearSelect } from '@shared/ui/YearSelect'
 import { ratioToPercent } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
 import { cn } from '@shared/lib/utils'
-import type { Period, PeriodMode } from '@domains/finance/lib/period'
+import { lastSelectableYear, type Period, type PeriodMode } from '@domains/finance/lib/period'
 import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
 
 
@@ -29,12 +29,14 @@ export function PeriodControls({ period, onPeriodChange, today }: {
           value={period.month}
           onValueChange={(month) => onPeriodChange({ ...period, month })}
           today={today}
+          maxYear={lastSelectableYear(today)}
         />
       ) : (
         <YearSelect
           value={Number(period.month.slice(0, 4))}
           onValueChange={(year) => onPeriodChange({ ...period, month: `${year}-${period.month.slice(5, 7)}` })}
           today={today}
+          maxYear={lastSelectableYear(today)}
         />
       )}
       <SegmentedToggle
@@ -62,21 +64,23 @@ function totalSub(
   mode: PeriodMode,
   previousDelta: number | null,
   previousYearDelta: number | null,
+  previousYearLabel: string,
 ): ReactNode {
   if (mode === 'monthly' && previousDelta !== null) return deltaLabel('전월대비', previousDelta)
-  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel('전년대비', previousYearDelta)
+  if (mode === 'yearly' && previousYearDelta !== null) return deltaLabel(previousYearLabel, previousYearDelta)
   return undefined
 }
 
-export function FinanceKpis({ mode, total, count, previousDelta, previousYearDelta, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel }: {
+export function FinanceKpis({ mode, total, count, previousDelta, previousYearDelta, previousYearLabel, incomeRatio, remainingAmount, yearlyAverage, yearlyAverageLabel }: {
   mode: PeriodMode
   total: number
   count: number
   previousDelta: number | null
   previousYearDelta: number | null
+  previousYearLabel: string
   incomeRatio: number | null
   remainingAmount: number | null
-  yearlyAverage: number
+  yearlyAverage: number | null
   yearlyAverageLabel: string
 }) {
   return (
@@ -84,7 +88,7 @@ export function FinanceKpis({ mode, total, count, previousDelta, previousYearDel
       <KpiCard
         label="합계"
         value={<Amount value={total} currency="KRW" />}
-        sub={totalSub(mode, previousDelta, previousYearDelta)}
+        sub={totalSub(mode, previousDelta, previousYearDelta, previousYearLabel)}
         valueClassName={KPI_AMOUNT_VALUE_CLASS}
       />
       {incomeRatio !== null && (
@@ -100,7 +104,9 @@ export function FinanceKpis({ mode, total, count, previousDelta, previousYearDel
           valueClassName={cn(KPI_AMOUNT_VALUE_CLASS, remainingAmount < 0 && 'text-destructive')}
         />
       )}
-      <KpiCard label={yearlyAverageLabel} value={<Amount value={yearlyAverage} currency="KRW" />} valueClassName={KPI_AMOUNT_VALUE_CLASS} />
+      {yearlyAverage !== null && (
+        <KpiCard label={yearlyAverageLabel} value={<Amount value={yearlyAverage} currency="KRW" />} valueClassName={KPI_AMOUNT_VALUE_CLASS} />
+      )}
       <KpiCard label="거래건수" value={`${count}건`} valueClassName={KPI_AMOUNT_VALUE_CLASS} />
     </div>
   )

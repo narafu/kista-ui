@@ -1914,7 +1914,7 @@ export interface paths {
         };
         /**
          * 종목 일봉 캔들 조회 (계좌 무관 공용 시세)
-         * @description [전량형: count ≤ 600 또는 기간 ≤ 5년] from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회 — 200개 한도 없음. 없으면 최신 count개(최대 600)
+         * @description [전량형: count ≤ 600 또는 기간 ≤ 5년] from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회이고 시작일은 최근 5년 이내여야 합니다. 없으면 최신 count개(최대 600). 전략 종목과 대시보드 차트 종목만 조회할 수 있고 그 밖의 종목은 400입니다.
          */
         get: operations["getCandles"];
         put?: never;
@@ -1934,7 +1934,7 @@ export interface paths {
         };
         /**
          * 거래 추이
-         * @description 월간은 월별, 연간은 연도별 합계와 루트 카테고리별 합계. range 생략 시 가장 오래된 거래부터 전체.
+         * @description 월간은 월별, 연간은 연도별(올해도 12월 31일까지) 합계와 루트 카테고리별 합계. range 생략 시 가장 오래된 거래부터 전체.
          */
         get: operations["trend"];
         put?: never;
@@ -1954,7 +1954,7 @@ export interface paths {
         };
         /**
          * 거래 기간 요약
-         * @description 수입·소비·저축 한 유형의 합계·건수·전월/전년 비교·월평균. 기준일은 서버 KST 오늘입니다.
+         * @description 수입·소비·저축 한 유형의 합계·건수·전월/전년 비교·월평균. 연간 합계는 올해도 12월 31일까지입니다. 연간 모드에서 올해를 고르면 서버 KST 오늘을 기준으로 전년 비교는 오늘까지, 월평균은 이번 달 말일까지로 계산합니다.
          */
         get: operations["summary"];
         put?: never;
@@ -3031,7 +3031,7 @@ export interface components {
              * @example 1500
              */
             ledgerDeposit?: number | null;
-            /** @description 등록 응답 전용 — 오늘 시작인데 오늘 개장 배치(22:00 KST, 월~금) 이후 등록돼 오늘 밤 장 시작 주문(INFINITE 지정가 매도·VR 사다리)이 자동 생성되지 않으면 true(PRIVACY는 항상 false, 미국 휴장일엔 거짓 양성 가능). 등록 외 응답에선 생략 */
+            /** @description 등록 응답 전용 — 오늘 시작인데 오늘 개장 배치 이후 등록돼 오늘 밤 장 시작 주문(INFINITE 지정가 매도·VR 사다리)이 자동 생성되지 않으면 true(PRIVACY는 항상 false, 미국 휴장일엔 거짓 양성 가능). 등록 외 응답에선 생략 */
             todayOpenBatchMissed?: boolean | null;
             /** @description 지금 가능한 전략 행위 (enum 선언순). allowedActions ∪ blockedActions[].action = 이 전략 종류가 지원하는 행위 전체 — 둘 다에 없으면 미지원. 마감 리포트 창·종료 전 당일 주문 마감 반영·재개 시 원장 부족은 판정하지 않아 요청 시 거절될 수 있다 */
             allowedActions: ("PAUSE" | "RESUME" | "ARCHIVE" | "DELETE" | "EDIT_SEED" | "INJECT_CAPITAL" | "WITHDRAW_CAPITAL" | "RESET_VR" | "EDIT_DCA_CONFIG")[];
@@ -3543,7 +3543,7 @@ export interface components {
              * @example 토스증권 일반계좌
              */
             name: string;
-            /** @description 전체 계좌번호. 목록에서는 곧 빠지므로 수정 화면은 단건 조회로 받는다 */
+            /** @description 전체 계좌번호. 목록에서는 항상 null이고 단건 조회와 쓰기 응답에만 있다 */
             accountNo?: string | null;
             /**
              * @description 가린 계좌번호 (마지막 4자리만 노출, 계좌번호가 없으면 null)
@@ -3673,16 +3673,16 @@ export interface components {
             enabled: boolean;
         };
         FieldResponses: {
-            /** @description 종목 생성 설정 (customizable/allowedValues/defaultValue) */
-            ticker?: components["schemas"]["StrategyFieldSettingsObject"] | null;
-            /** @description 무한매수 분할 수 생성 설정 */
-            divisionCount?: components["schemas"]["StrategyFieldSettingsObject"] | null;
-            /** @description VR 정기 입출금 방향 생성 설정 */
-            recurringMode?: components["schemas"]["StrategyFieldSettingsObject"] | null;
             /** @description VR 밴드 폭 생성 설정 (%) */
-            bandWidth?: components["schemas"]["StrategyFieldSettingsObject"] | null;
+            bandWidth?: components["schemas"]["StrategyFieldSettingsBigDecimal"] | null;
+            /** @description 무한매수 분할 수 생성 설정 */
+            divisionCount?: components["schemas"]["StrategyFieldSettingsInteger"] | null;
             /** @description VR 롤오버 주기 생성 설정 (주 단위) */
-            intervalWeeks?: components["schemas"]["StrategyFieldSettingsObject"] | null;
+            intervalWeeks?: components["schemas"]["StrategyFieldSettingsInteger"] | null;
+            /** @description VR 정기 입출금 방향 생성 설정 */
+            recurringMode?: components["schemas"]["StrategyFieldSettingsRecurringMode"] | null;
+            /** @description 종목 생성 설정 (customizable/allowedValues/defaultValue) */
+            ticker?: components["schemas"]["StrategyFieldSettingsStrategyTicker"] | null;
         };
         RuntimeSettingsResponse: {
             /** @description 가입·인증 공개 설정 */
@@ -3708,6 +3708,29 @@ export interface components {
             customizable?: boolean;
             allowedValues?: unknown[];
             defaultValue?: unknown;
+        };
+        StrategyFieldSettingsBigDecimal: {
+            allowedValues?: number[];
+            customizable?: boolean;
+            defaultValue?: number;
+        };
+        StrategyFieldSettingsInteger: {
+            allowedValues?: number[];
+            customizable?: boolean;
+            /** Format: int32 */
+            defaultValue?: number;
+        };
+        StrategyFieldSettingsRecurringMode: {
+            allowedValues?: ("DEPOSIT" | "HOLD" | "WITHDRAW")[];
+            customizable?: boolean;
+            /** @enum {string} */
+            defaultValue?: "DEPOSIT" | "HOLD" | "WITHDRAW";
+        };
+        StrategyFieldSettingsStrategyTicker: {
+            allowedValues?: ("MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH")[];
+            customizable?: boolean;
+            /** @enum {string} */
+            defaultValue?: "MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH";
         };
         AccountRequest: {
             /**
@@ -5317,7 +5340,7 @@ export interface components {
         FlowSummaryResponse: {
             /**
              * Format: int64
-             * @description 기간 내 합계 (원화 정수)
+             * @description 기간 내 합계 (원화 정수). 연간 모드는 올해도 1월 1일~12월 31일
              * @example 3500000
              */
             total: number;
@@ -5339,7 +5362,12 @@ export interface components {
             previousYearTotal?: number | null;
             /**
              * Format: int64
-             * @description 선택 연도 월평균 (원화 정수, 반올림)
+             * @description 전년 동기간 합(previousYearTotal)과 비교할 선택 연도 합 — 올해면 1월 1일~오늘, 그 밖의 연도면 전체 (연간 모드만)
+             */
+            comparableTotal?: number | null;
+            /**
+             * Format: int64
+             * @description 선택 연도 월평균 (원화 정수, 반올림). 월간 모드는 선택월 말일까지, 연간 모드의 올해는 이번 달 말일까지의 합으로 계산
              * @example 3200000
              */
             yearlyAverage: number;
@@ -8040,7 +8068,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description 저장 성공(실패해도 항상 204 — 리포트 실패가 사용자 경험에 영향을 주지 않도록 격리) */
+            /** @description 저장 성공(저장에 실패하거나 저장 한도를 넘어도 204 — 리포트 실패가 사용자 경험에 영향을 주지 않도록 격리) */
             204: {
                 headers: {
                     [name: string]: unknown;

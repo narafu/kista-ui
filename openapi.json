@@ -2649,7 +2649,7 @@
         },
         "responses": {
           "204": {
-            "description": "저장 성공(실패해도 항상 204 — 리포트 실패가 사용자 경험에 영향을 주지 않도록 격리)"
+            "description": "저장 성공(저장에 실패하거나 저장 한도를 넘어도 204 — 리포트 실패가 사용자 경험에 영향을 주지 않도록 격리)"
           }
         }
       }
@@ -5979,7 +5979,7 @@
           "시장 캘린더"
         ],
         "summary": "종목 일봉 캔들 조회 (계좌 무관 공용 시세)",
-        "description": "[전량형: count ≤ 600 또는 기간 ≤ 5년] from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회 — 200개 한도 없음. 없으면 최신 count개(최대 600)",
+        "description": "[전량형: count ≤ 600 또는 기간 ≤ 5년] from·to를 함께 주면 기간(양끝 포함, 최대 5년) 조회이고 시작일은 최근 5년 이내여야 합니다. 없으면 최신 count개(최대 600). 전략 종목과 대시보드 차트 종목만 조회할 수 있고 그 밖의 종목은 400입니다.",
         "operationId": "getCandles",
         "parameters": [
           {
@@ -6047,7 +6047,7 @@
           "재무"
         ],
         "summary": "거래 추이",
-        "description": "월간은 월별, 연간은 연도별 합계와 루트 카테고리별 합계. range 생략 시 가장 오래된 거래부터 전체.",
+        "description": "월간은 월별, 연간은 연도별(올해도 12월 31일까지) 합계와 루트 카테고리별 합계. range 생략 시 가장 오래된 거래부터 전체.",
         "operationId": "trend",
         "parameters": [
           {
@@ -6124,7 +6124,7 @@
           "재무"
         ],
         "summary": "거래 기간 요약",
-        "description": "수입·소비·저축 한 유형의 합계·건수·전월/전년 비교·월평균. 기준일은 서버 KST 오늘입니다.",
+        "description": "수입·소비·저축 한 유형의 합계·건수·전월/전년 비교·월평균. 연간 합계는 올해도 12월 31일까지입니다. 연간 모드에서 올해를 고르면 서버 KST 오늘을 기준으로 전년 비교는 오늘까지, 월평균은 이번 달 말일까지로 계산합니다.",
         "operationId": "summary",
         "parameters": [
           {
@@ -9386,7 +9386,7 @@
               "boolean",
               "null"
             ],
-            "description": "등록 응답 전용 — 오늘 시작인데 오늘 개장 배치(22:00 KST, 월~금) 이후 등록돼 오늘 밤 장 시작 주문(INFINITE 지정가 매도·VR 사다리)이 자동 생성되지 않으면 true(PRIVACY는 항상 false, 미국 휴장일엔 거짓 양성 가능). 등록 외 응답에선 생략"
+            "description": "등록 응답 전용 — 오늘 시작인데 오늘 개장 배치 이후 등록돼 오늘 밤 장 시작 주문(INFINITE 지정가 매도·VR 사다리)이 자동 생성되지 않으면 true(PRIVACY는 항상 false, 미국 휴장일엔 거짓 양성 가능). 등록 외 응답에선 생략"
           },
           "allowedActions": {
             "type": "array",
@@ -10292,7 +10292,7 @@
               "string",
               "null"
             ],
-            "description": "전체 계좌번호. 목록에서는 곧 빠지므로 수정 화면은 단건 조회로 받는다"
+            "description": "전체 계좌번호. 목록에서는 항상 null이고 단건 조회와 쓰기 응답에만 있다"
           },
           "accountNoMasked": {
             "description": "가린 계좌번호 (마지막 4자리만 노출, 계좌번호가 없으면 null)",
@@ -10719,13 +10719,12 @@
         ]
       },
       "FieldResponses": {
-        "type": "object",
         "properties": {
-          "ticker": {
-            "description": "종목 생성 설정 (customizable/allowedValues/defaultValue)",
+          "bandWidth": {
+            "description": "VR 밴드 폭 생성 설정 (%)",
             "oneOf": [
               {
-                "$ref": "#/components/schemas/StrategyFieldSettingsObject"
+                "$ref": "#/components/schemas/StrategyFieldSettingsBigDecimal"
               },
               {
                 "type": "null"
@@ -10736,29 +10735,7 @@
             "description": "무한매수 분할 수 생성 설정",
             "oneOf": [
               {
-                "$ref": "#/components/schemas/StrategyFieldSettingsObject"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "recurringMode": {
-            "description": "VR 정기 입출금 방향 생성 설정",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/StrategyFieldSettingsObject"
-              },
-              {
-                "type": "null"
-              }
-            ]
-          },
-          "bandWidth": {
-            "description": "VR 밴드 폭 생성 설정 (%)",
-            "oneOf": [
-              {
-                "$ref": "#/components/schemas/StrategyFieldSettingsObject"
+                "$ref": "#/components/schemas/StrategyFieldSettingsInteger"
               },
               {
                 "type": "null"
@@ -10769,14 +10746,37 @@
             "description": "VR 롤오버 주기 생성 설정 (주 단위)",
             "oneOf": [
               {
-                "$ref": "#/components/schemas/StrategyFieldSettingsObject"
+                "$ref": "#/components/schemas/StrategyFieldSettingsInteger"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "recurringMode": {
+            "description": "VR 정기 입출금 방향 생성 설정",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StrategyFieldSettingsRecurringMode"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "ticker": {
+            "description": "종목 생성 설정 (customizable/allowedValues/defaultValue)",
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/StrategyFieldSettingsStrategyTicker"
               },
               {
                 "type": "null"
               }
             ]
           }
-        }
+        },
+        "type": "object"
       },
       "RuntimeSettingsResponse": {
         "type": "object",
@@ -10840,6 +10840,106 @@
           },
           "defaultValue": {}
         }
+      },
+      "StrategyFieldSettingsBigDecimal": {
+        "properties": {
+          "allowedValues": {
+            "items": {
+              "type": "number"
+            },
+            "type": "array"
+          },
+          "customizable": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "type": "number"
+          }
+        },
+        "type": "object"
+      },
+      "StrategyFieldSettingsInteger": {
+        "properties": {
+          "allowedValues": {
+            "items": {
+              "format": "int32",
+              "type": "integer"
+            },
+            "type": "array"
+          },
+          "customizable": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "format": "int32",
+            "type": "integer"
+          }
+        },
+        "type": "object"
+      },
+      "StrategyFieldSettingsRecurringMode": {
+        "properties": {
+          "allowedValues": {
+            "items": {
+              "enum": [
+                "DEPOSIT",
+                "HOLD",
+                "WITHDRAW"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "customizable": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "enum": [
+              "DEPOSIT",
+              "HOLD",
+              "WITHDRAW"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "StrategyFieldSettingsStrategyTicker": {
+        "properties": {
+          "allowedValues": {
+            "items": {
+              "enum": [
+                "MAGX",
+                "USD",
+                "TQQQ",
+                "SOXL",
+                "UPRO",
+                "QLD",
+                "BITO",
+                "EETH"
+              ],
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "customizable": {
+            "type": "boolean"
+          },
+          "defaultValue": {
+            "enum": [
+              "MAGX",
+              "USD",
+              "TQQQ",
+              "SOXL",
+              "UPRO",
+              "QLD",
+              "BITO",
+              "EETH"
+            ],
+            "type": "string"
+          }
+        },
+        "type": "object"
       },
       "AccountRequest": {
         "type": "object",
@@ -15226,7 +15326,7 @@
           "total": {
             "type": "integer",
             "format": "int64",
-            "description": "기간 내 합계 (원화 정수)",
+            "description": "기간 내 합계 (원화 정수). 연간 모드는 올해도 1월 1일~12월 31일",
             "example": 3500000
           },
           "count": {
@@ -15251,10 +15351,18 @@
             "format": "int64",
             "description": "전년 동기간 합 (연간 모드만)"
           },
+          "comparableTotal": {
+            "description": "전년 동기간 합(previousYearTotal)과 비교할 선택 연도 합 — 올해면 1월 1일~오늘, 그 밖의 연도면 전체 (연간 모드만)",
+            "format": "int64",
+            "type": [
+              "integer",
+              "null"
+            ]
+          },
           "yearlyAverage": {
             "type": "integer",
             "format": "int64",
-            "description": "선택 연도 월평균 (원화 정수, 반올림)",
+            "description": "선택 연도 월평균 (원화 정수, 반올림). 월간 모드는 선택월 말일까지, 연간 모드의 올해는 이번 달 말일까지의 합으로 계산",
             "example": 3200000
           },
           "remaining": {

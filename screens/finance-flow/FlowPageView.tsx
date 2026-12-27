@@ -72,7 +72,6 @@ export function FlowPageView({ type }: { type: FlowType }) {
           index={categoryIndex}
           period={period}
           isLoading={isPeriodPending || isCategoriesLoading}
-          today={today}
           isError={isCategoriesError}
           categoryPath={categoryPath}
           onCategoryPathChange={setCategoryPath}
