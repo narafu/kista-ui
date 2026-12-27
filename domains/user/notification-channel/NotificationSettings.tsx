@@ -44,8 +44,11 @@ export function NotificationSettings({ currentChannel, hasTelegram }: Props) {
     try {
       const result = await ensurePushRegistered({ prompt: true })
       setRegistrationFailed(result !== 'registered')
-      if (result === 'registered') toast.success('푸시 알림을 등록했습니다')
-      else toast.error(pushFailureMessage(result))
+      if (result === 'registered') {
+        // 채널을 바꾸다 실패해 남은 차단·실패 안내도 지운다
+        setPushIssue(null)
+        toast.success('푸시 알림을 등록했습니다')
+      } else toast.error(pushFailureMessage(result))
     } catch {
       setRegistrationFailed(true)
       toast.error(pushFailureMessage('token-failed'))

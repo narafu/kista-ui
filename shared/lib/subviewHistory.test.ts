@@ -80,24 +80,27 @@ describe('subviewHistory', () => {
     expect(onPop).not.toHaveBeenCalled()
   })
 
-  it('onPop이 false를 돌려주면 하위 뷰에 남는다 — 새 표식으로 한 칸을 다시 쌓고 다음 뒤로가기도 듣는다', () => {
+  it('onPop이 false를 돌려주면 하위 뷰에 남는다 — 새로 쌓지 않고 원래 칸으로 되돌아가며 다음 뒤로가기도 듣는다', () => {
     const push = vi.spyOn(window.history, 'pushState')
     const onPop = vi.fn(() => false)
     renderHook(() => useSubviewHistory(true, onPop))
-    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
-    expect(push).toHaveBeenCalledTimes(2)
-    expect(isSubviewEntry()).toBe(true)
-    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
-    expect(onPop).toHaveBeenCalledTimes(2)
+    const entry = window.history.state
+    const forward = vi.spyOn(window.history, 'forward').mockImplementation(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: entry })) })
+    for (const times of [1, 2]) {
+      act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
+      expect(onPop).toHaveBeenCalledTimes(times)
+      expect(forward).toHaveBeenCalledTimes(times)
+    }
+    expect(push).toHaveBeenCalledTimes(1)
   })
 
-  it('다른 주소로 떠난 이동이면 onPop이 false여도 그 주소에 칸을 쌓지 않는다', () => {
+  it('다른 주소로 떠난 이동이면 onPop이 false여도 되돌아가지 않는다', () => {
     const origin = window.location.href
-    const push = vi.spyOn(window.history, 'pushState')
+    const forward = vi.spyOn(window.history, 'forward').mockImplementation(() => {})
     renderHook(() => useSubviewHistory(true, () => false))
     window.history.replaceState(null, '', '/accounts/a')
     act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
-    expect(push).toHaveBeenCalledTimes(1)
+    expect(forward).not.toHaveBeenCalled()
     window.history.replaceState(null, '', origin)
   })
 })
