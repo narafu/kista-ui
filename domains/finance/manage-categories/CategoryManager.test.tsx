@@ -1,7 +1,7 @@
 import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { CategoryManager } from './CategoryManager'
@@ -43,6 +43,9 @@ async function renderManager(canShare = false, handlers: Parameters<typeof mockA
 }
 
 describe('CategoryManager', () => {
+  // 필터를 주소에 두므로 테스트마다 비운다
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('기본은 자산 타입 카테고리를 보여주고, 타입 세그먼트를 전환하면 해당 타입 카테고리로 바뀐다', async () => {
     const user = userEvent.setup()
     await renderManager()
@@ -160,5 +163,13 @@ describe('CategoryManager', () => {
     await waitFor(() => expect(toast.error).toHaveBeenCalledWith('다른 장부의 하위 카테고리가 있어 삭제할 수 없습니다'))
     expect(toast.success).not.toHaveBeenCalled()
   })
-})
 
+  it.each([['INCOME', 'INCOME'], ['x', 'ASSET']])('유형을 주소에서 읽는다(%s → %s)', async (raw, expected) => {
+    window.history.replaceState(null, '', `/finance/settings?catType=${raw}`)
+    const { requests } = mockApi({ 'GET /api/finance/categories': { items: [] }, 'GET /api/finance/groups': { items: [] } })
+    renderApp(<CategoryManager />)
+
+    await screen.findByText('등록된 카테고리가 없습니다.')
+    expect(requests.filter((r) => r.path === '/api/finance/categories').map((r) => r.query.get('type'))).toEqual([expected])
+  })
+})

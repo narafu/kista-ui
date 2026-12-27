@@ -15,6 +15,8 @@ import { StrategyTypeFilterToggle } from './StrategyTypeFilterToggle'
 type EquityCurveRange = NonNullable<NonNullable<paths['/api/stats/equity-curve']['get']['parameters']['query']>['range']>
 const EQUITY_CURVE_RANGES = ['LAST_30_DAYS', 'LAST_3_MONTHS', 'LAST_6_MONTHS', 'LAST_1_YEAR', 'ALL'] as const satisfies readonly EquityCurveRange[]
 export type RangeKey = (typeof EQUITY_CURVE_RANGES)[number]
+export const DEFAULT_EQUITY_CURVE_RANGE: RangeKey = 'LAST_3_MONTHS'
+export const parseEquityCurveRange = (raw: string | null): RangeKey => EQUITY_CURVE_RANGES.find((value) => value === raw) ?? DEFAULT_EQUITY_CURVE_RANGE
 
 interface Props {
   // 곡선 조회 실패 — 제목·토글은 남겨 사이클 성과 타입 필터를 계속 쓸 수 있게 하고 본문만 오류로 바꾼다

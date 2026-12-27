@@ -37,11 +37,11 @@ describe('ErrorLogsSectionContent', () => {
     })
   })
 
-  it('shows the filtered empty copy when the range is not the default', async () => {
+  it.each([['7d', '해당 기간에 기록된 오류가 없습니다.'], ['all', '기록된 오류가 없습니다.']] as const)('빈 문구는 걸린 기간을 밝힌다(%s)', async (range, message) => {
     mockApi({ [LIST]: page([]) })
 
-    renderApp(<ErrorLogsSectionContent range="30d" />)
+    renderApp(<ErrorLogsSectionContent range={range} />)
 
-    expect(await screen.findByText('조건에 맞는 오류가 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByText(message)).toBeInTheDocument()
   })
 })

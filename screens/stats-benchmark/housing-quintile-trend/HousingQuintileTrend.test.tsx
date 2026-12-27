@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
@@ -71,6 +71,9 @@ async function pick(user: ReturnType<typeof userEvent.setup>, name: string, opti
 }
 
 describe('HousingQuintileTrend', () => {
+  // 필터를 주소에 두므로 테스트마다 비운다
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('로딩 중에는 skeleton을 표시한다', () => {
     setup({ 'GET /api/stats/housing-benchmark/series': pending })
     renderApp(<HousingQuintileTrend period={{ range: 'LAST_1_YEAR' }} />)
@@ -183,5 +186,16 @@ describe('HousingQuintileTrend', () => {
     await pick(user, '5분위 지역', '수도권')
 
     expect(await screen.findByText('수도권 아파트 5분위 안내')).toBeInTheDocument()
+  })
+
+  it('지역을 주소에서 읽고, 고르면 주소에 남긴다', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/stats/benchmark?aptQuintile=4100000000')
+    const { requests } = setup()
+    renderApp(<HousingQuintileTrend period={{ range: 'LAST_1_YEAR' }} />)
+
+    await waitFor(() => expect(requests.filter((r) => r.path === '/api/stats/housing-benchmark/series').at(-1)?.query.get('regionCode')).toBe('4100000000'))
+    await pick(user, '5분위 지역', '전국')
+    expect(window.location.search).toBe('?aptQuintile=0000000000')
   })
 })

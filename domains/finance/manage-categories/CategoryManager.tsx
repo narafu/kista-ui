@@ -9,6 +9,7 @@ import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
+import { useUrlState } from '@shared/lib/hooks/use-url-state'
 import { categoryTypeOptions } from '@domains/finance/lib/categoryTypeOptions'
 import { collectSubtreeIds, sortCategoryTree } from '@domains/finance/lib/categoryTree'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
@@ -23,7 +24,7 @@ import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 // 세그먼트만 먼저 노출한다. 같은 목록을 유형으로 거르는 값 선택이라 탭(SegmentedTabs)이 아니라 SegmentedToggle.
 export function CategoryManager() {
   const { meta } = useMeta()
-  const [type, setType] = useState<FinanceCategoryType>('ASSET')
+  const [type, setTypeParam] = useUrlState<FinanceCategoryType>('catType', (raw) => (meta.financeCategoryTypes.some((t) => t.code === raw) ? (raw as FinanceCategoryType) : 'ASSET'))
   const { data, isError, error, isPending } = $api.useQuery('get', '/api/finance/categories', { params: { query: { type } } })
   const categories = data?.items
   const l1Categories = categories ? sortCategoryTree(categories) : []
@@ -50,7 +51,7 @@ export function CategoryManager() {
         aria-label="카테고리 유형"
         options={categoryTypeOptions(meta.financeCategoryTypes)}
         value={type}
-        onChange={setType}
+        onChange={(next) => setTypeParam(next === 'ASSET' ? null : next)}
         className="grid w-full grid-cols-4 sm:w-96"
         itemClassName="text-sm"
       />

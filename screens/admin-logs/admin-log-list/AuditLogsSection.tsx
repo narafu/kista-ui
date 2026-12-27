@@ -43,7 +43,7 @@ export function AuditLogsSection({
       ) : isLoading ? (
         <LoadingRow />
       ) : logs.length === 0 ? (
-        <EmptyState message={range === '7d' ? '관리자 로그가 없습니다.' : '조건에 맞는 관리자 로그가 없습니다.'} />
+        <EmptyState message={range === 'all' ? '관리자 로그가 없습니다.' : '해당 기간에 관리자 로그가 없습니다.'} />
       ) : (
         <div aria-busy={isPlaceholderData} className="rounded-xl border border-border divide-y divide-border">
           {logs.map((log) => (

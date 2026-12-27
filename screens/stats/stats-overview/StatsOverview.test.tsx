@@ -1,4 +1,4 @@
-import { describe, it, expect, vi } from 'vitest'
+import { afterEach, describe, it, expect, vi } from 'vitest'
 import { screen, within, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import type { QueryClient } from '@tanstack/react-query'
@@ -8,11 +8,6 @@ import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { strategy } from '@domains/strategy/model/fixtures'
 import { StatsOverview } from './StatsOverview'
 import type { EquityCurve, StatsSummary } from '@domains/stats/model/types'
-
-vi.mock('next/navigation', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('next/navigation')>()),
-  useRouter: () => ({ push: vi.fn() }),
-}))
 
 vi.mock('recharts', async (importOriginal) => {
   const mod = await importOriginal<typeof import('recharts')>()
@@ -76,6 +71,9 @@ function renderWithClient(ui: React.ReactElement, seed?: (client: QueryClient) =
 }
 
 describe('StatsOverview', () => {
+  // 필터를 주소에 두므로 테스트마다 비운다
+  afterEach(() => window.history.replaceState(null, '', '/'))
+
   it('KPI와 전략 비교 및 사이클 성과에서 전략 type name을 렌더링한다', async () => {
     const user = userEvent.setup()
     const { requests } = statsApi({
@@ -294,5 +292,39 @@ describe('StatsOverview', () => {
     expect(await screen.findByText(/아직 집계된 통계가 없습니다/)).toBeInTheDocument()
     expect(screen.queryByRole('group', { name: '전략 타입' })).not.toBeInTheDocument()
     expect((await screen.findAllByText('SOXL')).length).toBeGreaterThan(0)
+  })
+
+  it('기간·전략 타입·통화를 주소에서 읽어 조회하고, 바꾸면 주소에 남긴다', async () => {
+    const user = userEvent.setup()
+    window.history.replaceState(null, '', '/stats?range=LAST_1_YEAR&type=PRIVACY&currency=KRW')
+    const { requests } = statsApi({
+      'GET /api/stats/summary': { ...SUMMARY, availableCurrencies: ['USD', 'KRW'] },
+      'GET /api/stats/equity-curve': CURVE,
+    })
+    renderApp(<StatsOverview />)
+
+    await waitFor(() => expect(requests.filter((r) => r.path === '/api/stats/equity-curve').map((r) => Object.fromEntries(r.query)).at(-1))
+      .toEqual({ range: 'LAST_1_YEAR', type: 'PRIVACY', currency: 'KRW' }))
+
+    await user.click(within(await screen.findByRole('group', { name: '전략 타입' })).getByRole('button', { name: '전체' }))
+    expect(new URLSearchParams(window.location.search).get('type')).toBeNull()
+    expect(new URLSearchParams(window.location.search).get('range')).toBe('LAST_1_YEAR')
+  })
+
+  it('모르는 기간은 기본값으로, 목록에 없는 전략 타입은 전체로 읽는다', async () => {
+    window.history.replaceState(null, '', '/stats?range=x&type=NOPE')
+    const { requests } = statsApi({ 'GET /api/stats/summary': SUMMARY, 'GET /api/stats/equity-curve': CURVE })
+    renderApp(<StatsOverview />)
+
+    await waitFor(() => expect(requests.filter((r) => r.path === '/api/stats/equity-curve').map((r) => Object.fromEntries(r.query)).at(-1))
+      .toEqual({ range: 'LAST_3_MONTHS', currency: 'USD' }))
+  })
+
+  it('전략 목록 조회가 실패해도 고를 수 없는 전략 타입은 전체로 읽는다', async () => {
+    window.history.replaceState(null, '', '/stats?type=NOPE')
+    const { requests } = statsApi({ 'GET /api/trading-cycles': apiError(400) })
+    renderApp(<StatsOverview />)
+    await waitFor(() => expect(requests.filter((r) => r.path === '/api/stats/equity-curve').map((r) => Object.fromEntries(r.query)).at(-1))
+      .toEqual({ range: 'LAST_3_MONTHS', currency: 'USD' }))
   })
 })
