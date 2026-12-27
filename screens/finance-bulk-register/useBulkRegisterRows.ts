@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react'
 import type { BulkRegisterItem, BulkRegisterPreview } from '@domains/finance/model/types'
-import { flattenNodes, isAmountMissing, initialRowState, isOverBulkLimit, type RowState } from './bulkRegisterPayload'
+import { flattenNodes, isAmountMissing, isOwnershipChanged, initialRowState, isOverBulkLimit, type RowState } from './bulkRegisterPayload'
 
 /**
  * 일괄 등록 미리보기 줄의 화면 상태(포함 여부·고친 금액·등록할 소유)와 그 집계.
@@ -51,6 +51,11 @@ export function useBulkRegisterRows(preview: BulkRegisterPreview, savedRows: Rea
     changedCount: allItems.filter((item) => {
       const state = rowState(item)
       return state.included && state.amount !== item.amount
+    }).length,
+    // 소유를 바꾼 줄 수 — 잘못 눌러 개인 기록이 그룹에 공개되는 것을 확정 전에 알아채게 한다
+    ownershipChangedCount: allItems.filter((item) => {
+      const state = rowState(item)
+      return state.included && isOwnershipChanged(item, state)
     }).length,
     overLimit: isOverBulkLimit(preview, rowState),
   }

@@ -18,6 +18,11 @@ export function initialRowState(item: BulkRegisterItem): RowState {
   return { included: true, amount: item.amount, shared: !!item.groupId }
 }
 
+// 원본과 다른 곳(개인·그룹)에 등록하도록 바꾼 줄
+export function isOwnershipChanged(item: BulkRegisterItem, state: RowState): boolean {
+  return state.shared !== initialRowState(item).shared
+}
+
 // 포함했는데 금액이 빈 줄 — 확정 전에 채워야 한다
 export function isAmountMissing(state: RowState): boolean {
   return state.included && state.amount === null
