@@ -1,5 +1,5 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
-import { beforeEach, describe, expect, it } from 'vitest'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { type MetaBundle, type StrategyTypeMeta } from '@domains/meta/model/types'
 import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import type { DcaRule, Strategy } from '@domains/strategy/model/types'
@@ -91,6 +91,17 @@ describe('전략 폼 제출 바디 고정', () => {
     expect(body(CREATE)).toEqual({
       type: 'INFINITE', ticker: 'TQQQ', cycleAutoStart: true, cycleReinvestPercent: 100, initialDeposit: 600, scheduledStartDate: DATE,
     })
+  })
+
+  it('등록이 끝난 뒤 화면이 넘어가기 전까지 다시 등록할 수 없다', async () => {
+    const onSuccess = vi.fn()
+    renderApp(<StrategyForm accountId="a1" onSuccess={onSuccess} />, { meta })
+    await screen.findByRole('button', { name: '등록' })
+    fireEvent.change(seed(), { target: { value: '600' } })
+    clickSubmit('등록')
+    await waitFor(() => expect(onSuccess).toHaveBeenCalledOnce())
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(screen.getByRole('button', { name: '등록 중…' })).toBeDisabled()
   })
 
   it('PRIVACY 등록: 예수금 입력(검증 derived minSeed 충족 stub) → 바디 고정', async () => {

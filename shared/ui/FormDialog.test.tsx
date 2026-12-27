@@ -93,6 +93,44 @@ describe('FormDialog', () => {
     expect(window.history.back).not.toHaveBeenCalled()
   })
 
+  it('닫기 시작한 뒤의 제출은 막고, 닫히는 도중 다시 열면 새 폼으로 시작해 제출된다', async () => {
+    const onSubmit = vi.fn((e: React.FormEvent) => e.preventDefault())
+    function FormHarness() {
+      const [open, setOpen] = useState(false)
+      return (
+        <>
+          <button type="button" onClick={() => setOpen(true)}>열기</button>
+          <FormDialog open={open} onClose={() => setOpen(false)} title="등록">
+            {(close) => (
+              <form onSubmit={onSubmit}>
+                <input aria-label="금액" defaultValue="" />
+                <button type="button" onClick={close}>성공</button>
+                <button type="submit">등록</button>
+              </form>
+            )}
+          </FormDialog>
+        </>
+      )
+    }
+    render(<FormHarness />)
+    const openButton = screen.getByRole('button', { name: '열기' })
+    fireEvent.click(openButton)
+    fireEvent.change(screen.getByLabelText('금액'), { target: { value: '100' } })
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+
+    fireEvent.click(screen.getByRole('button', { name: '성공' }))
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
+    expect(onSubmit).toHaveBeenCalledTimes(1)
+
+    // popstate로 닫히자마자(닫힘 애니메이션 중) 다시 연다
+    act(() => { window.dispatchEvent(new PopStateEvent('popstate', { state: null })) })
+    fireEvent.click(openButton)
+    expect(screen.getByLabelText('금액')).toHaveValue('')
+    fireEvent.click(screen.getByRole('button', { name: '등록' }))
+    expect(onSubmit).toHaveBeenCalledTimes(2)
+  })
+
   it('이전 회차의 close는 다시 연 다이얼로그를 닫지 않는다', async () => {
     let firstClose = () => {}
     let captured = false

@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { act, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { CreateAccountStepper } from './CreateAccountStepper'
@@ -418,6 +418,9 @@ describe('CreateAccountStepper 단계', () => {
     await user.click(screen.getByRole('button', { name: '계좌 등록' }))
     await waitFor(() => expect(pushMock).toHaveBeenCalledWith('/accounts/account-1'))
     expect(JSON.stringify(cachedAtPush)).toContain('account-1')
+    // 이동이 끝나기 전까지(요청은 끝났다) 다시 등록할 수 없다
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(screen.getByRole('button', { name: /중…$/ })).toBeDisabled()
   })
 
   it('등록 실패 뒤 이전 단계로 갔다 돌아오면 옛 실패 문구가 없다', async () => {
