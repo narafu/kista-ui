@@ -15,9 +15,7 @@ import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { fmtDate, fmtQuantity, fmtShares, fmtUsd } from '@shared/lib/format'
 import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 import { useUrlRange } from '@shared/lib/hooks/use-url-state'
-import { ALL_FILTER_VALUE, OrderHistoryFilters, type OrderHistoryFilterValue } from './OrderHistoryFilters'
-
-const DEFAULT_STATUS_FILTER = 'FILLED'
+import { ALL_FILTER_VALUE, HAS_FILL_FILTER_VALUE, OrderHistoryFilters, type OrderHistoryFilterValue } from './OrderHistoryFilters'
 
 interface Props {
   strategyId: string
@@ -40,21 +38,22 @@ export function StrategyOrderHistory({ strategyId }: Props) {
   const { rangeType, customFrom, customTo, setRangeType, setCustomFrom, setCustomTo } = useUrlRange('ord')
   const [directionFilter, setDirectionFilter] = useState<OrderHistoryFilterValue>(ALL_FILTER_VALUE)
   const [orderTypeFilter, setOrderTypeFilter] = useState<OrderHistoryFilterValue>(ALL_FILTER_VALUE)
-  const [statusFilter, setStatusFilter] = useState<OrderHistoryFilterValue>(DEFAULT_STATUS_FILTER)
+  const [statusFilter, setStatusFilter] = useState<OrderHistoryFilterValue>(HAS_FILL_FILTER_VALUE)
 
   const range = resolveRangeStrict(rangeType, customFrom, customTo) // null이면 커스텀 기간 미완성 — 조회 보류
+  const hasFill = statusFilter === HAS_FILL_FILTER_VALUE
   const serverFilter = (v: OrderHistoryFilterValue) => (v === ALL_FILTER_VALUE ? undefined : v)
   const { items, isLoading, isError, error, isPlaceholderData, hasNextPage, isFetchingNextPage, isFetchNextPageError, fetchNextPage } = useStrategyOrdersQuery(
     strategyId,
-    { ...range, direction: serverFilter(directionFilter), orderType: serverFilter(orderTypeFilter), status: serverFilter(statusFilter), size: PAGE_SIZE },
+    { ...range, direction: serverFilter(directionFilter), orderType: serverFilter(orderTypeFilter), ...(hasFill ? { hasFill } : { status: serverFilter(statusFilter) }), size: PAGE_SIZE },
     { enabled: range !== null },
   )
   // 커스텀 기간이 미완성이면 쿼리가 꺼져 키가 '전체' 기간과 같아지므로 캐시된 전체 목록을 보이지 않는다
   const orders = range ? items : []
-  // 서버 필터라 원본 유무는 모른다 — 기본값에서 벗어난 조건(방향·유형·상태 → 기간) 순으로 빈 결과를 설명한다. 상태 '전체'는 기본(체결)보다 넓어 조건이 아니다
-  const emptyMessage = directionFilter !== ALL_FILTER_VALUE || orderTypeFilter !== ALL_FILTER_VALUE || (statusFilter !== ALL_FILTER_VALUE && statusFilter !== DEFAULT_STATUS_FILTER)
+  // 서버 필터라 원본 유무는 모른다 — 기본값에서 벗어난 조건(방향·유형·상태 → 기간) 순으로 빈 결과를 설명한다. 기본(체결분 있음)은 취소된 주문이 있어도 비므로 "주문이 없다"고 하지 않는다
+  const emptyMessage = directionFilter !== ALL_FILTER_VALUE || orderTypeFilter !== ALL_FILTER_VALUE || (statusFilter !== ALL_FILTER_VALUE && !hasFill)
     ? '조건에 맞는 주문이 없습니다.'
-    : rangeType === 'all' ? '주문 내역이 없습니다.' : '해당 기간에 주문 내역이 없습니다.'
+    : `${rangeType === 'all' ? '' : '해당 기간에 '}${hasFill ? '체결된 주문이' : '주문 내역이'} 없습니다.`
   const columns: DataListColumn<StrategyOrder>[] = [
     {
       key: 'direction',
@@ -127,8 +126,8 @@ export function StrategyOrderHistory({ strategyId }: Props) {
           empty={emptyMessage}
           groupBy={{ header: '날짜', key: (o) => fmtDate(o.tradeDate) }}
           loadMore={{ hasMore: hasNextPage, isFetching: isFetchingNextPage, isError: isFetchNextPageError, onLoadMore: fetchNextPage }}
-          // PC 2단(xl)에서는 반 폭에 7열이 들어가도록 셀 여백·머리글 자간을 줄인다
-          tableClassName="xl:[&_td]:px-1.5 xl:[&_th]:px-1.5 xl:[&_th]:tracking-normal"
+          // PC 2단(xl)에서는 반 폭에 7열이 들어가도록 셀 여백·머리글 자간을 줄인다. 1.5면 1280px에서 "부분체결" 배지가 잘린다
+          tableClassName="xl:[&_td]:px-1 xl:[&_th]:px-1 xl:[&_th]:tracking-normal"
         />
       </div>
     </Surface>

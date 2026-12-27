@@ -38,14 +38,15 @@ async function selectOption(label: string, option: string) {
 }
 
 describe('StrategyOrderHistory filters', () => {
-  it('상태 필터 기본값은 체결이라 status=FILLED를 서버에 보낸다', async () => {
+  it('기본은 체결분이 있는 주문이라 부분 체결도 받게 hasFill을 보내고 status는 싣지 않는다', async () => {
     const { requests } = serve()
     render(<StrategyOrderHistory strategyId="strategy-1" />)
 
     await waitFor(() => expect(requests).toHaveLength(1))
     expect(requests[0].path).toBe('/api/trading-cycles/strategy-1/orders')
     const query = lastQuery(requests)
-    expect(query.get('status')).toBe('FILLED')
+    expect(query.get('hasFill')).toBe('true')
+    expect(query.has('status')).toBe(false)
     expect(query.get('size')).toBe('10')
     expect(query.has('direction')).toBe(false)
     expect(query.has('orderType')).toBe(false)
@@ -91,15 +92,17 @@ describe('StrategyOrderHistory filters', () => {
     await waitFor(() => expect(lastQuery(requests).get('status')).toBe('PLACED'))
     expect(lastQuery(requests).get('direction')).toBe('SELL')
     expect(lastQuery(requests).get('orderType')).toBe('LOC')
+    expect(lastQuery(requests).has('hasFill')).toBe(false)
 
-    await selectOption('상태', '전체')
+    await selectOption('상태', '전체 상태')
     await waitFor(() => expect(lastQuery(requests).has('status')).toBe(false))
+    expect(lastQuery(requests).has('hasFill')).toBe(false)
   }, 20000)
 
-  it('기본 필터(체결)의 빈 결과는 기간 문구, 기본에서 벗어난 조건이 걸리면 전용 문구를 표시한다', async () => {
+  it('기본 필터의 빈 결과는 주문이 아니라 체결이 없다고 말하고, 기본에서 벗어난 조건이 걸리면 전용 문구를 표시한다', async () => {
     serve([])
     render(<StrategyOrderHistory strategyId="strategy-1" />)
-    expect(await screen.findByText('해당 기간에 주문 내역이 없습니다.')).toBeInTheDocument()
+    expect(await screen.findByText('해당 기간에 체결된 주문이 없습니다.')).toBeInTheDocument()
     expect(screen.queryByText('조건에 맞는 주문이 없습니다.')).not.toBeInTheDocument()
 
     await selectOption('방향', '매도')
@@ -133,11 +136,13 @@ describe('StrategyOrderHistory filters', () => {
   it('조건 없는 빈 결과는 기본 7일 창이면 기간을, 전체면 내역 없음을 말한다', async () => {
     serve([])
     render(<StrategyOrderHistory strategyId="strategy-1" />)
-    await selectOption('상태', '전체')
+    await selectOption('상태', '전체 상태')
     expect(await screen.findByText('해당 기간에 주문 내역이 없습니다.')).toBeInTheDocument()
 
     await userEvent.setup().click(screen.getByRole('button', { name: '전체' }))
     expect(await screen.findByText('주문 내역이 없습니다.')).toBeInTheDocument()
+    await selectOption('상태', '체결(부분 포함)')
+    expect(await screen.findByText('체결된 주문이 없습니다.')).toBeInTheDocument()
   }, 15000)
 
   it('체결 0건으로 취소된 주문은 주문 수량만, 부분 체결 후 취소는 체결/주문 수량을 표시한다', async () => {
