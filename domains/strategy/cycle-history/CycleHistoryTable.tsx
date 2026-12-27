@@ -1,6 +1,7 @@
 'use client'
 
 import { Surface } from '@shared/ui/Surface'
+import { Badge } from '@shared/ui/Badge'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { Amount } from '@shared/ui/Amount'
 import { fmtUsd, fmtDate, fmtShares } from '@shared/lib/format'
@@ -40,7 +41,16 @@ const usd = (value: number | null | undefined) => (value != null ? `$${fmtUsd(va
 
 const COLUMNS: DataListColumn<CycleHistoryItem>[] = [
   { key: 'ticker', header: '티커', mobile: 'titleBadge', className: 'font-medium', cell: (e) => e.ticker ?? '-' },
-  { key: 'holdings', header: '수량', mobile: 'badge', numeric: true, cell: (e) => fmtShares(e.holdings) },
+  {
+    key: 'holdings',
+    header: '수량',
+    mobile: 'badge',
+    numeric: true,
+    // 분할 환산 행은 매매 없이 수량이 바뀐다 — 바뀐 값 옆에 이유를 둔다
+    cell: (e) => e.splitConversion
+      ? <span className="inline-flex flex-wrap items-center justify-end gap-1.5"><Badge tone="info">주식분할 환산</Badge>{fmtShares(e.holdings)}</span>
+      : fmtShares(e.holdings),
+  },
   { key: 'avgPrice', header: '평단가', numeric: true, cell: (e) => usd(e.avgPrice) },
   { key: 'deposit', header: '예수금', numeric: true, className: 'font-medium', cell: (e) => <Amount value={e.deposit} currency="USD" /> },
   {

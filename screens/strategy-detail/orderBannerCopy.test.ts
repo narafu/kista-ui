@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { ApiError } from '@shared/api/errors'
 import type { OrderWarning } from '@domains/strategy/order/model/types'
+import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
 import { directionUnplacedMessage, estimateSubtitle, nextOrderBannerText, pausedSkipReasonLabel, previewErrorMsg, recurringModeLabel } from './orderBannerCopy'
 
 // 서버 OrderPreviewWarning이 만든 문장 그대로 — 클라는 다시 조립하지 않는다
@@ -99,8 +100,10 @@ describe('previewErrorMsg', () => {
 
 describe('pausedSkipReasonLabel', () => {
   it('사이클 종료만 일시중지용 문구로 바꾼다', () => {
-    expect(pausedSkipReasonLabel('CYCLE_ENDED')).toBe('사이클이 종료되었습니다.\n재개하면 새 사이클이 시작됩니다.')
-    expect(pausedSkipReasonLabel('NO_PRIVACY_BASE')).toBe('P 매매표가 없습니다.')
+    expect(pausedSkipReasonLabel('CYCLE_ENDED', testLabelOf)).toBe('사이클이 종료되었습니다.\n재개하면 새 사이클이 시작됩니다.')
+    expect(pausedSkipReasonLabel('NO_PRIVACY_BASE', testLabelOf)).toBe('P 매매표가 없습니다.')
+    // 안내 문구를 따로 두지 않은 사유는 메타 이름이 보인다
+    expect(pausedSkipReasonLabel('SPLIT_PENDING', testLabelOf)).toBe('주식분할 반영 대기')
   })
 })
 

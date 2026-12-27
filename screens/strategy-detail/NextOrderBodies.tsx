@@ -4,7 +4,7 @@ import { useState } from 'react'
 import { asyncFallback } from '@shared/ui/AsyncSection'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel'
-import { SKIP_REASON_LABELS, CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE } from '@domains/strategy/order/model/skipReason'
+import { skipReasonMessage, CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE } from '@domains/strategy/order/model/skipReason'
 import type { NextOrderPreview, OrderWarning } from '@domains/strategy/order/model/types'
 import { directionUnplacedMessage, pausedSkipReasonLabel, previewErrorMsg } from './orderBannerCopy'
 import { OrderList } from './OrderList'
@@ -119,6 +119,7 @@ interface PreviewBodyProps {
 }
 
 export function PreviewBody({ list, preview, orders, isLoadingPreview, isPreviewError, previewError, canExecute }: PreviewBodyProps) {
+  const { labelOf } = useMeta()
   const fallback = asyncFallback({ isLoading: isLoadingPreview, isError: isPreviewError, error: previewError, errorMessage: previewErrorMsg(previewError), fallbackClassName: 'px-6 py-4' })
   if (fallback) return fallback
   // 미리보기는 전략 상태·휴장 무관 강제 계산이라(kista-api: preview() "휴장·상태 무관 강제 계산"),
@@ -127,13 +128,13 @@ export function PreviewBody({ list, preview, orders, isLoadingPreview, isPreview
   if (!canExecute) {
     const reason = preview?.marketClosedToday && preview.skipReason === 'PRIVACY_BASE_BLOCKED'
       ? CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE
-      : preview?.skipReason && pausedSkipReasonLabel(preview.skipReason)
+      : preview?.skipReason && pausedSkipReasonLabel(preview.skipReason, labelOf)
     return <EmptyState variant="text" message={reason || '일시중지 중입니다\n재개하면 다음 주문 시점부터 매매합니다'} />
   }
   if (orders.length === 0) {
     if (preview?.marketClosedToday && preview.skipReason === 'NO_PRIVACY_BASE') return <EmptyState variant="text" message={CLOSED_NO_PRIVACY_BASE_MESSAGE} />
     if (preview?.marketClosedToday && preview.skipReason === 'PRIVACY_BASE_BLOCKED') return <EmptyState variant="text" message={CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE} />
-    return <EmptyState variant="text" message={preview?.skipReason ? SKIP_REASON_LABELS[preview.skipReason] : '예정된 주문이 없습니다.'} />
+    return <EmptyState variant="text" message={preview?.skipReason ? skipReasonMessage(preview.skipReason, labelOf) : '예정된 주문이 없습니다.'} />
   }
   if (!preview?.marketClosedToday) return <OrderList {...list('preview')} orders={orders} />
   // 점선 테두리 = 아직 확정 전인 예상 주문. overflow-clip은 둥근 모서리를 자르되 표 헤더 sticky를 깨지 않는다

@@ -31,6 +31,7 @@ const itemA: CycleHistoryItem = {
   holdings: 2,
   avgPrice: 300,
   deposit: 100,
+  splitConversion: false,
 }
 
 const itemB: CycleHistoryItem = {
@@ -39,6 +40,7 @@ const itemB: CycleHistoryItem = {
   holdings: 0,
   avgPrice: null,
   deposit: 50,
+  splitConversion: false,
 }
 
 describe('CycleHistoryTable', () => {
@@ -137,8 +139,16 @@ describe('CycleHistoryTable', () => {
     expect(screen.queryByRole('button', { name: /더 보기|불러오는 중/ })).not.toBeInTheDocument()
   })
 
+  it('주식분할 환산 행만 배지로 구분한다', () => {
+    render(<CycleHistoryTable title="잔고 이력" id="a1" useHistoryQuery={makeHook({ cycleHistory: [{ ...itemA, splitConversion: true }, itemB] })} />)
+
+    const badges = screen.getAllByText('주식분할 환산')
+    expect(badges).toHaveLength(2) // 모바일 카드와 PC 표
+    expect(badges[0].closest('li')).toHaveTextContent('TSLA')
+  })
+
   it('DCA 행도 서버 원장 예수금을 모바일·PC에 그대로 표시한다', () => {
-    const item: CycleHistoryItem = { createdAt: '2026-07-01T09:00:00Z', ticker: 'DCAT', strategyType: 'DCA', avgPrice: null, holdings: 0, deposit: 1500 }
+    const item: CycleHistoryItem = { createdAt: '2026-07-01T09:00:00Z', ticker: 'DCAT', strategyType: 'DCA', avgPrice: null, holdings: 0, deposit: 1500, splitConversion: false }
     render(<CycleHistoryTable title="잔고 이력" id="a1" useHistoryQuery={makeHook({ cycleHistory: [item] })} />)
 
     const [mobileBadge, desktopCell] = screen.getAllByText('DCAT')

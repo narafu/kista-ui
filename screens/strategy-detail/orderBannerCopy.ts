@@ -1,4 +1,4 @@
-import { SKIP_REASON_LABELS } from '@domains/strategy/order/model/skipReason'
+import { skipReasonMessage, type SkipReasonLabelOf } from '@domains/strategy/order/model/skipReason'
 import type { SkipReason, OrderWarning, OrderWarningCode } from '@domains/strategy/order/model/types'
 import { ApiError, apiInlineMsg } from '@shared/api/errors'
 import type { OrderDirection } from '@shared/lib/api-schema'
@@ -10,9 +10,9 @@ export function estimateSubtitle(tradeDate: string): string {
 }
 
 // 일시중지 중에는 "일시중지 후 재개" 안내가 어긋나므로 사이클 종료 문구만 바꾼다
-export function pausedSkipReasonLabel(reason: SkipReason): string {
+export function pausedSkipReasonLabel(reason: SkipReason, labelOf: SkipReasonLabelOf): string {
   if (reason === 'CYCLE_ENDED') return '사이클이 종료되었습니다.\n재개하면 새 사이클이 시작됩니다.'
-  return SKIP_REASON_LABELS[reason]
+  return skipReasonMessage(reason, labelOf)
 }
 
 // "미접수" 목록 문구 — 사유는 서버 경고 코드로 분기한다. BUY는 원장 부족이면 재시도 없이 거절되고, 계좌 예수금 부족(조회 시점 추정)이면 증권사가 거절할 수 있어 사유를 안내한다.

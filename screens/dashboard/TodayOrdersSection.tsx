@@ -15,7 +15,7 @@ import { Surface } from '@shared/ui/Surface'
 import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { useMarketSessionQuery } from '@domains/market/hooks/useMarketQueries'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE, SKIP_REASON_LABELS } from '@domains/strategy/order/model/skipReason'
+import { CLOSED_NO_PRIVACY_BASE_MESSAGE, CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE, skipReasonMessage } from '@domains/strategy/order/model/skipReason'
 import { executedHeaderLabel } from '@domains/strategy/order/model/executedLabel'
 import { topOrderWarning, warningTone } from '@domains/strategy/order/model/signal'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
@@ -79,16 +79,16 @@ function OrderStatus({ strategy, preview, labelOf, tradeDate, closedTradeDate, i
   switch (todayOrderTier(strategy, data, tradeDate)) {
     case 'placed': return executedHeaderLabel(data.todayOrders)
     case 'planned': return <PlannedOrders preview={data} labelOf={labelOf} showDate={data.marketClosedToday && data.tradeDate !== closedTradeDate} />
-    default: return skipLabel(data)?.split('\n')[0] ?? '예정된 주문이 없습니다.'
+    default: return skipLabel(data, labelOf)?.split('\n')[0] ?? '예정된 주문이 없습니다.'
   }
 }
 
 // 휴장 중에는 "오늘은"이 어긋나는 사유만 상세 카드(NextOrderCard)와 같은 문구로 바꾼다
-function skipLabel({ skipReason, marketClosedToday }: NextOrderPreview): string | null {
+function skipLabel({ skipReason, marketClosedToday }: NextOrderPreview, labelOf: LabelOf): string | null {
   if (!skipReason) return null
   if (marketClosedToday && skipReason === 'NO_PRIVACY_BASE') return CLOSED_NO_PRIVACY_BASE_MESSAGE
   if (marketClosedToday && skipReason === 'PRIVACY_BASE_BLOCKED') return CLOSED_PRIVACY_BASE_BLOCKED_MESSAGE
-  return SKIP_REASON_LABELS[skipReason]
+  return skipReasonMessage(skipReason, labelOf)
 }
 
 export function TodayOrdersSection() {
