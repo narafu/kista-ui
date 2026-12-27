@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-27 13:38 KST (아이맥)
+- 마지막 갱신: 2026-12-27 13:45 KST (맥북)
 - 운영(origin/main): f4b253de
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -70,7 +70,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 20 | #2, #4, #4-1, #5 완료 뒤 단독으로. 12-26(토) 11:10 목표 | 완료 | chore/es-toolkit-1.53.1 (a7f41f3b). 차트 라이브러리가 쓰는 es-toolkit의 보안 갱신. package-lock.json만 바뀐다. 배포 직전 최신 main과 합쳐 다시 검증한다 | 없음 | 맥북 |
 | 21 | 2027-02-14(일) 15:00 목표. 선행 조건이 하나라도 안 되면 함께 연기 | 예정 | feat/terms-consent (SHA 미정, 배포 직전까지 원격에 올리지 않는다). 약관 화면. #10, #12, #13-1, #14~#17과 #38(fix/pause-cancel-failure)가 main에 들어가고 약관 본문이 확정된(2-13까지) 뒤에만 나간다. 확정본은 배포 전에 사용자가 확인한다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | **api 먼저:** api #37 feat/terms-consent (c902cbadb, 2027-01-17 14:17). api #25, #27-1, #30, #31도 배포를 확인한 뒤 | 맥북 |
 | 22 | #32와 api #14-0 완료 뒤 따로 push. 12-27(일) 11:45 목표 | 완료 | fix/order-history-partial-fill (SHA 미정, 원격에 없음). 주문 내역 기본 화면에 부분 체결을 포함한다. #10, #12, #14가 main에 들어간 뒤 최신 main으로 옮겨 다시 검증하고 SHA를 적는다. API 스펙 변경 있음(추가만). **api를 되돌리면 이 ui를 먼저 되돌린다** | **api 먼저:** api #14-0 feat/orders-has-fill (c68e92070) | 맥북 |
-| 23 | #15~#17 완료 뒤. 12-27(일) 14:10 목표. api #16-7(13:17)과 #46이 끝났거나 미뤄진 뒤 시작한다 | 예정 | fix/dca-history-width (SHA 미정, 원격에 없음. feat/order-history-pending-notice, feat/dca-history-url-filter 포함). 주문 내역의 체결 대기 안내와 주문·DCA 이력 필터 유지, DCA 이력 표의 열 잘림 수정. #22 뒤에만 나간다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
+| 23 | #15~#17 완료 뒤. 12-27(일) 14:10 목표. api #16-7(13:17)과 #46이 끝났거나 미뤄진 뒤 시작한다 | 배포 중 | fix/dca-history-width (SHA 미정, 원격에 없음. feat/order-history-pending-notice, feat/dca-history-url-filter 포함). 주문 내역의 체결 대기 안내와 주문·DCA 이력 필터 유지, DCA 이력 표의 열 잘림 수정. #22 뒤에만 나간다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
 | 24 | #25 완료 뒤, #6, #3보다 먼저. 12-28(월) 10:00 목표 | 예정 | perf/shared-js (SHA 미정, 원격에 없음. perf/first-load, perf/finance-flow-prefetch와 fix/fcm-bridge-hydration a7e3f70d 포함). 첫 화면 속도 개선(글꼴, 폼·차트·푸시 알림 코드, 대시보드 달력, 가계부 집계). 배포 전후로 푸시 수신을 확인한다. #15~#17 뒤에만 나간다. package.json과 lock이 바뀐다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
 | 25 | #23 완료 뒤, #24보다 먼저. 12-27(일) 15:00 목표 | 예정 | feat/filter-url (SHA 미정, 원격에 없음). 성과·벤치마크·가계부 설정·관리자 화면의 필터 유지와 빈 화면 문구. #15~#17 뒤에만 나간다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
 | 26 | #24 완료 뒤 단독으로. 12-28(월) 11:00 목표 | 예정 | fix/audit-money-records (SHA 미정, 원격에 없음). 가계부·전략 폼 확인과 표시 정리. #25 뒤에만 나간다. 최신 main으로 옮겨 다시 검증하고 SHA를 적는다 | 없음 | 맥북 |
