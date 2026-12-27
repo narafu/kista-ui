@@ -50,7 +50,7 @@
 수입/소비/저축 탭(`app/(main)/finance/(dashboard)/(flow)/{income,expense,saving}/page.tsx` → `screens/finance-flow/FlowPage`(첫 접속 프리페치) → `FlowPageView` + 공유 client 훅 `useFinanceFlowData.ts`)이 소비한다.
 
 - **행 렌더**: `FinanceTransactionResponse`엔 `type`/`categoryName`/`rootCategoryId`가 없다 — 이름·색은 `lib/categoryIndex.ts`의 `buildCategoryIndex({INCOME,EXPENSE,SAVING})`로 만든 `categoryId -> {type, rootId, name}` 인덱스를 쓴다
-  - 탭 분리(`type`)는 서버가 한다. 삭제된(목록 밖) 카테고리의 거래도 서버가 거래 카테고리의 유형으로 `type` 필터에 넣고 집계(요약·추이·예산 대비)에도 포함한다(카테고리를 지워도 마감된 달 합계가 바뀌지 않게). 인덱스에 없는 id는 "삭제된 카테고리"(`DELETED_CATEGORY_LABEL`)로 그린다 — 거래 행, 추이의 카테고리별 선(`orderedFlowRootIds`가 트리 루트 뒤에 응답의 목록 밖 루트를 붙인다). 예산 대비 `nodes`·`unbudgeted`는 서버가 원래 이름을 주므로 이름 뒤에 "(삭제됨)"을 붙이고, 그 행은 내역 필터·"예산 추가"를 두지 않는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404)
+  - 탭 분리(`type`)는 서버가 한다. 삭제된(목록 밖) 카테고리의 거래도 서버가 거래 카테고리의 유형으로 `type` 필터에 넣고 집계(요약·추이·예산 대비)에도 포함한다(카테고리를 지워도 마감된 달 합계가 바뀌지 않게). 인덱스에 없는 id는 "삭제된 카테고리"(`DELETED_CATEGORY_LABEL`)로 그린다 — 거래 행, 추이의 카테고리별 선(`orderedFlowRootIds`가 트리 루트 뒤에 응답의 목록 밖 루트를 붙인다). 예산 대비 `nodes`·`unbudgeted`는 서버가 원래 이름을 주므로 이름 뒤에 "(삭제됨)"을 붙이고, 그 행은 내역 필터·"예산 추가"를 두지 않는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404). 남은 예산을 지우는 버튼은 개인 예산에만 둔다 — 그룹 예산은 다른 구성원이 쓰는 개인 카테고리에 걸린 것일 수 있는데 응답으로 구분되지 않는다
   - 삭제된 카테고리 거래의 수정 폼은 그 카테고리를 선택지에 남겨 그대로 저장할 수 있다(아래 "기록 폼의 카테고리·계좌 선택지")
   - 예산 관리 목록은 예산 응답에 유형이 없어 목록 밖 카테고리 예산을 어느 유형 화면에도 보이지 못한다(예산 대비에는 나온다)
 - **집계는 서버**: 요약(합계·전월·전년 동기간·월평균·남은 금액·수입 대비 비율)·추이·예산 대비는 서버 집계 엔드포인트(`/transactions/{summary,trend,budget-progress}`, `type`·`mode=MONTHLY|YEARLY`·`month`, 기준일은 서버 Clock KST)를 각 카드가 직접 조회한다

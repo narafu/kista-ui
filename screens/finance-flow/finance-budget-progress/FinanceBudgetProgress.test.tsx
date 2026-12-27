@@ -261,15 +261,56 @@ describe('FinanceBudgetProgress 삭제된 카테고리', () => {
     expect(screen.getByRole('button', { name: '식비 내역 보기' })).toBeInTheDocument()
   })
 
-  it('삭제 확인창은 행의 합계가 아니라 실제로 지울 예산의 기간·금액·공유 여부를 보인다', async () => {
+  it('삭제 확인창은 행의 합계가 아니라 실제로 지울 예산의 기간·금액을 보인다', async () => {
     mockProgress([node('gone', '외식', 300, 40)], [], {
-      'GET /api/finance/budgets': { items: [budget('b-old', 'gone', 100), { ...budget('b-gone', 'gone', 200), applyStartDate: '2026-07-01', groupId: 'g1' }] },
+      'GET /api/finance/budgets': { items: [budget('b-old', 'gone', 100), { ...budget('b-gone', 'gone', 200), applyStartDate: '2026-07-01' }] },
     })
     renderWidget({ isKnownCategory: () => false })
 
     await userEvent.click(await screen.findByRole('button', { name: '외식 예산 삭제' }))
 
-    expect(await screen.findByRole('alertdialog')).toHaveTextContent('외식 예산(2026년 7월부터, 200원)을 삭제합니다. 그룹에 공유된 예산이라 다른 구성원에게서도 사라집니다. 삭제한 예산은 복구할 수 없습니다.')
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('외식 예산(2026년 7월부터, 200원)을 삭제합니다. 삭제한 예산은 복구할 수 없습니다.')
+  })
+
+  it('그룹 예산에는 삭제 버튼을 두지 않는다 — 다른 구성원이 쓰고 있는 카테고리일 수 있다', async () => {
+    mockProgress([node('mine', '외식', 100, 40), node('shared', '간식', 100, 40)], [], {
+      'GET /api/finance/budgets': { items: [budget('b-mine', 'mine', 100), { ...budget('b-shared', 'shared', 100), groupId: 'g1' }] },
+    })
+    renderWidget({ isKnownCategory: () => false })
+
+    expect(await screen.findByRole('button', { name: '외식 예산 삭제' })).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '간식 예산 삭제' })).not.toBeInTheDocument()
+  })
+
+  it('개인 예산과 그룹 예산이 함께 남았으면 조회 기간에 걸치는 개인 예산을 지운다', async () => {
+    mockProgress([node('gone', '외식', 300, 40)], [], {
+      'GET /api/finance/budgets': { items: [
+        budget('b-old', 'gone', 100),
+        { ...budget('b-ended', 'gone', 500), applyStartDate: '2026-02-01', applyEndDate: '2026-06-30' },
+        { ...budget('b-gone', 'gone', 200), applyStartDate: '2026-07-01', groupId: 'g1' },
+        { ...budget('b-next', 'gone', 900), applyStartDate: '2026-09-01' },
+      ] },
+    })
+    renderWidget({ isKnownCategory: () => false })
+    await userEvent.click(await screen.findByRole('button', { name: '외식 예산 삭제' }))
+    expect(await screen.findByRole('alertdialog')).toHaveTextContent('외식 예산(2026년 1월부터, 100원)을 삭제합니다.')
+  })
+
+  it('기간을 바꿔 다시 받는 동안에는 이전 기간의 행에서 예산을 지우지 못한다', async () => {
+    const reply = { nodes: [node('gone', '외식', 300, 40)], unbudgeted: [], total: NO_TOTAL }
+    mockApi({
+      'GET /api/finance/transactions/budget-progress': (req) => (req.query.get('month') === '2026-08' ? reply : new Promise(() => {})) as never,
+      'GET /api/finance/budgets': { items: [budget('b-gone', 'gone', 100)] },
+    })
+    const widget = (month: string) => <FinanceBudgetProgress type="EXPENSE" period={{ month, mode: 'monthly' }} isLoading={false} isError={false} onCategorySelect={vi.fn()} isKnownCategory={() => false} />
+    const { rerender } = renderApp(widget('2026-08'))
+    const button = await screen.findByRole('button', { name: '외식 예산 삭제' })
+    expect(button).not.toHaveAttribute('aria-disabled', 'true')
+
+    rerender(widget('2026-06'))
+    await waitFor(() => expect(button).toHaveAttribute('aria-disabled', 'true'))
+    await userEvent.click(button)
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
   })
 
   it('삭제된 카테고리에 남은 예산은 확인을 거쳐 여기서 지운다(예산 관리 목록에는 나오지 않는다)', async () => {

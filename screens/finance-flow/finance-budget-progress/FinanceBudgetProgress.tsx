@@ -19,7 +19,7 @@ import { cn } from '@shared/lib/utils'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useBudgetProgressQuery } from '@domains/finance/hooks/useFinanceQueries'
 import type { BudgetProgressNode, FinanceBudget, FlowType } from '@domains/finance/model/types'
-import type { Period } from '@domains/finance/lib/period'
+import { periodRange, type Period } from '@domains/finance/lib/period'
 import { budgetPeriodText } from '@domains/finance/lib/budgetPeriod'
 import { DELETED_CATEGORY_SUFFIX } from '@domains/finance/lib/categoryIndex'
 
@@ -35,7 +35,7 @@ interface Props {
   onCategorySelect: (categoryId: string) => void
   // 카테고리 목록(활성)에 있는가 — 서버는 삭제된 카테고리의 예산·실적도 집계에 넣는다. 없는 것은 이름에 "(삭제됨)"을 붙이고
   // 필터·예산 추가를 막는다(목록 필터로 고를 수 없고, 삭제된 카테고리로는 예산을 새로 만들 수 없다 — 서버 404).
-  // 남은 예산은 여기서만 지울 수 있다 — 예산 응답에 유형이 없어 예산 관리 목록에는 싣지 못한다
+  // 남은 개인 예산은 여기서만 지울 수 있다(그룹 예산은 지울 화면이 없다) — 예산 응답에 유형이 없어 예산 관리 목록에는 싣지 못한다
   isKnownCategory: (categoryId: string) => boolean
 }
 
@@ -127,14 +127,25 @@ interface BudgetTreeRowProps {
   isKnownCategory: (categoryId: string) => boolean
   overIsGood: boolean
   showUnused: boolean
-  // 삭제된 카테고리에 남은 예산(예산 id → 예산). 받기 전이면 undefined라 삭제 버튼을 두지 않는다
+  // 삭제된 카테고리에 남은 내 개인 예산(카테고리 id → 예산). 받기 전이면 undefined라 삭제 버튼을 두지 않는다
   leftoverBudgets?: ReadonlyMap<string, FinanceBudget>
+  // 갱신 중이면 행은 이전 기간인데 지울 예산은 새 기간으로 고른 것이라 막는다
+  deleteDisabled: boolean
   onDeleteBudget: (target: LeftoverBudget) => void
 }
 
 interface LeftoverBudget {
   budget: FinanceBudget
   categoryName: string
+}
+
+// 조회 기간에 걸치는 내 개인 예산을 카테고리마다 하나씩(시작일이 가장 늦은 것) 고른다. node.budgetId는 그룹 예산을 가리킬 수 있어 쓰지 않는다
+function personalBudgetByCategory(budgets: FinanceBudget[], period: Period): Map<string, FinanceBudget> {
+  const { from, to } = periodRange(period)
+  return new Map(budgets
+    .filter((b) => !b.groupId && b.applyStartDate <= to && (!b.applyEndDate || b.applyEndDate >= from))
+    .sort((a, b) => a.applyStartDate.localeCompare(b.applyStartDate))
+    .map((b) => [b.categoryId, b]))
 }
 
 function hasLeftoverBudget(nodes: BudgetProgressNode[], isKnownCategory: (categoryId: string) => boolean): boolean {
@@ -150,11 +161,11 @@ function countUnused(nodes: BudgetProgressNode[]): number {
   return nodes.reduce((sum, node) => sum + (isUnused(node) ? 1 : countUnused(node.children)), 0)
 }
 
-function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused, leftoverBudgets, onDeleteBudget }: BudgetTreeRowProps) {
+function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused, leftoverBudgets, deleteDisabled, onDeleteBudget }: BudgetTreeRowProps) {
   if (!showUnused && isUnused(node)) return null
   const known = isKnownCategory(node.categoryId)
-  // 행의 할당은 그 카테고리 예산의 합이고 budgetId는 그중 하나(시작일이 가장 늦은 것)다 — 어느 예산을 지우는지 확인창이 밝힌다
-  const leftover = node.budgetId ? leftoverBudgets?.get(node.budgetId) : undefined
+  // 행의 할당은 그 카테고리 예산의 합이고 지우는 것은 그중 하나다 — 어느 예산을 지우는지 확인창이 밝힌다
+  const leftover = node.budgetId ? leftoverBudgets?.get(node.categoryId) : undefined
   const indent = INDENT_BY_DEPTH[Math.min(node.depth, INDENT_BY_DEPTH.length - 1)]
   const bar = (
     <BreakdownBar
@@ -179,14 +190,14 @@ function BudgetTreeRow({ node, onSelect, isKnownCategory, overIsGood, showUnused
         <div className={cn('flex flex-col items-end gap-1.5 px-1 py-0.5 sm:flex-row sm:items-center sm:gap-2', indent)}>
           <div className="w-full min-w-0 sm:flex-1">{bar}</div>
           {leftover && (
-            <Button type="button" variant="destructive" size="sm" aria-label={`${node.categoryName} 예산 삭제`} className="shrink-0" onClick={() => onDeleteBudget({ budget: leftover, categoryName: node.categoryName })}>
+            <Button type="button" variant="destructive" size="sm" aria-label={`${node.categoryName} 예산 삭제`} className="shrink-0" disabled={deleteDisabled} focusableWhenDisabled onClick={() => onDeleteBudget({ budget: leftover, categoryName: node.categoryName })}>
               예산 삭제
             </Button>
           )}
         </div>
       )}
       {node.children.map((child) => (
-        <BudgetTreeRow key={child.categoryId} node={child} onSelect={onSelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} leftoverBudgets={leftoverBudgets} onDeleteBudget={onDeleteBudget} />
+        <BudgetTreeRow key={child.categoryId} node={child} onSelect={onSelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} leftoverBudgets={leftoverBudgets} deleteDisabled={deleteDisabled} onDeleteBudget={onDeleteBudget} />
       ))}
     </>
   )
@@ -208,7 +219,8 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
   const budgetTree = progressQuery.data?.nodes ?? []
   const unbudgeted = progressQuery.data?.unbudgeted ?? []
   const budgetsQuery = $api.useQuery('get', '/api/finance/budgets', undefined, { enabled: hasLeftoverBudget(budgetTree, isKnownCategory) })
-  const leftoverBudgets = budgetsQuery.data && new Map(budgetsQuery.data.items.map((budget) => [budget.id, budget]))
+  // 그룹 예산은 뺀다 — 목록에 없는 카테고리가 삭제된 것인지, 다른 구성원이 쓰고 있는 개인 카테고리인지 응답으로 구분할 수 없고 삭제는 복구되지 않는다
+  const leftoverBudgets = budgetsQuery.data && personalBudgetByCategory(budgetsQuery.data.items, period)
   const unusedCount = countUnused(budgetTree)
   // 전체 합계는 서버 총계를 그대로 그린다. 실적은 예산 미설정 내역까지 포함해 요약 카드의 합계와 같다.
   // 예산이 하나도 없으면 비교할 대상이 없어 두지 않는다
@@ -248,7 +260,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
             ) : (
               <div className="space-y-2">
                 {budgetTree.map((node) => (
-                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} leftoverBudgets={leftoverBudgets} onDeleteBudget={deleteDialog.request} />
+                  <BudgetTreeRow key={node.categoryId} node={node} onSelect={onCategorySelect} isKnownCategory={isKnownCategory} overIsGood={overIsGood} showUnused={showUnused} leftoverBudgets={leftoverBudgets} deleteDisabled={progressQuery.isPlaceholderData} onDeleteBudget={deleteDialog.request} />
                 ))}
                 {unusedCount > 0 && (
                   <div className="flex justify-center pt-2">
@@ -311,7 +323,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
           description={
             <>
               {deleteDialog.target.categoryName} 예산({budgetPeriodText(deleteDialog.target.budget)}, <Amount value={deleteDialog.target.budget.amount} currency="KRW" />)을 삭제합니다.{' '}
-              {deleteDialog.target.budget.groupId ? '그룹에 공유된 예산이라 다른 구성원에게서도 사라집니다. ' : ''}삭제한 예산은 복구할 수 없습니다.
+              삭제한 예산은 복구할 수 없습니다.
             </>
           }
           mutation={deleteMutation}
