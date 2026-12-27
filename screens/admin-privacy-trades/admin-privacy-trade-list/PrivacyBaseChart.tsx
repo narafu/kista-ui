@@ -10,6 +10,7 @@ import { Switch } from '@/components/ui/switch'
 import { $api } from '@shared/api/client'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { Surface } from '@shared/ui/Surface'
+import { chartLoader } from '@shared/ui/chart/chartLoader'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { kstDateMinusDays } from '@shared/lib/date-range'
 import type { RangePreset } from '@shared/lib/date-range'
@@ -18,7 +19,7 @@ import { ChartSkeleton, COMMON_LEGEND, LegendItems, useIsNarrow } from './privac
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 
 // recharts는 무거워 Inner로 분리해 지연 로드한다 (asset-trend/AssetTrend + AssetTrendInner 패턴)
-const PrivacyBaseChartInner = dynamic(() => import('./PrivacyBaseChartInner'), {
+const PrivacyBaseChartInner = dynamic(chartLoader(() => import('./PrivacyBaseChartInner').then((m) => m.default)), {
   ssr: false,
   loading: () => <ChartSkeleton />,
 })
