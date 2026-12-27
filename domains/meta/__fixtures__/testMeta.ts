@@ -191,7 +191,16 @@ export const testMeta = {
     { code: 'CYCLE_ENDED', label: '사이클 종료' },
     { code: 'PRIVACY_BASE_BLOCKED', label: '기준매매표 점검 이슈로 차단' },
     { code: 'MARKET_CLOSED', label: '휴장일' },
+    { code: 'SPLIT_PENDING', label: '주식분할 반영 대기' },
   ],
+  stockSplitSources: [
+    { code: 'CORPORATE_ACTION', label: '분할 공시' },
+    { code: 'PRICE_CHECK', label: '시세 비교' },
+    { code: 'BROKER_PRICE', label: '증권사 현재가' },
+    { code: 'ADMIN', label: '관리자 등록' },
+  ],
+  stockSplitStatuses: [{ code: 'DETECTED', label: '처리 대상' }, { code: 'DISMISSED', label: '해제' }],
+  splitApplicationStatuses: [{ code: 'PENDING', label: '반영 대기' }, { code: 'APPLIED', label: '반영 완료' }],
   // 라벨을 소비하는 테스트가 아직 없어 비워 둔다
   strategyActions: [],
   strategyActionBlockReasons: [

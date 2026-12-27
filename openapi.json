@@ -8596,6 +8596,246 @@
           }
         }
       }
+    },
+    "/api/admin/stock-splits": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "listStockSplits",
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsAdminStockSplitResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "registerStockSplit",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockSplitRegisterRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStockSplitResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/stock-splits/{id}": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "confirmStockSplit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/StockSplitConfirmRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStockSplitResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/stock-splits/{id}/dismiss": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "dismissStockSplit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminStockSplitResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/stock-splits/{id}/applications": {
+      "get": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "listSplitApplications",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/ItemsAdminSplitApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "applyStockSplit",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitApplyRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSplitApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/api/admin/stock-splits/{id}/applications/{strategyId}/cash-in-lieu": {
+      "patch": {
+        "tags": [
+          "Admin"
+        ],
+        "operationId": "recordCashInLieu",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          },
+          {
+            "name": "strategyId",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SplitCashInLieuRequest"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "description": "OK",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSplitApplicationResponse"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13205,6 +13445,7 @@
               "CYCLE_ENDED",
               "PRIVACY_BASE_BLOCKED",
               "MARKET_CLOSED",
+              "SPLIT_PENDING",
               null
             ],
             "example": "NO_PRIVACY_BASE"
@@ -13594,12 +13835,17 @@
           "deposit": {
             "type": "number",
             "description": "통합주문가능금액"
+          },
+          "splitConversion": {
+            "type": "boolean",
+            "description": "주식분할 환산으로 추가된 행이면 true"
           }
         },
         "required": [
           "createdAt",
           "deposit",
-          "holdings"
+          "holdings",
+          "splitConversion"
         ]
       },
       "CursorPageDcaExecutionResponse": {
@@ -14799,6 +15045,24 @@
               "$ref": "#/components/schemas/EnumMeta"
             },
             "type": "array"
+          },
+          "stockSplitSources": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnumMeta"
+            }
+          },
+          "stockSplitStatuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnumMeta"
+            }
+          },
+          "splitApplicationStatuses": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/EnumMeta"
+            }
           }
         },
         "required": [
@@ -14846,7 +15110,10 @@
           "strategyValidationWarningCodes",
           "tickers",
           "userRoles",
-          "userStatuses"
+          "userStatuses",
+          "stockSplitSources",
+          "stockSplitStatuses",
+          "splitApplicationStatuses"
         ],
         "type": "object"
       },
@@ -17471,6 +17738,341 @@
           "WRONG_ROLE",
           "ENGINE_RESTARTING",
           "BROKER_CALL_FAILED"
+        ]
+      },
+      "AdminStockSplitResponse": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "ticker": {
+            "type": "string"
+          },
+          "exDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fromQuantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "toQuantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "source": {
+            "type": "string",
+            "enum": [
+              "CORPORATE_ACTION",
+              "PRICE_CHECK",
+              "BROKER_PRICE",
+              "ADMIN"
+            ]
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "DETECTED",
+              "DISMISSED"
+            ]
+          },
+          "effectiveAt": {
+            "type": "string"
+          },
+          "pendingCount": {
+            "type": "integer",
+            "format": "int32"
+          },
+          "appliedCount": {
+            "type": "integer",
+            "format": "int32"
+          }
+        },
+        "required": [
+          "appliedCount",
+          "effectiveAt",
+          "exDate",
+          "id",
+          "pendingCount",
+          "source",
+          "status",
+          "ticker"
+        ]
+      },
+      "ItemsAdminStockSplitResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminStockSplitResponse"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "StockSplitRegisterRequest": {
+        "type": "object",
+        "properties": {
+          "ticker": {
+            "type": "string"
+          },
+          "exDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fromQuantity": {
+            "type": "number"
+          },
+          "toQuantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "exDate",
+          "fromQuantity",
+          "ticker",
+          "toQuantity"
+        ]
+      },
+      "StockSplitConfirmRequest": {
+        "type": "object",
+        "properties": {
+          "exDate": {
+            "type": "string",
+            "format": "date"
+          },
+          "fromQuantity": {
+            "type": "number"
+          },
+          "toQuantity": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "exDate",
+          "fromQuantity",
+          "toQuantity"
+        ]
+      },
+      "SplitLedgerValues": {
+        "type": "object",
+        "properties": {
+          "holdings": {
+            "type": "number"
+          },
+          "avgPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "closingPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "holdings"
+        ]
+      },
+      "SplitComputedValues": {
+        "type": "object",
+        "properties": {
+          "holdings": {
+            "type": "number"
+          },
+          "avgPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "closingPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "fraction": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "fraction",
+          "holdings"
+        ]
+      },
+      "AdminSplitApplicationResponse": {
+        "type": "object",
+        "properties": {
+          "strategyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "accountNickname": {
+            "type": "string"
+          },
+          "ownerNickname": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "broker": {
+            "type": "string"
+          },
+          "strategyType": {
+            "type": "string"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "PENDING",
+              "APPLIED"
+            ]
+          },
+          "before": {
+            "$ref": "#/components/schemas/SplitLedgerValues"
+          },
+          "computed": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SplitComputedValues"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "applied": {
+            "oneOf": [
+              {
+                "$ref": "#/components/schemas/SplitLedgerValues"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "brokerQuantity": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "blockedReason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "reasonRequiredMessage": {
+            "type": [
+              "string",
+              "null"
+            ]
+          },
+          "cashInLieu": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "appliedAt": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "accountId",
+          "accountNickname",
+          "before",
+          "broker",
+          "status",
+          "strategyId",
+          "strategyType"
+        ]
+      },
+      "ItemsAdminSplitApplicationResponse": {
+        "type": "object",
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/AdminSplitApplicationResponse"
+            }
+          }
+        },
+        "required": [
+          "items"
+        ]
+      },
+      "SplitApplyRequest": {
+        "type": "object",
+        "properties": {
+          "strategyId": {
+            "type": "string",
+            "format": "uuid"
+          },
+          "holdings": {
+            "type": "number"
+          },
+          "avgPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "closingPrice": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "cashInLieu": {
+            "type": [
+              "number",
+              "null"
+            ]
+          },
+          "reason": {
+            "type": [
+              "string",
+              "null"
+            ]
+          }
+        },
+        "required": [
+          "holdings",
+          "strategyId"
+        ]
+      },
+      "SplitCashInLieuRequest": {
+        "type": "object",
+        "properties": {
+          "amount": {
+            "type": "number"
+          }
+        },
+        "required": [
+          "amount"
         ]
       }
     },

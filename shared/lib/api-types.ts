@@ -2711,6 +2711,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/api/admin/stock-splits": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listStockSplits"];
+        put?: never;
+        post: operations["registerStockSplit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/stock-splits/{id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["confirmStockSplit"];
+        trace?: never;
+    };
+    "/api/admin/stock-splits/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["dismissStockSplit"];
+        trace?: never;
+    };
+    "/api/admin/stock-splits/{id}/applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get: operations["listSplitApplications"];
+        put?: never;
+        post: operations["applyStockSplit"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/api/admin/stock-splits/{id}/applications/{strategyId}/cash-in-lieu": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch: operations["recordCashInLieu"];
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -4673,7 +4753,7 @@ export interface components {
              * @example NO_PRIVACY_BASE
              * @enum {string|null}
              */
-            skipReason?: "NO_CYCLE_HISTORY" | "NO_PRIVACY_BASE" | "SCHEDULED_START_NOT_REACHED" | "CYCLE_ENDED" | "PRIVACY_BASE_BLOCKED" | "MARKET_CLOSED" | null;
+            skipReason?: "NO_CYCLE_HISTORY" | "NO_PRIVACY_BASE" | "SCHEDULED_START_NOT_REACHED" | "CYCLE_ENDED" | "PRIVACY_BASE_BLOCKED" | "MARKET_CLOSED" | "SPLIT_PENDING" | null;
             /** @description 오늘 이미 등록된 PLANNED·PLACED 주문 목록 */
             todayOrders: components["schemas"]["TodayOrderItem"][];
             /** @description 계좌 내 타 전략의 당일 PLANNED BUY 합계 (USD) */
@@ -4828,6 +4908,8 @@ export interface components {
             avgPrice?: number | null;
             /** @description 통합주문가능금액 */
             deposit: number;
+            /** @description 주식분할 환산으로 추가된 행이면 true */
+            splitConversion: boolean;
         };
         CursorPageDcaExecutionResponse: {
             items: components["schemas"]["DcaExecutionResponse"][];
@@ -5160,6 +5242,9 @@ export interface components {
             userRoles: components["schemas"]["EnumMeta"][];
             /** @description 계정 상태 목록 */
             userStatuses: components["schemas"]["EnumMeta"][];
+            stockSplitSources: components["schemas"]["EnumMeta"][];
+            stockSplitStatuses: components["schemas"]["EnumMeta"][];
+            splitApplicationStatuses: components["schemas"]["EnumMeta"][];
         };
         StrategyFieldsMeta: {
             /** @description 종목 생성 설정 (customizable/allowedValues/defaultValue) */
@@ -6158,6 +6243,86 @@ export interface components {
         };
         /** @enum {string} */
         ErrorCode: "BROKER_UNAVAILABLE" | "BROKER_CREDENTIAL_INVALID" | "BROKER_PERMISSION_DENIED" | "BROKER_RATE_LIMITED" | "DUPLICATE_ACCOUNT" | "ALREADY_ORDERED_TODAY" | "DCA_MANUAL_EXECUTION_UNSUPPORTED" | "ORDER_NOT_CANCELLABLE" | "MONTH_CLOSED" | "RESTORE_BLOCKED" | "ACCESS_DENIED" | "COOLDOWN_ACTIVE" | "TRADING_CORE_UNAVAILABLE" | "WRONG_ROLE" | "ENGINE_RESTARTING" | "BROKER_CALL_FAILED";
+        AdminStockSplitResponse: {
+            /** Format: uuid */
+            id: string;
+            ticker: string;
+            /** Format: date */
+            exDate: string;
+            fromQuantity?: number | null;
+            toQuantity?: number | null;
+            /** @enum {string} */
+            source: "CORPORATE_ACTION" | "PRICE_CHECK" | "BROKER_PRICE" | "ADMIN";
+            /** @enum {string} */
+            status: "DETECTED" | "DISMISSED";
+            effectiveAt: string;
+            /** Format: int32 */
+            pendingCount: number;
+            /** Format: int32 */
+            appliedCount: number;
+        };
+        ItemsAdminStockSplitResponse: {
+            items: components["schemas"]["AdminStockSplitResponse"][];
+        };
+        StockSplitRegisterRequest: {
+            ticker: string;
+            /** Format: date */
+            exDate: string;
+            fromQuantity: number;
+            toQuantity: number;
+        };
+        StockSplitConfirmRequest: {
+            /** Format: date */
+            exDate: string;
+            fromQuantity: number;
+            toQuantity: number;
+        };
+        SplitLedgerValues: {
+            holdings: number;
+            avgPrice?: number | null;
+            closingPrice?: number | null;
+        };
+        SplitComputedValues: {
+            holdings: number;
+            avgPrice?: number | null;
+            closingPrice?: number | null;
+            fraction: number;
+        };
+        AdminSplitApplicationResponse: {
+            /** Format: uuid */
+            strategyId: string;
+            /** Format: uuid */
+            accountId: string;
+            accountNickname: string;
+            ownerNickname?: string | null;
+            broker: string;
+            strategyType: string;
+            /** @enum {string} */
+            status: "PENDING" | "APPLIED";
+            before: components["schemas"]["SplitLedgerValues"];
+            computed?: components["schemas"]["SplitComputedValues"] | null;
+            applied?: components["schemas"]["SplitLedgerValues"] | null;
+            brokerQuantity?: number | null;
+            blockedReason?: string | null;
+            reasonRequiredMessage?: string | null;
+            cashInLieu?: number | null;
+            appliedAt?: string | null;
+        };
+        ItemsAdminSplitApplicationResponse: {
+            items: components["schemas"]["AdminSplitApplicationResponse"][];
+        };
+        SplitApplyRequest: {
+            /** Format: uuid */
+            strategyId: string;
+            holdings: number;
+            avgPrice?: number | null;
+            closingPrice?: number | null;
+            cashInLieu?: number | null;
+            reason?: string | null;
+        };
+        SplitCashInLieuRequest: {
+            amount: number;
+        };
     };
     responses: never;
     parameters: never;
@@ -11406,6 +11571,173 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    listStockSplits: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemsAdminStockSplitResponse"];
+                };
+            };
+        };
+    };
+    registerStockSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockSplitRegisterRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminStockSplitResponse"];
+                };
+            };
+        };
+    };
+    confirmStockSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StockSplitConfirmRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminStockSplitResponse"];
+                };
+            };
+        };
+    };
+    dismissStockSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminStockSplitResponse"];
+                };
+            };
+        };
+    };
+    listSplitApplications: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["ItemsAdminSplitApplicationResponse"];
+                };
+            };
+        };
+    };
+    applyStockSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitApplyRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSplitApplicationResponse"];
+                };
+            };
+        };
+    };
+    recordCashInLieu: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+                strategyId: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SplitCashInLieuRequest"];
+            };
+        };
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminSplitApplicationResponse"];
+                };
             };
         };
     };
