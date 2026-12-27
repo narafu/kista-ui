@@ -5,6 +5,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FinanceBudgetProgress } from './FinanceBudgetProgress'
+import type { Schema } from '@shared/lib/api-schema'
 import type { BudgetProgressNode, FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
 
 function cat(id: string, name: string, children: FinanceCategory[] = []): FinanceCategory {
@@ -34,8 +35,12 @@ function group(categoryId: string, categoryName: string, children: BudgetProgres
   return { ...node(categoryId, categoryName, allocated, actual, children, depth), isGroup: true, budgetId: null }
 }
 
-function mockProgress(nodes: BudgetProgressNode[], unbudgeted: { categoryId: string; categoryName: string; amount: number }[] = [], handlers: ApiHandlers = {}) {
-  return mockApi({ 'GET /api/finance/transactions/budget-progress': { nodes, unbudgeted }, ...handlers })
+type BudgetTotal = Schema<'BudgetProgressTotal'>
+// 전체 합계를 보지 않는 테스트는 예산 0(합계 숨김)으로 둔다
+const NO_TOTAL: BudgetTotal = { allocated: 0, actual: 0, remaining: 0, usageRatio: 0, unbudgeted: 0 }
+
+function mockProgress(nodes: BudgetProgressNode[], unbudgeted: { categoryId: string; categoryName: string; amount: number }[] = [], handlers: ApiHandlers = {}, total = NO_TOTAL) {
+  return mockApi({ 'GET /api/finance/transactions/budget-progress': { nodes, unbudgeted, total }, ...handlers })
 }
 
 const PERIOD = { month: '2026-08', mode: 'monthly' } as const
@@ -85,6 +90,31 @@ describe('FinanceBudgetProgress 조회·상태', () => {
     mockProgress([])
     renderWidget({})
     expect(await screen.findByText('설정한 예산이 없습니다. 예산 관리에서 예산을 등록하세요.')).toBeInTheDocument()
+  })
+})
+
+describe('FinanceBudgetProgress 전체 합계', () => {
+  it('서버 총계를 제목 옆에 그대로 보여주고, 예산 미설정 금액이 포함됐음을 밝힌다', async () => {
+    // 행의 합(50/100)과 다른 총계를 줘 화면이 직접 더하지 않는지 본다
+    mockProgress([node('food', '식비', 100, 50)], [], {}, { allocated: 1000, actual: 800, remaining: 200, usageRatio: 0.8, unbudgeted: 300 })
+    renderWidget({})
+    const total = await screen.findByRole('group', { name: '전체 합계' })
+    expect(total).toHaveTextContent('800원 / 1,000원')
+    expect(total).toHaveTextContent('80% ·잔여 200원')
+    expect(total).toHaveTextContent('예산 미설정 300원 포함')
+  })
+
+  it('예산이 없으면 비교할 대상이 없어 합계를 두지 않는다', async () => {
+    mockProgress([], [{ categoryId: 'food', categoryName: '식비', amount: 30 }], {}, { ...NO_TOTAL, actual: 30, remaining: -30, unbudgeted: 30 })
+    renderWidget({})
+    await screen.findByText('예산 미설정')
+    expect(screen.queryByRole('group', { name: '전체 합계' })).not.toBeInTheDocument()
+  })
+
+  it('예산 미설정 금액이 없으면 포함 문구를 뺀다', async () => {
+    mockProgress([node('food', '식비', 100, 50)], [], {}, { allocated: 100, actual: 50, remaining: 50, usageRatio: 0.5, unbudgeted: 0 })
+    renderWidget({})
+    expect(await screen.findByRole('group', { name: '전체 합계' })).not.toHaveTextContent('포함')
   })
 })
 

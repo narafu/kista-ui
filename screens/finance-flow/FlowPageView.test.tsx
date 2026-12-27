@@ -23,6 +23,7 @@ function setup() {
     'GET /api/finance/transactions/budget-progress': {
       nodes: [{ categoryId: 'cat-food', categoryName: '식비', depth: 0, isGroup: false, budgetId: 'b1', allocated: 100000, actual: 20000, remaining: 80000, usageRatio: 0.2, children: [] }],
       unbudgeted: [],
+      total: { allocated: 0, actual: 0, remaining: 0, usageRatio: 0, unbudgeted: 0 },
     },
     // 메모가 걸리면 맞는 거래가 없다
     'GET /api/finance/transactions': (req) => ({
