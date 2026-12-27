@@ -103,7 +103,8 @@ export function InviteDialog({ groupId, open, onOpenChange }: Props) {
             <Button
               type="button"
               className="w-full"
-              disabled={mutation.isPending}
+              // 닫힘 애니메이션 동안 버튼이 남아 있어, 그 사이 누르면 볼 수 없는 코드가 하나 더 발급된다
+              disabled={!open || mutation.isPending}
               onClick={() => mutation.mutate({ params: { path: { id: groupId } }, body: { expiresInHours: Number(expiresInHours) } }, {
                 onSuccess: setInvitation,
               })}

@@ -1,7 +1,7 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { toast } from 'sonner'
-import { describe, expect, it } from 'vitest'
+import { describe, expect, it, onTestFinished } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { GroupManager } from './GroupManager'
@@ -72,6 +72,35 @@ describe('GroupManager', () => {
 
     await user.keyboard('{Escape}')
     expect(await screen.findByRole('button', { name: '그룹 탈퇴' })).toBeInTheDocument()
+  })
+
+  it('초대 다이얼로그가 닫히는 동안에는 발급하기를 눌러도 코드를 더 발급하지 않는다', async () => {
+    // jsdom에는 getAnimations가 없어 바로 사라진다. 실제 브라우저처럼 닫힌 뒤에도 잠깐 남아 있게 한다
+    Object.defineProperty(Element.prototype, 'getAnimations', { configurable: true, value: () => [] })
+    onTestFinished(() => { Reflect.deleteProperty(Element.prototype, 'getAnimations') })
+    const user = userEvent.setup()
+    let issued = 0
+    setup({
+      members: [{ userId: me.id, role: 'OWNER' }],
+      handlers: {
+        'POST /api/finance/groups/{id}/invitations': () => {
+          issued += 1
+          return { code: 'ABCD-1234', expiresAt: '2026-12-22T00:00:00Z' }
+        },
+      },
+    })
+    renderApp(<GroupManager />)
+
+    await user.click(await screen.findByRole('button', { name: '초대 코드 발급' }))
+    await user.click(await screen.findByRole('button', { name: '발급하기' }))
+    await screen.findByText('ABCD-1234')
+
+    // 닫힘 애니메이션이 끝나기 전에 바로 누른다
+    fireEvent.keyDown(document.activeElement ?? document.body, { key: 'Escape' })
+    fireEvent.click(screen.getByRole('button', { name: '발급하기', hidden: true }))
+
+    await waitFor(() => expect(screen.queryByRole('dialog')).not.toBeInTheDocument())
+    expect(issued).toBe(1)
   })
 
   it('멤버 목록에 nickname 미제공 시 userId 앞 8자와 role, 나 배지를 보여준다', async () => {
