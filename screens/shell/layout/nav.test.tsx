@@ -56,7 +56,7 @@ describe('DesktopSidebar', () => {
 })
 
 describe('관리자 메뉴', () => {
-  it('사이드바와 상단 탭이 같은 경로 7개를 같은 순서로 보이고, 둘 다 이름 붙은 nav다', () => {
+  it('사이드바와 상단 탭이 같은 경로 8개를 같은 순서로 보이고, 둘 다 이름 붙은 nav다', () => {
     mockPathname = '/admin/trades'
     const { unmount } = render(<AdminSidebar />)
     const side = screen.getByRole('navigation', { name: '관리자 메뉴' })
@@ -67,7 +67,7 @@ describe('관리자 메뉴', () => {
     render(<AdminTopBar />)
     const top = screen.getByRole('navigation', { name: '관리자 메뉴' })
     expect(within(top).getAllByRole('link').map((a) => a.getAttribute('href'))).toEqual(sideHrefs)
-    expect(sideHrefs).toHaveLength(7)
+    expect(sideHrefs).toHaveLength(8)
     expect(within(top).getByRole('link', { name: '거래' })).toHaveAttribute('aria-current', 'page')
     // 개요는 정확히 /admin일 때만 활성이다
     expect(within(top).getByRole('link', { name: '개요' })).not.toHaveAttribute('aria-current')

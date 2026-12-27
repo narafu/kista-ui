@@ -1,4 +1,4 @@
-import { ArrowLeftRight, ClipboardList, LayoutDashboard, Settings, Table2, Users, Wallet, type LucideIcon } from 'lucide-react'
+import { ArrowLeftRight, ClipboardList, LayoutDashboard, Settings, Split, Table2, Users, Wallet, type LucideIcon } from 'lucide-react'
 
 // 관리자 메뉴 한 벌 — 데스크톱 사이드바는 label, 모바일 상단 탭은 shortLabel을 쓴다
 export interface AdminNavItem {
@@ -16,6 +16,7 @@ export const ADMIN_NAV_ITEMS: readonly AdminNavItem[] = [
   { href: '/admin/accounts', label: '계좌 현황', shortLabel: '계좌', icon: Wallet },
   { href: '/admin/trades', label: '거래 내역', shortLabel: '거래', icon: ArrowLeftRight },
   { href: '/admin/privacy-trades', label: 'P 매매표', shortLabel: '매매표', icon: Table2 },
+  { href: '/admin/stock-splits', label: '주식분할', shortLabel: '분할', icon: Split },
   { href: '/admin/logs', label: '운영 로그', shortLabel: '로그', icon: ClipboardList },
   { href: '/admin/settings', label: '운영 설정', shortLabel: '설정', icon: Settings },
 ]

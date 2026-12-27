@@ -47,8 +47,10 @@ export const ROUTES = [
   { path: '/finance/settings', role: 'user', dialogs: true },
   { path: '/settings', role: 'user', dialogs: true },
   { path: '/admin', role: 'admin' },
-  ...['users', 'accounts', 'privacy-trades', 'settings', 'logs'].map((p) => ({ path: `/admin/${p}`, role: 'admin', dialogs: true })),
+  ...['users', 'accounts', 'privacy-trades', 'stock-splits', 'settings', 'logs'].map((p) => ({ path: `/admin/${p}`, role: 'admin', dialogs: true })),
   { path: '/admin/trades', role: 'admin' },
+  // 시드에 분할이 없다 — "찾을 수 없습니다" 화면으로 연다
+  { path: '/admin/stock-splits/[id]', role: 'admin', params: { id: '00000000-0000-0000-0000-000000000000' } },
 ]
 
 export const findRow = (path, seed, role) => {
