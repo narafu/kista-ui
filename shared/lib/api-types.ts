@@ -2718,8 +2718,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * 주식분할 목록 조회
+         * @description [전량형: 분할은 해마다 몇 건뿐이다] 감지했거나 등록한 주식분할. 정렬: 분할일 내림차순, 종목 오름차순.
+         */
         get: operations["listStockSplits"];
         put?: never;
+        /**
+         * 주식분할 등록
+         * @description 감지하지 못한 분할을 직접 등록합니다. 같은 종목·분할일이 이미 있거나 분할일이 휴장일이면 400.
+         */
         post: operations["registerStockSplit"];
         delete?: never;
         options?: never;
@@ -2740,23 +2748,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * 주식분할 확정
+         * @description 분할일과 비율을 확정합니다. 해제한 분할도 확정하면 처리 대상으로 돌아옵니다. 이미 반영한 전략이 있으면 400.
+         */
         patch: operations["confirmStockSplit"];
-        trace?: never;
-    };
-    "/api/admin/stock-splits/{id}/dismiss": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch: operations["dismissStockSplit"];
         trace?: never;
     };
     "/api/admin/stock-splits/{id}/applications": {
@@ -2766,8 +2762,16 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
+        /**
+         * 전략별 주식분할 반영 상태 조회
+         * @description [전량형: 한 종목의 전략 수만큼] 전략마다 지금 원장, 계산값, 증권사 보유 수량, 반영할 수 없는 이유를 줍니다. 발효 전이면 빈 목록일 수 있습니다.
+         */
         get: operations["listSplitApplications"];
         put?: never;
+        /**
+         * 주식분할 반영
+         * @description 전략 하나의 원장을 환산합니다. 화면이 본 값이 최신 원장과 다르거나, 이미 반영했거나, 필요한 사유가 없으면 400이고 아무것도 바꾸지 않습니다. 응답의 brokerQuantity는 항상 null입니다.
+         */
         post: operations["applyStockSplit"];
         delete?: never;
         options?: never;
@@ -2788,7 +2792,31 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
+        /**
+         * 주식분할 끝수 대금 기록
+         * @description 1주 미만을 정산한 현금을 예수금에 한 번만 더합니다. 반영 전이거나 이미 기록했으면 400. 응답의 brokerQuantity는 항상 null입니다.
+         */
         patch: operations["recordCashInLieu"];
+        trace?: never;
+    };
+    "/api/admin/stock-splits/{id}/dismiss": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * 주식분할 해제
+         * @description 잘못 감지한 분할을 해제해 막힌 주문을 풉니다. 이미 반영한 전략이 있으면 400.
+         */
+        patch: operations["dismissStockSplit"];
         trace?: never;
     };
 }
@@ -4749,7 +4777,7 @@ export interface components {
             /** @description 생성 예정 주문 목록 */
             orders: components["schemas"]["NextOrderItem"][];
             /**
-             * @description 주문 생성 skip 사유 (정상이면 null, MARKET_CLOSED=다음 거래일부터 개장일을 찾지 못함 — 시장 캘린더 미적재)
+             * @description 주문 생성 skip 사유 (정상이면 null, MARKET_CLOSED=다음 거래일부터 개장일을 찾지 못함 — 시장 캘린더 미적재, SPLIT_PENDING=주식분할을 원장에 아직 반영하지 않음)
              * @example NO_PRIVACY_BASE
              * @enum {string|null}
              */
@@ -4908,7 +4936,7 @@ export interface components {
             avgPrice?: number | null;
             /** @description 통합주문가능금액 */
             deposit: number;
-            /** @description 주식분할 환산으로 추가된 행이면 true */
+            /** @description 주식분할 반영이 추가한 환산 행이면 true — 매매가 아니라 보유 수량·평단을 분할 비율로 바꾼 기록이다(끝수 대금 행은 false) */
             splitConversion: boolean;
         };
         CursorPageDcaExecutionResponse: {
@@ -5242,8 +5270,11 @@ export interface components {
             userRoles: components["schemas"]["EnumMeta"][];
             /** @description 계정 상태 목록 */
             userStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 주식분할 출처 목록 (관리자 주식분할 응답 source 코드값) */
             stockSplitSources: components["schemas"]["EnumMeta"][];
+            /** @description 주식분할 처리 상태 목록 (관리자 주식분할 응답 status 코드값) */
             stockSplitStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 전략별 주식분할 반영 상태 목록 (관리자 반영 상태 응답 status 코드값) */
             splitApplicationStatuses: components["schemas"]["EnumMeta"][];
         };
         StrategyFieldsMeta: {
@@ -6243,88 +6274,214 @@ export interface components {
         };
         /** @enum {string} */
         ErrorCode: "BROKER_UNAVAILABLE" | "BROKER_CREDENTIAL_INVALID" | "BROKER_PERMISSION_DENIED" | "BROKER_RATE_LIMITED" | "DUPLICATE_ACCOUNT" | "ALREADY_ORDERED_TODAY" | "DCA_MANUAL_EXECUTION_UNSUPPORTED" | "ORDER_NOT_CANCELLABLE" | "MONTH_CLOSED" | "RESTORE_BLOCKED" | "ACCESS_DENIED" | "COOLDOWN_ACTIVE" | "TRADING_CORE_UNAVAILABLE" | "WRONG_ROLE" | "ENGINE_RESTARTING" | "BROKER_CALL_FAILED";
-        AdminStockSplitResponse: {
-            /** Format: uuid */
-            id: string;
-            ticker: string;
-            /** Format: date */
-            exDate: string;
-            fromQuantity?: number | null;
-            toQuantity?: number | null;
-            /** @enum {string} */
-            source: "CORPORATE_ACTION" | "PRICE_CHECK" | "BROKER_PRICE" | "ADMIN";
-            /** @enum {string} */
-            status: "DETECTED" | "DISMISSED";
-            effectiveAt: string;
-            /** Format: int32 */
-            pendingCount: number;
-            /** Format: int32 */
-            appliedCount: number;
-        };
-        ItemsAdminStockSplitResponse: {
-            items: components["schemas"]["AdminStockSplitResponse"][];
-        };
-        StockSplitRegisterRequest: {
-            ticker: string;
-            /** Format: date */
-            exDate: string;
-            fromQuantity: number;
-            toQuantity: number;
-        };
-        StockSplitConfirmRequest: {
-            /** Format: date */
-            exDate: string;
-            fromQuantity: number;
-            toQuantity: number;
-        };
-        SplitLedgerValues: {
-            holdings: number;
-            avgPrice?: number | null;
-            closingPrice?: number | null;
-        };
-        SplitComputedValues: {
-            holdings: number;
-            avgPrice?: number | null;
-            closingPrice?: number | null;
-            fraction: number;
-        };
         AdminSplitApplicationResponse: {
-            /** Format: uuid */
-            strategyId: string;
-            /** Format: uuid */
+            /**
+             * Format: uuid
+             * @description 계좌 ID
+             */
             accountId: string;
+            /** @description 계좌 별칭 */
             accountNickname: string;
-            ownerNickname?: string | null;
-            broker: string;
-            strategyType: string;
-            /** @enum {string} */
-            status: "PENDING" | "APPLIED";
-            before: components["schemas"]["SplitLedgerValues"];
-            computed?: components["schemas"]["SplitComputedValues"] | null;
+            /** @description 실제 반영한 값 (PENDING이면 null) */
             applied?: components["schemas"]["SplitLedgerValues"] | null;
-            brokerQuantity?: number | null;
-            blockedReason?: string | null;
-            reasonRequiredMessage?: string | null;
-            closedTradeDates: string[];
-            cashInLieu?: number | null;
+            /**
+             * Format: date-time
+             * @description 반영 시각 (PENDING이면 null)
+             */
             appliedAt?: string | null;
+            /** @description 반영 전 값 — PENDING이면 지금 원장, APPLIED면 반영 직전 값 */
+            before: components["schemas"]["SplitLedgerValues"];
+            /** @description 반영할 수 없는 이유 — 있으면 사유를 적어도 반영할 수 없다 */
+            blockedReason?: string | null;
+            /**
+             * @description 증권사 코드
+             * @example TOSS
+             */
+            broker: string;
+            /** @description 증권사 보유 수량. 조회(GET)에서만 채운다. null이면 MOCK은 비교 대상 없음, 그 외는 조회 실패 */
+            brokerQuantity?: number | null;
+            /** @description 기록한 끝수 대금 (USD, 기록 전이면 null) */
+            cashInLieu?: number | null;
+            /** @description 반영하면 마감 리포트 없이 닫을 거래일. 반영(POST) 응답이면 이번에 닫은 거래일. 없으면 빈 배열 */
+            closedTradeDates: string[];
+            /** @description 분할 비율로 계산한 값. 계산할 수 없거나 APPLIED면 null */
+            computed?: components["schemas"]["SplitComputedValues"] | null;
+            /** @description 소유자 닉네임 (사용자를 찾지 못하면 null) */
+            ownerNickname?: string | null;
+            /** @description 사유를 적어야 반영할 수 있는 이유 — 있으면 계산값과 같아도 reason이 필수다 */
+            reasonRequiredMessage?: string | null;
+            /**
+             * @description 반영 상태 (라벨은 메타 splitApplicationStatuses)
+             * @enum {string}
+             */
+            status: "PENDING" | "APPLIED";
+            /**
+             * Format: uuid
+             * @description 전략 ID
+             */
+            strategyId: string;
+            /**
+             * @description 전략 종류
+             * @example INFINITE
+             */
+            strategyType: string;
+        };
+        AdminStockSplitResponse: {
+            /**
+             * Format: int32
+             * @description 반영한 전략 수. 0보다 크면 확정·해제할 수 없다
+             */
+            appliedCount: number;
+            /**
+             * Format: date-time
+             * @description 반영할 수 있는 시각 — 분할일 직전 거래 세션의 마감. 그 날짜의 시장 캘린더를 아직 적재하지 않았으면 null
+             */
+            effectiveAt?: string | null;
+            /**
+             * Format: date
+             * @description 분할일 (미국 세션일)
+             */
+            exDate: string;
+            /**
+             * @description 분할 전 주식 수 (비율 미정이면 null). 1 → 2가 2:1 분할
+             * @example 1
+             */
+            fromQuantity?: number | null;
+            /**
+             * Format: uuid
+             * @description 분할 ID
+             */
+            id: string;
+            /**
+             * Format: int32
+             * @description 아직 반영하지 않은 대상 전략 수 (발효 전이면 앞으로 반영할 전략 수, 해제한 분할은 0)
+             */
+            pendingCount: number;
+            /**
+             * @description 출처 (라벨은 메타 stockSplitSources)
+             * @enum {string}
+             */
+            source: "CORPORATE_ACTION" | "PRICE_CHECK" | "BROKER_PRICE" | "ADMIN";
+            /**
+             * @description 처리 상태 (라벨은 메타 stockSplitStatuses)
+             * @enum {string}
+             */
+            status: "DETECTED" | "DISMISSED";
+            /**
+             * @description 종목
+             * @example TQQQ
+             */
+            ticker: string;
+            /**
+             * @description 분할 후 주식 수 (비율 미정이면 null)
+             * @example 2
+             */
+            toQuantity?: number | null;
         };
         ItemsAdminSplitApplicationResponse: {
             items: components["schemas"]["AdminSplitApplicationResponse"][];
         };
+        ItemsAdminStockSplitResponse: {
+            items: components["schemas"]["AdminStockSplitResponse"][];
+        };
         SplitApplyRequest: {
-            /** Format: uuid */
-            strategyId: string;
-            expectedBefore: components["schemas"]["SplitLedgerValues"];
-            expectedClosedTradeDates: string[];
-            holdings: number;
+            /**
+             * @description 반영할 평단가 (USD, 보유가 0이면 null)
+             * @example 50.01
+             */
             avgPrice?: number | null;
-            closingPrice?: number | null;
+            /**
+             * @description 끝수 대금 (USD, 아직 모르면 null)
+             * @example 12.34
+             */
             cashInLieu?: number | null;
+            /**
+             * @description 반영할 종가 (USD, 원장에 종가가 없으면 null)
+             * @example 55
+             */
+            closingPrice?: number | null;
+            /** @description 화면이 본 반영 전 값 (조회 응답의 before 그대로). 최신 원장과 다르면 400 */
+            expectedBefore: components["schemas"]["SplitLedgerValues"];
+            /** @description 화면이 본, 마감 리포트 없이 닫을 거래일 (조회 응답의 closedTradeDates 그대로, 없으면 빈 배열). 다시 계산한 목록과 다르면 400 */
+            expectedClosedTradeDates: string[];
+            /**
+             * @description 반영할 보유 수량 (0 이상의 정수)
+             * @example 234
+             */
+            holdings: number;
+            /** @description 사유. 계산값과 다르거나 조회 응답에 reasonRequiredMessage가 있으면 필수 */
             reason?: string | null;
+            /**
+             * Format: uuid
+             * @description 대상 전략 ID
+             */
+            strategyId: string;
         };
         SplitCashInLieuRequest: {
+            /**
+             * @description 입금된 끝수 대금 (USD)
+             * @example 12.34
+             */
             amount: number;
+        };
+        SplitComputedValues: {
+            /** @description 계산한 평단가 (USD, 보유가 0이면 null) */
+            avgPrice?: number | null;
+            /** @description 계산한 종가 (USD, 원장에 종가가 없으면 null) */
+            closingPrice?: number | null;
+            /** @description 내림으로 남은 1주 미만 수량 */
+            fraction: number;
+            /** @description 계산한 보유 수량 (정수로 내림) */
+            holdings: number;
+        };
+        SplitLedgerValues: {
+            /** @description 평단가 (USD, 보유가 없으면 null) */
+            avgPrice?: number | null;
+            /** @description 종가 (USD, 기록이 없으면 null) */
+            closingPrice?: number | null;
+            /** @description 보유 수량 */
+            holdings: number;
+        };
+        StockSplitConfirmRequest: {
+            /**
+             * Format: date
+             * @description 분할일 (미국 세션일)
+             * @example 2026-11-16
+             */
+            exDate: string;
+            /**
+             * @description 분할 전 주식 수 (소수 4자리까지). 1주가 2주로 나뉘면 1
+             * @example 1
+             */
+            fromQuantity: number;
+            /**
+             * @description 분할 후 주식 수 (소수 4자리까지, 이전 수량과 달라야 함). 1주가 2주로 나뉘면 2
+             * @example 2
+             */
+            toQuantity: number;
+        };
+        StockSplitRegisterRequest: {
+            /**
+             * Format: date
+             * @description 분할일 (미국 세션일)
+             * @example 2026-11-16
+             */
+            exDate: string;
+            /**
+             * @description 분할 전 주식 수 (소수 4자리까지). 1주가 2주로 나뉘면 1
+             * @example 1
+             */
+            fromQuantity: number;
+            /**
+             * @description 종목 (메타 tickers 코드)
+             * @example TQQQ
+             */
+            ticker: string;
+            /**
+             * @description 분할 후 주식 수 (소수 4자리까지, 이전 수량과 달라야 함). 1주가 2주로 나뉘면 2
+             * @example 2
+             */
+            toQuantity: number;
         };
     };
     responses: never;
@@ -11610,7 +11767,7 @@ export interface operations {
             };
         };
         responses: {
-            /** @description OK */
+            /** @description 등록 성공 */
             201: {
                 headers: {
                     [name: string]: unknown;
@@ -11635,28 +11792,6 @@ export interface operations {
                 "application/json": components["schemas"]["StockSplitConfirmRequest"];
             };
         };
-        responses: {
-            /** @description OK */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "*/*": components["schemas"]["AdminStockSplitResponse"];
-                };
-            };
-        };
-    };
-    dismissStockSplit: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description OK */
             200: {
@@ -11740,6 +11875,28 @@ export interface operations {
                 };
                 content: {
                     "*/*": components["schemas"]["AdminSplitApplicationResponse"];
+                };
+            };
+        };
+    };
+    dismissStockSplit: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description OK */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["AdminStockSplitResponse"];
                 };
             };
         };
