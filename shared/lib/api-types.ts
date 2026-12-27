@@ -6314,6 +6314,7 @@ export interface components {
         SplitApplyRequest: {
             /** Format: uuid */
             strategyId: string;
+            expectedBefore: components["schemas"]["SplitLedgerValues"];
             holdings: number;
             avgPrice?: number | null;
             closingPrice?: number | null;

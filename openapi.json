@@ -18031,6 +18031,9 @@
             "type": "string",
             "format": "uuid"
           },
+          "expectedBefore": {
+            "$ref": "#/components/schemas/SplitLedgerValues"
+          },
           "holdings": {
             "type": "number"
           },
@@ -18060,6 +18063,7 @@
           }
         },
         "required": [
+          "expectedBefore",
           "holdings",
           "strategyId"
         ]
