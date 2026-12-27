@@ -271,7 +271,7 @@ export function FinanceBudgetProgress({ type, period, isLoading, isError, error,
           </div>
         )}
       </div>
-      {addOpen && <LazyBudgetFormDialog type={type} target={{ mode: 'create' }} open onClose={() => setAddOpen(false)} defaultCategoryId={addCategoryId} />}
+      <LazyBudgetFormDialog type={type} target={{ mode: 'create' }} open={addOpen} onClose={() => setAddOpen(false)} defaultCategoryId={addCategoryId} />
     </Surface>
   )
 }

@@ -72,6 +72,25 @@ describe('FlowPage', () => {
     expect(container).toHaveTextContent('EXPENSE')
   })
 
+  it('집계가 늦으면 상한까지만 기다려 그때까지 받은 것만 싣고 화면을 그린다', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] })
+    try {
+      getAuthTokenMock.mockResolvedValue('token-1')
+      mockApi({
+        'GET /api/finance/transactions': { items: [{ transactionDate: `${thisMonth}-01` }], hasMore: false } as never,
+        'GET /api/finance/transactions/summary': {} as never,
+        'GET /api/finance/transactions/budget-progress': () => new Promise(() => {}) as never,
+      })
+      const page = FlowPage({ type: 'EXPENSE' })
+      await vi.advanceTimersByTimeAsync(1500)
+      const { container } = render(await page)
+      expect(container).toHaveTextContent('EXPENSE')
+      expect(keys()).toEqual(expectedKeys(thisMonth).filter((key) => !key.includes('budget-progress')))
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
   it.each(['empty', null])('앱 안에서 옮겨 온 요청(sec-fetch-dest: %s)은 기다리지 않게 미리 받지 않는다', async (dest) => {
     request.dest = dest
     getAuthTokenMock.mockResolvedValue('token-1')

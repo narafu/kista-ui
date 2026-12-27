@@ -1,7 +1,6 @@
 'use client'
 
-import { useEffect, useId, useState } from 'react'
-import dynamic from 'next/dynamic'
+import { useId, useState } from 'react'
 import Link from 'next/link'
 import { Menu } from '@base-ui/react/menu'
 import { MoreHorizontal } from 'lucide-react'
@@ -10,6 +9,7 @@ import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { actionState } from '@domains/strategy/model/actionState'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { lazyDialog } from '@shared/ui/lazyDialog'
 import type { CapitalKind } from '@domains/strategy/adjust-capital/CapitalForm'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
@@ -17,8 +17,8 @@ import { StrategyDetail } from './StrategyDetail'
 import { DcaStrategyDetail } from './DcaStrategyDetail'
 
 // 폼·검증 코드(zod)를 첫 화면 코드에서 뺀다
-const loadCapitalDialog = () => import('@domains/strategy/adjust-capital/CapitalDialog').then((m) => m.CapitalDialog)
-const CapitalDialog = dynamic(loadCapitalDialog, { ssr: false })
+const [CapitalDialog, usePreloadCapitalDialog] =
+  lazyDialog(() => import('@domains/strategy/adjust-capital/CapitalDialog').then((m) => m.CapitalDialog))
 
 interface Props {
   accountId: string
@@ -30,11 +30,9 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
   const { data: account } = $api.useSuspenseQuery('get', '/api/accounts/{id}', { params: { path: { id: accountId } } })
   const { data: strategy } = $api.useSuspenseQuery('get', '/api/trading-cycles/{id}', { params: { path: { id: strategyId } } })
 
-  // 닫히는 동안에도 제목·본문이 바뀌지 않게 마지막 종류를 남겨 둔다. 처음 열 때까지는 null — 열지도 않은 다이얼로그 코드를
-  // 못 받았다고 화면 전체가 오류로 바뀌지 않게 한다(dynamic은 받기 실패를 오류 경계로 던진다)
-  const [capital, setCapital] = useState<{ kind: CapitalKind; open: boolean } | null>(null)
-  // 화면이 뜬 뒤 미리 받아 두어 바로 열리게 한다. 실패하면 열 때 다시 받는다
-  useEffect(() => { loadCapitalDialog().catch(() => {}) }, [])
+  // 닫히는 동안에도 제목·본문이 바뀌지 않게 마지막 종류를 남겨 둔다
+  const [capital, setCapital] = useState<{ kind: CapitalKind; open: boolean }>({ kind: 'inject', open: false })
+  usePreloadCapitalDialog()
 
   const currency = 'USD'
   // 서버 판정(allowed/blocked/미지원)을 그대로 따른다 — blocked는 비활성 + 사유를 접근 가능한 설명으로 연결
@@ -92,15 +90,13 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
         ? <DcaStrategyDetail accountId={accountId} broker={account.broker} strategy={strategy} />
         : <StrategyDetail accountId={accountId} broker={account.broker} strategy={strategy} />}
 
-      {capital && (
-        <CapitalDialog
-          open={capital.open}
-          onClose={() => setCapital({ ...capital, open: false })}
-          kind={capital.kind}
-          strategy={strategy}
-          currency={currency}
-        />
-      )}
+      <CapitalDialog
+        open={capital.open}
+        onClose={() => setCapital((c) => ({ ...c, open: false }))}
+        kind={capital.kind}
+        strategy={strategy}
+        currency={currency}
+      />
     </div>
   )
 }

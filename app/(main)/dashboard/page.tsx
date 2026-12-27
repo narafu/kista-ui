@@ -11,15 +11,8 @@ import { DashboardContent } from '@screens/dashboard/DashboardContent'
 import { DashboardLogoutErrorToast } from '@domains/user/logout/DashboardLogoutErrorToast'
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { withinSeedTimeout } from '@shared/lib/query/withinSeedTimeout'
 import { seedOrderPreviews } from '@domains/strategy/order/model/seedOrderPreviews'
-
-// ponytail: 고정 1.5s 상한, 느린 증권사면 스트리밍(Suspense)으로
-const SEED_TIMEOUT_MS = 1500
-
-// 화면을 붙잡지 않는 조회 — 상한을 넘거나 실패하면 fallback으로 넘어가고 클라이언트가 조회한다
-function withinSeedTimeout<T>(promise: Promise<T>, fallback: T): Promise<T> {
-  return Promise.race([promise, new Promise<T>((resolve) => setTimeout(() => resolve(fallback), SEED_TIMEOUT_MS))]).catch(() => fallback)
-}
 
 export const metadata: Metadata = {
   title: '대시보드',
