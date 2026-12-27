@@ -1,5 +1,6 @@
 import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { useRouter } from 'next/navigation'
+import { toast } from 'sonner'
 import { describe, expect, it } from 'vitest'
 import { $api } from '@shared/api/client'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
@@ -142,6 +143,92 @@ describe('ReconfigureVrForm', () => {
 
     renderApp(<ReconfigureVrForm accountId="account-1" strategyId={strategy.id} />, { queryClient })
     expect(screen.getByLabelText('밴드 폭')).toHaveValue('20')
+  })
+
+  describe('폼을 연 채 설정이 바뀌면', () => {
+    const detailKey = $api.queryOptions('get', '/api/trading-cycles/{id}', { params: { path: { id: strategy.id } } }).queryKey
+    const changed = { ...strategy, vr: { ...strategy.vr, bandWidth: 25 } }
+
+    it('손대지 않은 폼은 새 설정으로 맞추고, 그 뒤 바꾼 칸은 새 설정과 비교해 보낸다', async () => {
+      const { queryClient } = renderForm(strategy)
+      act(() => { queryClient.setQueryData(detailKey, changed) })
+      await waitFor(() => expect(screen.getByLabelText('밴드 폭')).toHaveValue('25'))
+      expect(toast.info).not.toHaveBeenCalled()
+
+      fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '15' } })
+      fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+      fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+      expect(await submittedAfterSend()).toEqual({ bandWidth: 15 })
+    })
+
+    it('입력한 값은 되돌리고 알리며, 열려 있던 확인창은 닫는다', async () => {
+      const { queryClient } = renderForm(strategy)
+      fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
+      fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+      await screen.findByRole('button', { name: '재설정 확정' })
+      act(() => { queryClient.setQueryData(detailKey, changed) })
+      await waitFor(() => expect(screen.getByLabelText('밴드 폭')).toHaveValue('25'))
+      expect(toast.info).toHaveBeenCalledTimes(1)
+      await waitFor(() => expect(screen.queryByRole('button', { name: '재설정 확정' })).not.toBeInTheDocument())
+      expect(submitted()).toBeUndefined()
+    })
+
+    it('저장 응답에 다른 곳에서 바뀐 칸이 섞여 와도 되돌렸다고 알리지 않는다', async () => {
+      renderForm(strategy, PASSED, { ...changed, vr: { ...changed.vr, intervalWeeks: 2 } })
+      fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '25' } })
+      fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+      fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+      expect(await submittedAfterSend()).toEqual({ bandWidth: 25 })
+      await waitFor(() => expect(useRouter().push).toHaveBeenCalled())
+      expect(toast.info).not.toHaveBeenCalled()
+    })
+
+    it('옛 설정에서 거절된 입력도 새 설정에서는 다시 검증해 확정할 수 있다', async () => {
+      let rejects = true
+      const { queryClient } = renderForm(strategy, () => (rejects ? { fieldErrors: [{ field: 'bandWidth', detail: '지금 설정에서는 쓸 수 없는 값입니다.' }], warnings: [], derived: {} } : PASSED) as never)
+      fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
+      expect(await screen.findByText('지금 설정에서는 쓸 수 없는 값입니다.')).toBeInTheDocument()
+
+      rejects = false
+      act(() => { queryClient.setQueryData(detailKey, changed) })
+      await waitFor(() => expect(screen.getByLabelText('밴드 폭')).toHaveValue('25'))
+      fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
+      // 검증 디바운스(400ms)와 응답이 끝난 뒤에도 거절이 되살아나지 않는다
+      await act(() => new Promise((resolve) => setTimeout(resolve, 600)))
+      expect(screen.queryByText('지금 설정에서는 쓸 수 없는 값입니다.')).not.toBeInTheDocument()
+      fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+      expect(await screen.findByRole('button', { name: '재설정 확정' })).toBeInTheDocument()
+    })
+
+    it('저장이 진행 중이면 끝난 뒤에 맞춘다 — 보낸 입력을 되돌렸다고 알리지 않는다', async () => {
+      let finish = (_: unknown) => {}
+      const { queryClient } = renderForm(strategy, PASSED, () => new Promise((resolve) => { finish = resolve }))
+      fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '20' } })
+      fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+      fireEvent.click(await screen.findByRole('button', { name: '재설정 확정' }))
+      expect(await submittedAfterSend()).toEqual({ bandWidth: 20 })
+      // 캐시 알림은 다음 틱에 온다 — 화면에 반영될 때까지 기다린다
+      await act(async () => {
+        queryClient.setQueryData(detailKey, { ...strategy, vr: { ...strategy.vr, intervalWeeks: 2 } })
+        await new Promise((resolve) => setTimeout(resolve, 20))
+      })
+      expect(screen.getByLabelText('밴드 폭')).toHaveValue('20')
+
+      await act(async () => finish({ ...strategy, vr: { ...strategy.vr, bandWidth: 20, intervalWeeks: 2 } }))
+      await waitFor(() => expect(useRouter().push).toHaveBeenCalled())
+      expect(toast.info).not.toHaveBeenCalled()
+    })
+
+    it('새 설정이 입력과 같으면 알리지 않고, 바뀌는 값이 없어진 확인창은 닫는다', async () => {
+      const { queryClient } = renderForm(strategy)
+      fireEvent.change(screen.getByLabelText('밴드 폭'), { target: { value: '25' } })
+      fireEvent.click(screen.getByRole('button', { name: '재설정' }))
+      await screen.findByRole('button', { name: '재설정 확정' })
+      act(() => { queryClient.setQueryData(detailKey, changed) })
+      await waitFor(() => expect(screen.queryByRole('button', { name: '재설정 확정' })).not.toBeInTheDocument())
+      expect(screen.getByLabelText('밴드 폭')).toHaveValue('25')
+      expect(toast.info).not.toHaveBeenCalled()
+    })
   })
 
   it('서버 검증은 제출과 같은 바디를 받고, 지금 입력에 대한 거절이면 확인 다이얼로그를 열지 않는다', async () => {

@@ -62,9 +62,13 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   const targetQuery = useBulkRegisterPreviewQuery(targetMonth)
   const targetData = targetQuery.isPlaceholderData ? undefined : targetQuery.data
   const targetLoading = !targetData && !targetQuery.isError
-  const existingCount = targetData
+  const knownCount = targetData
     ? Math.max(0, flattenNodes([...targetData.asset, ...targetData.income, ...targetData.expense, ...targetData.saving]).length - submission.savedRows.size)
     : null
+  // 다시 받는 중이거나(오프라인이라 멈춘 것 포함) 재조회에 실패했으면 0건을 믿지 않는다.
+  // 저장됐는지 모르는 줄을 다시 보낼 때도 그렇다 — 서버 저장이 재조회보다 늦게 끝났을 수 있다
+  const resendsUnconfirmed = rows.allItems.some((item) => submission.outcome?.unconfirmedIds.has(item.id) && rows.rowState(item).included)
+  const existingCount = knownCount === 0 && (targetQuery.fetchStatus !== 'idle' || targetQuery.isError || resendsUnconfirmed) ? null : knownCount
   const [confirmOpen, setConfirmOpen] = useState(false)
   const targetMonthLabel = fmtYearMonthKo(targetMonth)
 
@@ -147,8 +151,11 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
       <ConfirmDialog
         open={confirmOpen}
         onOpenChange={setConfirmOpen}
-        title={existingCount === null ? `${targetMonthLabel}에 등록하시겠습니까?` : '이미 기록이 있는 달에 등록하시겠습니까?'}
-        description={`${existingCount === null ? `${targetMonthLabel}에 이미 기록이 있는지 확인하지 못했습니다.` : `${targetMonthLabel}에 이미 기록 ${existingCount}건이 있습니다.`} 같은 기록을 다시 등록하면 한 벌 더 생깁니다. ${rows.includedCount}건을 등록합니다.`}
+        title={existingCount ? '이미 기록이 있는 달에 등록하시겠습니까?' : `${targetMonthLabel}에 등록하시겠습니까?`}
+        description={existingCount === 0
+          // 창이 열린 동안 대상월을 다시 받아 비어 있다고 확인된 경우
+          ? `${targetMonthLabel}에는 아직 기록이 없습니다. ${rows.includedCount}건을 등록합니다.`
+          : `${existingCount === null ? `${targetMonthLabel}에 이미 기록이 있는지 확인하지 못했습니다.` : `${targetMonthLabel}에 이미 기록 ${existingCount}건이 있습니다.`} 같은 기록을 다시 등록하면 한 벌 더 생깁니다. ${rows.includedCount}건을 등록합니다.`}
         confirmLabel="등록"
         destructive={false}
         onConfirm={() => { setConfirmOpen(false); void submission.submit(preview, rows) }}
