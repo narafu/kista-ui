@@ -9,7 +9,7 @@ import { FormActions } from '@shared/ui/FormActions'
 import { FormDialog } from '@shared/ui/FormDialog'
 import { FormField } from '@shared/ui/form/FormField'
 import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
-import type { StockSplit } from './splitApplication'
+import { splitRatioText, type StockSplit } from './splitApplication'
 
 const quantity = z.string().refine((v) => Number(v) > 0, '0보다 큰 수를 입력하세요.')
   .refine((v) => !/\.\d{5}/.test(v), '소수점 아래 4자리까지 입력하세요.')
@@ -33,7 +33,12 @@ export function StockSplitFormDialog({ split, open, onClose }: Props) {
       open={open}
       onClose={onClose}
       title={split ? `${split.ticker} 분할 확정` : '주식분할 등록'}
-      description={`1주가 2주로 나뉘면 이전 1, 이후 2를 입력하세요. 병합은 반대로 입력하세요.${split?.status === 'DISMISSED' ? ' 확정하면 분할이 발효한 뒤부터 반영할 때까지 이 종목의 주문이 막힙니다.' : ''}`}
+      description={[
+        '1주가 2주로 나뉘면 이전 1, 이후 2를 입력하세요. 병합은 반대로 입력하세요.',
+        split?.status === 'DISMISSED' && '확정하면 분할이 발효한 뒤부터 반영할 때까지 이 종목의 주문이 막힙니다.',
+        // 비율을 확정한 뒤 해제하면 급등락 동안 주문이 계속 막힌다
+        split?.status === 'DETECTED' && !splitRatioText(split) && '실제 분할이 아니면 확정하지 말고 해제하세요.',
+      ].filter(Boolean).join(' ')}
     >
       {(close) => <StockSplitForm split={split} onDone={close} />}
     </FormDialog>

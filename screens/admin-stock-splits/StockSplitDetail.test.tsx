@@ -81,7 +81,7 @@ describe('StockSplitDetail', () => {
   it('마감 리포트 없이 닫을 거래일을 카드·확인창에 보이고 요청에 싣는다', async () => {
     const closedTradeDates = ['2027-02-08', '2027-02-09']
     const { user, posts } = setup({ ...pending, closedTradeDates, reasonRequiredMessage: '그날 체결을 입력값에 포함하세요.' })
-    expect(await screen.findByText('마감 리포트 없이 닫을 거래일: 2027. 2. 8., 2027. 2. 9.')).toBeInTheDocument()
+    expect(await screen.findByText(/기다릴 수 있으면 리포트가 끝난 뒤 반영하세요/)).toBeInTheDocument()
     await user.type(screen.getByLabelText('사유'), '체결 포함 확인')
     await user.click(await applyButton())
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('2027. 2. 8., 2027. 2. 9. 거래일은 마감 리포트 없이 닫습니다.')
@@ -96,7 +96,7 @@ describe('StockSplitDetail', () => {
     current.app = { ...pending, closedTradeDates: ['2027-02-09'] }
     await user.click(await applyButton())
 
-    expect(await screen.findByText('마감 리포트 없이 닫을 거래일: 2027. 2. 9.')).toBeInTheDocument()
+    expect(await screen.findByText(/기다릴 수 있으면 리포트가 끝난 뒤 반영하세요/)).toBeInTheDocument()
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
     expect(posts()).toHaveLength(0)
   })

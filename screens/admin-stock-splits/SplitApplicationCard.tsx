@@ -216,7 +216,7 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
       {(app.reasonRequiredMessage || closedDates) && (
         <div className="space-y-1 rounded-lg bg-warn-bg p-3 text-sm text-warn">
           {app.reasonRequiredMessage && <p>{app.reasonRequiredMessage}</p>}
-          {closedDates && <p>마감 리포트 없이 닫을 거래일: {closedDates}</p>}
+          {closedDates && <p>마감 리포트는 매시 5분에 다시 시도합니다. 기다릴 수 있으면 리포트가 끝난 뒤 반영하세요. 결과를 모르는 주문이 있으면 그 주문부터 정정하세요.</p>}
         </div>
       )}
 

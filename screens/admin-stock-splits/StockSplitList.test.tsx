@@ -23,6 +23,7 @@ describe('StockSplitList', () => {
     expect(table().getByText('미정')).toBeInTheDocument()
     expect(table().getByText('증권사 현재가')).toBeInTheDocument()
     await user.click(table().getByRole('button', { name: 'TQQQ 비율 확정' }))
+    expect(await screen.findByRole('dialog')).toHaveTextContent('실제 분할이 아니면 확정하지 말고 해제하세요.')
     await user.type(await screen.findByLabelText('이전 수량'), '1')
     await user.type(screen.getByLabelText('이후 수량'), '2')
     await user.click(screen.getByRole('button', { name: '확정' }))
