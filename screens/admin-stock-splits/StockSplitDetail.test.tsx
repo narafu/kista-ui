@@ -43,7 +43,9 @@ describe('StockSplitDetail', () => {
     const { user, posts } = setup(pending)
     await user.click(await applyButton())
     expect(posts()).toHaveLength(0)
-    expect(screen.getByRole('alertdialog')).toHaveTextContent('수량 117주 → 234주')
+    const dialog = await screen.findByRole('alertdialog')
+    expect(dialog).toHaveTextContent('수량 117주 → 234주')
+    expect(dialog).toHaveTextContent('홍길동 · 메인, INFINITE')
     await user.dblClick(await confirmButton())
 
     expect(await screen.findByText('반영 완료')).toBeInTheDocument()
@@ -112,6 +114,36 @@ describe('StockSplitDetail', () => {
 
     await waitFor(() => expect(screen.getByLabelText('반영할 수량')).toHaveValue('200'))
     expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+  })
+
+  it('화면을 연 뒤 원장이 바뀌었으면 반영을 눌러도 확인창 대신 새 값을 보인다', async () => {
+    const { user, current, posts } = setup(pending)
+    await applyButton()
+    current.app = { ...pending, before: { ...pending.before, holdings: 100 }, computed: { ...pending.computed!, holdings: 200 } }
+    await user.click(await applyButton())
+
+    await waitFor(() => expect(screen.getByLabelText('반영할 수량')).toHaveValue('200'))
+    expect(toast.info).toHaveBeenCalledOnce()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    expect(posts()).toHaveLength(0)
+  })
+
+  it('반영은 됐지만 다시 조회하지 못하면 폼을 되살리지 않고 다시 불러오게 한다', async () => {
+    let down = false
+    const { user, posts } = setup(pending, {
+      'GET /api/admin/stock-splits/{id}/applications': () => (down ? apiError(502) : { items: [posts().length ? applied : pending] }),
+      'POST /api/admin/stock-splits/{id}/applications': () => { down = true; return applied },
+    })
+    await user.click(await applyButton())
+    await user.click(await confirmButton())
+
+    expect(await screen.findByText('주식분할을 반영했지만 최신 상태를 불러오지 못했습니다.')).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '반영' })).not.toBeInTheDocument()
+    expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument()
+    down = false
+    await user.click(screen.getByRole('button', { name: '다시 불러오기' }))
+    expect(await screen.findByText('반영 완료')).toBeInTheDocument()
+    expect(posts()).toHaveLength(1)
   })
 
   it('보유가 0이면 평단가 없이 반영한다', async () => {

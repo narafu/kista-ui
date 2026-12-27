@@ -19,7 +19,7 @@ export function StockSplitActions({ split }: { split: StockSplit }) {
   if (!isSplitEditable(split)) return null
 
   return (
-    <div className="flex items-center gap-2">
+    <div className="flex items-center gap-2 lg:justify-center">
       <Button type="button" variant="outline" size="sm" aria-label={`${split.ticker} ${splitRatioText(split) ? '수정' : '비율 확정'}`} onClick={() => setEditing(true)}>
         {splitRatioText(split) ? '수정' : '비율 확정'}
       </Button>

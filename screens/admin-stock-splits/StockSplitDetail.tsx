@@ -28,11 +28,15 @@ export function StockSplitDetail({ id }: { id: string }) {
 function SplitBody({ split }: { split: StockSplit }) {
   const { labelOf } = useMeta()
   const dismissed = split.status === 'DISMISSED'
-  const { data, isError, error } = $api.useQuery(
+  const { data, isError, error, refetch } = $api.useQuery(
     'get', '/api/admin/stock-splits/{id}/applications',
     { params: { path: { id: split.id } } },
     { enabled: !dismissed },
   )
+  const refresh = async (strategyId: string) => {
+    const { data: latest, isError: failed } = await refetch()
+    return failed ? undefined : latest?.items.find((a) => a.strategyId === strategyId)
+  }
   const facts = [
     ['분할일', fmtDate(split.exDate)],
     ['출처', labelOf('stockSplitSources', split.source)],
@@ -72,7 +76,7 @@ function SplitBody({ split }: { split: StockSplit }) {
               <ul className="space-y-4">
                 {/* 할 일이 먼저 보이게 대기를 위로 올린다 — 같은 상태 안은 서버 순서 */}
                 {[...items].sort((a, b) => Number(a.status === 'APPLIED') - Number(b.status === 'APPLIED')).map((app) => (
-                  <li key={app.strategyId}><SplitApplicationCard splitId={split.id} app={app} /></li>
+                  <li key={app.strategyId}><SplitApplicationCard splitId={split.id} app={app} refresh={() => refresh(app.strategyId)} /></li>
                 ))}
               </ul>
             )}
