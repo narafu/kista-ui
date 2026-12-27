@@ -56,6 +56,10 @@ describe('StockSplitList', () => {
     expect(table().getAllByRole('button').map((b) => b.textContent)).toEqual(['다시 확정'])
     await userEvent.click(table().getByRole('button', { name: /다시 확정/ }))
     expect(await screen.findByRole('dialog')).toHaveTextContent('확정하면 분할이 발효한 뒤부터 반영할 때까지 이 종목의 주문이 막힙니다.')
+    await userEvent.clear(screen.getByLabelText('이전 수량'))
+    await userEvent.type(screen.getByLabelText('이전 수량'), '0.33333')
+    await userEvent.click(screen.getByRole('button', { name: '확정' }))
+    expect(await screen.findByText('소수점 아래 4자리까지 입력하세요.')).toBeInTheDocument()
   })
 
   it('해제는 확인한 뒤에 보낸다', async () => {

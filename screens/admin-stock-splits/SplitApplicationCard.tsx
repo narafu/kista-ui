@@ -146,6 +146,7 @@ function applySchema(app: SplitApplication) {
     if (v.holdings == null || v.holdings < 0) issue('holdings', '수량을 0 이상으로 입력하세요.')
     // 보유가 없으면 평단가도 없다. 종가는 지금 원장에 없을 때만 비울 수 있다
     if (v.avgPrice == null ? v.holdings !== 0 : v.avgPrice <= 0) issue('avgPrice', '평단가를 0보다 크게 입력하세요.')
+    else if (v.avgPrice != null && v.holdings === 0) issue('avgPrice', '수량이 0이면 평단가를 비우세요.')
     if (v.closingPrice == null ? app.before.closingPrice != null : v.closingPrice <= 0) issue('closingPrice', '종가를 0보다 크게 입력하세요.')
     if (v.cashInLieu != null && v.cashInLieu <= 0) issue('cashInLieu', '끝수 대금을 0보다 크게 입력하세요.')
     if (!v.reason && needsReason(app, v)) issue('reason', '사유를 입력하세요.')
@@ -276,7 +277,6 @@ function AppliedBody({ app, target, mutation }: { app: SplitApplication; target:
       <Values rows={[['반영 전', app.before], ['반영한 값', app.applied]]} />
       <p className="text-sm text-muted-foreground">
         {app.appliedAt && `${fmtDateTime(app.appliedAt)}에 반영했습니다. `}
-        {closedDatesText(app) && `${closedDatesText(app)} 거래일은 마감 리포트 없이 닫았습니다. `}
         {app.cashInLieu != null && `끝수 대금 ${usd(app.cashInLieu)}을 더했습니다.`}
       </p>
       {app.cashInLieu == null && <CashInLieuForm app={app} target={target} mutation={mutation} />}

@@ -40,7 +40,7 @@ function SplitBody({ split }: { split: StockSplit }) {
   const facts = [
     ['분할일', fmtDate(split.exDate)],
     ['출처', labelOf('stockSplitSources', split.source)],
-    ['반영 가능 시각', fmtDateTime(split.effectiveAt)],
+    ['반영 가능 시각', split.effectiveAt ? fmtDateTime(split.effectiveAt) : '미정(시장 캘린더 준비 전)'],
   ]
 
   return (
@@ -71,7 +71,7 @@ function SplitBody({ split }: { split: StockSplit }) {
           <span className="text-sm text-muted-foreground">완료 {split.appliedCount}</span>
         </div>
         {dismissed ? <EmptyState message="해제한 분할이라 반영하지 않습니다. 잘못 해제했으면 다시 확정하세요." /> : (
-          <AsyncSection data={data} isError={isError} error={error} errorMessage="전략별 반영 상태를 불러오지 못했습니다." isEmpty={(d) => d.items.length === 0} empty="반영할 전략이 없습니다.">
+          <AsyncSection data={data} isError={isError} error={error} errorMessage="전략별 반영 상태를 불러오지 못했습니다." isEmpty={(d) => d.items.length === 0} empty={split.pendingCount > 0 ? '아직 반영할 수 없습니다. 분할일 직전 거래일 장 마감 뒤에 전략이 표시됩니다.' : '반영할 전략이 없습니다.'}>
             {({ items }) => (
               <ul className="space-y-4">
                 {/* 할 일이 먼저 보이게 대기를 위로 올린다 — 같은 상태 안은 서버 순서 */}

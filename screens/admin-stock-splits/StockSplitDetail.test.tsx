@@ -80,16 +80,13 @@ describe('StockSplitDetail', () => {
 
   it('마감 리포트 없이 닫을 거래일을 카드·확인창에 보이고 요청에 싣는다', async () => {
     const closedTradeDates = ['2027-02-08', '2027-02-09']
-    const done = { ...applied, closedTradeDates }
-    const { user, posts, current } = setup({ ...pending, closedTradeDates, reasonRequiredMessage: '그날 체결을 입력값에 포함하세요.' }, {
-      'POST /api/admin/stock-splits/{id}/applications': () => { current.app = done; return done },
-    })
+    const { user, posts } = setup({ ...pending, closedTradeDates, reasonRequiredMessage: '그날 체결을 입력값에 포함하세요.' })
     expect(await screen.findByText('마감 리포트 없이 닫을 거래일: 2027. 2. 8., 2027. 2. 9.')).toBeInTheDocument()
     await user.type(screen.getByLabelText('사유'), '체결 포함 확인')
     await user.click(await applyButton())
     expect(await screen.findByRole('alertdialog')).toHaveTextContent('2027. 2. 8., 2027. 2. 9. 거래일은 마감 리포트 없이 닫습니다.')
     await user.click(await confirmButton())
-    expect(await screen.findByText(/2027\. 2\. 8\., 2027\. 2\. 9\. 거래일은 마감 리포트 없이 닫았습니다/)).toBeInTheDocument()
+    expect(await screen.findByText('반영 완료')).toBeInTheDocument()
     expect(posts()[0].body).toMatchObject({ expectedClosedTradeDates: closedTradeDates })
   })
 
@@ -179,6 +176,15 @@ describe('StockSplitDetail', () => {
     await waitFor(() => expect(posts()[0]?.body).toMatchObject({ holdings: 0, avgPrice: null, closingPrice: 55 }))
   })
 
+  it('수량을 0으로 바꾸면 평단가를 비우게 한다', async () => {
+    const { user } = setup(pending)
+    const holdings = await screen.findByLabelText('반영할 수량')
+    await user.clear(holdings)
+    await user.type(holdings, '0')
+    await user.click(await applyButton())
+    expect(await screen.findByText('수량이 0이면 평단가를 비우세요.')).toBeInTheDocument()
+  })
+
   it.each([['MOCK', '비교 대상 없음'], ['MERITZ', '조회 실패']])('%s의 증권사 수량이 없으면 "%s"로 적는다', async (broker, text) => {
     setup({ ...pending, broker, brokerQuantity: null })
     expect(await screen.findByText(text)).toBeInTheDocument()
@@ -195,6 +201,15 @@ describe('StockSplitDetail', () => {
     expect(await screen.findByText(/끝수 대금 \$12\.34을 더했습니다/)).toBeInTheDocument()
     expect(record).toHaveBeenCalledExactlyOnceWith('/api/admin/stock-splits/s1/applications/st1/cash-in-lieu', { amount: 12.34 })
     expect(screen.queryByLabelText('끝수 대금')).not.toBeInTheDocument()
+  })
+
+  it('발효 전이라 전략 목록이 비면 기다릴 때를 알리고, 발효 시각을 모르면 미정으로 적는다', async () => {
+    setup(pending, {
+      'GET /api/admin/stock-splits': { items: [{ ...split, effectiveAt: null, pendingCount: 2 }] },
+      'GET /api/admin/stock-splits/{id}/applications': { items: [] },
+    })
+    expect(await screen.findByText('아직 반영할 수 없습니다. 분할일 직전 거래일 장 마감 뒤에 전략이 표시됩니다.')).toBeInTheDocument()
+    expect(screen.getByText('미정(시장 캘린더 준비 전)')).toBeInTheDocument()
   })
 
   it('목록에 없는 분할은 찾을 수 없다고 알린다', async () => {

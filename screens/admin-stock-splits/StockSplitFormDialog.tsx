@@ -12,6 +12,7 @@ import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import type { StockSplit } from './splitApplication'
 
 const quantity = z.string().refine((v) => Number(v) > 0, '0보다 큰 수를 입력하세요.')
+  .refine((v) => !/\.\d{5}/.test(v), '소수점 아래 4자리까지 입력하세요.')
 const schema = z.object({
   ticker: z.string().min(1, '종목을 선택하세요.'),
   exDate: z.string().min(1, '분할일을 입력하세요.'),
