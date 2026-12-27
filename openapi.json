@@ -17987,6 +17987,13 @@
               "null"
             ]
           },
+          "closedTradeDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
+          },
           "cashInLieu": {
             "type": [
               "number",
@@ -18005,6 +18012,7 @@
           "accountNickname",
           "before",
           "broker",
+          "closedTradeDates",
           "status",
           "strategyId",
           "strategyType"
@@ -18033,6 +18041,13 @@
           },
           "expectedBefore": {
             "$ref": "#/components/schemas/SplitLedgerValues"
+          },
+          "expectedClosedTradeDates": {
+            "type": "array",
+            "items": {
+              "type": "string",
+              "format": "date"
+            }
           },
           "holdings": {
             "type": "number"
@@ -18064,6 +18079,7 @@
         },
         "required": [
           "expectedBefore",
+          "expectedClosedTradeDates",
           "holdings",
           "strategyId"
         ]

@@ -6305,6 +6305,7 @@ export interface components {
             brokerQuantity?: number | null;
             blockedReason?: string | null;
             reasonRequiredMessage?: string | null;
+            closedTradeDates: string[];
             cashInLieu?: number | null;
             appliedAt?: string | null;
         };
@@ -6315,6 +6316,7 @@ export interface components {
             /** Format: uuid */
             strategyId: string;
             expectedBefore: components["schemas"]["SplitLedgerValues"];
+            expectedClosedTradeDates: string[];
             holdings: number;
             avgPrice?: number | null;
             closingPrice?: number | null;
