@@ -166,7 +166,8 @@ function ApplyForm({ app, target, refresh, mutation }: { app: SplitApplication; 
     },
     mutation: closeOnError(mutation, () => setConfirming(false)),
     toPayload: (v): ApplyRequest => ({
-      strategyId: app.strategyId, holdings: v.holdings!, avgPrice: v.avgPrice, closingPrice: v.closingPrice, cashInLieu: v.cashInLieu, reason: v.reason || null,
+      // 화면이 본 원장 — 서버가 잠근 뒤 최신 원장과 다르면 거절한다
+      strategyId: app.strategyId, expectedBefore: app.before, holdings: v.holdings!, avgPrice: v.avgPrice, closingPrice: v.closingPrice, cashInLieu: v.cashInLieu, reason: v.reason || null,
     }),
     successMessage: '주식분할을 반영했습니다',
   })

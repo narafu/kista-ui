@@ -15,9 +15,9 @@ export function splitRatioText({ fromQuantity, toQuantity }: StockSplit): string
   return fromQuantity == null || toQuantity == null ? null : `${fmtQuantity(fromQuantity)} → ${fmtQuantity(toQuantity)}`
 }
 
-/** 반영했거나 해제한 분할은 서버가 확정·해제를 거절한다 */
+/** 반영한 전략이 있으면 서버가 확정·해제를 거절한다. 해제한 분할은 다시 확정하면 처리 대상으로 돌아온다 */
 export function isSplitEditable(split: StockSplit): boolean {
-  return split.status === 'DETECTED' && split.appliedCount === 0
+  return split.appliedCount === 0
 }
 
 /** 사유가 필수인가 — 서버가 요구하거나, 계산값이 없거나, 하나라도 계산값과 다르면 필수다(서버 규칙과 같다) */

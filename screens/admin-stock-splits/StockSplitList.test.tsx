@@ -48,12 +48,12 @@ describe('StockSplitList', () => {
     await waitFor(() => expect(requests.find((r) => r.method === 'POST')?.body).toEqual({ ticker: 'SOXL', exDate: '2027-03-01', fromQuantity: 2, toQuantity: 1 }))
   })
 
-  it('반영한 전략이 있거나 해제한 분할은 확정·해제할 수 없다', async () => {
+  it('반영한 전략이 있으면 확정·해제할 수 없고, 해제한 분할은 다시 확정만 할 수 있다', async () => {
     mockApi({ 'GET /api/admin/stock-splits': { items: [{ ...split, appliedCount: 1 }, { ...split, id: 's2', ticker: 'SOXL', status: 'DISMISSED' }] } })
     renderApp(<StockSplitList />)
 
     await screen.findByRole('table')
-    expect(screen.queryByRole('button', { name: /확정|수정|해제/ })).not.toBeInTheDocument()
+    expect(table().getAllByRole('button').map((b) => b.textContent)).toEqual(['다시 확정'])
   })
 
   it('해제는 확인한 뒤에 보낸다', async () => {

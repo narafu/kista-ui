@@ -70,7 +70,7 @@ function SplitBody({ split }: { split: StockSplit }) {
           {split.pendingCount > 0 && <Badge tone="warn">대기 {split.pendingCount}</Badge>}
           <span className="text-sm text-muted-foreground">완료 {split.appliedCount}</span>
         </div>
-        {dismissed ? <EmptyState message="해제한 분할이라 반영하지 않습니다." /> : (
+        {dismissed ? <EmptyState message="해제한 분할이라 반영하지 않습니다. 잘못 해제했으면 다시 확정하세요." /> : (
           <AsyncSection data={data} isError={isError} error={error} errorMessage="전략별 반영 상태를 불러오지 못했습니다." isEmpty={(d) => d.items.length === 0} empty="반영할 전략이 없습니다.">
             {({ items }) => (
               <ul className="space-y-4">

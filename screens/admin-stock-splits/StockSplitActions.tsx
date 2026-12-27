@@ -17,14 +17,16 @@ export function StockSplitActions({ split }: { split: StockSplit }) {
   const [dismissing, setDismissing] = useState(false)
   const dismiss = $api.useMutation('patch', '/api/admin/stock-splits/{id}/dismiss', { meta: { invalidates: ['/api/admin/logs'] } })
   if (!isSplitEditable(split)) return null
+  const dismissed = split.status === 'DISMISSED'
+  const editLabel = dismissed ? '다시 확정' : splitRatioText(split) ? '수정' : '비율 확정'
 
   return (
     <div className="flex items-center gap-2 lg:justify-center">
-      <Button type="button" variant="outline" size="sm" aria-label={`${split.ticker} ${splitRatioText(split) ? '수정' : '비율 확정'}`} onClick={() => setEditing(true)}>
-        {splitRatioText(split) ? '수정' : '비율 확정'}
+      <Button type="button" variant="outline" size="sm" aria-label={`${split.ticker} ${editLabel}`} onClick={() => setEditing(true)}>
+        {editLabel}
       </Button>
       <StockSplitFormDialog split={split} open={editing} onClose={() => setEditing(false)} />
-      <ConfirmDialog
+      {!dismissed && <ConfirmDialog
         trigger={
           <button type="button" aria-label={`${split.ticker} 해제`} aria-disabled={dismiss.isPending} onClick={blockTriggerWhile(dismiss.isPending)} className={buttonVariants({ variant: 'destructive', size: 'sm' })}>
             해제
@@ -38,7 +40,7 @@ export function StockSplitActions({ split }: { split: StockSplit }) {
         mutation={dismiss}
         variables={{ params: { path: { id: split.id } } }}
         onSuccess={() => toast.success('주식분할을 해제했습니다')}
-      />
+      />}
     </div>
   )
 }

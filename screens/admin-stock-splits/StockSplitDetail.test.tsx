@@ -50,7 +50,7 @@ describe('StockSplitDetail', () => {
 
     expect(await screen.findByText('반영 완료')).toBeInTheDocument()
     expect(posts()).toHaveLength(1)
-    expect(posts()[0].body).toEqual({ strategyId: 'st1', holdings: 234, avgPrice: 50.01, closingPrice: 55, cashInLieu: null, reason: null })
+    expect(posts()[0].body).toEqual({ strategyId: 'st1', expectedBefore: pending.before, holdings: 234, avgPrice: 50.01, closingPrice: 55, cashInLieu: null, reason: null })
     expect(toast.success).toHaveBeenCalledWith('주식분할을 반영했습니다')
     expect(screen.queryByRole('button', { name: '반영' })).not.toBeInTheDocument()
   })
