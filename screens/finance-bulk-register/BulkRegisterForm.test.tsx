@@ -151,6 +151,8 @@ describe('BulkRegisterForm', () => {
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
     await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+    // 끄면 접히므로 다시 펼쳐 줄을 본다
+    await user.click(screen.getByRole('button', { name: '수입' }))
 
     expect(screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })).not.toBeChecked()
     expect(screen.getByRole('switch', { name: '기본급 용돈 100,000원 포함' })).not.toBeChecked()
@@ -166,9 +168,103 @@ describe('BulkRegisterForm', () => {
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
     await user.click(screen.getByRole('switch', { name: '월급 전체 포함' }))
+    // 끄면 접히므로 다시 펼쳐 줄을 본다
+    await user.click(screen.getByRole('button', { name: '월급' }))
 
     expect(screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })).not.toBeChecked()
     expect(screen.getByRole('switch', { name: '수입 전체 포함' })).not.toBeChecked()
+  })
+
+  it('접기 버튼은 줄만 숨기고 등록 여부는 바꾸지 않는다', async () => {
+    const user = userEvent.setup()
+    const api = setup()
+    renderForm()
+    const collapse = await screen.findByRole('button', { name: '수입' })
+    expect(collapse).toHaveAccessibleDescription('2건 중 2건 등록')
+
+    await user.click(collapse)
+    expect(collapse).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByRole('switch', { name: '기본급 용돈 100,000원 포함' })).not.toBeInTheDocument()
+
+    await user.click(submitButtons()[0])
+    await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    expect(memosOf(submitRequest(api)!)).toEqual(['8월급', '용돈'])
+  })
+
+  it('전체 포함을 끄면 접고 켜면 접어 둔 대분류까지 펼친다', async () => {
+    const user = userEvent.setup()
+    setup()
+    renderForm()
+    await user.click(await screen.findByRole('switch', { name: '월급 전체 포함' }))
+    expect(screen.getByRole('button', { name: '월급' })).toHaveAttribute('aria-expanded', 'false')
+
+    // 하위가 모두 꺼졌으니 구역 스위치는 꺼진 상태다 — 켜면 다시 등록될 줄이 모두 보인다
+    await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+    expect(screen.getByRole('switch', { name: '기본급 용돈 100,000원 포함' })).toBeChecked()
+
+    await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+    expect(screen.getByRole('button', { name: '수입' })).toHaveAccessibleDescription('2건 중 0건 등록')
+    expect(screen.queryByRole('button', { name: '월급' })).not.toBeInTheDocument()
+  })
+
+  it('접힌 구역의 줄이 실패하면 그 구역과 대분류를 펼쳐 사유를 보인다', async () => {
+    const user = userEvent.setup()
+    setup({ handlers: { 'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [notFound('TRANSACTION', 1)] } } })
+    renderForm()
+    await user.click(await screen.findByRole('button', { name: '월급' }))
+    await user.click(screen.getByRole('button', { name: '수입' }))
+    await user.click(submitButtons()[0])
+
+    expect(await screen.findByText(`등록 실패 · ${failureReason}`)).toBeInTheDocument()
+  })
+
+  it('소스월을 바꾸는 중에 꺼서 접어도, 새 달의 줄이 오면 펼쳐 보인다', async () => {
+    const user = userEvent.setup()
+    let sendJune = () => {}
+    const juneNodes = [{ ...incomeNodes[0], children: [{ ...incomeNodes[0].children[0], items: [incomeItem('t6', '6월급', 3000000)] }] }]
+    setup({
+      handlers: {
+        'GET /api/finance/bulk-register/preview': (req) =>
+          req.query.get('sourceMonth') === '2026-07'
+            ? ({ asset: [], income: incomeNodes, expense: [], saving: [] } as never)
+            : new Promise<never>((resolve) => { sendJune = () => resolve({ asset: [], income: juneNodes, expense: [], saving: [] } as never) }),
+      },
+    })
+    renderForm()
+    await screen.findByRole('button', { name: '수입' })
+    await user.click(screen.getByRole('button', { name: '소스 2026년 7월' }))
+    await user.click(screen.getByRole('button', { name: '2026년 6월' }))
+    // 아직 7월 줄이 보인다
+    await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+    expect(screen.getByRole('button', { name: '수입' })).toHaveAttribute('aria-expanded', 'false')
+
+    sendJune()
+    expect(await screen.findByRole('switch', { name: '기본급 6월급 3,000,000원 포함' })).toBeChecked()
+  })
+
+  it('대상월을 바꿔 저장된 줄이 다시 등록 대상이 되면 접힌 구역을 펼친다', async () => {
+    const user = userEvent.setup()
+    setup({ handlers: { 'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [notFound('TRANSACTION', 1)] } } })
+    renderForm()
+    await screen.findByRole('button', { name: '수입' })
+    await user.click(submitButtons()[0])
+    await screen.findByText(`등록 실패 · ${failureReason}`)
+    await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
+    expect(screen.getByRole('button', { name: '수입' })).toHaveAttribute('aria-expanded', 'false')
+
+    await user.click(screen.getByRole('button', { name: '대상 2026년 8월' }))
+    await user.click(screen.getByRole('button', { name: '2026년 9월' }))
+    expect(screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })).toBeChecked()
+  })
+
+  it('접힌 구역의 줄이 응답을 받지 못하면 펼쳐 포함이 꺼진 것을 보인다', async () => {
+    const user = userEvent.setup()
+    setup({ handlers: { 'POST /api/finance/bulk-register': apiError(502) } })
+    renderForm()
+    await user.click(await screen.findByRole('button', { name: '수입' }))
+    await user.click(submitButtons()[0])
+
+    expect(await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })).not.toBeChecked()
   })
 
   it('소분류(하위 카테고리 없는 최하단 노드)는 전체 토글을 두지 않는다', async () => {
@@ -204,7 +300,8 @@ describe('BulkRegisterForm', () => {
     expect(screen.getByText('등록됨')).toBeInTheDocument()
     await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
     await user.click(screen.getByRole('switch', { name: '수입 전체 포함' }))
-    expect(saved).not.toBeChecked()
+    // 접었다 펼치며 줄이 새로 그려져 다시 찾는다
+    expect(screen.getByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })).not.toBeChecked()
 
     await user.click(submitButtons()[0])
     await waitFor(() => expect(submitRequests(api)).toHaveLength(2))
