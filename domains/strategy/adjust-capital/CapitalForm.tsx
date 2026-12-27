@@ -97,7 +97,7 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
     onDone,
   })
   // 실패하면 확인창을 닫아 칸·버튼 위 서버 오류가 보이게 한다(재설정 폼과 같음)
-  const failed = (kind === 'inject' ? inject : withdraw).isError
+  const { isError: failed, isSuccess: done } = kind === 'inject' ? inject : withdraw
   useEffect(() => {
     if (failed) setConfirmOpen(false)
   }, [failed])
@@ -151,7 +151,8 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
         confirmLabel={`${c.action} 확정`}
         pendingLabel={`${c.action} 중…`}
         onConfirm={() => form.submit()}
-        pending={form.isPending}
+        // 성공 뒤 폼이 닫히는 동안에도 잠근다 — 뒤로 가기와 닫힘 애니메이션 사이에 다시 누르면 한 번 더 나간다
+        pending={form.isPending || done}
       />
     </form>
   )

@@ -54,7 +54,8 @@ export function CreateAccountStepper() {
   const connectionTest = useConnectionTestMutation()
   // 등록 뒤 상세로 이동하려면 응답 id가 필요하다 — useAppForm의 onDone은 응답을 받지 않아 mutation을 감싼다
   const mutation: MutationLike<{ body: AccountRequest }> = {
-    isPending: create.isPending,
+    // 성공 뒤 상세로 넘어가는 동안에도 잠근다 — 다시 누르면 한 번 더 등록한다
+    isPending: create.isPending || create.isSuccess,
     mutate: (payload, { onSuccess, onError }) => create.mutate(payload, {
       onSuccess: (saved) => {
         onSuccess()

@@ -1,4 +1,4 @@
-import { fireEvent, screen, waitFor } from '@testing-library/react'
+import { act, fireEvent, screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, vi } from 'vitest'
 import type { Strategy } from '@domains/strategy/model/types'
 import { apiError, mockApi } from '@testing/mockApi'
@@ -89,6 +89,20 @@ describe.each(['inject', 'withdraw'] as const)('CapitalForm(%s)', (kind) => {
     expect(queryClient.getQueryState(previewKey)?.isInvalidated).toBe(true)
     expect(queryClient.getQueryState(totalsKey)?.isInvalidated).toBe(true)
     expect(queryClient.getQueryState(statsKey)?.isInvalidated).toBe(true)
+  })
+
+  it('확정을 연달아 눌러도 요청은 한 번만 나간다', async () => {
+    const { requests, onDone } = renderForm(kind)
+    type('100')
+    fireEvent.click(screen.getByRole('button', { name: c.action }))
+    const confirm = await screen.findByRole('button', { name: `${c.action} 확정` })
+    fireEvent.click(confirm)
+    fireEvent.click(confirm)
+    await waitFor(() => expect(onDone).toHaveBeenCalled())
+    // 폼이 닫히기 전까지 확정은 잠긴 채다
+    await act(() => new Promise((r) => setTimeout(r, 20)))
+    expect(screen.getByRole('button', { name: `${c.action} 중…` })).toBeDisabled()
+    expect(posts(requests)).toHaveLength(1)
   })
 
   it('서버가 거절하면 확인창을 닫아 오류를 보이고 onDone을 부르지 않는다', async () => {

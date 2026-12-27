@@ -1,7 +1,7 @@
 'use client'
 
 import { zodResolver } from '@hookform/resolvers/zod'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useForm, type DefaultValues, type FieldValues, type Path, type SubmitErrorHandler, type UseFormProps, type UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import type { z } from 'zod'
@@ -71,7 +71,9 @@ export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayloa
     form.setFocus(focusField)
     setFocusField(null)
   }, [mutation.isPending, focusField, form])
-  const submit = form.handleSubmit((values) => {
+  // 검증이 비동기라 두 번째 클릭·Enter가 isPending이 화면에 반영되기 전에 들어온다 — 그 사이를 막는다
+  const inFlight = useRef(false)
+  const send = form.handleSubmit((values) => {
     mutation.mutate(toPayload ? toPayload(values) : (values as unknown as TPayload), {
       onSuccess: () => {
         if (successMessage) toast.success(successMessage)
@@ -93,6 +95,25 @@ export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayloa
         if (unmatched.length > 0) form.setError('root.server', { type: 'server', message: unmatched.join(' ') })
       },
     })
-  }, onInvalid)
+  }, (errors, event) => {
+    inFlight.current = false
+    return onInvalid?.(errors, event)
+  })
+  const submit = async (e?: React.BaseSyntheticEvent) => {
+    if (inFlight.current) {
+      // 막은 제출이 브라우저 기본 제출(화면 이동)로 넘어가지 않게 한다
+      e?.preventDefault()
+      return
+    }
+    inFlight.current = true
+    try {
+      await send(e)
+    } finally {
+      // React Query는 isPending을 setTimeout(0)으로 알린다 — 먼저 건 그 타이머가 돈 뒤에 푼다. 그 뒤는 isPending이 버튼을 잠근다.
+      // 진행 중에도 다시 실행하는 폼(백테스트)이 있어 응답까지 막지는 않는다.
+      // 검증 중 reset()되면 RHF가 두 콜백을 모두 건너뛰므로 콜백이 아니라 여기서 푼다
+      setTimeout(() => { inFlight.current = false })
+    }
+  }
   return { ...form, submit, isPending: mutation.isPending }
 }
