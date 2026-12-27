@@ -1,4 +1,4 @@
-import { screen, waitFor } from '@testing-library/react'
+import { fireEvent, screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useMutation } from '@tanstack/react-query'
 import { toast } from 'sonner'
@@ -50,6 +50,30 @@ describe('useAppForm', () => {
     await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
     expect(requests.map((r) => r.body)).toEqual([{ name: '식비', sortOrder: 3, type: 'EXPENSE' }])
     expect(toast.success).toHaveBeenCalledWith('카테고리를 추가했습니다')
+  })
+
+  it('검증이 끝나기 전에 다시 제출해도 한 번만 보내고, 거절된 뒤에는 다시 보낼 수 있다', async () => {
+    let fail = true
+    const { requests } = mockApi({ 'POST /api/finance/categories': () => (fail ? apiError(400, { fieldErrors: [{ field: 'name', detail: '이미 있는 이름입니다.' }] }) : ({ id: 'c1' } as never)) })
+    const onDone = vi.fn()
+    renderApp(<CategoryForm onDone={onDone} />)
+    const button = screen.getByRole('button', { name: '추가' })
+
+    // 검증에 걸린 제출은 잠그지 않는다
+    await userEvent.click(button)
+    expect(await screen.findByText('이름을 입력하세요.')).toBeInTheDocument()
+
+    await userEvent.type(screen.getByLabelText('이름'), '식비')
+    // 응답이 오기 전의 연타만 본다 — 응답 뒤의 클릭은 정상적인 재시도다
+    fireEvent.click(button)
+    fireEvent.click(button)
+    expect(await screen.findByText('이미 있는 이름입니다.')).toBeInTheDocument()
+    expect(requests).toHaveLength(1)
+
+    fail = false
+    await userEvent.click(await screen.findByRole('button', { name: '추가' }))
+    await waitFor(() => expect(onDone).toHaveBeenCalledOnce())
+    expect(requests).toHaveLength(2)
   })
 
   it('진행 중에는 제출 버튼이 "추가 중…"으로 잠긴다', async () => {
