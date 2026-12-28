@@ -1,5 +1,6 @@
 import '@testing-library/jest-dom/vitest'
 import { afterEach, vi } from 'vitest'
+import { resetRequest } from './testing/nextHeaders'
 
 // 전역 대역 — next/navigation·next/link·sonner·next/headers. 파일별 vi.mock이 있으면 그쪽이 이긴다.
 // 단언은 대역을 직접 꺼내 쓴다: `useRouter().push`, `toast.success`(vi.mocked). 매 테스트 뒤 호출 기록과 구현을 초기화한다.
@@ -28,8 +29,8 @@ vi.mock('sonner', () => ({ toast, Toaster: () => null }))
 // next/headers — 요청 쿠키·헤더는 @testing/nextHeaders의 setRequestCookies·setRequestHeaders로 꾸민다
 vi.mock('next/headers', async () => (await import('./testing/nextHeaders')).nextHeadersStub)
 
-afterEach(async () => {
-  (await import('./testing/nextHeaders')).resetRequest()
+afterEach(() => {
+  resetRequest()
   for (const fn of [...Object.values(router), toast, ...Object.values(toast)]) {
     if (vi.isMockFunction(fn)) fn.mockReset()
   }
