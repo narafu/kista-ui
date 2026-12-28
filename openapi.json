@@ -8164,8 +8164,8 @@
         "tags": [
           "통계"
         ],
-        "summary": "현재 잔고 조회",
-        "description": "브로커 어댑터 경유(Toss: 보유종목+예수금 직접 산출) — 체결 기준 현재 보유 종목별 잔고 및 평가손익 조회.",
+        "summary": "증권사 기준 잔고 조회",
+        "description": "계좌의 증권사(메리츠·토스·모의)에서 달러 예수금·원화 예수금·달러 평가금을 조회합니다. 메리츠 예수금은 외화추정예수금과 원화 기준 예수금, 토스는 USD·KRW 매수가능금액입니다. 원화는 달러로 환산하지 않습니다. 현재가를 모르는 종목이 있으면 평가금(posEvalUsd)은 null이고 예수금은 그대로 내립니다.",
         "operationId": "getPresentBalance",
         "parameters": [
           {
@@ -8211,8 +8211,38 @@
               }
             }
           },
+          "422": {
+            "description": "증권사 키가 유효하지 않거나 권한 부족",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioSummaryResponse"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "증권사 호출 한도 초과",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioSummaryResponse"
+                }
+              }
+            }
+          },
+          "502": {
+            "description": "증권사 호출의 예상 밖 실패(BROKER_CALL_FAILED)",
+            "content": {
+              "*/*": {
+                "schema": {
+                  "$ref": "#/components/schemas/PortfolioSummaryResponse"
+                }
+              }
+            }
+          },
           "503": {
-            "description": "브로커 API 호출 실패",
+            "description": "증권사 API 장애",
             "content": {
               "*/*": {
                 "schema": {
@@ -17267,22 +17297,6 @@
       "PortfolioSummaryDto": {
         "type": "object",
         "properties": {
-          "totalAsset": {
-            "type": "number",
-            "description": "총자산 (KRW)"
-          },
-          "totalEvalProfit": {
-            "type": "number",
-            "description": "총평가손익 (KRW)"
-          },
-          "totalReturnRate": {
-            "type": "number",
-            "description": "총수익률 (%)"
-          },
-          "evalProfitUsdSum": {
-            "type": "number",
-            "description": "USD 평가손익 합계"
-          },
           "deposit": {
             "type": "number",
             "description": "USD 예수금 (원화 환산분 미포함, 토스는 USD 매수가능금액)"
@@ -17292,103 +17306,28 @@
             "description": "KRW 예수금 (원화 그대로, 토스는 KRW 매수가능금액)"
           },
           "posEvalUsd": {
-            "type": "number",
-            "description": "USD 평가금 (포지션 evalAmountUsd 합계)"
-          },
-          "exchangeRateKrwPerUsd": {
-            "type": "number",
-            "description": "환율 (1 USD = ? KRW)"
+            "type": [
+              "number",
+              "null"
+            ],
+            "description": "USD 평가금 (종목별 현재가 × 보유 수량 합계, 현재가를 모르는 종목이 있으면 null)"
           }
         },
         "required": [
           "deposit",
-          "depositKrw",
-          "evalProfitUsdSum",
-          "exchangeRateKrwPerUsd",
-          "posEvalUsd",
-          "totalAsset",
-          "totalEvalProfit",
-          "totalReturnRate"
+          "depositKrw"
         ]
       },
       "PortfolioSummaryResponse": {
         "type": "object",
         "properties": {
-          "positions": {
-            "type": "array",
-            "description": "종목별 잔고 목록",
-            "items": {
-              "$ref": "#/components/schemas/PositionDto"
-            }
-          },
           "summary": {
             "$ref": "#/components/schemas/PortfolioSummaryDto",
-            "description": "계좌 전체 요약"
+            "description": "계좌 증권사 기준 요약"
           }
         },
         "required": [
-          "positions",
           "summary"
-        ]
-      },
-      "PositionDto": {
-        "type": "object",
-        "properties": {
-          "ticker": {
-            "type": "string",
-            "description": "종목코드",
-            "enum": [
-              "MAGX",
-              "USD",
-              "TQQQ",
-              "SOXL",
-              "UPRO",
-              "QLD",
-              "BITO",
-              "EETH"
-            ]
-          },
-          "holdings": {
-            "type": "number",
-            "description": "잔고수량"
-          },
-          "avgPrice": {
-            "type": "number",
-            "description": "평균단가 (USD)"
-          },
-          "currentPrice": {
-            "type": "number",
-            "description": "현재가 (USD)"
-          },
-          "evalAmountUsd": {
-            "type": "number",
-            "description": "외화평가금액"
-          },
-          "profitLossUsd": {
-            "type": "number",
-            "description": "평가손익 (USD)"
-          },
-          "profitRate": {
-            "type": "number",
-            "description": "평가손익률 (%)"
-          },
-          "exchangeCode": {
-            "type": [
-              "string",
-              "null"
-            ],
-            "description": "해외거래소코드",
-            "example": "AMEX"
-          }
-        },
-        "required": [
-          "avgPrice",
-          "currentPrice",
-          "evalAmountUsd",
-          "holdings",
-          "profitLossUsd",
-          "profitRate",
-          "ticker"
         ]
       },
       "AccountLedgerTotalsResponse": {

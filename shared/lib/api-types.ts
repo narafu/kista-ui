@@ -2531,8 +2531,8 @@ export interface paths {
             cookie?: never;
         };
         /**
-         * 현재 잔고 조회
-         * @description 브로커 어댑터 경유(Toss: 보유종목+예수금 직접 산출) — 체결 기준 현재 보유 종목별 잔고 및 평가손익 조회.
+         * 증권사 기준 잔고 조회
+         * @description 계좌의 증권사(메리츠·토스·모의)에서 달러 예수금·원화 예수금·달러 평가금을 조회합니다. 메리츠 예수금은 외화추정예수금과 원화 기준 예수금, 토스는 USD·KRW 매수가능금액입니다. 원화는 달러로 환산하지 않습니다. 현재가를 모르는 종목이 있으면 평가금(posEvalUsd)은 null이고 예수금은 그대로 내립니다.
          */
         get: operations["getPresentBalance"];
         put?: never;
@@ -6078,52 +6078,16 @@ export interface components {
             price?: number | null;
         };
         PortfolioSummaryDto: {
-            /** @description 총자산 (KRW) */
-            totalAsset: number;
-            /** @description 총평가손익 (KRW) */
-            totalEvalProfit: number;
-            /** @description 총수익률 (%) */
-            totalReturnRate: number;
-            /** @description USD 평가손익 합계 */
-            evalProfitUsdSum: number;
             /** @description USD 예수금 (원화 환산분 미포함, 토스는 USD 매수가능금액) */
             deposit: number;
             /** @description KRW 예수금 (원화 그대로, 토스는 KRW 매수가능금액) */
             depositKrw: number;
-            /** @description USD 평가금 (포지션 evalAmountUsd 합계) */
-            posEvalUsd: number;
-            /** @description 환율 (1 USD = ? KRW) */
-            exchangeRateKrwPerUsd: number;
+            /** @description USD 평가금 (종목별 현재가 × 보유 수량 합계, 현재가를 모르는 종목이 있으면 null) */
+            posEvalUsd?: number | null;
         };
         PortfolioSummaryResponse: {
-            /** @description 종목별 잔고 목록 */
-            positions: components["schemas"]["PositionDto"][];
-            /** @description 계좌 전체 요약 */
+            /** @description 계좌 증권사 기준 요약 */
             summary: components["schemas"]["PortfolioSummaryDto"];
-        };
-        PositionDto: {
-            /**
-             * @description 종목코드
-             * @enum {string}
-             */
-            ticker: "MAGX" | "USD" | "TQQQ" | "SOXL" | "UPRO" | "QLD" | "BITO" | "EETH";
-            /** @description 잔고수량 */
-            holdings: number;
-            /** @description 평균단가 (USD) */
-            avgPrice: number;
-            /** @description 현재가 (USD) */
-            currentPrice: number;
-            /** @description 외화평가금액 */
-            evalAmountUsd: number;
-            /** @description 평가손익 (USD) */
-            profitLossUsd: number;
-            /** @description 평가손익률 (%) */
-            profitRate: number;
-            /**
-             * @description 해외거래소코드
-             * @example AMEX
-             */
-            exchangeCode?: string | null;
         };
         AccountLedgerTotalsResponse: {
             /**
@@ -11157,7 +11121,34 @@ export interface operations {
                     "*/*": components["schemas"]["PortfolioSummaryResponse"];
                 };
             };
-            /** @description 브로커 API 호출 실패 */
+            /** @description 증권사 키가 유효하지 않거나 권한 부족 */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioSummaryResponse"];
+                };
+            };
+            /** @description 증권사 호출 한도 초과 */
+            429: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioSummaryResponse"];
+                };
+            };
+            /** @description 증권사 호출의 예상 밖 실패(BROKER_CALL_FAILED) */
+            502: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["PortfolioSummaryResponse"];
+                };
+            };
+            /** @description 증권사 API 장애 */
             503: {
                 headers: {
                     [name: string]: unknown;

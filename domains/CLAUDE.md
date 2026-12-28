@@ -16,7 +16,7 @@
 
 - **필드명 대조**: live 응답은 UI 타입과 필드명이 다를 수 있다. 새 엔드포인트를 쓰면 실제 응답과 대조하고, 불일치는 `gen:types`로 생성 스키마를 갱신해 맞춘다. 수기 변환 층을 두지 않는다(응답 모양을 실제로 바꾸는 `getPrices`의 배열 → `PriceMap`만 api 함수에 남긴다).
 - `getPrices` 쿼리 직렬화는 반복 파라미터만 허용한다.
-- **통화**: `positions[].evalAmountUsd`는 USD, `summary.totalAsset`/`totalEvalProfit`은 KRW다.
+- **통화**: 계좌 `portfolio` 응답 summary의 `deposit`·`posEvalUsd`는 USD, `depositKrw`는 KRW(환산 없음)다. `posEvalUsd`는 현재가를 모르는 종목이 있으면 null이다.
 
 ## meta
 

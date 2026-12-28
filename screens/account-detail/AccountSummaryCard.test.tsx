@@ -22,8 +22,7 @@ const account: Account = {
 const responses = {
   [LEDGER]: { currency: 'USD', deposit: 160, evaluation: 50 },
   [PORTFOLIO]: {
-    positions: [],
-    summary: { totalAsset: 0, totalEvalProfit: 0, totalReturnRate: 0, evalProfitUsdSum: 0, deposit: 1000, depositKrw: 0, posEvalUsd: 2000, exchangeRateKrwPerUsd: 0 },
+    summary: { deposit: 1000, depositKrw: 0, posEvalUsd: 2000 },
   },
 } satisfies ApiHandlers
 
@@ -79,6 +78,14 @@ describe('AccountSummaryCard', () => {
     renderCard()
     expect(await screen.findByText('$1,000.00')).toBeInTheDocument()
     expect(screen.queryByText('0원')).not.toBeInTheDocument()
+  })
+
+  it('증권사가 현재가를 주지 않아 평가금이 null이면 예수금은 금액으로, 평가금은 -로 보인다', async () => {
+    renderCard({}, { [PORTFOLIO]: { summary: { deposit: 1000, depositKrw: 0, posEvalUsd: null } } })
+    expect(await screen.findByText('$1,000.00')).toBeInTheDocument()
+    expect(screen.getByText('$160.00')).toBeInTheDocument()
+    expect(screen.getAllByText('-')).toHaveLength(1)
+    expect(screen.queryByText('증권사 잔고를 불러오지 못했습니다.')).not.toBeInTheDocument()
   })
 
   it('평가금이 null이면 -로 보인다', async () => {
