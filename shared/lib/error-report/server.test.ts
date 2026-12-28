@@ -52,7 +52,6 @@ describe('reportServerError', () => {
 
   it('does nothing without API_BASE_URL', async () => {
     vi.stubEnv('API_BASE_URL', '')
-    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', '')
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     await reportServerError(new Error('x'), request, context)

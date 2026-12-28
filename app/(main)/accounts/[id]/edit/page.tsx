@@ -6,6 +6,8 @@ import { nullIfMissing } from '@shared/api/errors'
 import type { Account } from '@domains/account/model/types'
 import { EditAccountForm } from '@domains/account/edit-account/EditAccountForm'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
+import { dehydrate } from '@tanstack/react-query'
+import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
 
 export const metadata: Metadata = {
@@ -30,13 +32,15 @@ export default async function AccountEditPage({ params }: Props) {
   }
 
   return (
-    <div className="max-w-lg mx-auto">
-      <PageHeader
-        eyebrow={account.nickname}
-        eyebrowHref={`/accounts/${id}`}
-        title="계좌 수정"
-      />
-      <EditAccountForm account={account} />
-    </div>
+    <HydrationBoundary state={dehydrate(queryClient)}>
+      <div className="max-w-lg mx-auto">
+        <PageHeader
+          eyebrow={account.nickname}
+          eyebrowHref={`/accounts/${id}`}
+          title="계좌 수정"
+        />
+        <EditAccountForm accountId={id} nickname={account.nickname} />
+      </div>
+    </HydrationBoundary>
   )
 }

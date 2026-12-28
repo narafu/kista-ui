@@ -31,7 +31,7 @@ export function Amount({ value, currency, signed = false, revealable = true }: P
       <span className="sr-only">{revealable && hidden ? '금액 보기' : '숨긴 금액'}</span>
     </>
   )
-  // 설정을 읽기 전(서버 렌더·hydration 첫 렌더, hidden === null)엔 버튼 없이 가리기만 한다
+  // 설정을 모르는 동안(쿠키가 없는 서버 렌더·hydration 첫 렌더, hidden === null)엔 버튼 없이 가리기만 한다
   if (!revealable || !hidden) return <span>{maskedContent}</span>
 
   // 이름이 동작을 말한다(가렸을 때 "금액 보기", 보일 때 "<금액> 숨기기") — aria-pressed와 함께 이름을 바꾸면 동작이 읽히지 않는다

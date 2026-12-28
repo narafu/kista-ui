@@ -40,11 +40,13 @@ export function useFinanceFlowData(flowType: FlowType) {
   // autoMonth가 한 번 정해지면 재평가하지 않는다 — 보는 중에 새 거래가 등록돼 latest가 바뀌어도 화면이 다른 달로 튀지 않는다.
   const autoAdjustEnabled = userMonth === null && mode === 'monthly' && autoMonth === null
   const latestQuery = useLatestTransactionDateQuery({ todayMonth, enabled: autoAdjustEnabled })
-  const adjustedMonth =
+  // 무효화 뒤 다시 마운트하면 캐시의 옛 최신 거래일이 먼저 온다 — 그 값으로 굳히면 조회가 꺼져 새로 등록한 달로 옮기지 못한다.
+  // 보정이 필요하고 등록·삭제로 무효화된 값일 때만 재조회가 끝나기를 기다린다(그 밖의 재조회 중에는 화면을 그대로 둔다).
+  const candidateMonth =
     autoAdjustEnabled && !latestQuery.isLoading
       ? autoAdjustedMonth(period.month, latestQuery.data ? [latestQuery.data] : [])
       : null
-  if (adjustedMonth !== null) setAutoMonth(adjustedMonth)
+  if (candidateMonth !== null && !latestQuery.isOutdated) setAutoMonth(candidateMonth)
 
   // 추이 차트 기간 — 월간은 개월 수, 연간은 년 수. 조회는 FinanceTrend가 서버 추이 쿼리로 한다.
   const trendRange = period.mode === 'yearly' ? trendYears : trendMonths
@@ -69,8 +71,8 @@ export function useFinanceFlowData(flowType: FlowType) {
   // 거래 목록의 로딩·실패는 FinanceRecordList가 직접 조회해 판정한다 — 여기는 카테고리만 본다.
   // 자동 월 보정 판정 전(사용자 미선택 월간 모드에서 최신 거래 조회 중)엔 기간이 확정되지 않았다 — 집계 카드가
   // 오늘 달로 먼저 조회했다가 보정된 달로 다시 조회하며 "내역 없음"을 잠깐 그리지 않도록 로딩으로 묶는다.
-  // 로딩이 끝난 렌더에서 보정이 필요하면 위의 렌더 중 setAutoMonth가 자식 렌더 전에 다시 그리므로 여기선 로딩만 본다.
-  const isPeriodPending = userMonth === null && autoMonth === null && period.mode === 'monthly' && (latestQuery.isLoading || adjustedMonth !== null)
+  // 보정할 달이 있는데 재조회가 끝나지 않은 동안도 미확정이다.
+  const isPeriodPending = userMonth === null && autoMonth === null && period.mode === 'monthly' && (latestQuery.isLoading || candidateMonth !== null)
 
   const categoryIndex = useMemo(
     () => buildCategoryIndex({ INCOME: incomeCategories, EXPENSE: expenseCategories, SAVING: savingCategories }),

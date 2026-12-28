@@ -20,7 +20,18 @@ describe('Amount', () => {
     expect(screen.queryByRole('button')).not.toBeInTheDocument()
   })
 
-  it('서버 렌더는 설정을 모르므로 가린 채 그리고, 실제 숫자를 HTML에 싣지 않는다', async () => {
+  it('쿠키로 감추기가 꺼진 것을 알면 서버 렌더부터 금액을 보인다', async () => {
+    vi.resetModules()
+    const { Amount } = await import('./Amount')
+    const { AmountHiddenProvider } = await import('./AmountHiddenProvider')
+    const html = (saved: boolean | null) => renderToString(<AmountHiddenProvider saved={saved}><Amount value={1234.5} currency="USD" /></AmountHiddenProvider>)
+
+    expect(html(false)).toContain('$1,234.50')
+    expect(html(true)).not.toContain('1,234')
+    expect(html(null)).not.toContain('1,234')
+  })
+
+  it('서버 렌더는 설정을 모르면 가린 채 그리고, 실제 숫자를 HTML에 싣지 않는다', async () => {
     const Amount = await loadAmount()
     const html = renderToString(<Amount value={1234.5} currency="USD" />)
 

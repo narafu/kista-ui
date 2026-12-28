@@ -7,10 +7,10 @@ const refresh = vi.fn()
 vi.mock('next/navigation', () => ({ useRouter: () => ({ refresh }) }))
 
 // document 리스너의 e.target?.closest 호출을 위해 body에서 dispatch (Document에는 closest가 없음)
-function fireTouch(type: string, clientY: number) {
+function fireTouch(type: string, clientY: number, target: Element = document.body) {
   const event = new Event(type, { bubbles: true, cancelable: true })
   Object.defineProperty(event, 'touches', { value: [{ clientY }] })
-  act(() => { document.body.dispatchEvent(event) })
+  act(() => { target.dispatchEvent(event) })
 }
 
 describe('PullToRefresh', () => {
@@ -41,6 +41,32 @@ describe('PullToRefresh', () => {
     fireTouch('touchmove', 140) // delta 40 * 0.5 = 20 < THRESHOLD
     fireTouch('touchend', 140)
     expect(invalidateSpy).not.toHaveBeenCalled()
+  })
+
+  it('선택 목록·확인창처럼 포털에 뜬 화면 안에서 당기면 새로고침하지 않고 그 안의 스크롤도 막지 않는다', () => {
+    const client = new QueryClient()
+    const invalidateSpy = vi.spyOn(client, 'invalidateQueries')
+    const portal = document.createElement('div')
+    portal.setAttribute('data-base-ui-portal', '')
+    const option = portal.appendChild(document.createElement('div'))
+    document.body.appendChild(portal)
+    try {
+      render(
+        <QueryClientProvider client={client}>
+          <PullToRefresh />
+        </QueryClientProvider>,
+      )
+      fireTouch('touchstart', 100, option)
+      const move = new Event('touchmove', { bubbles: true, cancelable: true })
+      Object.defineProperty(move, 'touches', { value: [{ clientY: 260 }] })
+      act(() => { option.dispatchEvent(move) })
+      fireTouch('touchend', 260, option)
+
+      expect(move.defaultPrevented).toBe(false)
+      expect(invalidateSpy).not.toHaveBeenCalled()
+    } finally {
+      portal.remove()
+    }
   })
 
   it.each([

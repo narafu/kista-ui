@@ -100,7 +100,6 @@ describe('refreshAccessToken', () => {
 
   it('API_BASE_URL 미설정이면 fetch 없이 UNAVAILABLE', async () => {
     vi.stubEnv('API_BASE_URL', '')
-    vi.stubEnv('NEXT_PUBLIC_API_BASE_URL', '')
     const fetchMock = vi.fn()
     vi.stubGlobal('fetch', fetchMock)
     expect(await refreshAccessToken({ rt: 'rt1', userAgent: 'ua' })).toBe(REFRESH_UNAVAILABLE)

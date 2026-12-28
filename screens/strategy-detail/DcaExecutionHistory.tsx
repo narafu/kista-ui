@@ -16,7 +16,7 @@ import { PAGE_SIZE, resolveRangeStrict } from '@shared/lib/date-range'
 import { useUrlRange, useUrlState } from '@shared/lib/hooks/use-url-state'
 import { DcaExecutionFilters } from './DcaExecutionFilters'
 import { ALL_FILTER_VALUE } from './OrderHistoryFilters'
-import { OrderQuantity } from './StrategyOrderHistory'
+import { OrderQuantity } from '@domains/strategy/order/ui/OrderQuantity'
 
 type ExecutionItem = DcaExecution
 

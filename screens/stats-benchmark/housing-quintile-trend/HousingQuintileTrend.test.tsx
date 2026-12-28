@@ -112,6 +112,31 @@ describe('HousingQuintileTrend', () => {
     expect(screen.getByText(/데이터 출처: KB Land/)).toBeInTheDocument()
   })
 
+  it('최신 기준월이 지난달이어도 그 달에서 N개월 전부터 다시 받아 최근 1년 상승률을 보인다', async () => {
+    const point = (baseMonth: string) => ({ ...SERIES.points[0], baseMonth })
+    const { requests } = setup({
+      // 서버 range는 오늘 기준이라 월간 자료는 11개월치만 온다 — 1년 상승률(cagr)이 비어 있다
+      'GET /api/stats/housing-benchmark/series': (req) => (req.query.get('from') === '2025-11-01'
+        ? { ...SERIES, points: [point('2025-11-01'), point('2026-11-01')], quintileCagr: { fifthQuintile: 0.024 } }
+        : { ...SERIES, points: [point('2026-01-01'), point('2026-11-01')], quintilePeriodReturn: { fifthQuintile: 0.002 } }),
+    })
+    renderApp(<HousingQuintileTrend period={{ range: 'LAST_1_YEAR' }} />)
+
+    expect(await screen.findByText('+2.4%/년')).toBeInTheDocument()
+    expect(screen.queryByText('+0.2% (기간)')).not.toBeInTheDocument()
+    expect(Object.fromEntries(requests.filter((r) => r.path === '/api/stats/housing-benchmark/series').at(-1)?.query ?? []))
+      .toEqual({ from: '2025-11-01', regionCode: '1100000000' })
+  })
+
+  it.each([{ range: 'ALL' as const }, { from: '2025-06-01', to: '2026-07-17' }])('전체·직접 입력 기간(%o)은 받은 그대로 한 번만 조회한다', async (period) => {
+    const { requests } = setup()
+    renderApp(<HousingQuintileTrend period={period} />)
+
+    await screen.findByTestId('housing-benchmark-quintile-trend-chart')
+    expect(requests.filter((r) => r.path === '/api/stats/housing-benchmark/series').map((r) => Object.fromEntries(r.query)))
+      .toEqual([{ ...period, regionCode: '1100000000' }])
+  })
+
   it('5개 분위 라인 색상이 모두 서로 다르다', async () => {
     setup()
     renderApp(<HousingQuintileTrend period={{ range: 'LAST_1_YEAR' }} />)

@@ -44,8 +44,7 @@ function setup() {
 
 const latestRequests = (api: ReturnType<typeof mockApi>) => api.requests.filter((r) => r.path === '/api/finance/transactions')
 
-function renderFlow() {
-  const queryClient = createQueryClient()
+function renderFlow(queryClient = createQueryClient()) {
   onTestFinished(() => queryClient.clear())
   return renderHook(() => useFinanceFlowData('INCOME'), {
     wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider>,
@@ -176,6 +175,62 @@ describe('useFinanceFlowData 자동 월 조정', () => {
     await waitFor(() => expect(second.result.current.isPeriodPending).toBe(false))
     expect(second.result.current.period.month).toBe('2026-09')
     expect(setPeriodMock).not.toHaveBeenCalled()
+  })
+
+  it('지난달을 보다가 이번 달 거래를 등록하고 돌아오면(같은 캐시) 이번 달을 보인다', async () => {
+    setup()
+    seed('2026-08-20')
+    const queryClient = createQueryClient()
+    const first = renderFlow(queryClient)
+    await waitFor(() => expect(first.result.current.period.month).toBe('2026-08'))
+    first.unmount()
+
+    // 등록 mutation이 가계부 조회를 무효화한 뒤 화면이 다시 마운트된다 — 캐시에는 옛 최신 거래일이 남아 있다
+    seed('2026-09-04')
+    await queryClient.invalidateQueries()
+    const second = renderFlow(queryClient)
+
+    await waitFor(() => expect(second.result.current.isPeriodPending).toBe(false))
+    expect(second.result.current.period.month).toBe('2026-09')
+  })
+
+  it('캐시가 오래됐을 뿐 바뀐 것이 없으면 재조회를 기다리지 않고 그 달을 바로 보인다(탭 이동)', async () => {
+    setup()
+    seed('2026-08-20')
+    const queryClient = createQueryClient()
+    const first = renderFlow(queryClient)
+    await waitFor(() => expect(first.result.current.period.month).toBe('2026-08'))
+    first.unmount()
+    const latest = queryClient.getQueryCache().getAll().find((query) => query.queryKey[1] === '/api/finance/transactions')
+    queryClient.setQueryData(latest!.queryKey, latest!.state.data, { updatedAt: 1 })
+
+    const second = renderFlow(queryClient)
+
+    expect(second.result.current.isPeriodPending).toBe(false)
+    expect(second.result.current.period.month).toBe('2026-08')
+  })
+
+  it('이번 달을 보는 중 최신 거래를 다시 받아도 기간 미확정으로 돌아가지 않는다', async () => {
+    const api = setup()
+    seed('2026-09-03')
+    const queryClient = createQueryClient()
+    const pendings: boolean[] = []
+    const { result } = renderHook(
+      () => {
+        const data = useFinanceFlowData('INCOME')
+        pendings.push(data.isPeriodPending)
+        return data
+      },
+      { wrapper: ({ children }) => <QueryClientProvider client={queryClient}>{children}</QueryClientProvider> },
+    )
+    onTestFinished(() => queryClient.clear())
+    await waitFor(() => expect(result.current.isPeriodPending).toBe(false))
+    pendings.length = 0
+
+    await act(async () => { await queryClient.invalidateQueries() })
+    await waitFor(() => expect(latestRequests(api)).toHaveLength(2))
+
+    expect(pendings).not.toContain(true)
   })
 
   it('자동 보정 조회는 월 미선택 월간 모드에서 오늘 기준 12개월 범위로 켜진다', async () => {
