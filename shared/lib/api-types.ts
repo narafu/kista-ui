@@ -6082,12 +6082,12 @@ export interface components {
             totalEvalProfit: number;
             /** @description 총수익률 (%) */
             totalReturnRate: number;
-            /** @description USD 총자산 (포지션 평가금 + 예수금) */
-            totalAssetActual: number;
             /** @description USD 평가손익 합계 */
             evalProfitUsdSum: number;
-            /** @description USD 예수금 */
+            /** @description USD 예수금 (원화 환산분 미포함, 토스는 USD 매수가능금액) */
             deposit: number;
+            /** @description KRW 예수금 (원화 그대로, 토스는 KRW 매수가능금액) */
+            depositKrw: number;
             /** @description USD 평가금 (포지션 evalAmountUsd 합계) */
             posEvalUsd: number;
             /** @description 환율 (1 USD = ? KRW) */
