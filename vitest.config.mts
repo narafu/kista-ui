@@ -15,12 +15,12 @@ export default defineConfig({
   },
   resolve: {
     alias: {
-      '@domains': path.resolve(__dirname, './domains'),
-      '@screens': path.resolve(__dirname, './screens'),
-      '@shared': path.resolve(__dirname, './shared'),
-      '@testing': path.resolve(__dirname, './testing'),
-      '@/lib': path.resolve(__dirname, './lib'),
-      '@/components': path.resolve(__dirname, './components'),
+      '@domains': path.resolve(import.meta.dirname, './domains'),
+      '@screens': path.resolve(import.meta.dirname, './screens'),
+      '@shared': path.resolve(import.meta.dirname, './shared'),
+      '@testing': path.resolve(import.meta.dirname, './testing'),
+      '@/lib': path.resolve(import.meta.dirname, './lib'),
+      '@/components': path.resolve(import.meta.dirname, './components'),
     },
   },
 })
