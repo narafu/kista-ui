@@ -9,17 +9,16 @@ import { $api } from '@shared/api/client'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { actionState } from '@domains/strategy/model/actionState'
 import { PageHeader } from '@shared/ui/page-header/PageHeader'
-import { CapitalForm, type CapitalKind } from '@domains/strategy/adjust-capital/CapitalForm'
-import { FormDialog } from '@shared/ui/FormDialog'
+import { lazyDialog } from '@shared/ui/lazyDialog'
+import type { CapitalKind } from '@domains/strategy/adjust-capital/CapitalForm'
 import { Button } from '@/components/ui/button'
 import { buttonVariants } from '@/components/ui/button-variants'
 import { StrategyDetail } from './StrategyDetail'
 import { DcaStrategyDetail } from './DcaStrategyDetail'
 
-const CAPITAL_DIALOG = {
-  inject: { title: '투자금 추가', description: '진행 중인 사이클에 예수금·주식을 추가합니다.' },
-  withdraw: { title: '투자금 인출', description: '진행 중인 사이클에서 예수금·주식을 인출합니다.' },
-} as const
+// 폼·검증 코드(zod)를 첫 화면 코드에서 뺀다
+const [CapitalDialog, usePreloadCapitalDialog] =
+  lazyDialog(() => import('@domains/strategy/adjust-capital/CapitalDialog').then((m) => m.CapitalDialog))
 
 interface Props {
   accountId: string
@@ -33,6 +32,7 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
 
   // 닫히는 동안에도 제목·본문이 바뀌지 않게 마지막 종류를 남겨 둔다
   const [capital, setCapital] = useState<{ kind: CapitalKind; open: boolean }>({ kind: 'inject', open: false })
+  usePreloadCapitalDialog()
 
   const currency = 'USD'
   // 서버 판정(allowed/blocked/미지원)을 그대로 따른다 — blocked는 비활성 + 사유를 접근 가능한 설명으로 연결
@@ -90,14 +90,13 @@ export function StrategyDetailContent({ accountId, strategyId }: Props) {
         ? <DcaStrategyDetail accountId={accountId} broker={account.broker} strategy={strategy} />
         : <StrategyDetail accountId={accountId} broker={account.broker} strategy={strategy} />}
 
-      <FormDialog
+      <CapitalDialog
         open={capital.open}
         onClose={() => setCapital((c) => ({ ...c, open: false }))}
-        title={CAPITAL_DIALOG[capital.kind].title}
-        description={CAPITAL_DIALOG[capital.kind].description}
-      >
-        {(close) => <CapitalForm key={capital.kind} kind={capital.kind} strategy={strategy} currency={currency} onDone={close} />}
-      </FormDialog>
+        kind={capital.kind}
+        strategy={strategy}
+        currency={currency}
+      />
     </div>
   )
 }

@@ -1,15 +1,24 @@
 'use client'
 
+import dynamic from 'next/dynamic'
+import { asyncFallback } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { SectionError } from '@shared/ui/SectionError'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { EquityLineChart } from '@shared/ui/chart/EquityLineChart'
+import { loadEquityLineChart } from '@shared/ui/chart/loadEquityLineChart'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import type { paths } from '@shared/lib/api-types'
 import type { NormalizedRow } from './lib/normalizeEquityCurve'
 import { StrategyTypeFilterToggle } from './StrategyTypeFilterToggle'
+
+// 차트 코드(recharts)는 화면이 뜬 뒤 받는다 — 첫 코드에 실으면 요약·목록의 금액까지 늦게 보인다
+const EquityLineChart = dynamic(loadEquityLineChart, {
+  ssr: false,
+  // 범례(28px) + 차트 높이 — 바뀔 때 아래 내용이 밀리지 않게
+  loading: () => asyncFallback({ isLoading: true, skeleton: 'chart', fallbackClassName: 'h-[268px] sm:h-[348px]' }),
+})
 
 // 기간 토글 — 서버 range 프리셋 코드 그대로 쓴다(날짜 계산은 서버). 생성 스펙의 range enum 안에서만 고른다
 type EquityCurveRange = NonNullable<NonNullable<paths['/api/stats/equity-curve']['get']['parameters']['query']>['range']>

@@ -1,9 +1,16 @@
+import { renderToString } from 'react-dom/server'
+import { QueryClientProvider } from '@tanstack/react-query'
 import { screen, waitFor } from '@testing-library/react'
 import { describe, expect, it, beforeEach, afterEach, vi } from 'vitest'
 import type { Schema } from '@shared/lib/api-schema'
 import { account } from '@domains/account/model/fixtures'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
+import { MetaProvider } from '@domains/meta/providers/MetaProvider'
+import { testMeta } from '@domains/meta/__fixtures__/testMeta'
+import { calendarWindow } from './calendarWindow'
 import { WeeklyMarketCalendar } from './WeeklyMarketCalendar'
 
 type Day = Schema<'DayDto'>
@@ -26,7 +33,7 @@ const withTrades = (...byDate: Day[]): ApiHandlers => ({
 })
 
 const renderCalendar = (isAuthenticated = true) =>
-  renderApp(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" isAuthenticated={isAuthenticated} />)
+  renderApp(<WeeklyMarketCalendar initialWeekStartDate="2026-06-28" initialToday="2026-07-02" isAuthenticated={isAuthenticated} />)
 
 describe('WeeklyMarketCalendar', () => {
   beforeEach(() => {
@@ -52,9 +59,9 @@ describe('WeeklyMarketCalendar', () => {
     const holidayCell = holidayText?.parentElement
 
     expect(holidayText).toHaveClass('text-gold')
-    expect(holidayText).toHaveClass('bg-gold/15')
+    expect(holidayText).toHaveClass('bg-gold/10')
     expect(holidayText).toHaveClass('rounded')
-    expect(holidayCell).not.toHaveClass('bg-gold/15')
+    expect(holidayCell).not.toHaveClass('bg-gold/10')
   })
 
   it('uses a more visible today container style for dark theme contrast', async () => {
@@ -90,6 +97,33 @@ describe('WeeklyMarketCalendar', () => {
 
     expect(await screen.findByText('다가오는 휴장일')).toBeInTheDocument()
     expect(screen.getByText('7월 3일')).toBeInTheDocument()
+  })
+
+  // 페이지가 calendarWindow로 미리 받는 키와 달력이 읽는 키가 어긋나면 그 값이 늦게 붙어 아래 내용이 밀린다
+  it('첫 화면에 calendarWindow 범위만 요청한다', async () => {
+    const { requests } = calendarApi(withTrades())
+    renderCalendar()
+    await screen.findByText('매도')
+
+    const { from, to, months } = calendarWindow('2026-06-28')
+    await waitFor(() => expect(requests.filter((r) => r.path === '/api/daily-trades').map((r) => [r.query.get('from'), r.query.get('to')])).toEqual([[from, to]]))
+    expect(requests.filter((r) => r.path === '/api/market/holidays').map((r) => `${r.query.get('year')}-${r.query.get('month')}`).sort())
+      .toEqual(months.map((m) => `${m.year}-${m.month}`).sort())
+  })
+
+  it('서버 렌더부터 다가오는 휴장일이 있고, 오늘은 지금 시각이 아니라 서버가 준 날짜로 센다', () => {
+    const client = createQueryClient()
+    for (const query of calendarWindow('2026-06-28').months) {
+      client.setQueryData($api.queryOptions('get', '/api/market/holidays', { params: { query } }).queryKey, { items: query.month === 7 ? ['2026-07-03'] : [] })
+    }
+    const html = renderToString(
+      <QueryClientProvider client={client}>
+        <MetaProvider meta={testMeta}><WeeklyMarketCalendar initialWeekStartDate="2026-06-28" initialToday="2026-07-01" isAuthenticated={false} /></MetaProvider>
+      </QueryClientProvider>,
+    )
+    expect(html).toContain('다가오는 휴장일')
+    expect(html).toContain('7월 3일')
+    expect(html).toContain('D-2')
   })
 
   it('shows a holiday-data error instead of treating every weekday as open', async () => {
