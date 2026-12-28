@@ -17,8 +17,7 @@ import type { Account } from '@domains/account/model/types'
 const TILE_VALUE = cn(KPI_TILE_VALUE_CLASS, 'text-base')
 
 // 증권사 예수금은 통화별로 따로 보인다 — 원화를 달러로 환산해 섞으면 환율에 따라 달러 숫자가 흔들려 전략 기준(달러)과 비교하기 어렵다.
-// 원화 줄은 원화가 있을 때만 둔다(0이거나 api가 아직 depositKrw를 내리지 않으면 숨김)
-const BROKER_DEPOSIT_HINT = '큰 숫자는 달러 예수금이고, 아래 줄은 원화 예수금을 달러로 바꾸지 않고 원화 그대로 보인 값입니다. 토스증권은 매수가능금액 기준입니다.'
+const BROKER_DEPOSIT_HINT = '달러 예수금입니다. 원화 예수금이 있으면 달러로 환산하지 않고 아래에 따로 표시합니다. 토스증권은 매수가능금액 기준입니다.'
 
 interface Props {
   account: Account
@@ -72,6 +71,7 @@ export function AccountSummaryCard({ account }: Props) {
               <KpiCard
                 label="예수금"
                 value={<Amount value={broker?.deposit} currency="USD" />}
+                // 0이거나 api가 아직 depositKrw를 내리지 않으면 원화 줄을 숨긴다
                 sub={broker?.depositKrw ? <Amount value={broker.depositKrw} currency="KRW" /> : undefined}
                 hint={BROKER_DEPOSIT_HINT}
                 valueClassName={TILE_VALUE}
