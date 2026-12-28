@@ -2,6 +2,8 @@ import { screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { beforeEach, describe, expect, it } from 'vitest'
 
+import { toast } from 'sonner'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { AdminUsersContent } from './AdminUsersContent'
@@ -77,6 +79,40 @@ describe('AdminUsersContent', () => {
     await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '승인' }))
     await waitFor(() => expect(requests.some((r) => r.method === 'PATCH')).toBe(true))
     expect(requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/admin/users/user-1/status', body: { status: 'ACTIVE' } })
+  })
+
+  it('승인한 행이 통계보다 먼저 목록에서 사라져도 완료를 알린다', async () => {
+    const user = userEvent.setup()
+    let approved = false
+    const queryClient = createQueryClient()
+    mockApi({
+      'GET /api/admin/users': (() => ({ items: approved ? [] : [pendingUser], hasMore: false })) as never,
+      'PATCH /api/admin/users/{userId}/status': (() => { approved = true; return undefined }) as never,
+      'GET /api/admin/dashboard/stats': (async () => {
+        if (approved) await waitFor(() => expect(screen.queryByText('홍길동')).not.toBeInTheDocument())
+        return STATS
+      }) as never,
+    })
+    renderApp(<AdminUsersContent currentUserId={null} range="all" rangeParams={{}} />, { queryClient })
+    await screen.findAllByText('홍길동')
+    await user.click(table().getByRole('button', { name: '승인' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '승인' }))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('홍길동 님을 승인했습니다'))
+  })
+
+  it('반려한 사용자를 다시 승인할 수 있다(거절은 다시 누를 수 없다)', async () => {
+    const user = userEvent.setup()
+    const { requests } = mockApi({
+      'GET /api/admin/users': { items: [{ ...pendingUser, status: 'REJECTED' }], hasMore: false } as never,
+      'GET /api/admin/dashboard/stats': STATS,
+      'PATCH /api/admin/users/{userId}/status': undefined,
+    })
+    renderApp(<AdminUsersContent currentUserId={null} range="all" rangeParams={{}} />)
+    await screen.findAllByText('홍길동')
+    expect(table().queryByRole('button', { name: '거절' })).not.toBeInTheDocument()
+    await user.click(table().getByRole('button', { name: '승인' }))
+    await user.click(within(screen.getByRole('alertdialog')).getByRole('button', { name: '승인' }))
+    await waitFor(() => expect(requests.find((r) => r.method === 'PATCH')).toMatchObject({ path: '/api/admin/users/user-1/status', body: { status: 'ACTIVE' } }))
   })
 
   it('승인 전 사용자와 본인 행은 역할 변경을 막는다', async () => {

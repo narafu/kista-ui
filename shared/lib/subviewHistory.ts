@@ -25,15 +25,20 @@ function setCurrentToken(token: string | null) {
 }
 
 // open이 false→true가 될 때 한 칸 쌓고, 그 칸(이번 진입 토큰)을 벗어나는 popstate에서 onPop을 부른다.
+// onPop이 false를 돌려주면(고친 내용을 버릴지 묻는 중) 하위 뷰에 남는 것이라 그 칸으로 되돌아간다.
 // leave()가 하위 뷰를 닫는 유일한 경로다 — 실제 닫기는 onPop이 한다(브라우저 뒤로가기와 같은 경로)
-export function useSubviewHistory(open: boolean, onPop: () => void): { leave: () => void } {
+export function useSubviewHistory(open: boolean, onPop: () => boolean | void): { leave: () => void } {
   const wasOpen = useRef(false)
   const entryId = useRef<string | null>(null)
+  const openedUrl = useRef('')
   const handlePop = useEffectEvent(onPop)
 
   useEffect(() => {
     // StrictMode 이펙트 재실행에도 한 칸만 쌓도록 직전 open을 기억한다
-    if (open && !wasOpen.current) entryId.current = pushSubviewEntry()
+    if (open && !wasOpen.current) {
+      entryId.current = pushSubviewEntry()
+      openedUrl.current = window.location.href
+    }
     wasOpen.current = open
   }, [open])
 
@@ -42,7 +47,10 @@ export function useSubviewHistory(open: boolean, onPop: () => void): { leave: ()
     // StrictMode 재실행: 직전 cleanup이 지운 이번 진입 표식을 같은 칸에 되살린다
     if (entryId.current && subviewToken(window.history.state) == null) setCurrentToken(entryId.current)
     const listener = (event: PopStateEvent) => {
-      if (subviewToken(event.state) !== entryId.current) handlePop()
+      if (subviewToken(event.state) === entryId.current) return
+      // 여기서 pushState로 칸을 새로 쌓지 않는다 — 사용자 동작 없이 칸을 쌓은 페이지를 Chrome 뒤로가기가 건너뛰어, 한 번 더 누르면 폼을 떠난다.
+      // 여러 칸을 한 번에 돌아가 다른 주소로 갔으면 막을 수 없다
+      if (handlePop() === false && window.location.href === openedUrl.current) window.history.forward()
     }
     window.addEventListener('popstate', listener)
     return () => {

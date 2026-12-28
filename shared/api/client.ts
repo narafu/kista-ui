@@ -42,7 +42,7 @@ export const $api = createClient(api)
 export type ApiQueryClient = typeof $api
 
 // 서버 컴포넌트 prefetch용 — 요청마다 토큰을 넣은 클라이언트를 만든다(queryFn은 QueryClient를 받지 않아 토큰을 키 밖에서 넣는다).
-// 공개 경로(프록시 표의 public 행)에는 토큰을 붙이지 않는다 — 만료 AT를 붙이면 permitAll 경로도 401이다.
+// 공개 경로(프록시 표의 public 행)에는 토큰을 붙이지 않는다 — 사용자와 무관한 조회에 필요 없는 토큰을 보내지 않는다.
 // 인증 데이터라 Next Data Cache를 쓰지 않는다
 export function createServerApi(token: string | undefined) {
   const client = withErrors(createFetchClient<paths>({

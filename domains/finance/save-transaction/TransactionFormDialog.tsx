@@ -17,6 +17,7 @@ import { todayKst } from '@shared/lib/format'
 import { editDateUpperBound, registerWindowUpperBound } from '@domains/finance/lib/period'
 import { useCanShareToGroup } from '@domains/finance/hooks/useFinanceQueries'
 import { useCategoryPathState } from '@domains/finance/hooks/useCategoryPathState'
+import { CategoryLoadFailedNotice } from '@domains/finance/ui/CategoryLoadFailedNotice'
 import { GroupLedgerCategoryNotice } from '@domains/finance/ui/GroupLedgerCategoryNotice'
 import type { FinanceCategoryType, FinanceTransaction, FinanceTransactionRequest, MonthlyClosing } from '@domains/finance/model/types'
 import { initialTransactionDate, isTransactionLocked } from './transactionFormHelpers'
@@ -101,7 +102,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
   })
 
   const shareToGroup = form.watch('shareToGroup')
-  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded } = useCategoryPathState({
+  const { selectedPath, setSelectedPath, cascadeLevels, categoryId, excluded, loadFailed } = useCategoryPathState({
     type,
     groupLedger: initial ? !!initial.groupId : canShareToGroup && shareToGroup,
     seedCategoryId: seed?.categoryId,
@@ -156,6 +157,7 @@ function TransactionForm({ type, initial, duplicateFrom, onDone }: Omit<Props, '
         )}
       </FormField>
       {excluded && <GroupLedgerCategoryNotice />}
+      {loadFailed && <CategoryLoadFailedNotice />}
 
       {/* 직접 입력하면 min/max가 걸러주지 못해 저장이 잠긴다 — 이유를 알린다 */}
       <FormField

@@ -11,7 +11,7 @@ interface Props<T> {
   // 컨테이너 레이아웃 오버라이드(예: 'grid w-full grid-cols-3'로 균등 분할)
   className?: string
   itemClassName?: string
-  // sm: 카드 헤더용 테두리 없는 소형(24px) — 공포·탐욕 카드 기간 토글
+  // sm: 카드 헤더용 테두리 없는 소형(PC 24px) — 공포·탐욕 카드 기간 토글
   size?: 'md' | 'sm'
 }
 
@@ -28,8 +28,8 @@ export function SegmentedToggle<T extends string | number>({ options, value, onC
           onClick={() => onChange(option.value)}
           className={cn(
             'flex shrink-0 items-center justify-center rounded text-xs font-medium transition-colors',
-            // 모바일은 손가락 기준이라 한 단계 높인다(md 40px, sm 32px)
-            size === 'md' ? 'min-h-10 px-2 lg:min-h-9' : 'min-h-8 px-2 lg:min-h-6 lg:px-1.5',
+            // 모바일은 손가락 기준이라 한 단계 높인다(40px)
+            size === 'md' ? 'min-h-10 px-2 lg:min-h-9' : 'min-h-10 px-2 lg:min-h-6 lg:px-1.5',
             value === option.value ? SEGMENT_ACTIVE_CLASS : SEGMENT_INACTIVE_CLASS,
             itemClassName,
           )}

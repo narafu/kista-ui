@@ -44,7 +44,9 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
       cell: (user) => (
         <div className="flex items-center justify-center gap-3">
           <Badge tone={USER_STATUS_TONE[user.status]}>{labelOf('userStatuses', user.status)}</Badge>
-          {user.status === 'PENDING' && <ApproveRejectButtons userId={user.id} nickname={userLabel(user.nickname, user.id)} />}
+          {(user.status === 'PENDING' || user.status === 'REJECTED') && (
+            <ApproveRejectButtons userId={user.id} nickname={userLabel(user.nickname, user.id)} rejected={user.status === 'REJECTED'} />
+          )}
         </div>
       ),
     },

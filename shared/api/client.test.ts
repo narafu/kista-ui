@@ -73,6 +73,17 @@ describe('브라우저 전송의 401 처리', () => {
     expect(callsTo(fetchMock, '/api/auth/logout')).toHaveLength(1)
   })
 
+  it('세션이 만료돼 자동으로 로그아웃되면 대시보드가 이유를 알리게 한다', async () => {
+    vi.stubGlobal('location', { href: '', origin: 'http://localhost' })
+    route({
+      'GET /api/auth/me': () => json(401, {}),
+      'POST /api/auth/refresh': () => json(401, {}),
+      'POST /api/auth/logout': () => json(200, {}),
+    })
+    void api.GET('/api/auth/me')
+    await vi.waitFor(() => expect(window.location.href).toBe('/dashboard?error=session_expired'))
+  })
+
   it('상태·역할 변경으로 거절된 AT는 갱신·재시도 뒤 화면을 다시 불러 proxy가 새 클레임으로 가르게 한다', async () => {
     const reload = vi.fn()
     vi.stubGlobal('location', { href: '', origin: 'http://localhost', reload })

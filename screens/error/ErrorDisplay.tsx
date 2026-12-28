@@ -74,7 +74,7 @@ export function ErrorDisplay({ code, error, retry, standalone }: ErrorDisplayPro
   useReloadOnChunkError(error)
 
   const content = (
-    <div className="text-center max-w-[440px] w-full px-6">
+    <div className="text-center max-w-[440px] w-full min-w-0 px-6">
       {/* 에러 코드 */}
       <div className="error-code-num">{code}</div>
 

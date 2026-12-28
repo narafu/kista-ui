@@ -47,7 +47,7 @@ export function useCategoryPathState({ type, groupLedger, seedCategoryId, keptCa
   const excluded = visiblePath.length < selectedPath.length
   const categoryId = excluded ? '' : (visiblePath[visiblePath.length - 1] ?? '')
 
-  return { selectedPath: visiblePath, setSelectedPath, cascadeLevels, categoryId, excluded, categoriesQuery }
+  return { selectedPath: visiblePath, setSelectedPath, cascadeLevels, categoryId, excluded, categoriesQuery, loadFailed: categoriesQuery.isError && !categoriesQuery.data }
 }
 
 // 트리를 루트부터 따라 내려가며 이어지는 앞부분

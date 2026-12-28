@@ -29,7 +29,8 @@ export default async function EditAssetPage({ params, searchParams }: Props) {
     return notFound()
   }
 
-  const asset = await loadAssetSnapshotById(id, month, token).catch(() => null)
+  // 조회 실패는 던져 (main)/error.tsx가 다시 시도하게 한다 — 404로 바꾸면 기록이 지워진 것처럼 보인다
+  const asset = await loadAssetSnapshotById(id, month, token)
   if (!asset) {
     return notFound()
   }

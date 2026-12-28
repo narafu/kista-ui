@@ -22,13 +22,16 @@ export const createAccountSchema = z.object({
   if (!v.nickname.trim()) issue('nickname', '계좌 별칭을 입력하세요.')
   if (v.broker in BROKER_CREDENTIAL) {
     const { keyLabel, secretLabel } = BROKER_CREDENTIAL[v.broker as CredentialBroker]
-    if (v.apiKey.length < MIN_KEY_LENGTH) issue('apiKey', `유효한 ${keyLabel}를 입력하세요.`)
-    if (v.apiSecret.length < MIN_KEY_LENGTH) issue('apiSecret', `유효한 ${secretLabel}을 입력하세요.`)
+    if (v.apiKey.trim().length < MIN_KEY_LENGTH) issue('apiKey', `유효한 ${keyLabel}를 입력하세요.`)
+    if (v.apiSecret.trim().length < MIN_KEY_LENGTH) issue('apiSecret', `유효한 ${secretLabel}을 입력하세요.`)
   }
   const account = accountNoConfig(v.broker)
   if (account && !account.pattern.test(v.accountNo)) issue('accountNo', `올바른 계좌번호 형식으로 입력하세요. (예: ${account.placeholder})`)
   if (v.apiKeyExpiresOn && v.apiKeyExpiresOn < kstTomorrow()) issue('apiKeyExpiresOn', '내일 이후 날짜를 입력하세요.')
 })
+
+// 증권사 화면에서 복사한 키 앞뒤의 공백을 뺀다 — 서버는 받은 그대로 증권사에 보내 인증에 실패한다. 연결 테스트와 등록이 함께 쓴다
+export const trimmedKeys = ({ apiKey, apiSecret }: Pick<StepData, 'apiKey' | 'apiSecret'>) => ({ apiKey: apiKey.trim(), apiSecret: apiSecret.trim() })
 
 export type StepData = z.infer<typeof createAccountSchema>
 export type StepForm = AppForm<StepData>
@@ -43,10 +46,11 @@ export function toAccountRequest(v: StepData, takesExpiry: boolean): AccountRequ
   const broker = v.broker as BrokerCode
   const nickname = v.nickname.trim()
   if (isMockBroker(broker)) return { nickname, broker }
+  const { apiKey, apiSecret } = trimmedKeys(v)
   return {
     nickname,
-    appKey: v.apiKey,
-    secretKey: v.apiSecret,
+    appKey: apiKey,
+    secretKey: apiSecret,
     ...(isKeyOnlyBroker(broker) ? {} : { accountNo: v.accountNo }),
     ...(takesExpiry && v.apiKeyExpiresOn ? { apiKeyExpiresOn: v.apiKeyExpiresOn } : {}),
     broker,

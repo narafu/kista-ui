@@ -133,7 +133,7 @@ export function BacktestForm({ backtest }: Props) {
                 unit="주" disabled={disabled} />
             )}
           </FormField>
-          <p id={HOLDINGS_HINT_ID} className="col-span-2 -mt-1 text-xs text-muted-foreground">이미 보유한 상태로 시작할 때만 입력하세요.</p>
+          <p id={HOLDINGS_HINT_ID} className="col-span-2 -mt-1 text-xs text-muted-foreground">이미 보유한 상태로 시작할 때만 입력하세요.{values.type === 'DCA' && ' 보유 주식은 시작일 종가로 평가해 원금에 넣습니다.'}</p>
         </div>
 
         {values.type === 'INFINITE' && options.divisionCountOptions.length > 0 && (

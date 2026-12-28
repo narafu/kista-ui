@@ -419,4 +419,19 @@ describe('AdminTradesWorkbench', () => {
     renderWorkbench({ period })
     expect(await screen.findByText(message)).toBeInTheDocument()
   })
+
+  it('계좌를 받기 전이나 받지 못했을 때는 연결된 계좌가 없다고 하지 않는다', async () => {
+    window.history.replaceState(null, '', `/admin/trades?user=${USER_1}`)
+    let reply: (value: unknown) => void = () => {}
+    mockApi({
+      'GET /api/admin/users': { items: users, hasMore: false } as never,
+      'GET /api/admin/trades': { items: [], hasMore: false } as never,
+      'GET /api/admin/users/{userId}/accounts': (() => new Promise((resolve) => { reply = resolve })) as never,
+    })
+    renderApp(<AdminTradesWorkbench period={{}} />)
+    await screen.findByRole('combobox', { name: '계좌 선택' })
+    expect(screen.queryByText('선택한 사용자에 연결된 계좌가 없습니다.')).not.toBeInTheDocument()
+    await waitFor(() => { reply({ items: [] }); expect(screen.getByText('선택한 사용자에 연결된 계좌가 없습니다.')).toBeInTheDocument() })
+    window.history.replaceState(null, '', '/')
+  })
 })

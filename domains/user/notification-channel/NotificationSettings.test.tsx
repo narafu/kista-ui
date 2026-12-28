@@ -117,3 +117,79 @@ describe('NotificationSettings — FCM 해제', () => {
     expect(requests).toHaveLength(0)
   })
 })
+
+describe('NotificationSettings — 이 기기의 푸시 상태', () => {
+  const stubPermission = (permission: NotificationPermission) => {
+    vi.stubGlobal('Notification', { permission })
+    vi.stubGlobal('PushManager', class {})
+    vi.stubGlobal('navigator', { ...navigator, userAgent: 'test', serviceWorker: {} })
+  }
+  beforeEach(() => {
+    ensurePushRegisteredMock.mockReset()
+    toastMock.success.mockClear()
+    toastMock.error.mockClear()
+  })
+  afterEach(() => vi.unstubAllGlobals())
+
+  it('푸시 채널인데 이 기기가 아직 허용하지 않았으면 알리고, 버튼으로 이 기기만 등록한다(채널은 그대로)', async () => {
+    const user = userEvent.setup()
+    stubPermission('default')
+    const { requests } = mockApi({})
+    ensurePushRegisteredMock.mockImplementation(async () => { stubPermission('granted'); return 'registered' })
+    renderApp(<NotificationSettings currentChannel="ALL" hasTelegram />)
+
+    expect(screen.getByText('이 기기에서는 푸시 알림이 꺼져 있습니다.')).toBeInTheDocument()
+    await user.click(screen.getByRole('button', { name: '이 기기에서 켜기' }))
+
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalledWith('푸시 알림을 등록했습니다'))
+    expect(ensurePushRegisteredMock).toHaveBeenCalledWith({ prompt: true })
+    expect(requests).toHaveLength(0)
+    expect(screen.queryByText('이 기기에서는 푸시 알림이 꺼져 있습니다.')).not.toBeInTheDocument()
+  })
+
+  it('권한은 허용했지만 등록에 실패하면 안내와 버튼을 남겨 다시 시도하게 한다', async () => {
+    const user = userEvent.setup()
+    stubPermission('default')
+    mockApi({})
+    ensurePushRegisteredMock.mockImplementation(async () => { stubPermission('granted'); return 'register-failed' })
+    renderApp(<NotificationSettings currentChannel="ALL" hasTelegram />)
+    await user.click(screen.getByRole('button', { name: '이 기기에서 켜기' }))
+    await waitFor(() => expect(toastMock.error).toHaveBeenCalled())
+    ensurePushRegisteredMock.mockResolvedValue('registered')
+    await user.click(await screen.findByRole('button', { name: '이 기기에서 켜기' }))
+    await waitFor(() => expect(screen.queryByText('이 기기에서는 푸시 알림이 꺼져 있습니다.')).not.toBeInTheDocument())
+  })
+
+  it.each([
+    ['denied', /이 사이트를 허용해주세요/],
+    ['token-failed', '푸시 알림 설정에 실패했습니다'],
+  ] as const)('채널을 바꾸다 %s로 남은 안내는 이 기기를 켜면 사라진다', async (failure, notice) => {
+    const user = userEvent.setup()
+    stubPermission('default')
+    mockApi({})
+    ensurePushRegisteredMock.mockResolvedValueOnce(failure)
+    renderApp(<NotificationSettings currentChannel="FCM" hasTelegram />)
+    await user.click(screen.getByRole('button', { name: /^모두/ }))
+    expect(await screen.findByText(notice, { exact: false })).toBeInTheDocument()
+
+    ensurePushRegisteredMock.mockImplementation(async () => { stubPermission('granted'); return 'registered' })
+    await user.click(screen.getByRole('button', { name: '이 기기에서 켜기' }))
+    await waitFor(() => expect(toastMock.success).toHaveBeenCalled())
+    expect(screen.queryByText(notice, { exact: false })).not.toBeInTheDocument()
+  })
+
+  it('이 기기에서 차단했으면 푸시 채널을 고른 상태에서도 바로 알린다', () => {
+    stubPermission('denied')
+    mockApi({})
+    renderApp(<NotificationSettings currentChannel="FCM" hasTelegram={false} />)
+    expect(screen.getByText(/알림이 차단되어 있습니다/)).toBeInTheDocument()
+    expect(screen.queryByRole('button', { name: '이 기기에서 켜기' })).not.toBeInTheDocument()
+  })
+
+  it.each([['granted', 'FCM'], ['default', 'TELEGRAM']] as const)('권한 %s, 채널 %s이면 기기 안내가 없다', (permission, channel) => {
+    stubPermission(permission)
+    mockApi({})
+    renderApp(<NotificationSettings currentChannel={channel} hasTelegram />)
+    expect(screen.queryByText(/이 기기에서는/)).not.toBeInTheDocument()
+  })
+})

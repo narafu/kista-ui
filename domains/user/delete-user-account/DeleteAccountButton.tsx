@@ -42,7 +42,7 @@ export function DeleteAccountButton() {
         title={<span className="text-destructive">정말 탈퇴하시겠습니까?</span>}
         description={
           <>
-            {DELETED_DATA}이 삭제되며 복구할 수 없습니다. 계속하려면 <strong className="text-foreground">{CONFIRM_TEXT}</strong>를 입력하세요.
+            {DELETED_DATA}이 삭제되며 복구할 수 없습니다. 증권사에 접수된 미체결 주문은 취소를 시도하지만 남을 수 있으니, 탈퇴 전에 증권사 앱에서 확인하세요. 계속하려면 <strong className="text-foreground">{CONFIRM_TEXT}</strong>를 입력하세요.
           </>
         }
         typeToConfirm={CONFIRM_TEXT}

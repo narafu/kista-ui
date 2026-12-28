@@ -61,6 +61,13 @@ export function hasPushPermission(): boolean {
   return typeof Notification !== 'undefined' && Notification.permission === 'granted'
 }
 
+// 이 기기가 푸시를 받을 수 있는 상태인지 — 권한만 본다(등록은 FcmAutoRegister가 진입마다 맡는다)
+export function devicePushState(): 'unsupported' | 'denied' | 'needs-prompt' | 'granted' {
+  if (!isPushSupported()) return 'unsupported'
+  if (hasPushPermission()) return 'granted'
+  return Notification.permission === 'denied' ? 'denied' : 'needs-prompt'
+}
+
 // SDK 저장소를 직접 다룬다. SDK가 이름을 바꾸면 null이 된다
 const SDK_DB = 'firebase-messaging-database'
 const SDK_TOKEN_STORE = 'firebase-messaging-store'
@@ -219,7 +226,7 @@ function unsupportedMessage(): string {
 
 const PUSH_FAILURE_MESSAGES: Record<Exclude<PushRegistration, 'registered' | 'unsupported'>, string> = {
   denied: '알림이 차단되어 있습니다. 브라우저 설정 > 알림에서 허용 후 다시 시도해주세요.',
-  'needs-prompt': '푸시 알림 권한이 필요합니다. 알림 설정에서 푸시 알림을 다시 선택해주세요.',
+  'needs-prompt': '푸시 알림 권한이 필요합니다. 설정의 알림 수단에서 이 기기를 켜주세요.',
   'token-failed': '푸시 알림 토큰 발급에 실패했습니다. 잠시 후 다시 시도해주세요.',
   'register-failed': '푸시 알림 등록에 실패했습니다',
 }

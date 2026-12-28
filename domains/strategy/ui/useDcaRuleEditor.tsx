@@ -4,7 +4,7 @@ import { useEffect, useRef, useState, type ReactNode } from 'react'
 import { useSubviewHistory } from '@shared/lib/subviewHistory'
 import type { DcaDirection } from '@domains/strategy/model/types'
 import { buildDcaRuleDefaults, type DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
-import { DcaRuleEditor } from './DcaRuleEditor'
+import { DcaRuleEditor, type DcaRuleEditorHandle } from './DcaRuleEditor'
 
 // 편집 화면에서 돌아올 때 포커스 대상 — 규칙 줄 인덱스, 또는 줄이 없으면(새 규칙 이전·삭제) 해당 방향 추가 버튼
 type FocusTarget = number | DcaDirection
@@ -29,7 +29,10 @@ export function useDcaRuleEditor({ ruleAt, count, add, update, remove, backtest 
   const focusTarget = useRef<FocusTarget | null>(null)
   // history.back()의 popstate는 비동기라 그 사이 완료·삭제가 두 번 눌리지 않게 막는다
   const leaving = useRef(false)
+  const editorRef = useRef<DcaRuleEditorHandle>(null)
   const { leave } = useSubviewHistory(editing !== null, () => {
+    // 브라우저 뒤로가기도 "이전" 버튼처럼 고친 내용을 버릴지 묻는다 — 완료·삭제·버리기가 부른 back이면 바로 닫는다
+    if (!leaving.current && editorRef.current?.confirmLeave() === false) return false
     leaving.current = false
     setEditing(null)
   })
@@ -61,6 +64,7 @@ export function useDcaRuleEditor({ ruleAt, count, add, update, remove, backtest 
     const { index, direction } = editing
     editor = (
       <DcaRuleEditor
+        ref={editorRef}
         initial={initial}
         isNew={index == null}
         backtest={backtest}

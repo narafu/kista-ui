@@ -2,11 +2,17 @@ import { render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { describe, expect, it } from 'vitest'
 import { useFinancePeriod } from '@domains/finance/ui/FinancePeriodProvider'
+import { useAssetFilters } from '@domains/finance/ui/AssetFilterProvider'
 import FinanceLayout from './layout'
 
 function MonthPicker() {
   const { userMonth, setMonth } = useFinancePeriod()
   return <button type="button" onClick={() => setMonth('2026-09')}>{userMonth ?? '자동'}</button>
+}
+
+function MemoFilter() {
+  const { filters, setFilters } = useAssetFilters()
+  return <input aria-label="메모" value={filters.memoQuery} onChange={(event) => setFilters({ memoQuery: event.target.value })} />
 }
 
 function OtherScreen() {
@@ -26,5 +32,14 @@ describe('finance/layout', () => {
 
     rerender(<FinanceLayout><MonthPicker /></FinanceLayout>)
     expect(screen.getByRole('button', { name: '2026-09' })).toBeInTheDocument()
+  })
+
+  it('자산 기록을 고치고 돌아와도 목록 필터를 유지한다', async () => {
+    const user = userEvent.setup()
+    const { rerender } = render(<FinanceLayout><MemoFilter /></FinanceLayout>)
+    await user.type(screen.getByLabelText('메모'), '연금')
+    rerender(<FinanceLayout><OtherScreen /></FinanceLayout>)
+    rerender(<FinanceLayout><MemoFilter /></FinanceLayout>)
+    expect(screen.getByLabelText('메모')).toHaveValue('연금')
   })
 })
