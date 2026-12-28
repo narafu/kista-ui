@@ -681,7 +681,7 @@ describe('BulkRegisterForm', () => {
     renderForm()
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
-    expect(screen.queryByRole('group', { name: /등록할 곳/ })).not.toBeInTheDocument()
+    expect(screen.queryByRole('switch', { name: /그룹으로 등록/ })).not.toBeInTheDocument()
 
     await user.click(submitButtons()[0])
     await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/finance'))
@@ -703,15 +703,15 @@ describe('BulkRegisterForm', () => {
       },
     })
     const reply = (transactionSuccessCount: number, failedItems: unknown[] = []) => ({ assetSuccessCount: 0, transactionSuccessCount, failures: [], failedItems })
-    const ownerOf = (label: string) => screen.findByRole('group', { name: `${label} 등록할 곳` })
+    const ownerOf = (label: string, owner: '개인' | '그룹') => screen.findByRole('switch', { name: `${label} 그룹으로 등록`, checked: owner === '그룹' })
 
     it('원본의 소유를 기본값으로 보이고 그룹·개인을 두 요청으로 나눠 보낸다', async () => {
       const user = userEvent.setup()
       const api = setupMixed(() => reply(2))
       renderForm()
 
-      expect(within(await ownerOf('기본급 개인1 1,000원')).getByRole('button', { name: '개인' })).toHaveAttribute('aria-pressed', 'true')
-      expect(within(await ownerOf('기본급 그룹1 2,000원 그룹 기록')).getByRole('button', { name: '그룹' })).toHaveAttribute('aria-pressed', 'true')
+      expect(await ownerOf('기본급 개인1 1,000원', '개인')).toBeInTheDocument()
+      expect(await ownerOf('기본급 그룹1 2,000원 그룹 기록', '그룹')).toBeInTheDocument()
       await user.click(submitButtons()[0])
 
       await waitFor(() => expect(toast.success).toHaveBeenCalledWith('4건 일괄 등록했습니다'))
@@ -726,7 +726,10 @@ describe('BulkRegisterForm', () => {
       const api = setupMixed(() => reply(2))
       renderForm()
 
-      await user.click(within(await ownerOf('기본급 개인1 1,000원')).getByRole('button', { name: '그룹' }))
+      expect(screen.queryByText(/등록할 곳 바꾼 줄/)).not.toBeInTheDocument()
+      await user.click(await ownerOf('기본급 개인1 1,000원', '개인'))
+      expect(await ownerOf('기본급 개인1 1,000원', '그룹')).toBeInTheDocument()
+      expect(screen.getByText(/등록할 곳 바꾼 줄 1건/)).toBeInTheDocument()
       await user.click(submitButtons()[0])
 
       await waitFor(() => expect(submitRequests(api)).toHaveLength(2))
@@ -738,7 +741,7 @@ describe('BulkRegisterForm', () => {
       setupMixed((request) => reply(1, [notFound('TRANSACTION', isGroupRequest(request) ? 1 : 0)]))
       renderForm()
 
-      await ownerOf('기본급 개인1 1,000원')
+      await ownerOf('기본급 개인1 1,000원', '개인')
       await user.click(submitButtons()[0])
 
       expect(await screen.findByRole('heading', { name: '2건 등록, 2건 실패' })).toBeInTheDocument()
@@ -757,7 +760,7 @@ describe('BulkRegisterForm', () => {
       })
       renderForm()
 
-      await ownerOf('기본급 개인1 1,000원')
+      await ownerOf('기본급 개인1 1,000원', '개인')
       await user.click(submitButtons()[0])
 
       expect(await screen.findByRole('heading', { name: '2건 등록, 2건 실패' })).toBeInTheDocument()
@@ -776,7 +779,7 @@ describe('BulkRegisterForm', () => {
       const api = setupMixed((request) => (isGroupRequest(request) ? apiError(502) : reply(2)))
       renderForm()
 
-      await ownerOf('기본급 개인1 1,000원')
+      await ownerOf('기본급 개인1 1,000원', '개인')
       await user.click(submitButtons()[0])
 
       expect(await screen.findByText(/이미 저장됐을 수 있어 포함을 껐습니다/)).toBeInTheDocument()
@@ -797,7 +800,7 @@ describe('BulkRegisterForm', () => {
       const user = userEvent.setup()
       setupMixed((request) => (isGroupRequest(request) ? apiError(400, { detail: '거절' }) : apiError(502)))
       renderForm()
-      await ownerOf('기본급 개인1 1,000원')
+      await ownerOf('기본급 개인1 1,000원', '개인')
       await user.click(submitButtons()[0])
       await screen.findAllByText('저장 확인 필요')
 
@@ -815,7 +818,7 @@ describe('BulkRegisterForm', () => {
       const user = userEvent.setup()
       setupMixed(() => reply(2))
       renderForm()
-      await ownerOf('기본급 개인1 1,000원')
+      await ownerOf('기본급 개인1 1,000원', '개인')
       await user.click(screen.getByRole('button', { name: '필터:' }))
       expect(screen.getByRole('button', { name: '필터:연금' })).toBeInTheDocument()
       await user.click(submitButtons()[0])
@@ -831,11 +834,11 @@ describe('BulkRegisterForm', () => {
         await user.click(await screen.findByRole('button', { name: to }))
       }
 
-      await ownerOf('기본급 개인1 1,000원')
+      await ownerOf('기본급 개인1 1,000원', '개인')
       await user.click(submitButtons()[0])
       await screen.findByRole('heading', { name: '2건 등록, 2건 실패' })
       await pickTarget('2026년 8월', '2026년 9월')
-      await user.click(within(await ownerOf('기본급 그룹1 2,000원 그룹 기록')).getByRole('button', { name: '개인' }))
+      await user.click(await ownerOf('기본급 그룹1 2,000원 그룹 기록', '그룹'))
       await pickTarget('2026년 9월', '2026년 8월')
 
       for (const badge of screen.getAllByText('등록됨')) expect(badge.parentElement).toHaveTextContent('등록됨그룹')
@@ -847,7 +850,7 @@ describe('BulkRegisterForm', () => {
       setupMixed((request) => (isGroupRequest(request) ? reply(2) : new Promise((resolve) => { release = () => resolve(reply(2)) })))
       const { unmount } = renderForm()
 
-      await ownerOf('기본급 개인1 1,000원')
+      await ownerOf('기본급 개인1 1,000원', '개인')
       await user.click(submitButtons()[0])
       await waitFor(() => expect(release.toString()).toContain('resolve'))
       unmount()

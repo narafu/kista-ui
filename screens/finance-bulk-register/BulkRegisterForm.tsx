@@ -113,7 +113,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
 
       {showOwnership && (
         <p className="text-sm text-muted-foreground">
-          개인 기록은 개인으로, 그룹 기록은 그룹으로 등록합니다. 다르게 등록할 기록은 줄에서 바꾸세요.
+          개인 기록은 개인으로, 그룹 기록은 그룹으로 등록합니다. 다르게 등록하려면 줄의 개인·그룹 표시를 누르세요.
         </p>
       )}
 
@@ -139,6 +139,7 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           {/* 낭독은 건수만 — 금액을 고칠 때마다 문장 전체가 읽히지 않게 한다 */}
           <span aria-live="polite" className="font-semibold tabular-nums">{rows.includedCount}건</span> 등록
           {rows.changedCount > 0 && <span className="text-muted-foreground"> · 금액 바꾼 줄 {rows.changedCount}건</span>}
+          {rows.ownershipChangedCount > 0 && <span className="text-muted-foreground"> · 등록할 곳 바꾼 줄 {rows.ownershipChangedCount}건</span>}
           {rows.missingAmountCount > 0 && <span className="text-status-error"> · 금액이 빈 줄 {rows.missingAmountCount}건</span>}
           {rows.overLimit && <span className="text-status-error"> · 자산과 거래는 {showOwnership && '개인·그룹별로 '}각각 {BULK_REGISTER_MAX_ITEMS}건까지 한 번에 등록할 수 있습니다</span>}
         </p>
