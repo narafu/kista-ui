@@ -14667,13 +14667,6 @@
             },
             "type": "array"
           },
-          "marketSessions": {
-            "description": "시장 주문 접수 세션 목록",
-            "items": {
-              "$ref": "#/components/schemas/EnumMeta"
-            },
-            "type": "array"
-          },
           "markets": {
             "description": "시장 목록",
             "items": {
@@ -14828,7 +14821,6 @@
           "financeCategoryTypes",
           "financeGroupRoles",
           "financeInvitationStatuses",
-          "marketSessions",
           "markets",
           "nextOrdersSkipReasons",
           "notificationChannels",
