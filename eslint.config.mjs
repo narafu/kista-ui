@@ -28,7 +28,9 @@ const tokenSelectors = [
 const fontWeightSelector = { selector: 'Literal[value=/font-\\[\\d+\\]/], TemplateElement[value.raw=/font-\\[\\d+\\]/]', message: '글자 굵기는 이름 유틸리티로 쓴다(font-extrabold 등).' }
 // 입력칸 높이는 size로만 고른다 — 화면마다 h-*를 적어 32·36·40·44·48px가 섞인 적이 있다
 const controlHeightSelector = { selector: "JSXOpeningElement[name.name=/^(Input|SecretInput|SelectTrigger|YearMonthSelect|YearSelect|KrwAmountField|CascadingCategorySelect)$/] > JSXAttribute[name.name='className'] Literal[value=/(^|\\s)h-\\d/]", message: '입력칸·선택 상자 높이는 size(form·compact)로 고른다(components/ui/control-size.ts).' }
-const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors, controlHeightSelector] })
+// 감싸지 않은 dynamic()은 코드를 못 받으면 화면 전체를 오류로 바꾼다
+const dynamicLoaderSelector = { selector: "CallExpression[callee.name='dynamic'][arguments.0.type=/FunctionExpression$/]", message: 'dynamic()에 로더를 그대로 넘기지 않는다 — 차트는 chartLoader(shared/ui/chart), 폼 다이얼로그는 lazyDialog(shared/ui)를 쓴다.' }
+const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors, controlHeightSelector, dynamicLoaderSelector] })
 const restrict = (...selectors) => restrictExact(...selectors, fontWeightSelector)
 
 // 범위 경계(03): app → screens → domains → shared. 도메인은 아래 표의 앞쪽 도메인만 import한다(순환 방지).

@@ -3,11 +3,12 @@ import type { ReactNode } from 'react'
 import type { FearGreedPoint, FearGreedSourceView } from '@domains/market/model/types'
 import { Skeleton } from '@/components/ui/skeleton'
 import { toKstDateString } from '@shared/lib/format'
+import { chartLoader } from '@shared/ui/chart/chartLoader'
 import { FearGreedScale } from './FearGreedScale'
 import { deltas } from './fearGreedHistory'
 import { zoneOf } from './fearGreedZones'
 
-const FearGreedTrend = dynamic(() => import('./FearGreedTrend').then((m) => m.FearGreedTrend), {
+const FearGreedTrend = dynamic(chartLoader(() => import('./FearGreedTrend').then((m) => m.FearGreedTrend)), {
   ssr: false,
   loading: () => <Skeleton className="h-[100px] w-full" />,
 })

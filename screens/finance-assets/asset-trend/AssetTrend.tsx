@@ -3,6 +3,7 @@
 import dynamic from 'next/dynamic'
 import { asyncFallback } from '@shared/ui/AsyncSection'
 import { Surface } from '@shared/ui/Surface'
+import { chartLoader } from '@shared/ui/chart/chartLoader'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import { RefreshingStatus } from '@shared/ui/RefreshingStatus'
 import { cn } from '@shared/lib/utils'
@@ -11,7 +12,7 @@ import { useAssetTrendQuery } from '@domains/finance/hooks/useFinanceQueries'
 import type { TrendRange } from '@domains/finance/lib/period'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
 
-const AssetTrendInner = dynamic(() => import('./AssetTrendInner'), {
+const AssetTrendInner = dynamic(chartLoader(() => import('./AssetTrendInner').then((m) => m.default)), {
   ssr: false,
   loading: () => asyncFallback({ isLoading: true, skeleton: 'chart', fallbackClassName: 'min-h-[240px] flex-1 sm:min-h-[280px]' }),
 })
