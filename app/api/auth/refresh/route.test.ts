@@ -1,12 +1,11 @@
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { NextRequest } from 'next/server'
+import { setRequestCookies } from '@testing/nextHeaders'
 
-const { cookiesMock, refreshAccessTokenMock } = vi.hoisted(() => ({
-  cookiesMock: vi.fn(),
+const { refreshAccessTokenMock } = vi.hoisted(() => ({
   refreshAccessTokenMock: vi.fn(),
 }))
 
-vi.mock('next/headers', () => ({ cookies: cookiesMock }))
 vi.mock('@shared/lib/auth/refresh', async () => {
   const actual = await vi.importActual<typeof import('@shared/lib/auth/refresh')>(
     '@shared/lib/auth/refresh',
@@ -27,10 +26,7 @@ function makeRequest(headers: Record<string, string> = {}): NextRequest {
 }
 
 function stubCookies(rt: string | undefined) {
-  cookiesMock.mockResolvedValue({
-    get: (name: string) =>
-      name === 'refresh_token' && rt !== undefined ? { value: rt } : undefined,
-  })
+  setRequestCookies({ refresh_token: rt })
 }
 
 describe('/api/auth/refresh POST', () => {

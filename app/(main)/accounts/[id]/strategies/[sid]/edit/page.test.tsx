@@ -1,13 +1,14 @@
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { isValidElement, type ReactElement, type ReactNode } from 'react'
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { $api } from '@shared/api/client'
 import { mockApi } from '@testing/mockApi'
+import { setRequestCookies } from '@testing/nextHeaders'
 import EditStrategyPage from './page'
 
-// 서버 요청 컨텍스트(쿠키)는 단위 테스트에 없어 next/headers만 대신한다 — 데이터는 mockApi가 받는다
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'server-token' }) }) }))
+// 서버 요청 컨텍스트(쿠키)는 단위 테스트에 없어 next/headers 전역 대역에 토큰만 넣는다 — 데이터는 mockApi가 받는다
+beforeEach(() => setRequestCookies({ 'kista-token': 'server-token' }))
 
 function findBoundary(node: ReactNode): ReactElement<{ state: { queries: Array<{ queryKey: unknown; state: { data: unknown } }> } }> | undefined {
   if (!isValidElement<{ children?: ReactNode }>(node)) return undefined

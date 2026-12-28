@@ -4,11 +4,7 @@ import { NextRequest } from 'next/server'
 // 세션 쿠키 계약 — 로그인 콜백·proxy 갱신·갱신 Route Handler·로그아웃·탈퇴가 내는 Set-Cookie를 속성으로 고정한다.
 // 쿠키 속성 하나가 달라지면 Safari에서 로그인이 풀린다(지침서 11의 1절). 스냅샷이 아니라 이름·Max-Age·HttpOnly·SameSite·Secure를 단언한다.
 
-const { cookieJar } = vi.hoisted(() => ({ cookieJar: new Map<string, string>() }))
-vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: (name: string) => (cookieJar.has(name) ? { value: cookieJar.get(name)! } : undefined) }),
-}))
-
+import { setRequestCookies } from '@testing/nextHeaders'
 import { GET as callback } from './callback/route'
 import { GET as kakaoLogin } from './login/route'
 import { POST as refreshRoute } from '../api/auth/refresh/route'
@@ -63,7 +59,6 @@ describe.each([
   const headers = { 'x-forwarded-proto': proto, host: 'localhost:3000', 'user-agent': 'ua' }
 
   afterEach(() => {
-    cookieJar.clear()
     vi.unstubAllGlobals()
     vi.unstubAllEnvs()
   })
@@ -123,7 +118,7 @@ describe.each([
 
   it('갱신 Route Handler: 새 AT 7일 + RT relay', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
-    cookieJar.set('refresh_token', 'rt-1')
+    setRequestCookies({ refresh_token: 'rt-1' })
     vi.stubGlobal('fetch', vi.fn(async () => upstream({ accessToken: 'at-2' }, RT_UPSTREAM)))
     const res = await refreshRoute(new NextRequest('http://localhost:3000/api/auth/refresh', { method: 'POST', headers }))
     const c = cookiesOf(res)
@@ -134,7 +129,7 @@ describe.each([
 
   it('로그아웃: AT·RT를 지운다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
-    cookieJar.set('refresh_token', 'rt-1')
+    setRequestCookies({ refresh_token: 'rt-1' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
     const res = await logoutRoute(new NextRequest('http://localhost:3000/api/auth/logout', { method: 'POST', headers }))
     const c = cookiesOf(res)
@@ -144,7 +139,7 @@ describe.each([
 
   it('탈퇴: AT·RT를 지운다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
-    cookieJar.set('kista-token', 'at-1')
+    setRequestCookies({ 'kista-token': 'at-1' })
     vi.stubGlobal('fetch', vi.fn(async () => new Response(null, { status: 204 })))
     const res = await deleteMe(new NextRequest('http://localhost:3000/api/auth/me', { method: 'DELETE', headers }))
     expect(res.status).toBe(204)

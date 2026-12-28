@@ -1,13 +1,12 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
+import { setRequestCookies } from '@testing/nextHeaders'
 import AdminLogsPage from './page'
 
 const claims = (payload: object) => `h.${Buffer.from(JSON.stringify(payload)).toString('base64url')}.s`
-vi.mock('next/headers', () => ({
-  cookies: async () => ({ get: () => ({ value: claims({ role: 'ADMIN', status: 'ACTIVE' }) }) }),
-}))
 
 describe('AdminLogsPage', () => {
+  beforeEach(() => setRequestCookies({ 'kista-token': claims({ role: 'ADMIN', status: 'ACTIVE' }) }))
   afterEach(() => vi.unstubAllEnvs())
 
   it('URL의 비활성 기준 일수만 이상 징후 조회에 싣는다(기간은 보내지 않는다)', async () => {
