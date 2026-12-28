@@ -1,12 +1,16 @@
-import { screen, waitFor, within } from '@testing-library/react'
+import { act, screen, waitFor, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
+import { onlineManager } from '@tanstack/react-query'
 import { toast } from 'sonner'
 import { describe, it, expect } from 'vitest'
 import { useRouter } from 'next/navigation'
+import { $api } from '@shared/api/client'
+import { createQueryClient } from '@shared/lib/query/createQueryClient'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { testLabelOf } from '@domains/meta/__fixtures__/testMeta'
 import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
+import { bulkRegisterPreviewQuery } from '@domains/finance/model/aggregateQueries'
 import { BulkRegisterForm } from './BulkRegisterForm'
 
 // 서버 미리보기 트리 — 대분류(월급, 하위 카테고리 있음) > 소분류(기본급, 리프) 2단. 대분류는 전체 토글을
@@ -21,6 +25,10 @@ const incomeNodes = [{
 }]
 
 
+const EMPTY_MONTH = { asset: [], income: [], expense: [], saving: [] }
+// 소스월(2026-07)에만 기록이 있고 대상월은 비어 있다 — 대상월에 기록이 있으면 확정 전에 확인을 거친다
+const sourceOnly = (preview: unknown) => (req: ApiRequest) => (req.query.get('sourceMonth') === '2026-07' ? preview : EMPTY_MONTH) as never
+
 interface SetupOptions {
   assetNodes?: unknown[]
   closings?: { month: string; completed: boolean }[]
@@ -30,7 +38,7 @@ interface SetupOptions {
 
 function setup({ assetNodes = [], closings = [], groups = [], handlers = {} }: SetupOptions = {}) {
   return mockApi({
-    'GET /api/finance/bulk-register/preview': { asset: assetNodes, income: incomeNodes, expense: [], saving: [] } as never,
+    'GET /api/finance/bulk-register/preview': sourceOnly({ asset: assetNodes, income: incomeNodes, expense: [], saving: [] }),
     'GET /api/finance/monthly-closings': { items: closings } as never,
     'GET /api/finance/groups': { items: groups } as never,
     'POST /api/finance/bulk-register': { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [] },
@@ -77,6 +85,175 @@ describe('BulkRegisterForm', () => {
     await user.click(screen.getByRole('button', { name: '2026년 6월' }))
 
     await waitFor(() => submitButtons().forEach((button) => expect(button).toBeDisabled()))
+  })
+
+  it('빈 달에 등록한 뒤 방금 저장한 기록을 이미 있던 기록으로 안내하지 않는다', async () => {
+    const user = userEvent.setup()
+    const source = { asset: [], income: incomeNodes, expense: [], saving: [] }
+    let saved = false
+    let refetchedTarget = 0
+    setup({ handlers: {
+      'GET /api/finance/bulk-register/preview': (req: ApiRequest) => {
+        if (req.query.get('sourceMonth') === '2026-07') return source as never
+        if (saved) refetchedTarget += 1
+        return (saved ? source : EMPTY_MONTH) as never
+      },
+      'POST /api/finance/bulk-register': () => {
+        saved = true
+        return { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [] } as never
+      },
+    } })
+    const seen: string[] = []
+    const observer = new MutationObserver(() => { if (screen.queryByText(/이미 기록/)) seen.push('안내') })
+    observer.observe(document.body, { childList: true, subtree: true, characterData: true })
+    renderForm()
+    await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+    await user.click(submitButtons()[0])
+    await waitFor(() => expect(refetchedTarget).toBeGreaterThan(0))
+    await act(() => new Promise((resolve) => setTimeout(resolve, 50)))
+    observer.disconnect()
+    expect(seen).toEqual([])
+  })
+
+  describe('대상월에 이미 기록이 있을 때', () => {
+    const source = { asset: [], income: incomeNodes, expense: [], saving: [] }
+    const target = { asset: [], income: [{ ...incomeNodes[0].children[0], items: [incomeItem('old', '이미 있던 기록', 1000)] }], expense: [], saving: [] }
+    const DIALOG_TITLE = '이미 기록이 있는 달에 등록하시겠습니까?'
+    const previews = (targetReply: unknown) => ({
+      'GET /api/finance/bulk-register/preview': (req: ApiRequest) => (req.query.get('sourceMonth') === '2026-07' ? source : targetReply) as never,
+    })
+
+    it('건수를 알리고, 확인해야 등록한다', async () => {
+      const user = userEvent.setup()
+      const api = setup({ handlers: previews(target) })
+      renderForm()
+      expect(await screen.findByText(/2026년 8월에 이미 기록 1건이 있습니다\./)).toBeInTheDocument()
+
+      await user.click(submitButtons()[0])
+      const dialog = await screen.findByRole('alertdialog', { name: DIALOG_TITLE })
+      expect(submitRequest(api)).toBeUndefined()
+      await user.click(within(dialog).getByRole('button', { name: '등록' }))
+
+      await waitFor(() => expect(submitRequest(api)).toBeDefined())
+      await waitFor(() => expect(useRouter().push).toHaveBeenCalledWith('/finance'))
+    })
+
+    it('취소하면 보내지 않는다', async () => {
+      const user = userEvent.setup()
+      const api = setup({ handlers: previews(target) })
+      renderForm()
+      await screen.findByText(/이미 기록 1건이 있습니다/)
+      await user.click(submitButtons()[0])
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '취소' }))
+      await waitFor(() => expect(screen.queryByRole('alertdialog')).not.toBeInTheDocument())
+      expect(submitRequest(api)).toBeUndefined()
+    })
+
+    it('대상월 조회에 실패하면 막지 않고 확인하지 못했다고 알린 뒤 등록한다', async () => {
+      const user = userEvent.setup()
+      const api = setup({ handlers: previews(apiError(500)) })
+      renderForm()
+      await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+      await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+      await user.click(submitButtons()[0])
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveAccessibleDescription(/2026년 8월에 이미 기록이 있는지 확인하지 못했습니다\./)
+      await user.click(within(dialog).getByRole('button', { name: '등록' }))
+      await waitFor(() => expect(submitRequest(api)).toBeDefined())
+    })
+
+    it.each([
+      ['다시 받는 중이면', () => new Promise(() => {})],
+      ['다시 받지 못했으면', () => apiError(500)],
+    ])('저장 응답을 받지 못한 뒤 비어 있던 대상월을 %s 확인을 거친다', async (_, refetchReply) => {
+      const user = userEvent.setup()
+      let posted = 0
+      const api = setup({
+        handlers: {
+          'GET /api/finance/bulk-register/preview': (req: ApiRequest) => (req.query.get('sourceMonth') === '2026-07' ? source : posted > 0 ? refetchReply() : EMPTY_MONTH) as never,
+          'POST /api/finance/bulk-register': () => { posted += 1; return apiError(502) as never },
+        },
+      })
+      renderForm()
+      const row = await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+      await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+      await user.click(submitButtons()[0])
+      await waitFor(() => expect(row).not.toBeChecked())
+
+      await user.click(row)
+      await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+      await user.click(submitButtons()[0])
+      expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(/이미 기록이 있는지 확인하지 못했습니다\./)
+      expect(submitRequests(api)).toHaveLength(1)
+    })
+
+    it('연결이 끊겨 대상월을 다시 받지 못하는 동안에도 확인을 거친다', async () => {
+      const user = userEvent.setup()
+      let posted = 0
+      const api = setup({ handlers: { 'POST /api/finance/bulk-register': () => {
+        posted += 1
+        if (posted === 1) onlineManager.setOnline(false)
+        return apiError(502) as never
+      } } })
+      renderForm()
+      const row = await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+      await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+      try {
+        await user.click(submitButtons()[0])
+        await waitFor(() => expect(row).not.toBeChecked())
+        await user.click(row)
+        await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+        await user.click(submitButtons()[0])
+        expect(await screen.findByRole('alertdialog')).toHaveAccessibleDescription(/이미 기록이 있는지 확인하지 못했습니다\./)
+        expect(submitRequests(api)).toHaveLength(1)
+      } finally {
+        act(() => onlineManager.setOnline(true))
+      }
+    })
+
+    it('다시 받는 동안 연 확인창은, 비어 있다고 확인되면 안내를 바꾼다', async () => {
+      const user = userEvent.setup()
+      let finishRefetch = () => {}
+      setup({ handlers: previews(new Promise((resolve) => { finishRefetch = () => resolve(EMPTY_MONTH) })) })
+      // 예전에 받아 둔 빈 달 — 화면을 열면 다시 받는다
+      const queryClient = createQueryClient()
+      queryClient.setQueryData(bulkRegisterPreviewQuery($api, '2026-08').queryKey, EMPTY_MONTH, { updatedAt: 1 })
+      renderApp(<BulkRegisterForm defaultSourceMonth="2026-07" defaultTargetMonth="2026-08" />, { queryClient })
+      await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+      await user.click(submitButtons()[0])
+      const dialog = await screen.findByRole('alertdialog')
+      expect(dialog).toHaveAccessibleDescription(/확인하지 못했습니다\./)
+      act(() => finishRefetch())
+      await waitFor(() => expect(dialog).toHaveAccessibleDescription(/2026년 8월에는 아직 기록이 없습니다\./))
+      expect(dialog).toHaveAccessibleName('2026년 8월에 등록하시겠습니까?')
+    })
+
+    it('일부 실패 뒤 다시 확정할 때는 방금 저장한 줄을 세지 않는다', async () => {
+      const user = userEvent.setup()
+      let posted = 0
+      const api = setup({
+        handlers: {
+          // 첫 등록이 한 건을 저장한 뒤로는 대상월 조회에 그 한 건이 나온다
+          'GET /api/finance/bulk-register/preview': (req: ApiRequest) => (req.query.get('sourceMonth') === '2026-07' ? source : posted > 0 ? target : EMPTY_MONTH) as never,
+          'POST /api/finance/bulk-register': () => {
+            posted += 1
+            return (posted === 1
+              ? { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [notFound('TRANSACTION', 1)] }
+              : { assetSuccessCount: 0, transactionSuccessCount: 1, failures: [], failedItems: [] }) as never
+          },
+        },
+      })
+      renderForm()
+      await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
+      await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+      await user.click(submitButtons()[0])
+      await waitFor(() => expect(toast.warning).toHaveBeenCalled())
+      expect(screen.queryByText(/이미 기록/)).not.toBeInTheDocument()
+
+      await waitFor(() => expect(submitButtons()[0]).toBeEnabled())
+      await user.click(submitButtons()[0])
+      await waitFor(() => expect(submitRequests(api)).toHaveLength(2))
+    })
   })
 
   it('자산 행은 1줄 계좌명·기관·소유자, 2줄 시장·자산군·운용전략으로 표시한다', async () => {
@@ -450,7 +627,7 @@ describe('BulkRegisterForm', () => {
   })
 
   it('소스월과 대상월이 같으면 확정을 막고 안내한다', async () => {
-    setup()
+    setup({ handlers: { 'GET /api/finance/bulk-register/preview': { asset: [], income: incomeNodes, expense: [], saving: [] } as never } })
     renderApp(<BulkRegisterForm defaultSourceMonth="2026-08" defaultTargetMonth="2026-08" />)
 
     await screen.findByRole('switch', { name: '기본급 8월급 3,650,000원 포함' })
@@ -513,7 +690,7 @@ describe('BulkRegisterForm', () => {
     const setupMixed = (post: (request: ApiRequest) => unknown) => setup({
       groups: [{ id: 'grp' }],
       handlers: {
-        'GET /api/finance/bulk-register/preview': { asset: [], income: [{ ...incomeNodes[0].children[0], items }], expense: [], saving: [] } as never,
+        'GET /api/finance/bulk-register/preview': sourceOnly({ asset: [], income: [{ ...incomeNodes[0].children[0], items }], expense: [], saving: [] }),
         'POST /api/finance/bulk-register': post as never,
       },
     })
@@ -599,6 +776,8 @@ describe('BulkRegisterForm', () => {
 
       await user.click(screen.getByRole('switch', { name: '기본급 그룹2 4,000원 그룹 기록 포함' }))
       await user.click(submitButtons()[0])
+      // 대상월이 비어 있다고 나와도 저장이 늦게 끝났을 수 있어 확인을 거친다
+      await user.click(within(await screen.findByRole('alertdialog')).getByRole('button', { name: '등록' }))
       await waitFor(() => expect(submitRequests(api)).toHaveLength(3))
       expect(memosOf(submitRequests(api)[2])).toEqual(['그룹2'])
     })

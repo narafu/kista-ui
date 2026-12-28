@@ -218,6 +218,29 @@ describe('AdminPrivacyBaseTable empty states', () => {
     expect(screen.getByText('매수 LOC $100.25 × 1주 주문을 삭제합니다.')).toBeInTheDocument()
   })
 
+  it('수량이 빈 매도는 잔량 전부로, 수량이 빈 매수는 "-"로 보인다', () => {
+    const orders = [
+      { id: 'sell', direction: 'SELL' as const, orderType: 'MOC' as const, price: 120, quantity: null },
+      { id: 'buy', direction: 'BUY' as const, orderType: 'LOC' as const, price: 90, quantity: null },
+    ]
+    renderTable([{ ...base, orders }])
+    const table = screen.getByTestId('admin-privacy-desktop-table')
+    fireEvent.click(within(table).getByRole('button', { name: '2026. 7. 2. NVDA 주문 명세' }))
+    const sellRow = within(table).getByRole('button', { name: '매도 MOC $120.00 × 잔량 전부 삭제' }).closest('tr')!
+    expect(within(sellRow).getByText('잔량 전부')).toBeInTheDocument()
+    const buyRow = within(table).getByRole('button', { name: '매수 LOC $90.00 삭제' }).closest('tr')!
+    expect(within(buyRow).getByText('-')).toBeInTheDocument()
+  })
+
+  it('매도 주문 수정의 수량 칸은 비우면 잔량을 모두 판다고 알린다', () => {
+    const sell = { id: 'sell', direction: 'SELL' as const, orderType: 'MOC' as const, price: 120, quantity: 2 }
+    renderTable([{ ...base, orders: [...base.orders, sell] }])
+    const table = screen.getByTestId('admin-privacy-desktop-table')
+    fireEvent.click(within(table).getByRole('button', { name: '2026. 7. 2. NVDA 주문 명세' }))
+    fireEvent.click(within(table).getByRole('button', { name: /^매도 MOC.*수정$/ }))
+    expect(within(screen.getByRole('dialog')).getByLabelText('수량 (비우면 잔량 전부 매도)')).toHaveValue(2)
+  })
+
   it('주문이 하나뿐이면 서버가 거절하므로 삭제 버튼을 끄고 이유를 알린다', () => {
     renderTable()
     const table = screen.getByTestId('admin-privacy-desktop-table')

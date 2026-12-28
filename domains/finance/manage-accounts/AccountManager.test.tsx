@@ -174,8 +174,9 @@ describe('AccountManager', () => {
     await renderManager()
 
     await user.click(await within(rowOf('국민은행')).findByRole('button', { name: '국민은행 귀속' }))
+    await user.click(await screen.findByRole('button', { name: '되돌리기' }))
 
-    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('개인 소유로 되돌렸습니다'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('입력한 사람의 개인 소유로 되돌렸습니다'))
     expect(requests.filter((r) => r.method === 'PATCH').map((r) => r.path)).toEqual(['/api/finance/accounts/acc-2/unshare'])
   })
 

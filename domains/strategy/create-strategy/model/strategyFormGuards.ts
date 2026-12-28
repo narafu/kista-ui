@@ -10,12 +10,12 @@ import { signedRecurringAmount, type VrFields } from './vrFields'
 type RuntimeStrategySettings = Pick<StrategyTypeMeta, 'enabled' | 'fields'>
 
 // 서버 검증과 겹치는 VR 자산 조건의 입력값(2026-11-25 사용자 결정으로 즉시 안내용으로 유지 — 최종 판정은 서버 검증).
-// 서버 VrRegistration과 같은 식이지만 V값은 평단가 추정치라 서버(전일종가 기준)와 다를 수 있다
+// 서버 VrRegistration과 같은 식이다(보유 평가금 = 전일종가 × 수량). 보유 평가금을 모르면 자산은 null이고 막지 않는다
 export interface VrAssets {
   recurringMagnitude: number
   normalizedRecurringAmount: number
-  initialAssets: number   // 거치·적립 게이트 — 초기 V 입력(>0)이 있으면 그 값
-  evaluatedAssets: number // 인출식 최소 자산 — 초기 V 입력을 반영하지 않는다(우회 방지, 서버와 같은 원칙)
+  initialAssets: number | null   // 거치·적립 게이트 — 초기 V 입력(>0)이 있으면 그 값
+  evaluatedAssets: number | null // 인출식 최소 자산 — 초기 V 입력을 반영하지 않는다(우회 방지, 서버와 같은 원칙)
   requiredWithdrawalAssets: number
 }
 
@@ -23,24 +23,25 @@ export function computeVrAssets(input: {
   vrFields: VrFields
   seedUsd: number | null
   recurringMode: VrRecurringMode
+  holdingsValue: number | null
 }): VrAssets {
-  const { vrFields: { avgPrice, quantity, initialValue, recurringAmount, intervalWeeks }, seedUsd, recurringMode } = input
-  const estimatedStockValue = (avgPrice ?? 0) * (quantity ?? 0)
-  const vrValue = initialValue !== null && initialValue > 0 ? initialValue : estimatedStockValue
+  const { vrFields: { initialValue, recurringAmount, intervalWeeks }, seedUsd, recurringMode, holdingsValue } = input
+  const vrValue = initialValue !== null && initialValue > 0 ? initialValue : holdingsValue
+  const withSeed = (value: number | null) => (value === null ? null : value + (seedUsd ?? 0))
   const normalizedRecurringAmount = signedRecurringAmount(recurringMode, recurringAmount)
   return {
     recurringMagnitude: Math.abs(recurringAmount ?? 0),
     normalizedRecurringAmount,
-    initialAssets: vrValue + (seedUsd ?? 0),
-    evaluatedAssets: estimatedStockValue + (seedUsd ?? 0),
+    initialAssets: withSeed(vrValue),
+    evaluatedAssets: withSeed(holdingsValue),
     requiredWithdrawalAssets: intervalWeeks !== null && intervalWeeks > 0
       ? Math.abs(normalizedRecurringAmount) * 100 * (4 / intervalWeeks)
       : 0,
   }
 }
 
-// 중간부터 시작 공통 검증 (세 전략 공통, 등록 전용) — 서버 validateBootstrapPosition과 동일 규칙(보유 수량>0이면 평단가>0 필수)에
-// 반대 방향(평단가 입력했는데 수량 미입력)도 UI에서 선제 안내 — 서버는 quantity<=0이면 avgPrice를 payload에서 생략해 조용히 버리므로 사용자에게 알려야 함
+// 중간부터 시작 공통 검증 (세 전략 공통, 등록 전용) — 서버와 같은 규칙(보유 수량>0이면 평단가>0, 평단가>0이면 수량>0)을 즉시 안내한다.
+// 바디는 수량이 없으면 평단가를 싣지 않아(buildStrategyPayload) 서버가 짝 없는 평단가를 볼 수 없다 — 여기서 막아야 입력이 조용히 사라지지 않는다
 export function isInvalidBootstrap(input: {
   initial?: Strategy
   avgPrice: number | null
@@ -85,8 +86,8 @@ export function isInvalidVr(input: {
     bandWidth <= 0 ||
     (recurringAmount !== null && !Number.isInteger(recurringAmount)) ||
     (recurringMode !== 'HOLD' && recurringMagnitude <= 0) ||
-    (normalizedRecurringAmount <= 0 && initialAssets <= 0) ||
-    (normalizedRecurringAmount < 0 && evaluatedAssets < requiredWithdrawalAssets) ||
+    (normalizedRecurringAmount <= 0 && initialAssets !== null && initialAssets <= 0) ||
+    (normalizedRecurringAmount < 0 && evaluatedAssets !== null && evaluatedAssets < requiredWithdrawalAssets) ||
     // 램프 상·하한 — 사유 문장(vrRampInvalidReason)과 같은 판정
     vrRampInvalidReason({
       gStepWeeks, gMax, pStepWeeks, poolLimitFloor,
@@ -232,10 +233,10 @@ export function computeSubmitDisabled(input: {
           if (revealInputReasons && recurringMode !== 'HOLD' && recurringMagnitude <= 0) {
             return reason(recurringMode === 'DEPOSIT' ? '적립금을 0보다 크게 입력하세요.' : '인출금을 0보다 크게 입력하세요.', 'recurring')
           }
-          if (revealInputReasons && normalizedRecurringAmount <= 0 && initialAssets <= 0) {
+          if (revealInputReasons && normalizedRecurringAmount <= 0 && initialAssets !== null && initialAssets <= 0) {
             return reason('거치식/인출식은 수량 또는 예수금이 0보다 커야 합니다.')
           }
-          if (revealInputReasons && normalizedRecurringAmount < 0 && evaluatedAssets < requiredWithdrawalAssets) {
+          if (revealInputReasons && normalizedRecurringAmount < 0 && evaluatedAssets !== null && evaluatedAssets < requiredWithdrawalAssets) {
             return reason(`인출식은 초기 자산이 $${fmtUsd(requiredWithdrawalAssets)} 이상이어야 합니다.`)
           }
           const rampReason = vrRampInvalidReason({

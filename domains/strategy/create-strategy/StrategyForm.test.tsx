@@ -109,12 +109,15 @@ describe('StrategyForm 섹션 구성', () => {
   })
 
   it('수정은 보유·시작예정일이 없고, 시드 수정 불가면 읽기전용 예수금이다', async () => {
-    await renderForm(infiniteStrategy())
+    await renderForm(infiniteStrategy({ ledgerDeposit: 950 }))
     expect(screen.queryByLabelText('평단가')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('시작예정일')).not.toBeInTheDocument()
     expect(screen.queryByLabelText('예수금 (USD)')).not.toBeInTheDocument()
     expect(screen.getByText('예수금은 투자금 추가·인출로 바꿉니다')).toBeInTheDocument()
-    expect(screen.getByText('$1,200.00')).toBeInTheDocument()
+    // 시작 금액이 아니라 지금 장부 예수금을 보인다
+    expect(screen.getByText('현재 장부 예수금')).toBeInTheDocument()
+    expect(screen.getByText('$950.00')).toBeInTheDocument()
+    expect(screen.queryByText('$1,200.00')).not.toBeInTheDocument()
   })
 
   it('수정에서 서버가 시드 수정을 허용하면 저장값이 든 예수금 입력을 보인다', async () => {

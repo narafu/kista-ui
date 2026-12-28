@@ -3,6 +3,7 @@
 import { useState } from 'react'
 import { Button } from '@/components/ui/button'
 import { MonthClosedNotice } from '@domains/finance/ui/MonthClosedNotice'
+import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { SectionError } from '@shared/ui/SectionError'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { YearMonthSelect } from '@shared/ui/YearMonthSelect'
@@ -15,6 +16,7 @@ import { useBulkRegisterPreviewQuery, useCanShareToGroup } from '@domains/financ
 import type { BulkRegisterPreview } from '@domains/finance/model/types'
 import { BulkRegisterOutcomeNotice } from './BulkRegisterOutcomeNotice'
 import { BulkRegisterSection } from './BulkRegisterSection'
+import { flattenNodes } from './bulkRegisterPayload'
 import { useBulkRegisterRows } from './useBulkRegisterRows'
 import { useBulkRegisterSubmit } from './useBulkRegisterSubmit'
 
@@ -55,8 +57,23 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
   // 그룹 목록을 못 받았어도 그룹 기록이 있으면 소유를 보인다 — 무엇이 그룹에 등록되는지 숨기지 않는다
   const showOwnership = canShareToGroup || rows.allItems.some((item) => item.groupId)
 
+  // 대상월에 이미 있는 기록 — 서버에 중복 검사가 없어 두 번 등록하면 한 벌 더 생긴다. 막지는 않고 확정 전에 확인받는다.
+  // 이 화면에서 방금 저장한 줄은 뺀다(일부 실패 뒤 나머지를 다시 확정할 때). 조회에 실패했으면 null(모름)
+  const targetQuery = useBulkRegisterPreviewQuery(targetMonth)
+  const targetData = targetQuery.isPlaceholderData ? undefined : targetQuery.data
+  const targetLoading = !targetData && !targetQuery.isError
+  const knownCount = targetData
+    ? Math.max(0, flattenNodes([...targetData.asset, ...targetData.income, ...targetData.expense, ...targetData.saving]).length - submission.savedRows.size)
+    : null
+  // 다시 받는 중이거나(오프라인이라 멈춘 것 포함) 재조회에 실패했으면 0건을 믿지 않는다.
+  // 저장됐는지 모르는 줄을 다시 보낼 때도 그렇다 — 서버 저장이 재조회보다 늦게 끝났을 수 있다
+  const resendsUnconfirmed = rows.allItems.some((item) => submission.outcome?.unconfirmedIds.has(item.id) && rows.rowState(item).included)
+  const existingCount = knownCount === 0 && (targetQuery.fetchStatus !== 'idle' || targetQuery.isError || resendsUnconfirmed) ? null : knownCount
+  const [confirmOpen, setConfirmOpen] = useState(false)
+  const targetMonthLabel = fmtYearMonthKo(targetMonth)
+
   // 소스월을 바꾼 직후엔 이전 소스월 미리보기가 placeholder로 남아 있다 — 그 상태로 확정하면 다른 달 기록이 등록되므로 막는다.
-  const submitDisabled = submission.isPending || rows.includedCount === 0 || rows.missingAmountCount > 0 || rows.overLimit || sameMonth || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData
+  const submitDisabled = submission.isPending || rows.includedCount === 0 || rows.missingAmountCount > 0 || rows.overLimit || sameMonth || targetMonthClosed || loadFailed || loading || previewQuery.isPlaceholderData || targetLoading
 
   const sectionProps = { rows, showOwnership, failureReasonOf: submission.failureReasonOf, outcome: submission.outcome }
 
@@ -85,6 +102,13 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           subject={`${fmtYearMonthKo(targetMonth)}은 `}
           hint="자산 탭 기록 점검에서 완료를 해제하거나 다른 대상월을 고르세요."
         />
+      )}
+
+      {/* 등록 중에는 숨긴다 — 저장 직후의 재조회가 방금 저장한 기록까지 세어, 화면이 넘어가기 전 중복 등록처럼 보인다 */}
+      {!sameMonth && !targetMonthClosed && !submission.isPending && !!existingCount && (
+        <p role="status" className="rounded-lg border border-border bg-muted/40 px-4 py-3 text-sm">
+          {targetMonthLabel}에 이미 기록 {existingCount}건이 있습니다. 등록하면 기존 기록에 더해집니다.
+        </p>
       )}
 
       {showOwnership && (
@@ -118,10 +142,25 @@ export function BulkRegisterForm({ defaultSourceMonth, defaultTargetMonth }: Pro
           {rows.missingAmountCount > 0 && <span className="text-status-error"> · 금액이 빈 줄 {rows.missingAmountCount}건</span>}
           {rows.overLimit && <span className="text-status-error"> · 자산과 거래는 {showOwnership && '개인·그룹별로 '}각각 {BULK_REGISTER_MAX_ITEMS}건까지 한 번에 등록할 수 있습니다</span>}
         </p>
-        <Button onClick={() => void submission.submit(preview, rows)} disabled={submitDisabled}>
+        <Button onClick={() => (existingCount === 0 ? void submission.submit(preview, rows) : setConfirmOpen(true))} disabled={submitDisabled}>
           일괄 등록하기
         </Button>
       </div>
+
+      {/* 결과(부분 실패 안내·이동)는 화면이 보이므로 확인하면 바로 닫는다 */}
+      <ConfirmDialog
+        open={confirmOpen}
+        onOpenChange={setConfirmOpen}
+        title={existingCount ? '이미 기록이 있는 달에 등록하시겠습니까?' : `${targetMonthLabel}에 등록하시겠습니까?`}
+        description={existingCount === 0
+          // 창이 열린 동안 대상월을 다시 받아 비어 있다고 확인된 경우
+          ? `${targetMonthLabel}에는 아직 기록이 없습니다. ${rows.includedCount}건을 등록합니다.`
+          : `${existingCount === null ? `${targetMonthLabel}에 이미 기록이 있는지 확인하지 못했습니다.` : `${targetMonthLabel}에 이미 기록 ${existingCount}건이 있습니다.`} 같은 기록을 다시 등록하면 한 벌 더 생깁니다. ${rows.includedCount}건을 등록합니다.`}
+        confirmLabel="등록"
+        destructive={false}
+        onConfirm={() => { setConfirmOpen(false); void submission.submit(preview, rows) }}
+        pending={false}
+      />
     </div>
   )
 }

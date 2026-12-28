@@ -55,12 +55,13 @@ export const STRATEGY_VALIDATION_DEBOUNCE_MS = 400
 export function useStrategyValidationQuery<TBody>(
   target: StrategyValidationTarget,
   body: TBody,
-  options: { enabled: boolean | ((body: TBody) => boolean); keepWhile?: (prev: TBody, next: TBody) => boolean },
+  // basis — 서버가 바디와 함께 보는 지금 설정. 바뀌면 같은 바디도 다시 검증한다
+  options: { enabled: boolean | ((body: TBody) => boolean); keepWhile?: (prev: TBody, next: TBody) => boolean; basis?: string },
 ) {
   const json = JSON.stringify(body)
   const debounced = useDebouncedValue(json, STRATEGY_VALIDATION_DEBOUNCE_MS)
   const query = useQuery<StrategyValidation>({
-    queryKey: validationKey(target, debounced),
+    queryKey: [...validationKey(target, debounced), options.basis],
     queryFn: () => validateStrategy(target, JSON.parse(debounced)),
     enabled: typeof options.enabled === 'function' ? options.enabled(JSON.parse(debounced)) : options.enabled,
     retry: (count, err) => count < 1 && err instanceof ApiError && (err.status === 429 || err.status === 503),

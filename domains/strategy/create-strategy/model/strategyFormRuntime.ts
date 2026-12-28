@@ -56,11 +56,11 @@ export function deriveRuntimeFields(
   }
 }
 
-// basePrice/minSeed는 서버 검증의 파생값 — VR 전략은 기준가·최소 시드를 쓰지 않고 가용 예수금만 쓴다
+// basePrice/minSeed는 서버 검증의 파생값 — VR 전략은 최소 시드를 쓰지 않는다(기준가는 보유 평가금에 쓴다)
 export function deriveSeedPreview(isVr: boolean, data: StrategyValidation['derived'] | undefined) {
   // 서버 값은 증권사 주문가능액 − 다른 전략 원장이라 음수일 수 있다 — 참고값이므로 0으로 표시한다
   const availableCash = data?.availableCash == null ? null : Math.max(0, data.availableCash)
-  if (isVr) return { basePrice: null, minSeed: null, seedUnavailableReason: null, availableCash }
+  if (isVr) return { basePrice: data?.basePrice ?? null, minSeed: null, seedUnavailableReason: null, availableCash }
   return {
     basePrice: data?.basePrice ?? null,
     minSeed: data?.minSeed ?? null,
@@ -69,10 +69,17 @@ export function deriveSeedPreview(isVr: boolean, data: StrategyValidation['deriv
   }
 }
 
-// 최소 시드 판정 = 예수금 직접 입력 + 이미 보유 중인 평가금액(평단가 × 수량). 최소 시드는 서버 검증 응답이다
-export function isBelowMinSeed(input: { seedUsd: number | null; minSeed: number | null; avgPrice: number | null; quantity: number | null }): boolean {
-  const { seedUsd, minSeed, avgPrice, quantity } = input
-  return seedUsd !== null && minSeed !== null && seedUsd + (avgPrice ?? 0) * (quantity ?? 0) < minSeed
+// 보유 평가금 = 시세 × 수량 — 서버가 등록 때 쓰는 값(전일종가 × 수량)과 맞춘다. 평단가로 계산하면 수익 중인 보유를 적게 봐
+// 서버가 받는 등록을 막는다. 보유가 있는데 시세를 모르면 null(판정하지 않고 서버에 맡긴다)
+export function holdingsValueOf(quantity: number | null, price: number | null): number | null {
+  if (quantity === null || quantity <= 0) return 0
+  return price === null ? null : price * quantity
+}
+
+// 최소 시드 판정 = 예수금 직접 입력 + 보유 평가금. 최소 시드는 서버 검증 응답이다
+export function isBelowMinSeed(input: { seedUsd: number | null; minSeed: number | null; holdingsValue: number | null }): boolean {
+  const { seedUsd, minSeed, holdingsValue } = input
+  return seedUsd !== null && minSeed !== null && holdingsValue !== null && seedUsd + holdingsValue < minSeed
 }
 
 // 보유 평가금액만으로 충분하면 예수금 0도 허용
