@@ -1,7 +1,7 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-29 10:25 KST (아이맥)
-- 운영(origin/main): 67d55d57
+- 마지막 갱신: 2026-12-29 10:35 KST (아이맥)
+- 운영(origin/main): bdbfe94d
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
 
@@ -51,11 +51,11 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 1 | 12-24(목) 10:17 api 뒤 | 완료 | duet/fix/admin-privacy-form (77f328f7), fix/dca-shortfall-copy (73b42cf1), fix/next-order-unplaced-copy (87733205). 통합본 integration/1224-admin (3e103d8c). 운영 fd37e1ff | api #2 관리자 | 아이맥 |
 | 2 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | duet/fix/stats-performance-review (1c726d61) | api #6 성과 | 아이맥 |
 | 2-1 | 12-25(금) 17:30 단독으로 | 완료 | fix/trade-stream-replaced (7df60d74, 로컬). 연결 상한으로 밀려난 체결 스트림을 30초 뒤에 다시 연결. 운영 571418f6 | 없음. api #3-2(연결 상한)보다 먼저 나가도 된다 | 아이맥 |
-| 3 | 12-29(화) api #7 반영 뒤. #6, #3을 push 한 번으로 | 배포 중 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
+| 3 | 12-29(화) 10:26 #6, #3을 push 한 번으로 | 완료 | fix/vr-start-boundary-copy (9bc9c4a7) | api #7 VR 시작 판정 | 아이맥 |
 | 4 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | duet/refactor/backtest-form (080090ba) | api #8 백테스트 | 아이맥 |
 | 4-1 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | fix/backtest-required-inputs (e51b2259). 백테스트 폼 입력 검사 보완 | api #8 백테스트 | 아이맥 |
 | 5 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 | 아이맥 |
-| 6 | 12-29(화) api #7 반영 뒤. #6, #3을 push 한 번으로 | 배포 중 | feat/notification-groups (80e76812) | api #8-0 알림 묶음 | 아이맥 |
+| 6 | 12-29(화) 10:26 #6, #3을 push 한 번으로 | 완료 | feat/notification-groups (80e76812) | api #8-0 알림 묶음 | 아이맥 |
 | 7 | 12-30(수) 10:17 api 뒤 | 예정 | duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
 | 8 | 12-23(수) 13:10. api duet/fix/auth-access-ttl보다 먼저 | 완료 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 아이맥 |
 | 9 | 12-23(수) #0-1 완료 뒤 단독으로 | 완료 | feat/csp-enforce (0d63d599). CSP를 기록 전용에서 차단으로 바꾸고 nonce 정책을 기록 전용으로 더한다 | 없음 | 맥북 |
@@ -113,8 +113,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - #1은 세 브랜치를 합쳐 push 한 번으로 배포한다.
 - #1 통합본에는 운영 설정을 저장하는 동안 편집을 잠그는 커밋이 더 들어 있다. api 스펙은 12-23에 api deploy/1224-admin(3f5a1f3c7)과 대조해 맞았다. #0-1과 #9가 나간 main(80ae3fb6)과 다시 합쳐 전체 검증을 통과했다.
 - 12-23 밤에 api 일정이 12-25부터 앞당겨져 #2~#7, #11, #13의 날짜를 맞췄다. api가 밀리면 함께 밀린다.
-- #6과 #3은 12-29의 다음 api 재기동을 피한다. 살아 있는 VR 주문이 전후로 다르면 api #7이 보류되고 #3도 함께 멈춘다. 그때는 api #8-0 반영을 확인하고 #6만 낸다.
-- #3은 #28까지 들어간 main fadb24c6과 ReconfigureVrForm.tsx, docs/agents/strategy.md가 충돌한다(12-28 확인). 화면은 main의 설정 동기화 effect와 #3의 제출 잠금(leaving)을 함께 살린다. 문서는 main의 "바뀐 칸만 보낸다"와 #3의 시작 전 기준을 함께 적는다. #6, #7은 같은 main과 충돌하지 않는다. 합치기와 검증은 배포 직전에 한다.
+- #6과 #3은 12-29 10:34에 함께 반영됐다. #3과 main의 VR 재설정 화면 충돌은 설정 동기화와 제출 잠금을 둘 다 살려 풀었다. api #7을 되돌리면 #3의 안내 문구가, api #8-0을 되돌리면 #6의 알림 스위치가 맞지 않으므로 ui를 먼저 되돌린다.
 - #3, #7, #12는 모두 CapitalForm.tsx를 고친다. 텍스트 충돌은 없지만 #3과 #7은 배포 직전에 그때의 main과 합쳐 CapitalForm 테스트까지 확인한다.
 - fix/next-order-unplaced-copy는 #7에서 #1로 옮겼다. api #9와 무관하고, #1과 합쳐 전체 검증을 통과했다.
 - #11은 12-25 13:17 api 재기동을 피해 그 전에 끝내거나 13:30 뒤에 낸다. #11과 #13은 맥북 #10(15:30 목표) 전에 끝낸다. 넘어가면 "배포 중"으로 두고 맥북은 완료 뒤에 시작한다.
@@ -202,3 +201,4 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 12-28 15:07 | #28 안내 문구·입력 편의·관리자 화면·문서 정리, 규칙 편집 중 뒤로 가기 확인. 정리 보류: #30, #40, #41 뒤 | fadb24c6 | 맥북 |
 | 12-28 16:07 | #49 차트 코드를 받지 못하면 차트 자리에만 안내(가계부·자산·대시보드·P 매매표). 정리 완료 | 608ffae8 | 맥북 |
 | 12-28 17:08 | #51 일괄 등록의 줄별 개인·그룹 선택을 작은 칩으로 바꾸고 바꾼 줄 수 표시. 정리 완료 | 67d55d57 | 맥북 |
+| 12-29 10:34 | #6 알림을 6개 묶음으로 켜고 끄기, #3 VR 투자금·재설정 안내 문구와 재설정 중복 제출 방지 | bdbfe94d | 아이맥 |
