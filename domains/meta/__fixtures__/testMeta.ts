@@ -216,6 +216,13 @@ export const testMeta = {
     { code: 'SELL_UNPLACED', label: '매도 미접수' },
   ],
   strategyValidationWarningCodes: [],
+  manualRunRejectReasons: [
+    { code: 'HOLIDAY', label: '오늘과 내일은 휴장일입니다' },
+    { code: 'OUTSIDE_WINDOW', label: '지금은 실행할 수 있는 시간이 아닙니다' },
+    { code: 'ALREADY_RUNNING', label: '이미 실행 중이거나 앞선 실행의 잠금이 아직 남아 있습니다' },
+    { code: 'REPORT_PENDING', label: '마감 접수가 끝나 체결 리포트를 기다리는 중입니다' },
+    { code: 'CALENDAR_UNAVAILABLE', label: '시장 일정을 확인하지 못했습니다' },
+  ],
   approvalRequired: false,
   benchmarkEtf: { allowedValues: ['SPY', 'QQQ', 'QLD', 'IBIT', 'ETHA'], defaultValue: 'SPY' },
 } satisfies MetaBundle

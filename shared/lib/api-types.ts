@@ -874,7 +874,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 개장 스케쥴러 수동 트리거 */
+        /**
+         * 개장 스케쥴러 수동 트리거
+         * @description 접수하면 202 반환 후 백그라운드에서 주문을 냅니다. 받을 수 없으면 200과 거절 사유를 반환하고 실행하지 않습니다.
+         */
         post: operations["triggerOpen"];
         delete?: never;
         options?: never;
@@ -951,7 +954,10 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** 마감 스케쥴러 수동 트리거 */
+        /**
+         * 마감 스케쥴러 수동 트리거
+         * @description 접수하면 202 반환 후 백그라운드에서 주문을 냅니다. 받을 수 없으면 200과 거절 사유를 반환하고 실행하지 않습니다.
+         */
         post: operations["triggerClose"];
         delete?: never;
         options?: never;
@@ -4382,6 +4388,30 @@ export interface components {
              */
             cycleEndDate?: string | null;
         };
+        SchedulerTriggerResponse: {
+            /** @description 실행 접수 여부. true여도 실행 직전 재판정에서 멈출 수 있고, 그때는 관리자 알림이 간다 */
+            accepted: boolean;
+            /**
+             * @description 거절 사유 코드 — 문구는 메타 manualRunRejectReasons. 접수하면 null
+             * @enum {string|null}
+             */
+            reasonCode?: "HOLIDAY" | "OUTSIDE_WINDOW" | "ALREADY_RUNNING" | "REPORT_PENDING" | "CALENDAR_UNAVAILABLE" | null;
+            /**
+             * Format: date
+             * @description 판정 대상 거래일(KST). 세션이 없거나 읽지 못하면 오늘
+             */
+            tradeDate: string;
+            /**
+             * Format: date-time
+             * @description 가장 가까운 수동 실행 창 시작(KST). 휴장이거나 세션을 읽지 못하면 null
+             */
+            windowStart?: string | null;
+            /**
+             * Format: date-time
+             * @description 가장 가까운 수동 실행 창 끝(KST, 이 시각은 포함하지 않음). 휴장이거나 세션을 읽지 못하면 null
+             */
+            windowEnd?: string | null;
+        };
         FidaOrderRequest: {
             /** Format: date */
             releaseDate: string;
@@ -5122,6 +5152,8 @@ export interface components {
             financeGroupRoles: components["schemas"]["EnumMeta"][];
             /** @description 가계부 그룹 초대 상태 목록 */
             financeInvitationStatuses: components["schemas"]["EnumMeta"][];
+            /** @description 개장·마감 수동 실행 거절 사유 목록 (수동 실행 응답 reasonCode 코드값) */
+            manualRunRejectReasons: components["schemas"]["EnumMeta"][];
             /** @description 시장 목록 */
             markets: components["schemas"]["EnumMeta"][];
             /** @description 다음 주문 미리보기 skip 사유 목록 */
@@ -8348,12 +8380,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Accepted */
+            /** @description 접수하지 않음 — reasonCode 참고 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SchedulerTriggerResponse"];
+                };
+            };
+            /** @description 접수함 — 실행은 백그라운드 */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["SchedulerTriggerResponse"];
+                };
             };
         };
     };
@@ -8420,12 +8463,23 @@ export interface operations {
         };
         requestBody?: never;
         responses: {
-            /** @description Accepted */
+            /** @description 접수하지 않음 — reasonCode 참고 */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "*/*": components["schemas"]["SchedulerTriggerResponse"];
+                };
+            };
+            /** @description 접수함 — 실행은 백그라운드 */
             202: {
                 headers: {
                     [name: string]: unknown;
                 };
-                content?: never;
+                content: {
+                    "*/*": components["schemas"]["SchedulerTriggerResponse"];
+                };
             };
         };
     };
