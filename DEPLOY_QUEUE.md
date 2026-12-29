@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-30 08:34 KST (맥북)
+- 마지막 갱신: 2026-12-30 08:35 KST (아이맥)
 - 운영(origin/main): 057ae772 (문서만 병합, 운영 이미지는 3ca25c3a)
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -56,7 +56,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 4-1 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | fix/backtest-required-inputs (e51b2259). 백테스트 폼 입력 검사 보완 | api #8 백테스트 | 아이맥 |
 | 5 | 12-26(토) api #8 반영 뒤. #2, #4, #4-1, #5를 push 한 번으로 | 완료 | duet/chore/spec-telegram-cleanup (42710933), duet/chore/spec-privacy-edit-validation (8471461f). 그대로 병합하지 않고 최신 main에서 다시 만든다 | api #1(12-23 10:23 반영됨), api #2 | 아이맥 |
 | 6 | 12-29(화) 10:26 #6, #3을 push 한 번으로 | 완료 | feat/notification-groups (80e76812) | api #8-0 알림 묶음 | 아이맥 |
-| 7 | 12-30(수) 10:17 api 뒤 | 예정 | duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
+| 7 | 12-30(수) 10:17 api #9 정상 확인 뒤. #63이 먼저 끝나면 그 위로 합친다. 12:05 전에 끝낸다 | 예정 | duet/feat/reverse-inject-notice (eb749cfa) | api #9 매매 통합 | 아이맥 |
 | 8 | 12-23(수) 13:10. api duet/fix/auth-access-ttl보다 먼저 | 완료 | fix/trade-stream-auth-refresh (023bdead). 체결 스트림 재연결 때 세션 갱신, 대시보드 계좌 조회 실패 처리 | 없음 | 아이맥 |
 | 9 | 12-23(수) #0-1 완료 뒤 단독으로 | 완료 | feat/csp-enforce (0d63d599). CSP를 기록 전용에서 차단으로 바꾸고 nonce 정책을 기록 전용으로 더한다 | 없음 | 맥북 |
 | 10 | 12-25(금) 17:05 단독으로 | 완료 | refactor/strategy-detail (4b8fd337). 전략 상세 화면 재구성 | 없음 | 맥북 |
