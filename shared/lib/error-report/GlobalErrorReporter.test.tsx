@@ -41,6 +41,20 @@ describe('GlobalErrorReporter', () => {
     expect(reportClientErrorMock).not.toHaveBeenCalled()
   })
 
+  // notFound()·redirect()로 끝난 화면을 React가 다시 그리며 던지는 복구 오류 — digest로만 알아볼 수 있다
+  it.each(['NEXT_HTTP_ERROR_FALLBACK;404', 'NEXT_REDIRECT;replace;/dashboard;307;'])('ignores a Next control-flow error (%s)', (digest) => {
+    render(<GlobalErrorReporter />)
+    window.dispatchEvent(new ErrorEvent('error', { error: Object.assign(new Error(`React #419 ${digest}`), { digest }) }))
+    window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: Object.assign(new Error(`rejected ${digest}`), { digest }) }))
+    expect(reportClientErrorMock).not.toHaveBeenCalled()
+  })
+
+  it('reports a server render error that only has a hash digest', () => {
+    render(<GlobalErrorReporter />)
+    window.dispatchEvent(new ErrorEvent('error', { error: Object.assign(new Error('boom-digest'), { digest: '3447126626' }) }))
+    expect(reportClientErrorMock).toHaveBeenCalledTimes(1)
+  })
+
   it('reports an unhandled rejection with a string reason', () => {
     render(<GlobalErrorReporter />)
     window.dispatchEvent(Object.assign(new Event('unhandledrejection'), { reason: 'x' }))
