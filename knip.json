@@ -3,8 +3,5 @@
   "ignoreExportsUsedInFile": true,
   "ignore": [
     "shared/lib/api-types.ts"
-  ],
-  "ignoreFiles": [
-    "scripts/visual-diff/sheet.mjs"
   ]
 }

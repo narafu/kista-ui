@@ -112,7 +112,7 @@ fable-infra가 알린 것 중 이 레포에서 고칠 것:
 ## 사용자 결정
 
 1. `.prettierrc`: prettier를 실제로 도입해 강제할지, 파일과 문서 문장을 지울지(B7). → **결정**: 유지(2026-12-29 재결정, 에디터가 저장할 때 Prettier로 포맷). 의존성·lock·lint·CI에 prettier가 없어도 지우지 않는다.
-2. `scripts/visual-diff/sheet.mjs`, `package.json`의 `start`·`test` 스크립트를 손으로 쓰는지(B2·B4). → **결정(2026-12-29)**: `start`는 지운다(Dockerfile은 `node server.js`, smoke는 `node .next/standalone/server.js`). `test`(watch)와 `sheet.mjs`·`knip.json`의 `ignoreFiles`는 남긴다.
+2. `scripts/visual-diff/sheet.mjs`, `package.json`의 `start`·`test` 스크립트를 손으로 쓰는지(B2·B4). → **결정(2026-12-29)**: `start`는 지운다(Dockerfile은 `node server.js`, smoke는 `node .next/standalone/server.js`). `test`(watch)는 남긴다. `sheet.mjs`와 `knip.json`의 `ignoreFiles`(B4)는 삭제(2026-12-29 재결정, 쓰지 않는다).
 3. 개인 로컬 `.env`에 `NEXT_PUBLIC_TRADING_API_BASE_URL`이 있는지(B1). → **닫힘**: 폴백은 S8(02의 8, `b0f62523`)이 코드에서 지웠다. 운영 서버 `.env`에도 `TRADING_API_BASE_URL` 키가 없음을 사용자가 확인했다(2026-12-28 로컬 확인).
 4. 배포 workflow 변경(태스크 5·6·7)은 push가 있어야 검증된다. 실행 시점을 정해 달라. → **닫힘**: S12(2026-12-06)에서 한 push에 하나씩 배포했다(아래 "S12 실행 반영").
 
@@ -172,5 +172,5 @@ fable-infra가 알린 것 중 이 레포에서 고칠 것:
 - **사용자 결정 반영(2026-12-29, 태스크 1 — "모두 추천대로")**:
   - B1: 할 일 없음. 대상(`shared/lib/env.ts`의 `NEXT_PUBLIC_TRADING_API_BASE_URL` 폴백)은 S8에서 이미 지웠다. 남아 있던 운영 서버 `.env`의 `TRADING_API_BASE_URL` 키도 없음을 사용자가 확인했다(2026-12-28, 02 보정 절 "남긴 것").
   - B2: `package.json`의 `start`(`next start`)를 지웠다. 지우기 전 `git grep -n -E "next start|npm start|npm run start"`(`docs/superpowers`·lock 제외)는 `package.json` 한 줄뿐이었다. Dockerfile `CMD`는 `node server.js`, `playwright.smoke.config.ts`는 `node .next/standalone/server.js`, e2e는 `npm run dev`라 쓰는 곳이 없다. `test`(watch)는 남긴다.
-  - B4: `scripts/visual-diff/sheet.mjs`와 `knip.json`의 `ignoreFiles`는 남긴다(README로 부르는 수동 도구).
+  - B4: 삭제(2026-12-29 재결정, 쓰지 않는다). `scripts/visual-diff/sheet.mjs`, `knip.json`의 `ignoreFiles`, `scripts/visual-diff/README.md`의 "결과 한 장으로 보기 (sheet.mjs)" 절을 지웠다. `sharp`는 `shoot.mjs`가 써서 남겼다.
   - B7: 유지(2026-12-29 재결정, 에디터가 저장할 때 Prettier로 포맷). `.prettierrc`는 main 그대로 두고 `docs/agents/constraints.md` "포맷"을 "`.prettierrc` 기준(에디터가 저장할 때 읽는다. 의존성에 prettier가 없어도 지우지 않는다)"로 적었다.
