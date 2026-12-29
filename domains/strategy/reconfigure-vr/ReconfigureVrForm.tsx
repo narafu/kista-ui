@@ -122,10 +122,11 @@ function ReconfigureVrFields({ accountId, strategy }: { accountId: string; strat
   // 입력한 값은 옛 설정을 보고 정한 것이라 알리고 다시 입력하게 한다
   const liveState = JSON.stringify(liveValues)
   const seenState = useRef(liveState)
-  const saving = reconfigure.isPending
+  const disabled = form.isPending || leaving
   useEffect(() => {
-    // 저장 중이면 끝난 뒤에 맞춘다 — 이미 보낸 입력을 되돌렸다고 알리지 않게
-    if (saving || seenState.current === liveState) return
+    // 저장 중이면 끝난 뒤에 맞춘다 — 이미 보낸 입력을 되돌렸다고 알리지 않게.
+    // 성공하면 맞추지 않고 떠난다 — 저장 상태는 여기서, 설정은 부모가 읽어 저장이 끝난 렌더에 옛 설정이 남아 있을 수 있다
+    if (disabled || seenState.current === liveState) return
     seenState.current = liveState
     const edited = changedVrFields(initialRequest, toReconfigureVrRequest(form.getValues()))
     // 고친 칸이 모두 새 설정과 같으면 잃은 입력이 없다(방금 저장한 값이 돌아온 경우 — 다른 칸은 그사이 바뀌었을 수 있다)
@@ -137,9 +138,7 @@ function ReconfigureVrFields({ accountId, strategy }: { accountId: string; strat
     if (!lost) return
     toast.info('VR 설정이 바뀌어 입력한 값을 되돌렸습니다. 새 설정을 확인한 뒤 다시 입력하세요.')
     // eslint-disable-next-line react-hooks/exhaustive-deps -- 설정이 바뀐 시점에만 맞춘다(liveState가 liveValues를 대표한다)
-  }, [liveState, saving])
-
-  const disabled = form.isPending || leaving
+  }, [liveState, disabled])
 
   // 서버 검증 — 바디는 제출 바디 그대로. 거절은 지금 입력의 결과만 막고, 검증 중·실패면 막지 않는다(제출에서 서버가 다시 거른다)
   const validation = useStrategyValidationQuery(
