@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-29 14:41 KST (맥북)
+- 마지막 갱신: 2026-12-29 18:45 KST (맥북)
 - 운영(origin/main): 057ae772 (문서만 병합, 운영 이미지는 3ca25c3a)
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -162,7 +162,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - origin/main에서 시작한다. 예약된 브랜치 위에 쌓으면 그 브랜치보다 먼저 배포할 수 없다.
 - #5가 나가면 openapi.json이 여러 줄 형식으로 바뀐다. 그 전에 openapi.json을 고친 브랜치는 그때 충돌하므로 12-26 전후에는 스펙 변경 일정을 이 문서에 먼저 적는다.
 - api #23(1-16)이 메타의 marketSessions를 지운다. 이 필드를 쓰는 화면 코드를 새로 넣지 않는다. ui는 #56에서 먼저 지우므로, api #23 전에 스펙을 통째로 다시 받으면(#53, #54 등) 되살아난 marketSessions를 다시 지운다.
-- api #23은 메타에 필수 필드 manualRunRejectReasons를 더한다. api #23 배포 뒤 ui 스펙에 따로 반영해야 한다(브랜치 없음).
+- api #22는 메타에 필수 필드 manualRunRejectReasons를 더한다. api #22 배포 뒤 ui 스펙에 따로 반영해야 한다(짝 브랜치 duet/fix/meta-manual-run-reject-reasons 8cabbcaa. 일정 등록과 배포는 사용자 승인 전).
 - 배포를 요청할 때는 브랜치, HEAD SHA, 짝 api 브랜치와 SHA, 스펙 변경 여부, 돌린 검증, 리뷰 여부, 확인하지 않은 것을 적는다.
 
 ## 6. 배포 기록
