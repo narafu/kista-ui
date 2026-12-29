@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-29 21:09 KST (맥북)
+- 마지막 갱신: 2026-12-29 21:10 KST (맥북)
 - 운영(origin/main): 057ae772 (문서만 병합, 운영 이미지는 3ca25c3a)
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -112,6 +112,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 59 | #58 완료 뒤 단독으로. 12-31(목) 12:30 목표. 13:55까지 시작하지 못하면 미루고 시각을 다시 정한다 | 예정 | duet/chore/fable-review-decisions-1229-v2 (078444e6). 쓰지 않는 start 스크립트와 도구 4개(scripts/visual-diff/sheet.mjs, .claude 에이전트 2개, typecheck-and-report 스킬)를 지우고 결정 기록 문서를 고친다. 앱 코드와 API 스펙 변경 없음. package.json이 바뀌어 운영 배포는 돈다. 고유 커밋 6개(887ff704..078444e6)를 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. 대기 건과 충돌 없음(12-29 확인). 원래 브랜치 duet/chore/fable-review-decisions-1229는 내지 않는다. 맥북 ui-deploy가 main 병합과 배포를 맡는다(12-29 사용자 승인, 삭제 항목 포함) | 없음 | 맥북 |
 | 60 | #59 완료 뒤 단독으로. 12-31(목) 12:50 목표. #59가 밀리면 함께 연기 | 예정 | duet/docs/fable-review-result-lines-1229 (9226d5b). 결정 기록 문서 4개에 12-29 재결정 결과를 더한다. 문서만 바뀌어 운영 배포는 돌지 않는다. #59 위에 쌓여 있어 #59보다 먼저 내지 않는다. 고유 커밋 1개(9226d5b)만 최신 main으로 옮긴다. 맥북 ui-deploy가 main 병합을 맡는다(12-29 사용자 승인) | 없음 | 맥북 |
 | 61 | #60 완료 뒤 단독으로. 12-31(목) 13:00 목표. #60이 밀리면 함께 연기 | 예정 | duet/docs/fable-review-decisions-1229-3 (ab9030f8). 끝난 계획·설계 문서 10개(docs/superpowers/plans, specs)를 지우고 12-29 결정 2건을 PROGRESS.md에 적는다. 문서만 바뀌어 운영 배포는 돌지 않는다. #60 위에 쌓여 있어 #60보다 먼저 내지 않는다. 고유 커밋 2개(3f32ff87, ab9030f8)를 하나로 합쳐 메시지를 바로잡고 최신 main으로 옮긴다. 대기 건과 충돌 없음(12-29 확인). 맥북 ui-deploy가 main 병합을 맡는다(12-29 사용자 승인, 문서 10개 삭제 포함) | 없음 | 맥북 |
+| 62 | api #22 정상 확인 직후 단독으로. 2027-01-15(금) 12:45 목표. 13:55까지 시작하지 못하면 미루고 시각을 다시 정한다. api #22가 밀리면 함께 연기 | 예정 | duet/fix/meta-manual-run-reject-reasons (8cabbcaa). 메타 필수 필드 manualRunRejectReasons와 수동 실행 응답을 스펙, 타입, 테스트 메타에 반영한다. 화면 변경은 없다. API 스펙 변경 있음(추가). 고유 커밋 1개만 최신 main으로 옮겨 전체 검사와 리뷰를 하고 새 SHA를 적는다. **#21의 testMeta.ts와 충돌한다:** 두 변경을 모두 살린다. 맥북 ui-deploy가 main 병합과 배포를 맡는다(12-29 사용자 승인) | **api 먼저:** api #22 feat/admin-manual-run-response (6036a4f4b) | 맥북 |
 
 - #0-1이 나간 뒤에는 API 스펙과 main이 바뀌므로 뒤의 배포를 다시 합쳐 검증한다. 완료되면 6절에 운영 SHA를 적는다.
 - 12-28의 api #16-9 재기동은 15:24에 끝났다(운영 061e51087). ui 배포 시작 제한을 풀었고, #49와 #51은 예정대로 낸다.
@@ -166,7 +167,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 - origin/main에서 시작한다. 예약된 브랜치 위에 쌓으면 그 브랜치보다 먼저 배포할 수 없다.
 - #5가 나가면 openapi.json이 여러 줄 형식으로 바뀐다. 그 전에 openapi.json을 고친 브랜치는 그때 충돌하므로 12-26 전후에는 스펙 변경 일정을 이 문서에 먼저 적는다.
 - api #23(1-16)이 메타의 marketSessions를 지운다. 이 필드를 쓰는 화면 코드를 새로 넣지 않는다. ui는 #56에서 먼저 지우므로, api #23 전에 스펙을 통째로 다시 받으면(#53, #54 등) 되살아난 marketSessions를 다시 지운다.
-- api #22는 메타에 필수 필드 manualRunRejectReasons를 더한다. api #22 배포 뒤 ui 스펙에 따로 반영해야 한다(짝 브랜치 duet/fix/meta-manual-run-reject-reasons 8cabbcaa. 일정 등록과 배포는 사용자 승인 전).
+- api #22는 메타에 필수 필드 manualRunRejectReasons를 더한다. api #22 배포 뒤 ui 스펙에 반영한다(#62).
 - 배포를 요청할 때는 브랜치, HEAD SHA, 짝 api 브랜치와 SHA, 스펙 변경 여부, 돌린 검증, 리뷰 여부, 확인하지 않은 것을 적는다.
 
 ## 6. 배포 기록
