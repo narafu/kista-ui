@@ -140,7 +140,7 @@ fable-infra가 알린 것 중 이 레포에서 고칠 것:
 - A4의 `subviewHistory`: 파일은 남는다. `pushSubviewEntry`·`SUBVIEW_HISTORY_KEY`가 파일 밖에서 안 쓰이는 것은 맞다. export만 뗀다(태스크 8). 62행 "04가 `subviewHistory.ts`를 지운다"는 틀렸다.
 - A6(`.react-doctor/false-positives.md`)은 11의 12가 디렉토리째 지운다.
 - **`contract.bats`의 경로는 `.github/tests/contract.bats`다.** `deploy/server/contract.bats`는 없다. 판정은 `bats .github/tests`다. `server-deploy.yml`의 `deploy-checks` 잡이 이미 돌린다. 태스크 5의 "`ci.yml`에 bats 추가"는 PR 단계에 없다는 뜻으로 아직 유효하다.
-- 태스크 7(C1~C3)에서 남은 것은 C3뿐이다. C3의 `UI_DOMAIN`: 이 레포 서버 `.env`의 값은 여전히 소비처가 없지만 **이름은 쓰인다**(`deploy/server/caddy/kista-ui.caddy:5`의 `{$UI_DOMAIN}`, 값은 caddy 컨테이너의 infra.env에서 온다. `contract.bats:25`가 단언한다). `.env`에서 키를 빼고 `deploy/server/README.md:32,35`의 "아무것도 소비하지 않는다"를 "Caddy 스니펫이 infra 쪽 값을 읽는다"로 고친다. 스니펫과 bats는 건드리지 않는다.
+- 태스크 7(C1~C3)에서 남은 것은 C3뿐이다(갱신: C3도 이미 끝나 있었다, 아래 "S2 실행 반영"의 태스크 7 줄). C3의 `UI_DOMAIN`: 이 레포 서버 `.env`의 값은 여전히 소비처가 없지만 **이름은 쓰인다**(`deploy/server/caddy/kista-ui.caddy:5`의 `{$UI_DOMAIN}`, 값은 caddy 컨테이너의 infra.env에서 온다. `contract.bats:25`가 단언한다). `.env`에서 키를 빼고 `deploy/server/README.md:32,35`의 "아무것도 소비하지 않는다"를 "Caddy 스니펫이 infra 쪽 값을 읽는다"로 고친다. 스니펫과 bats는 건드리지 않는다.
 - B6: `axe-core`를 `package.json`에 명시한다(11의 9절, `scripts/a11y-check`가 쓴다). `sharp`와 같은 태스크 3에서 한다.
 - C4(삭제되는 증권사 참조)의 수치(38·48파일)는 다시 센다. 코인은 12, KIS는 05의 9가 맡고 이 지침서는 하지 않는다.
 - 태스크 4의 "D1 결정이 '진입점 하나'면 키 삭제"는 02의 8(api 05 단계 M 뒤)이다. 그때 `contract.bats:10`을 같이 고친다.
