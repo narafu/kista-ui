@@ -370,7 +370,7 @@ memory에 없는 사실: 증권사 `MERITZ`가 코드와 운영에 있다(계좌
 - 태스크 2의 서버 선행: `listUsers`의 `status` 필터는 이미 계약에 있다(`shared/lib/api-types.ts`의 `listUsers` query `status`). 없는 것은 T4의 페이지형 봉투다. 그래서 `/admin/pending` 병합 자체는 지금 할 수 있다(지금의 전량 응답 + 상태 필터). "더 보기" 전환만 05의 5와 같은 날이다.
 - 태스크 14(반려 사유 삭제)의 판정 "생성 타입에서 `rejectReason`이 사라진 뒤 참조 0건"은 순서가 반대다. **ui가 먼저 참조를 지우고**(판정: `git grep -n "rejectReason\|rejected-reason-card\|반려 사유" -- '*.ts' '*.tsx' '*.css' ':!shared/lib/api-types.ts'` 0건) api가 그 뒤에 지운다(api 13 U1 묶음). ui 커밋 뒤 `cross-repo.md`에 적는다.
 - 태스크 12(오늘의 주문)의 "DCA는 D10 답에 따른다": DCA는 다음 실행일만 보인다(금액·조건 없음). 막힌 사유는 서버 `warnings`를 그대로 보이는데 `allowedActions`·`reasonCode`는 아직 계약에 없다(05의 3 뒤).
-- 태스크 13(스케줄러 수동 실행): 서버는 지금 202·본문 없음이다. `{accepted, reasonCode}`가 `api-types.ts`에 들어온 뒤에 한다(api 06 뒤). 확인 다이얼로그는 06의 4가 만든 `ConfirmDialog`의 타이핑 확인을 쓴다.
+- 태스크 13(스케줄러 수동 실행): **2026-12-26 사용자 결정으로 만들지 않는다**(api는 응답만 바꿔 내고 이 경로를 부르는 화면은 없다). 아래는 그 전 판단이다. 서버는 지금 202·본문 없음이다. `{accepted, reasonCode}`가 `api-types.ts`에 들어온 뒤에 한다(api 06 뒤). 확인 다이얼로그는 06의 4가 만든 `ConfirmDialog`의 타이핑 확인을 쓴다.
 - 태스크 5(VR 투자금 경로 통일): api가 VR 투자금 조정을 재설정 요청에서 분리하는 태스크는 번호가 없다("지침서 03 실행 때"). VR용 투자금 엔드포인트가 `api-types.ts`에 보일 때까지 하지 않는다.
 - 태스크 1·15는 06의 8(내비 항목 단일화)과 같은 커밋이다.
 - "결정 없이 고치는 것" B1·B2·B3은 02·05의 보정 절에 넣었다.

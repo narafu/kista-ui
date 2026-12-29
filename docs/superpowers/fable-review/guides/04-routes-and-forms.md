@@ -238,7 +238,7 @@ const form = useAppForm({
 
 ## 실행 전 보정 (2026-11-14 — 본문과 다르면 이 절이 우선)
 
-공통 규칙은 `00-roadmap.md` 4절. 측정 원본은 `findings/r-implementation-review.md`(구현 대조), `findings/s-guide-premises-01-06.md`. 태스크 1·2·3·4·5a·5b·5c는 끝났다. 남은 것: 5d(+7b), 5e, 5f, 5g, 6.
+공통 규칙은 `00-roadmap.md` 4절. 측정 원본은 `findings/r-implementation-review.md`(구현 대조), `findings/s-guide-premises-01-06.md`. 태스크 1·2·3·4·5a·5b·5c는 끝났다. 남은 것: 5d(+7b), 5e, 5f, 5g, 6. (2026-12-29 갱신: 모두 끝났다. 5d와 7b(`docs/agents/ui.md`의 폼 규칙), 5e는 아래 "S3 실행 보정", 5f는 "S10 실행 보정", 5g는 `PROGRESS.md` "T7 fieldErrors 반영", 6은 `PROGRESS.md` "S9 세션 D 실행 기록"에 있다.)
 
 본문에 남은 옛 문장(실제 구현이 기준이다):
 
