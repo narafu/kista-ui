@@ -13,36 +13,46 @@ const expandPrivacyBase = async (p) => { await p.locator('button[aria-label$="�
 // 전략 유형 버튼 라벨은 meta API의 한글 이름이다("VR" 텍스트는 없다)
 const pickVr = clickRole('button', /밸류리밸런싱/)
 const openAdvanced = async (p) => { await p.locator('summary', { hasText: '고급 설정' }).first().click(); await p.waitForTimeout(800) }
-// 사용자 → 증권사 → 계좌 → 전략 cascading Select(Base UI)를 시드/테스트 항목 우선으로 끝까지 고른다.
-// 고른 항목 아래 단계가 끝내 비활성이면(계좌 없는 사용자 등) 같은 단계의 다음 항목을 고른다 — 가입일 최신 사용자가 계좌 없이 멈추지 않게
+// 사용자 → 계좌 → 전략 cascading Select(Base UI)를 시드/테스트 항목 우선으로 끝까지 고른다.
+// 고른 항목의 다음 칸에 고를 항목이 없으면(계좌 없는 사용자, 전략 없는 계좌) 같은 칸의 다음 항목을 고른다.
+// 다음 칸은 앞 칸을 고르기만 하면 열리므로(AdminTradeFilterPanel) 활성 여부가 아니라 항목 수로 본다
+const CASCADE = ['사용자 선택', '계좌 선택', '전략 선택']
 const PREFERRED = /시드|dev|테스트|SOXL|INFINITE/i
 const MAX_TRIES = 5
-// 앞 선택의 조회가 끝나야 활성화된다 — 끝내 비활성이면 false
-const waitEnabled = (trigger, ms = 8000) => trigger.evaluate((el, timeout) => new Promise((resolve) => {
-  const ready = () => !el.disabled && !el.hasAttribute('data-disabled')
-  if (ready()) return resolve(true)
-  const timer = setInterval(() => { if (ready()) { clearInterval(timer); resolve(true) } }, 200)
-  setTimeout(() => { clearInterval(timer); resolve(false) }, timeout)
-}), ms).catch(() => false)
+const cascadeTrigger = (p, label) => p.locator(`section[aria-label="거래 내역 필터"] [role="combobox"][aria-label="${label}"]`)
+// 칸을 열어 항목 글자를 읽는다. 앞 선택의 목록 조회가 늦을 수 있어 비어 있으면 잠시 뒤 다시 연다(약 8초)
+const readOptions = async (p, trigger, { keepOpen = false } = {}) => {
+  const options = p.getByRole('option')
+  for (let t = 0; t < 8; t++) {
+    const enabled = await trigger.evaluate((el) => !el.disabled && !el.hasAttribute('data-disabled')).catch(() => false)
+    if (enabled) {
+      await trigger.click()
+      await options.first().waitFor({ timeout: 1000 }).catch(() => {})
+      const texts = await options.allTextContents()
+      if (texts.length) {
+        if (!keepOpen) await p.keyboard.press('Escape')
+        return texts
+      }
+      await p.keyboard.press('Escape')
+    }
+    await p.waitForTimeout(1000)
+  }
+  return []
+}
 const adminCascade = async (p) => {
-  const triggers = p.locator('section[aria-label="거래 내역 필터"] [role="combobox"]')
-  for (let i = 0; i < 4; i++) {
-    const trigger = triggers.nth(i)
-    if (!(await waitEnabled(trigger))) break
-    const options = p.getByRole('option')
-    await trigger.click()
-    await options.first().waitFor({ timeout: 8000 }).catch(() => {})
-    const texts = await options.allTextContents()
-    if (!texts.length) { await p.keyboard.press('Escape'); break }
+  for (let i = 0; i < CASCADE.length; i++) {
+    const trigger = cascadeTrigger(p, CASCADE[i])
+    const texts = await readOptions(p, trigger)
+    if (!texts.length) break
     // 선호 항목을 앞에 두고 나머지는 화면 순서대로
     const order = [...texts.keys()].sort((a, b) => Number(!PREFERRED.test(texts[a])) - Number(!PREFERRED.test(texts[b])))
     let picked = false
-    for (const [n, idx] of order.slice(0, MAX_TRIES).entries()) {
-      if (n > 0) { await trigger.click(); await options.first().waitFor({ timeout: 8000 }).catch(() => {}) }
-      await options.nth(idx).click()
+    for (const idx of order.slice(0, MAX_TRIES)) {
+      await readOptions(p, trigger, { keepOpen: true })
+      await p.getByRole('option').nth(idx).click()
       await p.waitForTimeout(1500)
-      // 마지막 단계이거나 다음 단계가 열리면 이 항목으로 간다
-      if (i === 3 || (await waitEnabled(triggers.nth(i + 1)))) { picked = true; break }
+      // 마지막 칸이거나 다음 칸에 고를 항목이 있으면 이 항목으로 간다
+      if (i === CASCADE.length - 1 || (await readOptions(p, cascadeTrigger(p, CASCADE[i + 1]))).length) { picked = true; break }
     }
     if (!picked) break
   }
