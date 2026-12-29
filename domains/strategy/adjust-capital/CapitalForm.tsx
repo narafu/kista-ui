@@ -99,7 +99,7 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
       : createWithdrawCapitalFormSchema({ ledgerDeposit: strategy.ledgerDeposit, holdings: strategy.currentHoldings, keepOneShare: isVr, currency })),
     [kind, requiresSharePrice, isVr, strategy.ledgerDeposit, strategy.currentHoldings, currency],
   )
-  // 두 hook의 요청 타입이 달라 하나로 맞춘다 — 바디는 칸 이름 그대로, 빈 칸은 뺀다
+  // 바디는 칸 이름 그대로, 빈 칸은 뺀다
   const toVariables = (v: Values) => ({ params: { path: { id: strategy.id } }, body: filledFields(v) })
   const form = useAppForm({
     schema,
