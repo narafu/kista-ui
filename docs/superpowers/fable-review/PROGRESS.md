@@ -737,7 +737,7 @@ api `971323582`(cross-repo Q절, 미배포)과 짝. **같은 날 배포** — ap
 - 테스트 짝: 지운 클라이언트 필터 테스트의 서버 짝 — `AdminTradeControllerTest`(userId·accountId·strategyId 전달), `AdminAccountControllerTest`(broker·strategyType), `AdminUserControllerTest`(status), `AdminPrivacyTradeControllerTest`(range·from/to·sinceYearlyReset·동시 지정 400). 정렬 테스트는 서버 고정 정렬로 바뀌어 짝 대상이 아니다.
 - 확인: typecheck·lint·knip 0, vitest 265파일 1989건 통과, e2e(worktree, 로컬 api `959af16b7`) 18건 통과, a11y-check 관리자 화면 위반 0건(같은 실행의 user 화면 단계에서 브라우저가 닫혀 한 번 중단 — 관리자만 다시 돌렸다), visual-diff `--dirty --only '^admin'` head 쪽 콘솔 오류·step 오류 0(base는 옛 코드에 새 응답이 들어와 깨지는 것이 정상). visual-diff fixture(`fixtures/api.mjs`)는 P 매매표·오류 로그를 봉투로, `/series`를 추가했다.
 - 리뷰(`/code-review medium`) 6건 모두 반영: 받은 오류 로그를 다 지우면 "더 보기"가 사라지던 것(삭제 뒤 무효화), 계좌 현황 URL의 모르는 `broker`·`strategyType`이 400 영구 오류가 되던 것(메타에 없는 값은 버린다), 200명 밖 사용자의 `owner` 링크가 무시되던 것(UUID면 그대로 보낸다), 탈퇴 뒤 계좌·거래 캐시가 남던 것(`adminKeys.all` 무효화), 쓸모없어진 `page=1` URL 리셋(`pageParamKeys` 삭제), 로그 기간 입력 칸에 계산된 날짜가 채워지던 것.
-- 남은 것: visual-diff `admin-trades-select`는 사용자 후보 첫 항목(가입일 최신)을 고르는데 이제 계좌 없는 사용자라 계좌·전략 선택까지 내려가지 않는다. P 매매표 입력 기간이 반쯤 채워지면 받은 쪽만 보낸다(조회 보류 없음).
+- 남은 것: visual-diff `admin-trades-select`는 사용자 후보 첫 항목(가입일 최신)을 고르는데 이제 계좌 없는 사용자라 계좌·전략 선택까지 내려가지 않는다. P 매매표 입력 기간이 반쯤 채워지면 받은 쪽만 보낸다(조회 보류 없음). → 2026-12-29: 고른 항목 아래 단계가 열리지 않으면 같은 단계의 다음 항목을 고르게 고쳤다(`scripts/visual-diff/scenarios.mjs` adminCascade).
 
 ## S4c 실행 기록 — 내비 단일화 (지침서 06의 8 중 내비 + 10의 1·15, 2026-11-29, 기준 `36ad2bb8`)
 

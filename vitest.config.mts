@@ -1,6 +1,5 @@
 import { configDefaults, defineConfig } from 'vitest/config'
 import react from '@vitejs/plugin-react'
-import path from 'path'
 
 export default defineConfig({
   plugins: [react()],
@@ -13,14 +12,6 @@ export default defineConfig({
     execArgv: ['--no-experimental-webstorage'],
     exclude: [...configDefaults.exclude, '**/.next/**', 'e2e/**', '**/.claude/**', '**/.worktrees/**'],
   },
-  resolve: {
-    alias: {
-      '@domains': path.resolve(import.meta.dirname, './domains'),
-      '@screens': path.resolve(import.meta.dirname, './screens'),
-      '@shared': path.resolve(import.meta.dirname, './shared'),
-      '@testing': path.resolve(import.meta.dirname, './testing'),
-      '@/lib': path.resolve(import.meta.dirname, './lib'),
-      '@/components': path.resolve(import.meta.dirname, './components'),
-    },
-  },
+  // 경로 alias는 tsconfig.json paths 한 곳에 둔다 — Vite 8 내장 해석(resolve.tsconfigPaths)이 그대로 읽는다
+  resolve: { tsconfigPaths: true },
 })

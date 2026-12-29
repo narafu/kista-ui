@@ -33,7 +33,7 @@ lint가 잡지 않는 구조 규칙:
 
 ## 경로 alias
 
-`@domains/*`·`@screens/*`·`@shared/*`·`@testing/*`를 쓴다. `@/lib/*`·`@/components/*`는 shadcn 생성 파일 호환용으로만 둔다.
+`@domains/*`·`@screens/*`·`@shared/*`·`@testing/*`를 쓴다. `@/lib/*`·`@/components/*`는 shadcn 생성 파일 호환용으로만 둔다. 선언은 `tsconfig.json`의 `paths` 한 곳이다(vitest는 `resolve.tsconfigPaths`로 같은 표를 읽는다).
 
 ## API 호출 경로
 

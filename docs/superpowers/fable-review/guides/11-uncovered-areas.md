@@ -338,7 +338,7 @@ landingPath({ status, role }, pathname): string | null                 // 가야
 
 ### 검토함, 유지
 
-- `tsconfig.json`의 alias 8개와 `vitest.config.ts`의 alias 8개가 같은 목록이다. 03 태스크 7이 alias를 3개로 바꿀 때 한 곳에서 읽게 한다(vitest가 tsconfig paths를 직접 읽는 설정이 있는지 그때 확인).
+- `tsconfig.json`의 alias 8개와 `vitest.config.ts`의 alias 8개가 같은 목록이다. 03 태스크 7이 alias를 3개로 바꿀 때 한 곳에서 읽게 한다(vitest가 tsconfig paths를 직접 읽는 설정이 있는지 그때 확인). → 2026-12-29: vitest가 `resolve.tsconfigPaths`(Vite 8 내장)로 tsconfig paths를 읽게 해 선언을 `tsconfig.json` 한 곳으로 모았다.
 - `strict: true`, `as any` 0건, `@ts-ignore` 0건. 타입 설정은 손댈 것이 없다.
 - 선언 없이 import하는 `sharp`·`axe-core`: 09 B6에 `axe-core`를 더한다.
 
