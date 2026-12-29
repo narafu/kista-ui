@@ -1,10 +1,11 @@
-import { describe, expect, it, vi } from 'vitest'
+import { beforeEach, describe, expect, it, vi } from 'vitest'
 
 import { mockApi } from '@testing/mockApi'
+import { setRequestCookies } from '@testing/nextHeaders'
 import ReconfigureVrPage from './page'
 
-// 서버 요청 컨텍스트(쿠키)는 단위 테스트에 없어 next/headers만 대신한다 — 데이터는 mockApi가 받는다
-vi.mock('next/headers', () => ({ cookies: async () => ({ get: () => ({ value: 'server-token' }) }) }))
+// 서버 요청 컨텍스트(쿠키)는 단위 테스트에 없어 next/headers 전역 대역에 토큰만 넣는다 — 데이터는 mockApi가 받는다
+beforeEach(() => setRequestCookies({ 'kista-token': 'server-token' }))
 
 function render(actions: { allowedActions?: string[]; blockedActions?: Array<{ action: string; reasonCode: string }> }) {
   vi.stubEnv('API_BASE_URL', 'http://api.test')

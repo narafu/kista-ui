@@ -1,21 +1,20 @@
 import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
+import { setRequestHeaders } from '@testing/nextHeaders'
 import { shiftMonth } from '@domains/finance/lib/period'
 import { $api } from '@shared/api/client'
 import { todayKst } from '@shared/lib/format'
 import { budgetProgressQuery, flowSummaryQuery, latestTransactionQuery } from '@domains/finance/model/aggregateQueries'
 import { FlowPage } from './FlowPage'
 
-const { getAuthTokenMock, hydrated, request } = vi.hoisted(() => ({
-  request: { dest: 'document' as string | null },
+const { getAuthTokenMock, hydrated } = vi.hoisted(() => ({
   getAuthTokenMock: vi.fn(),
   hydrated: { state: undefined as { queries: { queryKey: readonly unknown[] }[] } | undefined },
 }))
 
 vi.mock('@shared/lib/auth/token', () => ({ getAuthToken: getAuthTokenMock }))
 
-vi.mock('next/headers', () => ({ headers: async () => new Headers(request.dest ? { 'sec-fetch-dest': request.dest } : {}) }))
 vi.mock('./FlowPageView', () => ({ FlowPageView: ({ type }: { type: string }) => <p>{type}</p> }))
 
 // dehydrate된 상태를 붙잡아 프리페치 키를 본다
@@ -40,7 +39,7 @@ describe('FlowPage', () => {
   beforeEach(() => {
     getAuthTokenMock.mockReset()
     hydrated.state = undefined
-    request.dest = 'document'
+    setRequestHeaders({ 'sec-fetch-dest': 'document' })
     vi.stubEnv('API_BASE_URL', 'http://api.test')
   })
 
@@ -92,7 +91,7 @@ describe('FlowPage', () => {
   })
 
   it.each(['empty', null])('앱 안에서 옮겨 온 요청(sec-fetch-dest: %s)은 기다리지 않게 미리 받지 않는다', async (dest) => {
-    request.dest = dest
+    setRequestHeaders({ 'sec-fetch-dest': dest ?? undefined })
     getAuthTokenMock.mockResolvedValue('token-1')
     const { requests } = mockApi({})
     const { container } = render(await FlowPage({ type: 'EXPENSE' }))

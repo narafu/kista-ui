@@ -5122,8 +5122,6 @@ export interface components {
             financeGroupRoles: components["schemas"]["EnumMeta"][];
             /** @description 가계부 그룹 초대 상태 목록 */
             financeInvitationStatuses: components["schemas"]["EnumMeta"][];
-            /** @description 시장 주문 접수 세션 목록 */
-            marketSessions: components["schemas"]["EnumMeta"][];
             /** @description 시장 목록 */
             markets: components["schemas"]["EnumMeta"][];
             /** @description 다음 주문 미리보기 skip 사유 목록 */
