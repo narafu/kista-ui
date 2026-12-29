@@ -7,7 +7,7 @@ import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
 import { FormField } from '@shared/ui/form/FormField'
 import { amountFieldProps } from '@shared/ui/form/amountFieldProps'
-import { useAppForm } from '@shared/ui/form/useAppForm'
+import { eitherMutation, useAppForm } from '@shared/ui/form/useAppForm'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { currencyUnit, fmtShares } from '@shared/lib/format'
 import { Amount } from '@shared/ui/Amount'
@@ -44,6 +44,10 @@ const REVERSE_INJECT_EFFECT = '추가한 뒤 예수금이 1회 매수금과 1주
 
 type Values = Record<string, number | null>
 type Field = { name: string; label: string; shares?: true; hint?: string }
+
+// 값이 있는 칸만 남긴다 — 빈 칸(null)은 요청 바디에서 빠진다
+const filledFields = (v: Values): Record<string, number> =>
+  Object.fromEntries(Object.entries(v).filter((e): e is [string, number] => e[1] != null))
 
 // 매수단가가 선택인 전략(메타 requiresCapitalSharePrice=false)은 비우면 서버가 현재가로 넣는다
 const fieldsOf = (kind: CapitalKind, requiresSharePrice: boolean): Field[] => kind === 'inject'
@@ -89,18 +93,18 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
   // 메타가 아직 없으면 필수로 본다 — 서버가 받는 쪽으로 틀린다
   const requiresSharePrice = findStrategyType(strategy.type)?.requiresCapitalSharePrice ?? true
   const fields = fieldsOf(kind, requiresSharePrice)
-  const schema = useMemo(
+  const schema = useMemo<z.ZodType<Values, Values>>(
     () => (kind === 'inject'
       ? createInjectCapitalFormSchema(requiresSharePrice)
-      : createWithdrawCapitalFormSchema({ ledgerDeposit: strategy.ledgerDeposit, holdings: strategy.currentHoldings, keepOneShare: isVr, currency })) as unknown as z.ZodType<Values, Values>,
+      : createWithdrawCapitalFormSchema({ ledgerDeposit: strategy.ledgerDeposit, holdings: strategy.currentHoldings, keepOneShare: isVr, currency })),
     [kind, requiresSharePrice, isVr, strategy.ledgerDeposit, strategy.currentHoldings, currency],
   )
+  // 두 hook의 요청 타입이 달라 하나로 맞춘다 — 바디는 칸 이름 그대로, 빈 칸은 뺀다
+  const toVariables = (v: Values) => ({ params: { path: { id: strategy.id } }, body: filledFields(v) })
   const form = useAppForm({
     schema,
     defaultValues: Object.fromEntries(fields.map((f) => [f.name, null])),
-    // 두 hook의 요청 타입이 달라 하나로 맞춘다 — 바디는 칸 이름 그대로, 빈 칸은 뺀다
-    mutation: (kind === 'inject' ? inject : withdraw) as unknown as typeof inject,
-    toPayload: (v) => ({ params: { path: { id: strategy.id } }, body: Object.fromEntries(Object.entries(v).filter(([, x]) => x != null)) }) as never,
+    mutation: eitherMutation(kind === 'withdraw', inject, toVariables, withdraw, toVariables),
     onDone,
   })
   // 실패하면 확인창을 닫아 칸·버튼 위 서버 오류가 보이게 한다(재설정 폼과 같음)
