@@ -6,7 +6,7 @@ import type { AdminUser, AdminUsersQueryParams } from '@domains/admin/model/type
 import { ApproveRejectButtons } from '@domains/admin/approve-reject/ApproveRejectButtons'
 import { ChangeRoleButton } from '@domains/admin/change-role/ChangeRoleButton'
 import { WithdrawUserButton } from '@domains/admin/withdraw-user/WithdrawUserButton'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate, fmtDateTime } from '@shared/lib/format'
 import { PAGE_SIZE } from '@shared/lib/date-range'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { Surface } from '@shared/ui/Surface'
@@ -52,6 +52,8 @@ export function AdminUsersTable({ currentUserId, filterBar, queryParams }: Props
     },
     { key: 'role', header: '역할', className: 'whitespace-nowrap', cell: (user) => <Badge tone={user.role === 'ADMIN' ? 'admin' : 'neutral'}>{labelOf('userRoles', user.role)}</Badge> },
     { key: 'createdAt', header: '가입일', className: 'whitespace-nowrap text-muted-foreground', cell: (user) => fmtDate(user.createdAt) },
+    // 이 기능을 배포한 뒤의 접속부터 쌓인다 — null은 접속한 적이 없다는 뜻이 아니다
+    { key: 'lastAccessedAt', header: '마지막 접속', className: 'lg:whitespace-nowrap text-muted-foreground', cell: (user) => (user.lastAccessedAt ? fmtDateTime(user.lastAccessedAt) : '기록 없음') },
     {
       key: 'changeRole',
       header: '역할 변경',

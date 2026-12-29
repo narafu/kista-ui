@@ -128,4 +128,19 @@ describe('AdminUsersContent', () => {
     expect(toAdmin[1]).toBeEnabled()
     expect(table().getByRole('button', { name: '일반 사용자로 변경' })).toHaveAccessibleDescription('자신의 역할은 변경할 수 없습니다')
   })
+
+  it('마지막 접속을 날짜와 시각으로, 기록이 없으면 기록 없음으로 표와 카드에 보인다', async () => {
+    const accessed = { ...pendingUser, lastAccessedAt: '2026-12-30T09:05:07.123456Z' }
+    const unrecorded = { ...pendingUser, id: 'user-2', nickname: '김철수', lastAccessedAt: null }
+    mockApi({ 'GET /api/admin/users': { items: [accessed, unrecorded], hasMore: false } as never, 'GET /api/admin/dashboard/stats': STATS })
+    renderApp(<AdminUsersContent currentUserId={null} range="all" rangeParams={{}} />)
+    await screen.findAllByText('김철수')
+
+    expect(table().getByRole('columnheader', { name: '마지막 접속' })).toBeInTheDocument()
+    const cards = within(screen.getByRole('list', { name: '사용자 목록' }))
+    for (const view of [table(), cards]) {
+      expect(view.getByText('2026. 12. 30. 오전 9:05:07')).toBeInTheDocument()
+      expect(view.getByText('기록 없음')).toBeInTheDocument()
+    }
+  })
 })

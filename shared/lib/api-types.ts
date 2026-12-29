@@ -5711,6 +5711,11 @@ export interface components {
              * @description 가입 일시
              */
             createdAt: string;
+            /**
+             * Format: date-time
+             * @description 마지막 접속 일시(로그인·토큰 갱신 성공 시점). 기록이 없으면 null
+             */
+            lastAccessedAt?: string | null;
         };
         CursorPageAdminUserResponse: {
             items: components["schemas"]["AdminUserResponse"][];
