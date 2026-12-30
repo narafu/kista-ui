@@ -142,6 +142,6 @@ export function strategyFormDefaults(
   }
   if (t === 'INFINITE' || t === 'PRIVACY') return { type: t, ...infinite }
   // 등록 가능한 유형이 없거나(빈 type) 모르는 유형 — 어느 가지에도 맞지 않아 zod가 거절하고, 등록은 잠금(runtimeConfigUnavailable)이 막는다.
-  // 칸 모양만 무한매수 가지로 둔다(섹션이 읽는 값이 undefined가 되지 않게)
-  return { type: t, ...infinite } as unknown as StrategyFormValues
+  // 칸 모양만 무한매수 가지로 둔다(섹션이 읽는 값이 undefined가 되지 않게). type은 실제 값(빈 문자열·모르는 유형) 그대로 둔다
+  return { ...infinite, type: t as 'INFINITE' }
 }

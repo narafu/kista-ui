@@ -96,7 +96,13 @@ const RAMP_FIELDS = [
 
 export function RampSection({ form, vr, disabled }: SectionProps) {
   const values = form.watch()
-  const fields = Object.fromEntries(RAMP_FIELDS.map((f) => [f, values[f] ?? null])) as unknown as VrRampValues
+  // 8칸을 이름대로 옮긴다 — Object.fromEntries는 키를 잃어 VrRampValues로 단정해야 했다
+  const fields: VrRampValues = {
+    initialGradient: values.initialGradient ?? null, gGraceWeeks: values.gGraceWeeks ?? null,
+    gStepWeeks: values.gStepWeeks ?? null, gMax: values.gMax ?? null,
+    initialPoolLimitRate: values.initialPoolLimitRate ?? null, pGraceWeeks: values.pGraceWeeks ?? null,
+    pStepWeeks: values.pStepWeeks ?? null, poolLimitFloor: values.poolLimitFloor ?? null,
+  }
   const { errors } = form.formState
   // 훅은 반복문 안에서 못 부르니 8칸을 명시적으로 부른다
   const inputRefs = {
