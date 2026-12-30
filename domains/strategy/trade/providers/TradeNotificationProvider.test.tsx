@@ -1,8 +1,8 @@
-import { render, screen } from '@testing-library/react'
+import { act, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi, beforeEach } from 'vitest'
 import { TradeNotificationProvider } from './TradeNotificationProvider'
 import type { TradeEvent } from '@domains/strategy/trade/model/types'
-import { TradeToast } from './TradeToast'
+import { TOAST_LAYER_CLASS, TradeBatchToast, TradeToast } from './TradeToast'
 import type { RefreshOutcome } from '@shared/lib/auth/browserSession'
 
 const { refreshMock, toastCustomMock, refreshSessionMock } = vi.hoisted(() => ({
@@ -51,31 +51,112 @@ describe('TradeNotificationProvider', () => {
     expect(EventSource.instances[0].url).toBe('/api/trades/stream')
   })
 
-  it('trade 이벤트 수신 시 toast를 표시하고 라우트는 refresh하지 않는다', () => {
-    render(<TradeNotificationProvider />)
-    const source = EventSource.instances[0]
-    const event: TradeEvent = { kind: 'BUY', ticker: 'TQQQ', time: '2026-01-01T00:00:00Z', accountNickname: '계좌1' }
+  describe('체결 모으기', () => {
+    beforeEach(() => vi.useFakeTimers())
+    afterEach(() => vi.useRealTimers())
 
-    source.emit('trade', JSON.stringify(event))
+    const event = (ticker: string): TradeEvent => ({ kind: 'BUY', ticker, time: '2026-01-01T00:00:00Z', accountNickname: '계좌1' })
 
-    expect(toastCustomMock).toHaveBeenCalledTimes(1)
-    expect(toastCustomMock).toHaveBeenCalledWith(expect.any(Function), { duration: 6000 })
-    expect(refreshMock).not.toHaveBeenCalled()
+    it('trade 이벤트를 0.8초 모아 toast를 표시하고 라우트는 refresh하지 않는다', () => {
+      render(<TradeNotificationProvider />)
+      EventSource.instances[0].emit('trade', JSON.stringify(event('TQQQ')))
+
+      expect(toastCustomMock).not.toHaveBeenCalled()
+      vi.advanceTimersByTime(800)
+      expect(toastCustomMock).toHaveBeenCalledTimes(1)
+      expect(toastCustomMock).toHaveBeenCalledWith(expect.any(Function), { duration: 6000, className: TOAST_LAYER_CLASS })
+      expect(refreshMock).not.toHaveBeenCalled()
+    })
+
+    it('한 건이면 그 체결 토스트를, 몰려 오면 건수 토스트 하나를 낸다', () => {
+      render(<TradeNotificationProvider />)
+      const source = EventSource.instances[0]
+      source.emit('trade', JSON.stringify(event('TQQQ')))
+      vi.advanceTimersByTime(800)
+      render(<>{toastCustomMock.mock.calls[0][0]()}</>)
+      expect(screen.getByText('매수 체결')).toBeInTheDocument()
+
+      for (const ticker of ['SOXL', 'QLD', 'UPRO', 'TECL']) source.emit('trade', JSON.stringify(event(ticker)))
+      vi.advanceTimersByTime(800)
+      expect(toastCustomMock).toHaveBeenCalledTimes(2)
+      render(<>{toastCustomMock.mock.calls[1][0]()}</>)
+      expect(screen.getByText('체결 알림 4건')).toBeInTheDocument()
+      expect(screen.getByText('외 1건')).toBeInTheDocument()
+    })
+
+    it('모은 체결을 주입된 onTrades에 한 번에 넘긴다', () => {
+      const onTrades = vi.fn()
+      render(<TradeNotificationProvider onTrades={onTrades} />)
+      const source = EventSource.instances[0]
+      source.emit('trade', JSON.stringify(event('TQQQ')))
+      vi.advanceTimersByTime(500)
+      source.emit('trade', JSON.stringify(event('SOXL')))
+      vi.advanceTimersByTime(799)
+      expect(onTrades).not.toHaveBeenCalled()
+
+      vi.advanceTimersByTime(1)
+      expect(onTrades).toHaveBeenCalledTimes(1)
+      expect(onTrades).toHaveBeenCalledWith([event('TQQQ'), event('SOXL')])
+    })
+
+    it('계속 들어와도 3초 안에는 한 번 낸다', () => {
+      const onTrades = vi.fn()
+      render(<TradeNotificationProvider onTrades={onTrades} />)
+      const source = EventSource.instances[0]
+      for (let i = 0; i < 6; i += 1) {
+        source.emit('trade', JSON.stringify(event(`T${i}`)))
+        vi.advanceTimersByTime(500)
+      }
+      expect(onTrades).toHaveBeenCalledTimes(1)
+      expect(onTrades.mock.calls[0][0]).toHaveLength(6)
+    })
+
+    it('모으는 사이 언마운트하면 그 자리에서 토스트와 무효화를 한 번씩 낸다', () => {
+      const onTrades = vi.fn()
+      const { unmount } = render(<TradeNotificationProvider onTrades={onTrades} />)
+      EventSource.instances[0].emit('trade', JSON.stringify(event('TQQQ')))
+      unmount()
+      expect(onTrades).toHaveBeenCalledWith([event('TQQQ')])
+      vi.advanceTimersByTime(3000)
+      expect(onTrades).toHaveBeenCalledTimes(1)
+      expect(toastCustomMock).toHaveBeenCalledTimes(1)
+    })
+
+    it('모은 체결이 없으면 언마운트해도 토스트를 내지 않는다', () => {
+      const { unmount } = render(<TradeNotificationProvider />)
+      unmount()
+      expect(toastCustomMock).not.toHaveBeenCalled()
+    })
+
+    it('모으는 사이 레이아웃을 떠나도 루트 Toaster에 실패 토스트가 남는다', async () => {
+      const sonner = await vi.importActual<typeof import('sonner')>('sonner')
+      toastCustomMock.mockImplementationOnce(sonner.toast.custom)
+      const page = (inMain: boolean) => <>{inMain && <TradeNotificationProvider />}<sonner.Toaster /></>
+      const { rerender } = render(page(true))
+      EventSource.instances[0].emit('trade', JSON.stringify({ ...event('TQQQ'), kind: 'FAIL', message: '예수금이 부족합니다' }))
+
+      rerender(page(false))
+      await act(() => vi.advanceTimersByTimeAsync(1000))
+      expect(screen.getByText('실패')).toBeInTheDocument()
+      expect(screen.getByText('예수금이 부족합니다')).toBeInTheDocument()
+    })
+
+    it('묶음 토스트는 실패를 앞에 두고 사유를 보인다', () => {
+      render(<TradeNotificationProvider />)
+      const source = EventSource.instances[0]
+      for (const ticker of ['SOXL', 'QLD', 'UPRO']) source.emit('trade', JSON.stringify(event(ticker)))
+      source.emit('trade', JSON.stringify({ ...event('TQQQ'), kind: 'FAIL', message: '예수금이 부족합니다' }))
+      vi.advanceTimersByTime(800)
+      render(<>{toastCustomMock.mock.calls[0][0]()}</>)
+      expect(screen.getByText('실패')).toBeInTheDocument()
+      expect(screen.getByText('예수금이 부족합니다')).toBeInTheDocument()
+      expect(screen.getByText('외 1건')).toBeInTheDocument()
+    })
   })
 
-  it('trade 이벤트 수신 시 주입된 onTrade에 이벤트를 넘긴다', () => {
-    const onTrade = vi.fn()
-    render(<TradeNotificationProvider onTrade={onTrade} />)
-    const event: TradeEvent = { kind: 'SELL', ticker: 'SOXL', time: '2026-01-01T00:00:00Z', accountNickname: '계좌1' }
-
-    EventSource.instances[0].emit('trade', JSON.stringify(event))
-
-    expect(onTrade).toHaveBeenCalledWith(event)
-  })
-
-  it('onTrade가 바뀌어도 SSE를 재연결하지 않는다', () => {
-    const { rerender } = render(<TradeNotificationProvider onTrade={vi.fn()} />)
-    rerender(<TradeNotificationProvider onTrade={vi.fn()} />)
+  it('onTrades가 바뀌어도 SSE를 재연결하지 않는다', () => {
+    const { rerender } = render(<TradeNotificationProvider onTrades={vi.fn()} />)
+    rerender(<TradeNotificationProvider onTrades={vi.fn()} />)
 
     expect(EventSource.instances).toHaveLength(1)
   })
@@ -339,6 +420,20 @@ describe('TradeNotificationProvider', () => {
   })
 })
 
+describe('TradeToast 면', () => {
+  // toast.custom은 sonner의 배경을 입히지 않는다 — 없으면 뒤 화면 글자와 겹친다
+  it('한 건·묶음 토스트 모두 배경과 테두리를 직접 준다', () => {
+    const base: TradeEvent = { kind: 'BUY', ticker: 'SOXL', time: '2026-10-24T00:00:00Z', accountNickname: '내 계좌' }
+    const { container: single } = render(<TradeToast event={base} />)
+    const { container: batch } = render(<TradeBatchToast events={[base, base]} />)
+    for (const root of [single.firstElementChild, batch.firstElementChild]) {
+      expect(root).toHaveClass('bg-popover', 'border', 'shadow-lg')
+      // 접힌 채 앞 토스트 뒤에 깔리면 sonner가 맞춘 높이를 따르고 내용을 숨긴다 — 없으면 앞 토스트 밖으로 글자가 삐져나온다
+      expect(root).toHaveClass('h-full', 'overflow-hidden', '[[data-front=false][data-expanded=false]_&>*]:opacity-0')
+    }
+  })
+})
+
 describe('TradeToast 가격 통화', () => {
   const base: TradeEvent = { kind: 'BUY', ticker: 'SOXL', quantity: 1, price: 20, time: '2026-10-24T00:00:00Z', accountNickname: '내 계좌' }
   it('currency가 없으면 달러로 표시한다', () => {
@@ -348,5 +443,27 @@ describe('TradeToast 가격 통화', () => {
   it('수량은 주 단위로 표시한다', () => {
     render(<TradeToast event={{ ...base, quantity: 3 }} />)
     expect(screen.getByText(/^SOXL 3주 @/)).toBeInTheDocument()
+  })
+})
+
+describe('TradeBatchToast', () => {
+  const base: TradeEvent = { kind: 'BUY', ticker: 'SOXL', quantity: 3, price: 50.1, time: '2026-10-24T00:00:00Z', accountNickname: '내 계좌' }
+  const fail: TradeEvent = { kind: 'FAIL', ticker: 'TQQQ', time: '2026-10-24T00:00:00Z', accountNickname: '내 계좌', message: '예수금이 부족합니다' }
+
+  it('나눠 체결된 줄은 체결가로 구분되고, 통화가 없으면 달러다', () => {
+    render(<TradeBatchToast events={[base, { ...base, price: 50.12, currency: null }, { ...base, ticker: '005930', price: 71000, currency: 'KRW' }]} />)
+    const lines = screen.getAllByRole('listitem').map((li) => li.textContent)
+    expect(lines[0]).toContain('SOXL 3주 @ $50.10')
+    expect(lines[1]).toContain('SOXL 3주 @ $50.12')
+    expect(lines[2]).toContain('005930 3주 @ 71,000원')
+  })
+
+  it.each([
+    { name: '숨은 건이 모두 실패면 실패 건수로', events: [fail, fail, fail, fail, fail], text: '외 실패 2건' },
+    { name: '숨은 건에 실패가 섞이면 전체와 실패 건수를 함께', events: [base, fail, fail, fail, fail, base], text: '외 3건 (실패 1건 포함)' },
+    { name: '숨은 실패가 없으면 건수만', events: [base, base, base, fail, base], text: '외 2건' },
+  ])('$name 알린다', ({ events, text }) => {
+    const { container } = render(<TradeBatchToast events={events} />)
+    expect(container.querySelector('ul + p')).toHaveTextContent(new RegExp(`^${text.replace(/[()]/g, '\\$&')}$`))
   })
 })
