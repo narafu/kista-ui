@@ -16,9 +16,12 @@ import { fmtMoneyOrDash, fmtShares } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
 
 const HEAD_CLASS = 'whitespace-nowrap'
-// 펼친 영역의 작은 표 — 계좌 행보다 한 단계 작은 글씨
-const DETAILS_HEAD_CLASS = 'px-3 py-1 text-xs lg:text-xs font-medium normal-case tracking-normal text-muted-foreground'
-const DETAILS_CELL_CLASS = 'px-3 py-1 text-xs'
+// 금액 열이 증권사 잔고가 아니라 전략 원장 값임을 알리는 보조 라벨. 사용자 계좌 상세의 "전략 기준"과 같은 값이다
+const LEDGER_BASIS = '원장 기준'
+const LEDGER_BASIS_CLASS = 'text-[11px] font-medium normal-case tracking-normal text-muted-foreground'
+// 펼친 전략 줄 — 계좌 표의 줄이라 계좌 열을 그대로 쓴다. 라벨은 작게, 값은 계좌 줄보다 한 단계 작게
+const DETAILS_HEAD_CLASS = 'pt-2.5 pb-1 text-[11px] lg:text-[11px] font-medium normal-case tracking-normal text-muted-foreground'
+const DETAILS_CELL_CLASS = 'py-2 text-[13px]'
 const DETAILS_NUMBER_CLASS = cn(DETAILS_CELL_CLASS, 'tabular-nums whitespace-nowrap')
 
 // 이름 배지는 상태와 상관없이 같은 모양이다 — 상태는 사용자 화면 StrategyCard처럼 별도 배지로 보인다
@@ -39,7 +42,7 @@ function tradesHref(account: AdminAccount, strategy: AdminStrategy): string {
   return `/admin/trades?${params.toString()}`
 }
 
-// 전략 배지 링크 — 접힌 행의 배지와 똑같이 생겨 hover가 없는 터치 화면에서도 링크로 보이도록 밑줄 친 "거래 내역"을 늘 보인다
+// 모바일 카드의 전략 배지 링크 — 접힌 행의 배지와 똑같이 생겨 hover가 없는 터치 화면에서도 링크로 보이도록 밑줄 친 "거래 내역"을 늘 보인다
 // 배지와 글자를 한 링크로 묶어 줄바꿈 없이 한 덩어리로 둔다. {' '}은 링크 이름("I-SOXL 거래 내역")의 띄어쓰기용
 function StrategyTradesLink({ account, strategy }: { account: AdminAccount; strategy: AdminStrategy }) {
   return (
@@ -52,6 +55,29 @@ function StrategyTradesLink({ account, strategy }: { account: AdminAccount; stra
         거래 내역
       </span>
     </Link>
+  )
+}
+
+// PC 펼친 표의 거래 링크 — 전략 이름은 앞 열 배지로 보이므로 글자만 둔다. 링크 이름에는 전략을 넣어 행마다 갈리게 한다
+function TradesTextLink({ account, strategy }: { account: AdminAccount; strategy: AdminStrategy }) {
+  return (
+    <Link
+      href={tradesHref(account, strategy)}
+      aria-label={`${strategyTypeShort(strategy.type)}-${strategy.ticker} 거래 내역`}
+      className="whitespace-nowrap rounded-md text-xs font-medium text-brand-fg-soft underline underline-offset-4 outline-none transition-colors hover:text-foreground focus-visible:ring-2 focus-visible:ring-ring"
+    >
+      거래 내역
+    </Link>
+  )
+}
+
+// 금액 열 머리 — 열 이름 아래에 "원장 기준"을 작게 붙인다. {' '}은 열 이름("예수금 원장 기준")의 띄어쓰기용
+function LedgerHeadLabel({ label }: { label: string }) {
+  return (
+    <span className="inline-flex flex-col items-center leading-tight">
+      {label}{' '}
+      <span className={cn('mt-0.5', LEDGER_BASIS_CLASS)}>{LEDGER_BASIS}</span>
+    </span>
   )
 }
 
@@ -105,16 +131,15 @@ export function AdminAccountsTable({ accounts }: { accounts: AdminAccount[] }) {
               <TableHeadCell className={HEAD_CLASS}>증권사</TableHeadCell>
               <TableHeadCell className={HEAD_CLASS}>계좌번호</TableHeadCell>
               {/* 합계는 종료 전략을 뺀 원장 기준 — 사용자 계좌 상세 "전략 기준"과 같은 값 */}
-              <TableHeadCell className={HEAD_CLASS} numeric>예수금</TableHeadCell>
-              <TableHeadCell className={HEAD_CLASS} numeric>평가금</TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS} numeric><LedgerHeadLabel label="예수금" /></TableHeadCell>
+              <TableHeadCell className={HEAD_CLASS} numeric><LedgerHeadLabel label="평가금" /></TableHeadCell>
               <TableHeadCell className={HEAD_CLASS}>전략</TableHeadCell>
             </tr>
           </thead>
-          <tbody className="divide-y divide-border">
-            {accounts.map((acc) => (
-              <AccountRow key={acc.id} account={acc} open={expanded.has(acc.id)} onToggle={() => toggle(acc.id)} />
-            ))}
-          </tbody>
+          {/* 계좌마다 tbody를 따로 둔다 — 펼친 전략 줄이 같은 표의 줄이라 열이 계좌 줄과 늘 맞는다 */}
+          {accounts.map((acc) => (
+            <AccountRows key={acc.id} account={acc} open={expanded.has(acc.id)} onToggle={() => toggle(acc.id)} />
+          ))}
         </table>
       </div>
     </Surface>
@@ -179,9 +204,15 @@ function AccountCard({ account: acc, open, onToggle }: AccountItemProps) {
       <dl className="grid grid-cols-2 gap-x-4 gap-y-3">
         <CardField label="증권사">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</CardField>
         <CardField label="계좌번호"><span className="font-mono text-muted-foreground">{acc.accountNoMasked || '-'}</span></CardField>
-        <CardField label="예수금">{fmtMoneyOrDash(acc.ledger?.deposit, currency)}</CardField>
-        <CardField label="평가금">{fmtMoneyOrDash(acc.ledger?.evaluation, currency)}</CardField>
       </dl>
+      {/* 금액은 원장 기준 묶음으로 따로 둔다 — 사용자 계좌 상세의 "전략 기준" 묶음과 같은 모양 */}
+      <div className="space-y-1.5">
+        <p className="text-xs font-medium text-muted-foreground">{LEDGER_BASIS}</p>
+        <dl className="grid grid-cols-2 gap-x-4">
+          <CardField label="예수금">{fmtMoneyOrDash(acc.ledger?.deposit, currency)}</CardField>
+          <CardField label="평가금">{fmtMoneyOrDash(acc.ledger?.evaluation, currency)}</CardField>
+        </dl>
+      </div>
       {expandable && <StrategyBadges strategies={strategies} />}
       {open && expandable && (
         <ul id={detailsId} aria-label="전략별 금액" className="m-0 list-none divide-y rounded-lg border border-border bg-muted/10 p-0">
@@ -208,7 +239,7 @@ function AccountCard({ account: acc, open, onToggle }: AccountItemProps) {
   )
 }
 
-function AccountRow({ account: acc, open, onToggle }: AccountItemProps) {
+function AccountRows({ account: acc, open, onToggle }: AccountItemProps) {
   const { labelOf } = useMeta()
   const strategies = sortByStatus(acc.strategies)
   // 전략이 없으면 펼칠 내용이 없어 버튼도 행 클릭도 두지 않는다
@@ -217,82 +248,100 @@ function AccountRow({ account: acc, open, onToggle }: AccountItemProps) {
 
   return (
     <>
-      <tr className={cn('hover:bg-muted/30 transition-colors', expandable && 'cursor-pointer')} onClick={expandable ? onToggle : undefined}>
-        <TableDataCell className="px-2 py-3 text-muted-foreground">
-          {expandable && (
-            // 행 높이를 키우지 않도록 IconButton 기본 44px 대신 32px로 줄인다 — 행 전체 클릭으로도 펼쳐져 터치 영역은 그 이상이다
-            <IconButton
-              className="-my-1 size-8"
-              onClick={(e) => { e.stopPropagation(); onToggle() }}
-              aria-expanded={open}
-              aria-controls={open ? detailsId : undefined}
-              aria-label={`${accountNameOf(acc)} 전략별 금액`}
-            >
-              {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-            </IconButton>
-          )}
-        </TableDataCell>
-        <TableDataCell className="font-medium whitespace-nowrap">{acc.ownerNickname ?? '-'}</TableDataCell>
-        <TableDataCell className="whitespace-nowrap">{acc.nickname || '-'}</TableDataCell>
-        <TableDataCell className="text-muted-foreground whitespace-nowrap">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</TableDataCell>
-        {/* 서버가 이미 마스킹해 내려주는 번호라 공개 토글이 없다 */}
-        <TableDataCell className="text-muted-foreground font-mono">{acc.accountNoMasked || '-'}</TableDataCell>
-        <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.deposit, currencyOf(acc))}</TableDataCell>
-        <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.evaluation, currencyOf(acc))}</TableDataCell>
-        <TableDataCell>
-          {expandable ? (
-            <StrategyBadges strategies={strategies} className="justify-center" />
-          ) : (
-            <span className="text-muted-foreground">-</span>
-          )}
-        </TableDataCell>
-      </tr>
-      {open && expandable && (
-        <tr id={detailsId} className="bg-muted/10">
-          <td></td>
-          <td colSpan={7} className="px-4 py-3">
-            <StrategyLedgerTable account={acc} strategies={strategies} />
-          </td>
+      {/* 표 기본 스타일이 border-collapse라 첫 계좌의 위 선은 머리 아래 선과 겹친다 */}
+      <tbody className="border-t border-border">
+        <tr
+          className={cn('hover:bg-muted/30 transition-colors', expandable && 'cursor-pointer', open && expandable && 'bg-muted/30 hover:bg-muted/45')}
+          onClick={expandable ? onToggle : undefined}
+        >
+          <TableDataCell className="px-2 py-3 text-muted-foreground">
+            {expandable && (
+              // 행 높이를 키우지 않도록 IconButton 기본 44px 대신 32px로 줄인다 — 행 전체 클릭으로도 펼쳐져 터치 영역은 그 이상이다
+              <IconButton
+                className="-my-1 size-8"
+                onClick={(e) => { e.stopPropagation(); onToggle() }}
+                aria-expanded={open}
+                aria-controls={open ? detailsId : undefined}
+                aria-label={`${accountNameOf(acc)} 전략별 금액`}
+              >
+                {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
+              </IconButton>
+            )}
+          </TableDataCell>
+          <TableDataCell className="font-medium whitespace-nowrap">{acc.ownerNickname ?? '-'}</TableDataCell>
+          <TableDataCell className="whitespace-nowrap">{acc.nickname || '-'}</TableDataCell>
+          <TableDataCell className="text-muted-foreground whitespace-nowrap">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</TableDataCell>
+          {/* 서버가 이미 마스킹해 내려주는 번호라 공개 토글이 없다 */}
+          <TableDataCell className="text-muted-foreground font-mono">{acc.accountNoMasked || '-'}</TableDataCell>
+          <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.deposit, currencyOf(acc))}</TableDataCell>
+          <TableDataCell className="tabular-nums whitespace-nowrap">{fmtMoneyOrDash(acc.ledger?.evaluation, currencyOf(acc))}</TableDataCell>
+          <TableDataCell>
+            {expandable ? (
+              <StrategyBadges strategies={strategies} className="justify-center" />
+            ) : (
+              <span className="text-muted-foreground">-</span>
+            )}
+          </TableDataCell>
         </tr>
+      </tbody>
+      {open && expandable && (
+        // role="table"로 접근성 트리에서만 별도 표로 가른다. 한 표로 두면 브라우저가 같은 열의 머리 칸을 위아래 구분 없이 모두 붙여,
+        // 다른 계좌 칸에 전략 줄 라벨이, 전략 칸에 계좌 표 머리가 함께 읽힌다(Chromium은 headers 속성을 반영하지 않는다)
+        <tbody id={detailsId} role="table" aria-label={`전략별 ${LEDGER_BASIS} 금액`} className="bg-muted/15">
+          <StrategyLedgerRows account={acc} strategies={strategies} />
+        </tbody>
       )}
     </>
   )
 }
 
-// 전략별 최신 원장. 합계 행은 두지 않는다 — 계좌 행의 예수금·평가금이 합계다
-function StrategyLedgerTable({ account, strategies }: { account: AdminAccount; strategies: AdminStrategy[] }) {
+// 펼치기 열 자리의 세로선 — 전략 줄이 위 계좌에 딸린 줄임을 보인다
+function GuideCell() {
+  return (
+    <td className="relative p-0">
+      <span aria-hidden className="absolute inset-y-0 left-1/2 w-0.5 -translate-x-1/2 bg-brand-fg-soft/25" />
+    </td>
+  )
+}
+
+// 전략별 최신 원장. 합계 행은 두지 않는다 — 계좌 줄의 예수금·평가금이 합계다.
+// 계좌 표의 줄이라 예수금·평가금이 계좌 합계와 같은 열에 온다. 전략 이름을 맨 앞에, 거래 링크를 계좌 표의 전략 열 자리에 둔다.
+// 라벨 줄의 칸은 scope="col" 머리 칸이다. 감싸는 tbody가 role="table"이라 이 전략 줄에만 걸린다
+function StrategyLedgerRows({ account, strategies }: { account: AdminAccount; strategies: AdminStrategy[] }) {
   const currency = currencyOf(account)
   return (
-    <table className={cn('w-full text-xs', evenColumnsClass(6))}>
-      <thead>
-        <tr>
-          <TableHeadCell className={DETAILS_HEAD_CLASS}>상태</TableHeadCell>
-          <TableHeadCell className={DETAILS_HEAD_CLASS}>전략</TableHeadCell>
-          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>보유</TableHeadCell>
-          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>평단가</TableHeadCell>
-          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>예수금</TableHeadCell>
-          <TableHeadCell numeric className={DETAILS_HEAD_CLASS}>평가금</TableHeadCell>
-        </tr>
-      </thead>
-      <tbody>
-        {strategies.map((s) => {
-          const ledger = shownLedger(s)
-          return (
-            <tr key={s.id}>
-              <TableDataCell className={DETAILS_CELL_CLASS}>
-                <StrategyStatus strategy={s} />
-              </TableDataCell>
-              <TableDataCell className={DETAILS_CELL_CLASS}>
-                <StrategyTradesLink account={account} strategy={s} />
-              </TableDataCell>
-              <TableDataCell className={DETAILS_NUMBER_CLASS}>{ledger ? fmtShares(ledger.holdings) : '-'}</TableDataCell>
-              <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.avgPrice, currency)}</TableDataCell>
-              <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.deposit, currency)}</TableDataCell>
-              <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.evaluation, currency)}</TableDataCell>
-            </tr>
-          )
-        })}
-      </tbody>
-    </table>
+    <>
+      <tr>
+        <GuideCell />
+        <TableHeadCell scope="col" className={DETAILS_HEAD_CLASS}>전략</TableHeadCell>
+        <TableHeadCell scope="col" className={DETAILS_HEAD_CLASS}>상태</TableHeadCell>
+        <TableHeadCell scope="col" numeric className={DETAILS_HEAD_CLASS}>보유</TableHeadCell>
+        <TableHeadCell scope="col" numeric className={DETAILS_HEAD_CLASS}>평단가</TableHeadCell>
+        <TableHeadCell scope="col" numeric className={DETAILS_HEAD_CLASS}>예수금</TableHeadCell>
+        <TableHeadCell scope="col" numeric className={DETAILS_HEAD_CLASS}>평가금</TableHeadCell>
+        <TableHeadCell scope="col" className={DETAILS_HEAD_CLASS}><span className="sr-only">거래</span></TableHeadCell>
+      </tr>
+      {strategies.map((s) => {
+        const ledger = shownLedger(s)
+        return (
+          <tr key={s.id} className="border-t border-border/60">
+            <GuideCell />
+            <TableDataCell className={DETAILS_CELL_CLASS}>
+              <StrategyNameBadge strategy={s} />
+            </TableDataCell>
+            <TableDataCell className={DETAILS_CELL_CLASS}>
+              <StrategyStatus strategy={s} />
+            </TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{ledger ? fmtShares(ledger.holdings) : '-'}</TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.avgPrice, currency)}</TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.deposit, currency)}</TableDataCell>
+            <TableDataCell className={DETAILS_NUMBER_CLASS}>{fmtMoneyOrDash(ledger?.evaluation, currency)}</TableDataCell>
+            <TableDataCell className={DETAILS_CELL_CLASS}>
+              <TradesTextLink account={account} strategy={s} />
+            </TableDataCell>
+          </tr>
+        )
+      })}
+    </>
   )
 }
