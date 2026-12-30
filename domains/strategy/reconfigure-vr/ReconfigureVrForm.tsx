@@ -6,7 +6,7 @@ import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
 import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
 import { FormActions } from '@shared/ui/FormActions'
-import { serverErrorFieldNames, useAppForm, type MutationLike } from '@shared/ui/form/useAppForm'
+import { useAppForm, useClearServerErrorsOn, type MutationLike } from '@shared/ui/form/useAppForm'
 import { StrategyValidationWarnings } from '@domains/strategy/ui/StrategyValidationWarnings'
 import { useReconfigureVrMutation } from '@domains/strategy/hooks/useStrategyMutations'
 import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
@@ -153,18 +153,7 @@ function ReconfigureVrFields({ accountId, strategy }: { accountId: string; strat
   const serverErrorRef = useRef<HTMLParagraphElement>(null)
   const formRef = useRef<HTMLFormElement>(null)
 
-  // 제출 400(칸에 붙은 type 'server'와 버튼 위 root.server)은 새 검증 결과가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다.
-  // 결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다. zod 오류는 건드리지 않는다
-  const currentValidation = validation.current
-  const { errors: formErrors } = form.formState
-  const { clearErrors } = form
-  useEffect(() => {
-    if (!currentValidation) return
-    const names = serverErrorFieldNames(formErrors)
-    if (formErrors.root?.server) names.push('root.server')
-    if (names.length) clearErrors(names as never)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 도착 시점의 오류만 본다(formErrors를 deps에 넣으면 400 직후 바로 지운다)
-  }, [currentValidation, clearErrors])
+  useClearServerErrorsOn(validation.current, form)
 
   // 형식·교차 검증(zod)을 통과했을 때만 확인 다이얼로그를 연다 — 서버가 거절한 입력이면 사유로 포커스를 옮긴다
   const onSubmit = form.handleSubmit(

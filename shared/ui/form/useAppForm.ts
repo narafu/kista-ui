@@ -19,6 +19,23 @@ export function serverErrorFieldNames(errors: object): string[] {
   return Object.entries(errors).filter(([name, e]) => name !== 'root' && (e as { type?: string } | undefined)?.type === 'server').map(([name]) => name)
 }
 
+/** 제출 400(칸에 붙은 type 'server'와 버튼 위 root.server)을 새 검증 결과(`validation`)가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다.
+ * 결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다. zod 오류는 건드리지 않는다 */
+export function useClearServerErrorsOn<TInput extends FieldValues>(
+  validation: unknown,
+  form: Pick<UseFormReturn<TInput, unknown, unknown>, 'formState' | 'clearErrors'>,
+) {
+  const { formState: { errors }, clearErrors } = form
+  useEffect(() => {
+    if (!validation) return
+    // 이름은 formState.errors의 키에서 왔다 — 폼에 있는 칸 이름이다
+    const names = serverErrorFieldNames(errors).map((name) => name as Path<TInput>)
+    if (names.length) clearErrors(names)
+    if (errors.root?.server) clearErrors('root.server')
+    // eslint-disable-next-line react-hooks/exhaustive-deps -- 도착 시점의 오류만 본다(errors를 deps에 넣으면 400 직후 바로 지운다)
+  }, [validation, clearErrors])
+}
+
 export interface MutationLike<TPayload> {
   mutate(payload: TPayload, options: { onSuccess: () => void; onError: (err: unknown) => void }): void
   isPending: boolean
@@ -37,19 +54,19 @@ export function eitherMutation<TPayload, A, B>(
 }
 
 // 아래 일곱 개 밖의 옵션(mode 등)은 useForm에 그대로 넘긴다
-type Options<TInput extends FieldValues, TOutput, TPayload> = Omit<UseFormProps<TInput, unknown, TOutput>, 'resolver' | 'defaultValues' | 'values'> & {
+type BaseOptions<TInput extends FieldValues, TOutput> = Omit<UseFormProps<TInput, unknown, TOutput>, 'resolver' | 'defaultValues' | 'values'> & {
   schema: z.ZodType<TOutput, TInput>
   defaultValues: DefaultValues<TInput>
-  // 생성·수정은 호출부가 mode로 hook 하나를 골라 넘긴다
-  mutation: MutationLike<TPayload>
-  // 폼 값 → 요청 바디. 없으면 폼 값을 그대로 보낸다
-  toPayload?: (values: TOutput) => TPayload
   // 성공 토스트를 hook이 이미 띄우면 넘기지 않는다
   successMessage?: string
   onDone?: () => void
   // zod가 거절했을 때(제출 안 함) — 사유 포커스 등 폼별 처리
   onInvalid?: SubmitErrorHandler<TInput>
 }
+// 생성·수정은 호출부가 mode로 hook 하나를 골라 넘긴다. 폼 값 → 요청 변수(toPayload)가 없으면 mutation이 폼 값을 그대로 받아야 한다 —
+// 두 경우를 오버로드로 나눠 "폼 값을 그대로 보낸다"를 단언 없이 타입으로 지킨다
+type WithPayload<TOutput, TPayload> = { mutation: MutationLike<TPayload>; toPayload: (values: TOutput) => TPayload }
+type AsIs<TOutput> = { mutation: MutationLike<TOutput>; toPayload?: undefined }
 
 export type AppForm<TInput extends FieldValues = FieldValues, TOutput = TInput> = UseFormReturn<TInput, unknown, TOutput> & {
   /** `<form onSubmit>`에 건다. 검증 → mutate → 성공 토스트·onDone */
@@ -59,10 +76,14 @@ export type AppForm<TInput extends FieldValues = FieldValues, TOutput = TInput> 
 
 // 폼 구현 하나 — zod 검증(형식만), 제출, 진행 상태, 성공 처리, 서버 필드 오류 매핑을 묶는다.
 // 진행 상태는 RHF isSubmitting이 아니라 mutation.isPending이다(mutate는 기다리지 않고, hook의 async onSuccess까지 pending이 이어진다)
-export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayload = TOutput>({
+export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayload = TOutput>(
+  options: BaseOptions<TInput, TOutput> & WithPayload<TOutput, TPayload>,
+): AppForm<TInput, TOutput>
+export function useAppForm<TInput extends FieldValues, TOutput = TInput>(options: BaseOptions<TInput, TOutput> & AsIs<TOutput>): AppForm<TInput, TOutput>
+export function useAppForm<TInput extends FieldValues, TOutput>({
   schema, mutation, toPayload, successMessage, onDone, onInvalid, ...formProps
-}: Options<TInput, TOutput, TPayload>): AppForm<TInput, TOutput> {
-  const form = useForm<TInput, unknown, TOutput>({ ...formProps, resolver: zodResolver(schema as never) })
+}: BaseOptions<TInput, TOutput> & { mutation: MutationLike<unknown>; toPayload?: (values: TOutput) => unknown }): AppForm<TInput, TOutput> {
+  const form = useForm<TInput, unknown, TOutput>({ ...formProps, resolver: zodResolver(schema) })
   // 서버 거절 칸 포커스는 진행이 끝난 뒤에 준다 — onError 시점엔 disabled={isPending} 입력이 아직 잠겨 focus()가 먹지 않는다
   // 상태로 둔다 — 응답이 빨라 진행 중 렌더가 건너뛰어져도 이 값의 변경이 렌더·effect를 부른다
   const [focusField, setFocusField] = useState<Path<TInput> | null>(null)
@@ -74,7 +95,7 @@ export function useAppForm<TInput extends FieldValues, TOutput = TInput, TPayloa
   // 검증이 비동기라 두 번째 클릭·Enter가 isPending이 화면에 반영되기 전에 들어온다 — 그 사이를 막는다
   const inFlight = useRef(false)
   const send = form.handleSubmit((values) => {
-    mutation.mutate(toPayload ? toPayload(values) : (values as unknown as TPayload), {
+    mutation.mutate(toPayload ? toPayload(values) : values, {
       onSuccess: () => {
         if (successMessage) toast.success(successMessage)
         onDone?.()

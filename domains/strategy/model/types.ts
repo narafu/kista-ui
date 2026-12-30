@@ -26,6 +26,11 @@ export type Strategy = Schema<'TradingCycleResponse'>
 // type·ticker는 메타 API가 SSOT라 string으로 받는다(스펙은 서버 enum)
 export type StrategyRequest = Omit<Schema<'TradingCycleRequest'>, 'type' | 'ticker'> & { type: string; ticker?: string | null }
 
+// 보내는 경계에서만 스펙 enum으로 넘긴다 — 허용값은 서버가 판정한다(스펙 enum이 메타보다 늦게 바뀔 수 있다)
+export function toSpecStrategyRequest(body: StrategyRequest): Schema<'TradingCycleRequest'> {
+  return body as Schema<'TradingCycleRequest'>
+}
+
 // 등록·수정·VR 재설정 검증 대상 — 검증 바디는 각 제출 바디와 같다
 export type StrategyValidationTarget =
   | { kind: 'create'; accountId: string }

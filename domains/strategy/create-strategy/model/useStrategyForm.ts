@@ -5,7 +5,7 @@ import type { UseFormReturn } from 'react-hook-form'
 import { toast } from 'sonner'
 import { isMockBroker } from '@shared/lib/api-schema'
 import { focusFirstInvalid } from '@shared/ui/form/focusFirstInvalid'
-import { serverErrorFieldNames, useAppForm } from '@shared/ui/form/useAppForm'
+import { useAppForm, useClearServerErrorsOn } from '@shared/ui/form/useAppForm'
 import { actionState } from '@domains/strategy/model/actionState'
 import { useStrategyValidationQuery } from '@domains/strategy/hooks/useStrategyQueries'
 import type { Strategy } from '@domains/strategy/model/types'
@@ -132,7 +132,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
       focusReason()
     },
   })
-  const { watch, clearErrors } = form
+  const { watch } = form
 
   const { isSeedChanged } = useOpenedSeed(initial, form)
 
@@ -208,17 +208,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   const initializing = useInitializing(loadingBase)
   useLoadFailToast(isMock, pricesError)
 
-  // 제출 400(칸에 붙은 type 'server'와 버튼 위 root.server)은 새 검증 결과가 도착할 때(입력이 바뀐 뒤) 지운다 — 결과가 이미 있는 채 난 400은 그대로 보인다.
-  // 결과가 "있는 동안" 지우면 제출 전에 이미 결과가 있어 문장이 한 번도 보이지 않는다. zod 오류는 건드리지 않는다
-  const currentValidation = validation.current
-  const { errors: formErrors } = form.formState
-  useEffect(() => {
-    if (!currentValidation) return
-    const names = serverErrorFieldNames(formErrors)
-    if (formErrors.root?.server) names.push('root.server')
-    if (names.length) clearErrors(names as never)
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- 도착 시점의 오류만 본다(formErrors를 deps에 넣으면 400 직후 바로 지운다)
-  }, [currentValidation, clearErrors])
+  useClearServerErrorsOn(validation.current, form)
 
   // 바꾸지 않은 예수금에 대한 거절은 뺀다 — 저장 바디에 없다. 필드 없는 거절도 예수금 검사(마감 리포트 창 등)이고, 아니면 제출에서 서버가 다시 거른다
   const fieldErrors = canEditSeed && !editsSeed

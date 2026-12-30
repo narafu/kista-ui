@@ -3,7 +3,7 @@
 import { toast } from 'sonner'
 import type { MutationLike } from '@shared/ui/form/useAppForm'
 import { useCreateStrategyMutation, useReconfigureDcaMutation, useUpdateStrategyMutation } from '@domains/strategy/hooks/useStrategyMutations'
-import type { Strategy } from '@domains/strategy/model/types'
+import { toSpecStrategyRequest, type Strategy } from '@domains/strategy/model/types'
 import type { StrategySubmission } from './strategySubmission'
 
 // 전략 폼의 저장 — 제출 종류(등록·수정·DCA 규칙 재설정)로 mutation을 고르고, 저장 뒤 안내 토스트를 띄운다
@@ -19,14 +19,14 @@ export function useStrategySave(accountId: string, initial: Strategy | undefined
   const create = useCreateStrategyMutation(handleSaved)
   const update = useUpdateStrategyMutation(handleSaved)
   const reconfigure = useReconfigureDcaMutation(handleSaved)
-  // 제출 종류(kind)로 mutation을 고른다 — 바디는 스펙 요청 타입이 아니라 빌더 결과라 좁히지 않는다
+  // 제출 종류(kind)로 mutation을 고른다 — 바디는 메타 문자열(type·ticker)을 담은 빌더 결과라 보낼 때 스펙 타입으로 넘긴다
   return {
     // 성공 뒤 화면이 넘어가는 동안에도 잠근다 — 다시 누르면 한 번 더 저장한다
     isPending: [create, update, reconfigure].some((m) => m.isPending || m.isSuccess),
     mutate: (s, options) => {
       if (s.kind === 'dca-config') reconfigure.mutate({ params: { path: { id: initial!.id } }, body: s.body }, options)
-      else if (s.kind === 'update') update.mutate({ params: { path: { id: initial!.id } }, body: s.body as never }, options)
-      else create.mutate({ params: { path: { accountId } }, body: s.body as never }, options)
+      else if (s.kind === 'update') update.mutate({ params: { path: { id: initial!.id } }, body: toSpecStrategyRequest(s.body) }, options)
+      else create.mutate({ params: { path: { accountId } }, body: toSpecStrategyRequest(s.body) }, options)
     },
   }
 }
