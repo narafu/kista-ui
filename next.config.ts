@@ -17,10 +17,20 @@ const nextConfig: NextConfig = {
   // `next dev`가 AGENTS.md를 만들지 않게 한다 — 에이전트 지침은 CLAUDE.md와 docs/agents/에 둔다
   agentRules: false,
   experimental: { agentUpgrade: false },
-  // 개발 서버는 eval·HMR 웹소켓을 쓰므로 CSP는 운영 빌드에만 붙인다. 공용 보안 헤더(HSTS 등)는 kista-infra Caddy `(site)` snippet 소유
+  // 개발 서버는 eval·HMR 웹소켓을 쓰므로 CSP는 운영 빌드에만 붙인다. 공용 보안 헤더(HSTS·nosniff·Referrer-Policy·X-Frame-Options)는
+  // kista-infra Caddy `(site-headers)` snippet 소유 — 여기에는 Caddy가 붙이지 않는 것만 둔다
   async headers() {
     if (process.env.NODE_ENV !== "production") return [];
-    return [{ source: "/:path*", headers: [{ key: "Content-Security-Policy", value: ENFORCED_CSP }] }];
+    return [{
+      source: "/:path*",
+      headers: [
+        { key: "Content-Security-Policy", value: ENFORCED_CSP },
+        // 쓰지 않는 기기 권한은 닫는다(가계부 초대 코드 복사는 clipboard라 여기 없다)
+        { key: "Permissions-Policy", value: "camera=(), microphone=(), geolocation=()" },
+        // 다른 사이트 창과 window 참조를 나누지 않는다 — 카카오 로그인은 팝업이 아니라 페이지 이동이라 영향이 없다
+        { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
+      ],
+    }];
   },
   // /strategies는 /accounts로 병합됐다 — 설치된 PWA·북마크용
   async redirects() {
