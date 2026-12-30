@@ -14,10 +14,15 @@ test.describe('proxy 인증 가드 (가짜 AT)', () => {
   })
 
   test('승인 대기 사용자는 보호 경로에서 /pending으로 간다', async ({ context, page, baseURL }) => {
+    const dashboardRequests: string[] = []
+    page.on('request', (req) => { if (new URL(req.url()).pathname === '/dashboard') dashboardRequests.push(req.url()) })
     await signInAs(context, baseURL!, { sub: 'e2e-pending', status: 'PENDING' })
     await page.goto('/accounts')
     await expect(page).toHaveURL('/pending')
     await expect(page.getByRole('heading', { name: '승인 대기 중입니다' })).toBeVisible()
+    // 화면도 승인 대기로 알고 머문다 — 대시보드로 가려다 proxy에 되돌려지지 않는다
+    await page.waitForLoadState('networkidle')
+    expect(dashboardRequests).toEqual([])
   })
 })
 

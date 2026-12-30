@@ -3,6 +3,7 @@ import type { IncomingMessage, ServerResponse } from 'node:http'
 import type { ApiHandlers } from '@testing/mockApi'
 import { account } from '@domains/account/model/fixtures'
 import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
+import { readJwtClaims } from '@shared/lib/auth/jwt'
 
 // 스모크용 kista-api 대역 — standalone 서버의 API_BASE_URL이 여기를 가리킨다. 스모크 테스트가 실제로 기대는 응답만 둔다.
 // 등록하지 않은 조회는 404라 일부 구역(차트·체결 등)이 오류 상태로 그려지는 것은 의도한 것이다 — 테스트는 그 구역을 보지 않는다.
@@ -64,8 +65,10 @@ function handle(req: IncomingMessage, res: ServerResponse) {
     res.end(JSON.stringify({ detail: 'fake-api: 등록하지 않은 경로' }))
     return
   }
+  // 내 정보의 상태는 토큰을 따른다 — 어긋나면 승인 대기 화면이 대시보드로 가려다 proxy에 되돌려진다
+  const status = pathname === '/api/auth/me' ? readJwtClaims(req.headers.authorization ?? '')?.status : undefined
   res.writeHead(200, { 'Content-Type': 'application/json' })
-  res.end(JSON.stringify(body))
+  res.end(JSON.stringify(status ? { ...body, status } : body))
 }
 
 /** 대역을 띄우고 닫는 함수를 돌려준다 */
