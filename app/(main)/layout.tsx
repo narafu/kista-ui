@@ -79,12 +79,14 @@ export default async function MainLayout({ children }: Props) {
           />
           <PullToRefresh />
           {/* scroll-pt-4: 라우트 이동 시 Next가 새 세그먼트에 scrollIntoView할 때 상단 패딩까지 보이게 한다.
-              본문 폭은 관리자 화면과 같은 1600px에서 멈춰 아주 넓은 화면에서 카드가 늘어지지 않게 한다 */}
+              본문 폭은 관리자 화면과 같은 1600px에서 멈춰 아주 넓은 화면에서 카드가 늘어지지 않게 한다.
+              relative: 본문 안 sr-only(absolute)의 기준 상자를 main으로 둔다 — 없으면 문서 높이가 본문만큼 늘어나
+              scrollIntoView가 문서까지 스크롤해 하단 네비가 위로 밀려 올라온다 */}
           <main
             id="main-content"
             tabIndex={-1}
             data-scroll-root
-            className="flex-1 p-4 outline-none lg:p-9 max-lg:min-h-0 max-lg:overflow-y-auto max-lg:scroll-pt-4"
+            className="relative flex-1 p-4 outline-none lg:p-9 max-lg:min-h-0 max-lg:overflow-y-auto max-lg:scroll-pt-4"
           >
             <div className="mx-auto w-full max-w-[1600px]">{children}</div>
           </main>
