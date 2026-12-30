@@ -32,7 +32,7 @@ function BreakdownBar({ label, amount, percent, delta, color, revealable = true 
     <span className="flex flex-wrap items-center gap-x-3 gap-y-1.5 sm:flex-nowrap">
       <span className="min-w-0 flex-1 truncate text-sm text-muted-foreground sm:w-24 sm:flex-none sm:shrink-0">{label}</span>
       <MeterBar percent={percent} color={color} className="order-last basis-full sm:order-none sm:flex-1" />
-      <span className="flex w-32 shrink-0 flex-col items-end">
+      <span className="flex w-32 shrink-0 flex-col items-end text-right">
         <span className="text-sm font-medium tabular-nums"><Amount value={amount} currency="KRW" revealable={revealable} /></span>
         <span className="text-xs text-muted-foreground tabular-nums">
           {delta === null ? '-' : <Amount value={delta} currency="KRW" signed revealable={revealable} />}

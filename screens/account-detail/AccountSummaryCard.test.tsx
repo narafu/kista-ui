@@ -23,7 +23,7 @@ const responses = {
   [LEDGER]: { currency: 'USD', deposit: 160, evaluation: 50 },
   [PORTFOLIO]: {
     positions: [],
-    summary: { totalAsset: 0, totalEvalProfit: 0, totalReturnRate: 0, totalAssetActual: 0, evalProfitUsdSum: 0, deposit: 1000, posEvalUsd: 2000, exchangeRateKrwPerUsd: 0 },
+    summary: { totalAsset: 0, totalEvalProfit: 0, totalReturnRate: 0, evalProfitUsdSum: 0, deposit: 1000, depositKrw: 0, posEvalUsd: 2000, exchangeRateKrwPerUsd: 0 },
   },
 } satisfies ApiHandlers
 
@@ -67,6 +67,18 @@ describe('AccountSummaryCard', () => {
     expect(screen.getByText('$2,000.00')).toBeInTheDocument()
     expect(screen.getByText('전략 기준')).toBeInTheDocument()
     expect(screen.getByText('증권사 기준')).toBeInTheDocument()
+  })
+
+  it('증권사 예수금은 달러를 크게, 원화를 그 아래 원화 그대로 보인다', async () => {
+    renderCard({}, { [PORTFOLIO]: { ...responses[PORTFOLIO], summary: { ...responses[PORTFOLIO].summary, deposit: 7926.03, depositKrw: 1234567 } } })
+    expect(await screen.findByText('$7,926.03')).toBeInTheDocument()
+    expect(screen.getByText('1,234,567원')).toBeInTheDocument()
+  })
+
+  it('원화 예수금이 0이면 원화 줄을 두지 않는다', async () => {
+    renderCard()
+    expect(await screen.findByText('$1,000.00')).toBeInTheDocument()
+    expect(screen.queryByText('0원')).not.toBeInTheDocument()
   })
 
   it('평가금이 null이면 -로 보인다', async () => {

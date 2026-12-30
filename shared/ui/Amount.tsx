@@ -34,7 +34,8 @@ export function Amount({ value, currency, signed = false, revealable = true }: P
   // 설정을 모르는 동안(쿠키가 없는 서버 렌더·hydration 첫 렌더, hidden === null)엔 버튼 없이 가리기만 한다
   if (!revealable || !hidden) return <span>{maskedContent}</span>
 
-  // 이름이 동작을 말한다(가렸을 때 "금액 보기", 보일 때 "<금액> 숨기기") — aria-pressed와 함께 이름을 바꾸면 동작이 읽히지 않는다
+  // 이름이 동작을 말한다(가렸을 때 "금액 보기", 보일 때 "<금액> 숨기기") — aria-pressed와 함께 이름을 바꾸면 동작이 읽히지 않는다.
+  // 정렬은 부모를 따른다 — 좁은 칸에서 줄이 바뀌면 버튼 기본값(가운데)이 둘째 줄만 가운데로 모은다
   return (
     <button
       type="button"
@@ -43,7 +44,7 @@ export function Amount({ value, currency, signed = false, revealable = true }: P
         e.stopPropagation()
         setRevealed((v) => !v)
       }}
-      className="cursor-pointer rounded-sm outline-none focus-visible:ring-2 focus-visible:ring-ring"
+      className="cursor-pointer rounded-sm [text-align:inherit] outline-none focus-visible:ring-2 focus-visible:ring-ring"
     >
       {revealed ? display : maskedContent}
     </button>

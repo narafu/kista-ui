@@ -54,7 +54,7 @@ export function KpiCard({ label, value, sub, hint, className, valueClassName, sk
         ) : value}
       </div>
       {sub && (
-        <div className="text-sm text-muted-foreground">
+        <div className="text-sm text-muted-foreground [overflow-wrap:anywhere]">
           {sub}
         </div>
       )}

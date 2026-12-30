@@ -16,6 +16,9 @@ import type { Account } from '@domains/account/model/types'
 // 금액 타일 글씨 크기 — 공용 KPI 타일 크기에서 모바일만 text-base로 낮춰 2열 타일 폭(360px에서 약 100px)에 금액이 들어가게 한다(더 길면 공용 클래스가 줄바꿈한다)
 const TILE_VALUE = cn(KPI_TILE_VALUE_CLASS, 'text-base')
 
+// 증권사 예수금은 통화별로 따로 보인다 — 원화를 달러로 환산해 섞으면 환율에 따라 달러 숫자가 흔들려 전략 기준(달러)과 비교하기 어렵다.
+const BROKER_DEPOSIT_HINT = '달러 예수금입니다. 원화 예수금이 있으면 달러로 환산하지 않고 아래에 따로 표시합니다. 토스증권은 매수가능금액 기준입니다.'
+
 interface Props {
   account: Account
 }
@@ -65,7 +68,14 @@ export function AccountSummaryCard({ account }: Props) {
           {!isMock && (
             <>
               <p className="col-span-2 mt-1 text-xs font-medium text-muted-foreground">증권사 기준</p>
-              <KpiCard label="예수금" value={<Amount value={broker?.deposit} currency="USD" />} valueClassName={TILE_VALUE} />
+              <KpiCard
+                label="예수금"
+                value={<Amount value={broker?.deposit} currency="USD" />}
+                // 0이거나 api가 아직 depositKrw를 내리지 않으면 원화 줄을 숨긴다
+                sub={broker?.depositKrw ? <Amount value={broker.depositKrw} currency="KRW" /> : undefined}
+                hint={BROKER_DEPOSIT_HINT}
+                valueClassName={TILE_VALUE}
+              />
               <KpiCard label="평가금" value={<Amount value={broker?.posEvalUsd} currency="USD" />} valueClassName={TILE_VALUE} />
               {portfolioQuery.isError && !portfolioQuery.data && <TotalsError message="증권사 잔고를 불러오지 못했습니다." onRetry={portfolioQuery.refetch} />}
             </>
