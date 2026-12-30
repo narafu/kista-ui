@@ -66,9 +66,12 @@ test.describe('api 없는 스모크', () => {
   // 이 화면은 zod를 싣는다 — zod의 eval 시험이 꺼져 있는지(instrumentation-client.ts)도 함께 본다
   test('승인 대기 화면은 CSP 위반 없이 그려진다', async ({ page }) => {
     const violations = await watchCspViolations(page)
+    // 토큰이 없어 서버는 내 정보를 부르지 않는다. 브라우저 조회를 승인 대기로 고정하지 않으면 401 로그아웃이 화면을 대시보드로 옮긴다
+    await page.route('**/api/auth/me', (route) => route.fulfill({ json: { id: 'e2e-pending', status: 'PENDING', role: 'USER' } }))
     await page.goto('/pending')
     await expect(page.getByRole('heading', { name: '승인 대기 중입니다' })).toBeVisible()
     await page.waitForLoadState('networkidle')
+    await expect(page).toHaveURL('/pending')
     expect(violations).toEqual([])
   })
 
