@@ -1,0 +1,26 @@
+name: Spec Drift
+
+# ui의 openapi.json이 kista-api main의 스펙 스냅샷(src/test/resources/openapi/spec-snapshot.json)과 같은지 매주 본다.
+# 다르면 api가 먼저 바뀐 것이다 — 고치는 방법은 scripts/spec-drift/run.mjs 머리말. 배포와 무관해 실패해도 아무것도 막지 않는다
+on:
+  schedule:
+    - cron: '30 0 * * 1' # 월요일 09:30 KST(dependabot PR이 열린 뒤)
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  spec-drift:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+
+      - name: Set up Node.js
+        uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: '26'
+
+      - name: Compare with kista-api spec snapshot
+        run: node scripts/spec-drift/run.mjs
