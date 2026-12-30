@@ -41,14 +41,17 @@ export default async function DashboardPage() {
     const previewOptions = (accountId: string) =>
       serverApi.queryOptions('get', '/api/accounts/{accountId}/trading-cycles/previews', { params: { path: { accountId } } })
     const accountIds = accounts?.items.map((a) => a.id) ?? []
-    const [, , , ...previewMaps] = await Promise.all([
+    const dailyTrades = serverApi.queryOptions('get', '/api/daily-trades', { params: { query: { from, to } } })
+    const cancel = (queryKey: readonly unknown[]) => () => void queryClient.cancelQueries({ queryKey })
+    // 미리보기와 나머지를 함께 받되 결과는 이름으로 받는다(목록 앞에 조회를 더해도 미리보기 자리가 밀리지 않게)
+    const [previewMaps] = await Promise.all([
+      // 미리보기 배치는 증권사 조회를 포함해 느릴 수 있다 — 상한을 넘으면 심지 않고 클라이언트가 전략별로 조회한다
+      Promise.all(accountIds.map((id) => withinSeedTimeout(queryClient.fetchQuery(previewOptions(id)), {}, cancel(previewOptions(id).queryKey)))),
       queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/trading-cycles')).catch(() => undefined),
       // DCA 오늘 판정의 기준인 서버 거래일
       queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/market/session')).catch(() => undefined),
       // 달력의 체결 — 달력과 같은 키다. 계좌가 없으면 달력도 조회하지 않는다
-      accountIds.length > 0 && withinSeedTimeout(queryClient.prefetchQuery(serverApi.queryOptions('get', '/api/daily-trades', { params: { query: { from, to } } })), undefined),
-      // 미리보기 배치는 증권사 조회를 포함해 느릴 수 있다 — 상한을 넘으면 심지 않고 클라이언트가 전략별로 조회한다
-      ...accountIds.map((id) => withinSeedTimeout(queryClient.fetchQuery(previewOptions(id)), {})),
+      accountIds.length > 0 && withinSeedTimeout(queryClient.prefetchQuery(dailyTrades), undefined, cancel(dailyTrades.queryKey)),
     ])
     accountIds.forEach((id, i) => {
       seedOrderPreviews(queryClient, serverApi, previewMaps[i])
