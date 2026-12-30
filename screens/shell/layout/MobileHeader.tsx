@@ -17,8 +17,7 @@ export function MobileHeader({ trailing }: Props) {
           alt=""
           width={28}
           height={28}
-          className="rounded-[6px] shadow-[0_2px_6px_rgba(143,68,48,.22)]"
-          style={{ height: 28, width: 28 }}
+          className="size-7 rounded-[6px] shadow-[0_2px_6px_rgba(143,68,48,.22)]"
         />
         <span className="font-extrabold text-lg tracking-wide text-brand-fg">KISTA</span>
       </Link>
