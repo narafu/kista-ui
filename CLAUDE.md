@@ -19,6 +19,7 @@ KISTA V2 — 증권사 API 기반 해외주식 자동 분할매매 **초대제 �
 @docs/agents/commands.md
 @docs/agents/architecture.md
 @docs/agents/constraints.md
+@docs/agents/code-rules.md
 
 ## 범위별 문서 (해당 디렉토리 작업 시 로드)
 
