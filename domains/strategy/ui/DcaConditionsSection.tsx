@@ -21,12 +21,13 @@ interface Props {
 const THRESHOLD_SUFFIX: Partial<Record<DcaIndicator, string>> = { AVG_PRICE: '%' }
 
 // 조건 풀이 — kista-api DcaCycleOrderStrategy.evaluate와 같은 비교식을 문장으로 보여준다
-// 평단가·이동평균은 전일 종가 기준, 평단가는 평단가 × (1 + n%)와 비교, RSI는 직전 거래일 값, 공포탐욕지수는 주문 시점 최신값
-function describeCondition(c: DcaConditionFormValue | undefined, operatorLabel: string): string | null {
+// 평단가·이동평균은 전일 종가 기준, 평단가는 평단가 × (1 + n%)와 비교, RSI는 직전 거래일 값
+// 공포탐욕지수는 시가(MOO) 주문이면 주문 시점 최신값, 종가(MOC) 주문이면 직전 미국 장 마감 뒤 값
+function describeCondition(c: DcaConditionFormValue | undefined, operatorLabel: string, orderType: DcaRuleFormValues['orderType']): string | null {
   if (!c) return null
   const close = '전일 종가'
   const rsiBase = '직전 거래일'
-  const fearGreed = '공포탐욕지수'
+  const fearGreed = `${orderType === 'MOC' ? '직전 미국 장 마감' : '주문 시점'} 공포탐욕지수`
   const blank = c.threshold == null || Number.isNaN(c.threshold)
   switch (c.indicator) {
     case 'AVG_PRICE': {
@@ -40,7 +41,7 @@ function describeCondition(c: DcaConditionFormValue | undefined, operatorLabel: 
     case 'RSI':
       return blank ? `${rsiBase} RSI(14)와 비교, 0~100 입력` : `${rsiBase} RSI(14)가 ${c.threshold} ${operatorLabel}일 때 주문`
     case 'FEAR_GREED':
-      return blank ? `주문 시점 ${fearGreed}와 비교, 0~100 입력` : `주문 시점 ${fearGreed}가 ${c.threshold} ${operatorLabel}일 때 주문`
+      return blank ? `${fearGreed}와 비교, 0~100 입력` : `${fearGreed}가 ${c.threshold} ${operatorLabel}일 때 주문`
   }
 }
 
@@ -49,6 +50,7 @@ export function DcaConditionsSection({ form, indicators, direction }: Props) {
   const indicatorLabel = (code: string) => dcaIndicatorLabel(code, labelOf('dcaIndicators', code))
   const { fields, append, remove } = useFieldArray({ control: form.control, name: 'conditions' })
   const conditions = form.watch('conditions')
+  const orderType = form.watch('orderType')
   const errorIdBase = useId()
   // 새 조건 기본값은 메타 첫 항목 — 메타가 비면 추가 버튼을 숨긴다
   const defaultIndicator = indicators[0] as DcaIndicator | undefined
@@ -71,7 +73,7 @@ export function DcaConditionsSection({ form, indicators, direction }: Props) {
           // 지표·연산자 오류(메타에 없는 코드 등)는 대응 입력이 없어 일반 문구로 표시
           const rowErrorMessage = rowError?.smaPeriod?.message ?? rowError?.threshold?.message ?? (rowError ? '조건 입력값을 확인하세요.' : undefined)
           const errorId = rowErrorMessage ? `${errorIdBase}-${i}` : undefined
-          const description = describeCondition(conditions[i], (meta.dcaOperators ?? []).find((o) => o.code === conditions[i]?.operator)?.label ?? '')
+          const description = describeCondition(conditions[i], (meta.dcaOperators ?? []).find((o) => o.code === conditions[i]?.operator)?.label ?? '', orderType)
           return (
             <div key={f.id}>
               <div className="flex items-center gap-2">
