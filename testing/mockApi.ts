@@ -29,6 +29,8 @@ export interface ApiRequest {
   params: Record<string, string>
   query: URLSearchParams
   body: unknown
+  // 호출한 쪽이 조회를 멈췄는지 볼 때 쓴다
+  signal: AbortSignal | null
 }
 
 type Reply<K extends ApiKey> = SuccessBody<K> | ApiErrorReply
@@ -82,7 +84,7 @@ export function mockApi(handlers: ApiHandlers) {
     for (const { match, handler } of routes) {
       const params = match(method, url.pathname)
       if (!params) continue
-      const request: ApiRequest = { method, path: url.pathname, params, query: url.searchParams, body }
+      const request: ApiRequest = { method, path: url.pathname, params, query: url.searchParams, body, signal: init?.signal ?? req?.signal ?? null }
       requests.push(request)
       const reply = typeof handler === 'function' ? await handler(request) : handler
       if (reply && typeof reply === 'object' && ERROR in reply) {

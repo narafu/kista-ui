@@ -123,6 +123,8 @@ describe('DashboardPage holiday prefetch', () => {
 
     expect(screen.getByTestId('dashboard-content')).toBeInTheDocument()
     expect(hydrated.state?.queries.some((q) => q.queryKey[1] === '/api/daily-trades')).toBe(false)
+    // 쓰지 않을 응답이라 조회를 멈춘다
+    expect(requests.find((r) => r.path === '/api/daily-trades')?.signal?.aborted).toBe(true)
   })
 
   it('still prefetches holidays for an unauthenticated visitor', async () => {
