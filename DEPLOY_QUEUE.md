@@ -1,6 +1,6 @@
 # kista-ui 배포 일정
 
-- 마지막 갱신: 2026-12-30 12:33 KST (맥북)
+- 마지막 갱신: 2026-12-30 14:35 KST (맥북)
 - 운영(origin/main): 82ee5abb
 - 여러 PC와 세션이 함께 고친다. 고치기 전에 반드시 최신본을 받는다(아래 "고치는 방법").
 - 계좌, 전략 ID, 운영 조회 결과, 고치지 않은 결함의 자세한 내용은 적지 않는다.
@@ -90,7 +90,7 @@ api 일정: kista-api 저장소에서 `git fetch origin && git show origin/docs/
 | 31 | #30과 api #27-4, #27-5 완료 뒤 #33, #35와 합쳐 push 한 번으로. 2027-01-26(화) 09:15 목표. api #27-4가 밀리면 함께 연기 | 예정 | feat/bulk-register-excluded-count (370d89bc, 원격에 있음. 그대로 병합 금지). 일괄 등록에서 빠진 거래 건수 안내. #26, #28과 같은 화면을 고쳐 최신 main으로 옮기고 다시 검증한 뒤 새 SHA를 적는다 | api #27-4 fix/user-facing-guards. 순서는 무관하지만 api가 나가야 안내가 보인다 | 맥북 |
 | 32 | 12-27(일) 11:07 api 반영 확인 뒤 바로. 11:20 목표. api #16-3이 밀리면 함께 연기 | 완료 | integration/1228-finance-yearly (a36f4e6a, 병합 7dcc7c79). 원본 feat/finance-yearly-full-year (34b58d4f, 그대로 병합 금지). 가계부 조회를 내년까지, 연간 조회를 올해도 12월 31일까지로 넓힌다. #2, #4, #4-1, #5가 나간 뒤 최신 main으로 옮겨 다시 검증하고 새 SHA를 적는다. **api를 되돌리면 이 ui도 이어서 되돌린다** | **api 먼저:** api #16-3 fix/finance-yearly-full-year (6fc57573d) | 아이맥 |
 | 33 | api #27-5 완료 뒤 #31, #35와 합쳐 push 한 번으로. 2027-01-26(화) 09:15 목표. api #27-5가 빠지면 이것도 뺀다 | 예정 | fix/dashboard-calendar-exclude-mock (d5196bb7, 원격에 있음. 그대로 병합 금지). 대시보드 주간 달력의 거래 표시를 실계좌 기준으로 맞춘다. 최신 main으로 옮기고 다시 검증한 뒤 새 SHA를 적는다 | **api 먼저:** api #27-5 fix/daily-trades-exclude-mock. 같은 날 api 직후에 낸다 | 맥북 |
-| 34 | api #8-2(12-30 14:17) 반영 확인 뒤 단독으로. 12-30(수) 14:35 목표. api #8-2가 밀리면 함께 연기 | 예정 | fix/dca-fear-greed-copy (57404fb7, 로컬. 그대로 병합 금지). 적립식 공포탐욕지수 조건의 기준 시점 안내를 주문 방식별로 나눈다. 고유 커밋만 최신 main으로 옮기고 새 SHA를 적는다. api를 되돌리면 이 문구도 되돌린다 | **api 먼저:** api #8-2 duet/fix/fear-greed-live-input | 맥북 |
+| 34 | api #8-2(12-30 14:17) 반영 확인 뒤 단독으로. 12-30(수) 14:35 목표. api #8-2가 밀리면 함께 연기 | 배포 중 | fix/dca-fear-greed-copy (57404fb7, 로컬. 그대로 병합 금지). 적립식 공포탐욕지수 조건의 기준 시점 안내를 주문 방식별로 나눈다. 고유 커밋만 최신 main으로 옮기고 새 SHA를 적는다. api를 되돌리면 이 문구도 되돌린다 | **api 먼저:** api #8-2 duet/fix/fear-greed-live-input | 맥북 |
 | 35 | api #27-4 완료 뒤 #31, #33과 합쳐 push 한 번으로. 2027-01-26(화) 09:15 목표. api #27-4가 밀리면 함께 연기 | 예정 | fix/inactive-account-copy (f684ba7c, 원격에 있음. 그대로 병합 금지). 관리자 비활성 계좌의 기준 문구를 고친다. 고유 커밋만 최신 main으로 옮기고 새 SHA를 적는다 | **api 먼저:** api #27-4 fix/user-facing-guards | 맥북 |
 | 36 | 12-26(토) #2, #4, #4-1, #5와 합쳐 push 한 번으로 | 완료 | fix/client-error-body-limits의 2e4c8357, 7c8f3acf만(HEAD 7c8f3acf를 그대로 병합하지 않는다). 오류 리포트 본문 상한과 API 요청 본문 처리 보완. 가운데 51c394d5(API 설명만 갱신)는 빼고 다음 스펙 갱신 때 다시 반영한다 | 없음 | 아이맥 |
 | 37 | 12-26(토) #2, #4, #4-1, #5, #36 완료 직후 단독으로. 맥북 #20보다 먼저. 11:00 목표 | 완료 | fix/caddy-request-body-limit (94e27347, 로컬). kista-ui 도메인의 요청 본문을 Caddy에서 2MB로 제한한다. Caddy 설정이 바뀌어 reconcile이 reload한다. 묶음 뒤 최신 main 위에 올려 낸다 | 없음 | 아이맥 |
