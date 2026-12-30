@@ -1,8 +1,9 @@
 'use client'
 
 import { type ReactNode } from 'react'
-import { useFieldArray, useFormContext, type Control } from 'react-hook-form'
+import { useFieldArray, useFormContext } from 'react-hook-form'
 import { $api } from '@shared/api/client'
+import type { operations } from '@shared/lib/api-types'
 import type { Strategy } from '@domains/strategy/model/types'
 import type { UseStrategyFormReturn } from '../model/strategyFormTypes'
 import type { StrategyFormValues } from '../model/strategyFormSchema'
@@ -16,6 +17,7 @@ import { useDcaRuleEditor } from '@domains/strategy/ui/useDcaRuleEditor'
 import { cashWarningOf } from '@domains/strategy/ui/StrategyValidationWarnings'
 
 type DcaValues = Extract<StrategyFormValues, { type: 'DCA' }>
+type SeedPreviewTicker = operations['seedPreview']['parameters']['query']['ticker']
 
 interface Props {
   accountId: string
@@ -31,11 +33,11 @@ interface Props {
 // 편집 화면은 브라우저 이력 한 칸을 쌓아 뒤로가기가 목록으로 돌아가게 한다(결정 7)
 export function DcaSection({ accountId, model, initial, header, footer }: Props) {
   const { form } = model
-  const { control, watch, setValue, getValues, formState: { errors: anyErrors } } = useFormContext<StrategyFormValues>()
-  const errors = anyErrors as Partial<Record<keyof DcaValues, { message?: string; root?: { message?: string } }>>
-  const { fields, append, update, remove } = useFieldArray({ control: control as unknown as Control<DcaValues>, name: 'rules' })
+  // 이 섹션은 DCA 유형일 때만 그려진다 — 폼을 DCA 가지의 값으로 읽는다
+  const { control, watch, setValue, getValues, formState: { errors } } = useFormContext<DcaValues>()
+  const { fields, append, update, remove } = useFieldArray({ control, name: 'rules' })
   const ruleEditor = useDcaRuleEditor({
-    ruleAt: (i) => (getValues() as DcaValues).rules[i],
+    ruleAt: (i) => getValues().rules[i],
     count: fields.length,
     add: append,
     update,
@@ -50,8 +52,8 @@ export function DcaSection({ accountId, model, initial, header, footer }: Props)
   const preview = $api.useQuery(
     'get',
     '/api/accounts/{accountId}/strategy-seed-preview',
-    // 폼 ticker는 string이고 생성 스키마는 종목 enum이다 — 서버가 허용값을 판정한다
-    { params: { path: { accountId }, query: { type: 'DCA', ticker: ticker as never } } },
+    // 폼 ticker는 메타의 허용 종목(string)이고 스펙은 종목 enum이다 — 서버가 허용값을 판정한다
+    { params: { path: { accountId }, query: { type: 'DCA', ticker: ticker as SeedPreviewTicker } } },
     { enabled: !initial && !!ticker && !model.hasValidationDerived, select: (d) => d.availableCash ?? null },
   )
   const previewCash = preview.data == null ? null : Math.max(0, preview.data)
