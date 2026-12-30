@@ -60,8 +60,7 @@ export function LoginPageContent({ approvalRequired }: { approvalRequired: boole
           alt=""
           width={56}
           height={56}
-          className="rounded-[12px] shadow-[0_4px_16px_rgba(143,68,48,.25)]"
-          style={{ height: 56, width: 56 }}
+          className="size-14 rounded-[12px] shadow-[0_4px_16px_rgba(143,68,48,.25)]"
         />
         <div className="text-center">
           <h1
