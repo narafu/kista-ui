@@ -30,7 +30,14 @@ const fontWeightSelector = { selector: 'Literal[value=/font-\\[\\d+\\]/], Templa
 const controlHeightSelector = { selector: "JSXOpeningElement[name.name=/^(Input|SecretInput|SelectTrigger|YearMonthSelect|YearSelect|KrwAmountField|CascadingCategorySelect)$/] > JSXAttribute[name.name='className'] Literal[value=/(^|\\s)h-\\d/]", message: '입력칸·선택 상자 높이는 size(form·compact)로 고른다(components/ui/control-size.ts).' }
 // 감싸지 않은 dynamic()은 코드를 못 받으면 화면 전체를 오류로 바꾼다
 const dynamicLoaderSelector = { selector: "CallExpression[callee.name='dynamic'][arguments.0.type=/FunctionExpression$/]", message: 'dynamic()에 로더를 그대로 넘기지 않는다 — 차트는 chartLoader(shared/ui/chart), 폼 다이얼로그는 lazyDialog(shared/ui)를 쓴다.' }
-const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors, controlHeightSelector, dynamicLoaderSelector] })
+// 타입 단언으로 검사를 끄지 않는다(docs/agents/code-rules.md "타입") — 이중 단언·never 단언은 어떤 모양이든 통과시켜 스펙·폼 타입이 바뀌어도 컴파일이 잡지 못한다
+const castSelectors = [
+  { selector: "TSAsExpression > TSAsExpression.expression[typeAnnotation.type='TSUnknownKeyword']", message: '`as unknown as`로 타입을 바꾸지 않는다 — 제네릭·타입 가드·경계 함수로 좁힌다(docs/agents/code-rules.md "타입").' },
+  { selector: "TSAsExpression[typeAnnotation.type='TSNeverKeyword']", message: '`as never`로 타입 검사를 끄지 않는다 — 받는 쪽 타입을 제네릭으로 열거나 경계 함수에서 스펙 타입으로 넘긴다(docs/agents/code-rules.md "타입").' },
+]
+// 고정 크기는 Tailwind 크기 유틸리티(size-11, h-8)로 쓴다 — 계산값(변수·식)은 그대로 둔다
+const fixedSizeStyleSelector = { selector: "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression > Property[key.name=/^(width|height|minWidth|minHeight|maxWidth|maxHeight)$/][value.type='Literal']", message: '고정 크기를 인라인 style로 주지 않는다 — size-*·h-*·w-* 유틸리티를 쓴다(docs/agents/code-rules.md "스타일").' }
+const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors, controlHeightSelector, dynamicLoaderSelector, ...castSelectors, fixedSizeStyleSelector] })
 const restrict = (...selectors) => restrictExact(...selectors, fontWeightSelector)
 
 // 범위 경계(03): app → screens → domains → shared. 도메인은 아래 표의 앞쪽 도메인만 import한다(순환 방지).
