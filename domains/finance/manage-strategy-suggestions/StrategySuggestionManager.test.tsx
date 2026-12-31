@@ -173,4 +173,52 @@ describe('StrategySuggestionManager', () => {
     finishUndo()
     await waitFor(() => expect(screen.getByLabelText('VR 삭제')).toBeEnabled())
   })
+
+  it('추가를 저장하는 동안 머리 버튼을 눌러도 칸을 닫지 않아, 거절되면 입력한 값이 남는다', async () => {
+    let reject = () => {}
+    mockApi({
+      'GET /api/auth/me': me() as never,
+      'PUT /api/settings/strategy-suggestions': (async () => {
+        await new Promise<void>((resolve) => { reject = resolve })
+        return apiError(400, { detail: '저장할 수 없습니다' })
+      }) as never,
+    })
+    const user = userEvent.setup()
+    renderApp(<StrategySuggestionManager />)
+    const toggle = await screen.findByRole('button', { name: '운용전략 추가' })
+    await user.click(toggle)
+    await user.type(screen.getByLabelText('운용전략 이름'), 'DCA{Enter}')
+    await waitFor(() => expect(screen.getByRole('button', { name: '추가' })).toBeDisabled())
+
+    await user.click(toggle)
+    expect(screen.getByLabelText('운용전략 이름')).toHaveValue('DCA')
+    expect(toggle).toHaveAttribute('aria-disabled', 'true')
+    // 잠긴 버튼은 눌러도 포커스를 가져가지 않는다 — 거절되면 바로 고친다
+    expect(screen.getByLabelText('운용전략 이름')).toHaveFocus()
+
+    reject()
+    await waitFor(() => expect(toggle).not.toHaveAttribute('aria-disabled', 'true'))
+    expect(screen.getByLabelText('운용전략 이름')).toHaveValue('DCA')
+    await user.click(toggle)
+    expect(screen.queryByLabelText('운용전략 이름')).not.toBeInTheDocument()
+  })
+
+  it('삭제를 저장하는 동안에도 머리 버튼으로 추가 칸을 열 수 있다', async () => {
+    let finishDelete = () => {}
+    mockApi({
+      'GET /api/auth/me': me() as never,
+      'PUT /api/settings/strategy-suggestions': (async () => { await new Promise<void>((resolve) => { finishDelete = resolve }) }) as never,
+    })
+    const user = userEvent.setup()
+    renderApp(<StrategySuggestionManager />)
+    await user.click(await screen.findByLabelText('VR 삭제'))
+    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toBeDisabled())
+
+    await user.click(screen.getByRole('button', { name: '운용전략 추가' }))
+    expect(screen.getByLabelText('운용전략 이름')).toHaveFocus()
+
+    finishDelete()
+    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toBeEnabled())
+    expect(screen.getByLabelText('운용전략 이름')).toBeInTheDocument()
+  })
 })
