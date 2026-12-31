@@ -84,7 +84,18 @@ export function StrategySuggestionManager() {
         title="운용전략"
         description="자산 등록 폼의 운용전략 추천 목록을 관리합니다."
         action={user && (
-          <Button ref={addButtonRef} type="button" variant="brand-soft" size="sm" className="gap-1.5" aria-expanded={adding} onClick={() => setAdding((v) => !v)}>
+          // 저장 중에는 열린 칸을 닫지 않는다(취소·Esc와 같다) — 거절됐을 때 고칠 값이 사라진다. 닫힌 칸은 열 수 있다
+          <Button
+            ref={addButtonRef}
+            type="button"
+            variant="brand-soft"
+            size="sm"
+            className="gap-1.5"
+            aria-expanded={adding}
+            disabled={saving && adding}
+            focusableWhenDisabled
+            onClick={() => setAdding((v) => !v)}
+          >
             <Plus className="size-3.5" />
             운용전략 추가
           </Button>
