@@ -54,7 +54,7 @@ export function YearSelect({ value, onValueChange, today, label = '기준 연도
               aria-pressed={year === value}
               onClick={() => pick(year)}
               className={cn(
-                'rounded px-2 py-2 text-sm tabular-nums transition-colors hover:bg-accent',
+                'whitespace-nowrap rounded px-1 py-2 text-sm tabular-nums transition-colors hover:bg-accent',
                 year === value && 'bg-brand-fg-soft text-background hover:bg-brand-fg-soft',
               )}
             >
