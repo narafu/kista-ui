@@ -30,13 +30,23 @@ const fontWeightSelector = { selector: 'Literal[value=/font-\\[\\d+\\]/], Templa
 const controlHeightSelector = { selector: "JSXOpeningElement[name.name=/^(Input|SecretInput|SelectTrigger|YearMonthSelect|YearSelect|KrwAmountField|CascadingCategorySelect)$/] > JSXAttribute[name.name='className'] Literal[value=/(^|\\s)h-\\d/]", message: '입력칸·선택 상자 높이는 size(form·compact)로 고른다(components/ui/control-size.ts).' }
 // 감싸지 않은 dynamic()은 코드를 못 받으면 화면 전체를 오류로 바꾼다
 const dynamicLoaderSelector = { selector: "CallExpression[callee.name='dynamic'][arguments.0.type=/FunctionExpression$/]", message: 'dynamic()에 로더를 그대로 넘기지 않는다 — 차트는 chartLoader(shared/ui/chart), 폼 다이얼로그는 lazyDialog(shared/ui)를 쓴다.' }
-// 타입 단언으로 검사를 끄지 않는다(docs/agents/code-rules.md "타입") — 이중 단언·never 단언은 어떤 모양이든 통과시켜 스펙·폼 타입이 바뀌어도 컴파일이 잡지 못한다
+// 타입 단언으로 검사를 끄지 않는다(docs/agents/code-rules.md "타입") — unknown·never 단언은 어떤 모양이든 통과시켜 스펙·폼 타입이 바뀌어도 컴파일이 잡지 못한다.
+// `x as unknown`을 변수에 담았다가 다시 단언하는 우회도 막으려고 unknown 단언은 하나만 있어도 막는다(unknown으로 넘기는 데는 단언이 필요 없다)
+const assertion = ':matches(TSAsExpression, TSTypeAssertion)'
 const castSelectors = [
-  { selector: "TSAsExpression > TSAsExpression.expression[typeAnnotation.type='TSUnknownKeyword']", message: '`as unknown as`로 타입을 바꾸지 않는다 — 제네릭·타입 가드·경계 함수로 좁힌다(docs/agents/code-rules.md "타입").' },
-  { selector: "TSAsExpression[typeAnnotation.type='TSNeverKeyword']", message: '`as never`로 타입 검사를 끄지 않는다 — 받는 쪽 타입을 제네릭으로 열거나 경계 함수에서 스펙 타입으로 넘긴다(docs/agents/code-rules.md "타입").' },
+  { selector: `${assertion}[typeAnnotation.type='TSUnknownKeyword']`, message: '`as unknown`(as unknown as …)으로 타입을 바꾸지 않는다 — 제네릭·타입 가드·경계 함수로 좁힌다(docs/agents/code-rules.md "타입").' },
+  { selector: `${assertion}[typeAnnotation.type='TSNeverKeyword'], ${assertion}[typeAnnotation.type='TSArrayType'][typeAnnotation.elementType.type='TSNeverKeyword']`, message: '`as never`로 타입 검사를 끄지 않는다 — 받는 쪽 타입을 제네릭으로 열거나 경계 함수에서 스펙 타입으로 넘긴다(docs/agents/code-rules.md "타입").' },
 ]
-// 고정 크기는 Tailwind 크기 유틸리티(size-11, h-8)로 쓴다 — 계산값(변수·식)은 그대로 둔다
-const fixedSizeStyleSelector = { selector: "JSXAttribute[name.name='style'] > JSXExpressionContainer > ObjectExpression > Property[key.name=/^(width|height|minWidth|minHeight|maxWidth|maxHeight)$/][value.type='Literal']", message: '고정 크기를 인라인 style로 주지 않는다 — size-*·h-*·w-* 유틸리티를 쓴다(docs/agents/code-rules.md "스타일").' }
+// 고정 크기는 Tailwind 크기 유틸리티(size-11, h-8)로 쓴다 — 변수·식·calc()처럼 계산하는 값은 그대로 둔다.
+// style 안의 객체 어디든(삼항·`as CSSProperties` 포함) 본다. 키는 이름·문자열 둘 다, 값은 숫자·길이 문자열·식 없는 템플릿·고정값끼리의 삼항
+const sizeKey = ':matches([key.name=/^(width|height|minWidth|minHeight|maxWidth|maxHeight)$/], [key.value=/^(width|height|min-?[wW]idth|min-?[hH]eight|max-?[wW]idth|max-?[hH]eight)$/])'
+const fixedLiteral = (v) => `[${v}.type='Literal']:matches([${v}.value=type(number)], [${v}.value=/^\\d+(\\.\\d+)?(px|rem|em|%)?$/])`
+const fixedSizeStyleSelector = {
+  selector: [
+    `JSXAttribute[name.name='style'] ObjectExpression > Property${sizeKey}:matches(${fixedLiteral('value')}, [value.type='TemplateLiteral'][value.expressions.length=0], [value.type='ConditionalExpression']${fixedLiteral('value.consequent')}${fixedLiteral('value.alternate')})`,
+  ].join(', '),
+  message: '고정 크기를 인라인 style로 주지 않는다 — size-*·h-*·w-* 유틸리티를 쓴다(docs/agents/code-rules.md "스타일").',
+}
 const restrictExact = (...selectors) => ({ 'no-restricted-syntax': ['error', ...selectors, controlHeightSelector, dynamicLoaderSelector, ...castSelectors, fixedSizeStyleSelector] })
 const restrict = (...selectors) => restrictExact(...selectors, fontWeightSelector)
 
