@@ -4,7 +4,7 @@
 
 ### 타입
 
-- `as unknown`, `as never`(`as never[]` 포함)로 타입 검사를 끄지 않는다(lint). `as unknown`은 하나만 있어도 막는다 — 변수에 담았다가 다시 단언하는 우회도 같다. 스펙이나 폼 타입이 바뀌어도 컴파일이 잡지 못한다. 대신 이렇게 좁힌다
+- `as unknown`, `as never`(`never[]`, `readonly never[]`, `Array<never>` 포함)로 타입 검사를 끄지 않는다(lint). `as unknown`은 하나만 있어도 막는다 — 변수에 담았다가 다시 단언하는 우회도 같다. 스펙이나 폼 타입이 바뀌어도 컴파일이 잡지 못한다. 대신 이렇게 좁힌다
   - 여러 폼이 쓰는 필드 묶음은 제네릭으로 연다 — `PrivacyOrderFields`는 `control: Control<T>`와 칸 이름 함수 `name(f) => FieldPath<T>`를 받는다
   - 판별 유니온 폼에서 한 가지만 그리는 섹션은 그 가지 타입으로 읽는다 — `DcaSection`의 `useFormContext<DcaValues>()`
   - `Object.fromEntries`처럼 키를 잃는 변환 대신 이름대로 옮긴다
@@ -15,7 +15,7 @@
 
 ### 스타일
 
-- 고정 크기를 인라인 `style`로 주지 않는다(lint). `size-11`, `h-8` 같은 유틸리티를 쓴다. 변수·식·`calc()`처럼 계산하는 값만 `style`에 둔다
+- 고정 크기를 인라인 `style`로 주지 않는다(lint). `size-11`, `h-8` 같은 유틸리티를 쓴다. 변수·식·`calc()`·`var()`처럼 계산하는 값만 `style`에 둔다(따옴표든 템플릿이든 같다)
 
 ### 비동기 정리
 

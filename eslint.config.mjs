@@ -35,15 +35,24 @@ const dynamicLoaderSelector = { selector: "CallExpression[callee.name='dynamic']
 const assertion = ':matches(TSAsExpression, TSTypeAssertion)'
 const castSelectors = [
   { selector: `${assertion}[typeAnnotation.type='TSUnknownKeyword']`, message: '`as unknown`(as unknown as …)으로 타입을 바꾸지 않는다 — 제네릭·타입 가드·경계 함수로 좁힌다(docs/agents/code-rules.md "타입").' },
-  { selector: `${assertion}[typeAnnotation.type='TSNeverKeyword'], ${assertion}[typeAnnotation.type='TSArrayType'][typeAnnotation.elementType.type='TSNeverKeyword']`, message: '`as never`로 타입 검사를 끄지 않는다 — 받는 쪽 타입을 제네릭으로 열거나 경계 함수에서 스펙 타입으로 넘긴다(docs/agents/code-rules.md "타입").' },
+  // never, never[], readonly never[], Array<never>, ReadonlyArray<never>
+  { selector: [
+    `${assertion}[typeAnnotation.type='TSNeverKeyword']`,
+    `${assertion} > TSArrayType.typeAnnotation[elementType.type='TSNeverKeyword']`,
+    `${assertion} > TSTypeOperator.typeAnnotation > TSArrayType[elementType.type='TSNeverKeyword']`,
+    `${assertion} > TSTypeReference.typeAnnotation[typeName.name=/^(Readonly)?Array$/][typeArguments.params.0.type='TSNeverKeyword']`,
+  ].join(', '), message: '`as never`로 타입 검사를 끄지 않는다 — 받는 쪽 타입을 제네릭으로 열거나 경계 함수에서 스펙 타입으로 넘긴다(docs/agents/code-rules.md "타입").' },
 ]
 // 고정 크기는 Tailwind 크기 유틸리티(size-11, h-8)로 쓴다 — 변수·식·calc()처럼 계산하는 값은 그대로 둔다.
-// style 안의 객체 어디든(삼항·`as CSSProperties` 포함) 본다. 키는 이름·문자열 둘 다, 값은 숫자·길이 문자열·식 없는 템플릿·고정값끼리의 삼항
+// style 안의 객체 어디든(삼항·`as CSSProperties` 포함) 본다. 키는 이름·문자열 둘 다, 값은 숫자·길이 문자열·식 없는 길이 템플릿·고정값끼리의 삼항.
+// 한쪽만 고정값인 삼항(open ? width : 0)은 계산값이라 둔다
 const sizeKey = ':matches([key.name=/^(width|height|minWidth|minHeight|maxWidth|maxHeight)$/], [key.value=/^(width|height|min-?[wW]idth|min-?[hH]eight|max-?[wW]idth|max-?[hH]eight)$/])'
-const fixedLiteral = (v) => `[${v}.type='Literal']:matches([${v}.value=type(number)], [${v}.value=/^\\d+(\\.\\d+)?(px|rem|em|%)?$/])`
+// 고정 길이: 숫자, 단위 붙은 숫자 문자열(px·rem·em·%·vh·vw·dvh 등). calc()·var()는 계산값이라 둔다
+const lengthRe = '/^\\d+(\\.\\d+)?(px|rem|em|%|vh|vw|dvh|dvw|svh|svw|lvh|lvw|ch)?$/'
+const fixedLiteral = (v) => `[${v}.type='Literal']:matches([${v}.value=type(number)], [${v}.value=${lengthRe}])`
 const fixedSizeStyleSelector = {
   selector: [
-    `JSXAttribute[name.name='style'] ObjectExpression > Property${sizeKey}:matches(${fixedLiteral('value')}, [value.type='TemplateLiteral'][value.expressions.length=0], [value.type='ConditionalExpression']${fixedLiteral('value.consequent')}${fixedLiteral('value.alternate')})`,
+    `JSXAttribute[name.name='style'] ObjectExpression > Property${sizeKey}:matches(${fixedLiteral('value')}, [value.type='TemplateLiteral'][value.expressions.length=0][value.quasis.0.value.cooked=${lengthRe}], [value.type='ConditionalExpression']${fixedLiteral('value.consequent')}${fixedLiteral('value.alternate')})`,
   ].join(', '),
   message: '고정 크기를 인라인 style로 주지 않는다 — size-*·h-*·w-* 유틸리티를 쓴다(docs/agents/code-rules.md "스타일").',
 }
