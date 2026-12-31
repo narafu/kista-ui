@@ -1,7 +1,8 @@
 import { screen, waitFor } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
-import { describe, expect, it } from 'vitest'
-import { mockApi } from '@testing/mockApi'
+import { toast } from 'sonner'
+import { describe, expect, it, vi } from 'vitest'
+import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { StrategySuggestionManager } from './StrategySuggestionManager'
 
@@ -19,32 +20,96 @@ describe('StrategySuggestionManager', () => {
   it('유저 정보 로딩 중에는 섹션 제목을 두고 로딩 상태를 표시한다', () => {
     setup()
     renderApp(<StrategySuggestionManager />)
-    expect(screen.getByRole('heading', { name: '운용전략 관리' })).toBeInTheDocument()
+    expect(screen.getByRole('heading', { name: '운용전략' })).toBeInTheDocument()
     expect(screen.getByText('불러오는 중…')).toBeInTheDocument()
   })
 
-  it('새 운용전략을 추가하면 목록만 저장한다', async () => {
+  it('새 운용전략을 추가하면 목록만 저장하고 추가 칸을 닫는다', async () => {
     const { requests } = setup()
     const user = userEvent.setup()
     renderApp(<StrategySuggestionManager />)
 
-    await user.type(await screen.findByLabelText('운용전략 추가'), 'DCA-PLUS')
-    await user.click(screen.getByLabelText('운용전략 추가 확정'))
+    const open = await screen.findByRole('button', { name: '운용전략 추가' })
+    await user.click(open)
+    await user.type(screen.getByLabelText('운용전략 이름'), 'DCA-PLUS{Enter}')
 
-    await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('운용전략을 추가했습니다'))
     expect(requests.find((r) => r.method === 'PUT')).toMatchObject({ path: '/api/settings/strategy-suggestions', body: { suggestions: ['VR', 'INFINITE', 'DCA-PLUS'] } })
+    await waitFor(() => expect(screen.queryByLabelText('운용전략 이름')).not.toBeInTheDocument())
+    expect(open).toHaveFocus()
   })
 
-  it('운용전략 삭제는 확인 다이얼로그를 거친 뒤 저장한다', async () => {
-    const { requests } = setup()
+  it('저장이 실패하면 입력한 값을 남겨 둔다', async () => {
+    mockApi({ 'GET /api/auth/me': me() as never, 'PUT /api/settings/strategy-suggestions': apiError(400, { detail: '저장할 수 없습니다' }) })
+    const user = userEvent.setup()
+    renderApp(<StrategySuggestionManager />)
+
+    await user.click(await screen.findByRole('button', { name: '운용전략 추가' }))
+    await user.type(screen.getByLabelText('운용전략 이름'), 'DCA{Enter}')
+
+    await waitFor(() => expect(toast.error).toHaveBeenCalledWith('저장할 수 없습니다'))
+    expect(screen.getByLabelText('운용전략 이름')).toHaveValue('DCA')
+  })
+
+  it('삭제는 확인 없이 저장하고, 실행 취소는 그 뒤에 바뀐 목록의 원래 자리에 값만 되돌린다', async () => {
+    let suggestions = ['VR', 'INFINITE', 'DCA']
+    const { requests } = mockApi({
+      'GET /api/auth/me': () => ({ strategySuggestions: suggestions }) as never,
+      'PUT /api/settings/strategy-suggestions': ((req: { body: { suggestions: string[] } }) => { suggestions = req.body.suggestions }) as never,
+    })
+    const puts = () => requests.filter((r) => r.method === 'PUT').map((r) => (r.body as { suggestions: string[] }).suggestions)
     const user = userEvent.setup()
     renderApp(<StrategySuggestionManager />)
 
     await user.click(await screen.findByLabelText('VR 삭제'))
-    expect(requests.some((r) => r.method === 'PUT')).toBe(false)
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('운용전략을 삭제했습니다', expect.anything()))
+    const undoVr = vi.mocked(toast.success).mock.calls.at(-1)?.[1]?.action as unknown as { onClick: () => void }
+    await waitFor(() => expect(screen.getByLabelText('DCA 삭제')).toBeEnabled())
+    await user.click(screen.getByLabelText('DCA 삭제'))
+    await waitFor(() => expect(screen.queryByLabelText('DCA 삭제')).not.toBeInTheDocument())
+    expect(puts()).toEqual([['INFINITE', 'DCA'], ['INFINITE']])
 
-    await user.click(await screen.findByRole('button', { name: '삭제' }))
-    await waitFor(() => expect(requests.some((r) => r.method === 'PUT')).toBe(true))
-    expect(requests.find((r) => r.method === 'PUT')?.body).toEqual({ suggestions: ['INFINITE'] })
+    undoVr.onClick()
+    await waitFor(() => expect(puts().at(-1)).toEqual(['VR', 'INFINITE']))
+  })
+
+  it('두 삭제를 잇달아 되돌려도 둘 다 살아난다', async () => {
+    let suggestions = ['VR', 'INFINITE', 'DCA']
+    mockApi({
+      'GET /api/auth/me': () => ({ strategySuggestions: suggestions }) as never,
+      'PUT /api/settings/strategy-suggestions': ((req: { body: { suggestions: string[] } }) => { suggestions = req.body.suggestions }) as never,
+    })
+    const user = userEvent.setup()
+    renderApp(<StrategySuggestionManager />)
+
+    const undos: Array<() => void> = []
+    for (const name of ['VR', 'INFINITE']) {
+      vi.mocked(toast.success).mockClear()
+      await waitFor(() => expect(screen.getByLabelText(`${name} 삭제`)).toBeEnabled())
+      await user.click(screen.getByLabelText(`${name} 삭제`))
+      await waitFor(() => expect(toast.success).toHaveBeenCalled())
+      undos.push((vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as { onClick: () => void }).onClick)
+    }
+    expect(suggestions).toEqual(['DCA'])
+
+    undos.forEach((undo) => undo())
+    await waitFor(() => expect([...suggestions].sort()).toEqual(['DCA', 'INFINITE', 'VR']))
+  })
+
+  it('삭제 뒤 재조회가 실패해도 실행 취소가 실제로 저장한다', async () => {
+    let calls = 0
+    const { requests } = mockApi({
+      'GET /api/auth/me': (() => (calls++ === 0 ? me() : apiError(500, { detail: '오류' }))) as never,
+      'PUT /api/settings/strategy-suggestions': undefined as never,
+    })
+    const user = userEvent.setup()
+    renderApp(<StrategySuggestionManager />)
+
+    await user.click(await screen.findByLabelText('VR 삭제'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('운용전략을 삭제했습니다', expect.anything()))
+    const undo = vi.mocked(toast.success).mock.calls.at(-1)?.[1]?.action as unknown as { onClick: () => void }
+    undo.onClick()
+
+    await waitFor(() => expect(requests.filter((r) => r.method === 'PUT').map((r) => r.body)).toEqual([{ suggestions: ['INFINITE'] }, { suggestions: ['VR', 'INFINITE'] }]))
   })
 })
