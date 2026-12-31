@@ -33,10 +33,14 @@ interface Props {
   category: FinanceCategory | null
   /** 관리자 전용 시스템 카테고리(`/api/admin/finance/categories`) — 그룹 공유 스위치가 없고 정렬순서 하한이 0이다 */
   system?: boolean
+  /** 생성 모드에서 미리 고를 상위 — 루트부터 부모까지의 id(대분류 행의 "하위 추가") */
+  initialParentPath?: string[]
+  /** 생성 성공 뒤 — 새 카테고리가 든 대분류 id(최상위로 만들었으면 undefined) */
+  onCreated?: (rootId: string | undefined) => void
 }
 
 // 그룹 스코프 카테고리와 관리자 시스템 카테고리가 겸용하는 추가·수정 대화상자 — 차이는 system 하나뿐이다
-export function CategoryFormDialog({ open, onClose, type, l1Categories, category, system = false }: Props) {
+export function CategoryFormDialog({ open, onClose, type, l1Categories, category, system = false, initialParentPath, onCreated }: Props) {
   const { labelOf } = useMeta()
   // 제목에 유형을 넣는다 — 다이얼로그만 보고도 어느 유형(자산·수입·소비·저축)에 추가하는지 알 수 있게
   const noun = `${labelOf('financeCategoryTypes', type)} ${system ? '공통 카테고리' : '카테고리'}`
@@ -48,7 +52,7 @@ export function CategoryFormDialog({ open, onClose, type, l1Categories, category
       title={`${noun} ${category ? '수정' : '추가'}`}
       description={category ? '이름과 정렬순서만 수정할 수 있습니다.' : createDescription}
     >
-      {(close) => <CategoryForm type={type} l1Categories={l1Categories} category={category} system={system} onDone={close} />}
+      {(close) => <CategoryForm type={type} l1Categories={l1Categories} category={category} system={system} initialParentPath={initialParentPath} onCreated={onCreated} onDone={close} />}
     </FormDialog>
   )
 }
@@ -72,11 +76,11 @@ function useCategoryMutation(system: boolean, category: FinanceCategory | null) 
   )
 }
 
-function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Props, 'open' | 'onClose' | 'system'> & { system: boolean; onDone: () => void }) {
+function CategoryForm({ type, l1Categories, category, system, initialParentPath = [], onCreated, onDone }: Omit<Props, 'open' | 'onClose' | 'system'> & { system: boolean; onDone: () => void }) {
   const mode = category ? 'edit' : 'create'
   // 계단식 부모 Select: 각 단에서 선택한 categoryId를 순서대로 담는다. 마지막 값이 실제
   // parentId — 선택한 노드에 children이 있으면 다음 단이 자동으로 추가돼 depth 제한이 없다.
-  const [selectedPath, setSelectedPath] = useState<string[]>([])
+  const [selectedPath, setSelectedPath] = useState<string[]>(initialParentPath)
   const cascadeLevels = useMemo(() => getCascadeLevels(l1Categories, selectedPath), [l1Categories, selectedPath])
   const parentId = selectedPath[selectedPath.length - 1] ?? NO_PARENT_VALUE
 
@@ -98,7 +102,10 @@ function CategoryForm({ type, l1Categories, category, system, onDone }: Omit<Pro
       return { body: payload, shareToGroup: mode === 'create' && !system && (shareForced || (shareToGroupAllowed && v.shareToGroup)) }
     },
     successMessage: mode === 'edit' ? '카테고리를 수정했습니다' : '카테고리를 추가했습니다',
-    onDone,
+    onDone: () => {
+      if (mode === 'create') onCreated?.(selectedPath[0])
+      onDone()
+    },
   })
 
   return (

@@ -4,6 +4,7 @@ import { useState } from 'react'
 import { Plus } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { $api } from '@shared/api/client'
+import { SettingsSectionHeader } from '@domains/finance/ui/SettingsSectionHeader'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
@@ -18,6 +19,10 @@ import type { FinanceCategory, FinanceCategoryType } from '@domains/finance/mode
 import { CategoryFormDialog } from './CategoryFormDialog'
 import { CategoryRow } from './CategoryRow'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
+import { Surface } from '@shared/ui/Surface'
+
+// 다이얼로그가 여는 대상 — 수정할 카테고리, 또는 새로 만들 자리(parentId가 있으면 그 대분류 아래)
+type FormTarget = { category: FinanceCategory } | { category: null; parentId?: string }
 
 // 4타입(ASSET/INCOME/EXPENSE/SAVING) 카테고리 트리를 사용자가 직접 생성·수정·삭제하는 화면.
 // 수입/지출/저축 탭 자체는 아직 미구현이지만 카테고리는 미리 만들어둘 수 있어야 해서 타입
@@ -31,7 +36,17 @@ export function CategoryManager() {
 
   // AccountManager와 동일한 조건부 마운트 패턴 — 열 때마다 다이얼로그가 새로 마운트되므로
   // key 트릭 없이도 내부 useState(name 등)가 매번 초기화된다.
-  const [formTarget, setFormTarget] = useState<FinanceCategory | 'new' | null>(null)
+  const [formTarget, setFormTarget] = useState<FormTarget | null>(null)
+  // 펼친 대분류 id — 기본은 접어 두어 대분류만 훑어볼 수 있게 한다
+  const [expandedIds, setExpandedIds] = useState<ReadonlySet<string>>(new Set())
+
+  function toggleExpand(id: string) {
+    setExpandedIds((prev) => {
+      const next = new Set(prev)
+      if (!next.delete(id)) next.add(id)
+      return next
+    })
+  }
 
   const deleteMutation = $api.useMutation('delete', '/api/finance/categories/{id}')
   const deletingIds = usePendingIds('delete', '/api/finance/categories/{id}')
@@ -46,7 +61,18 @@ export function CategoryManager() {
   }
 
   return (
-    <div className="space-y-4">
+    <Surface as="section" className="space-y-4">
+      <SettingsSectionHeader
+        title="카테고리"
+        description="자산·수입·소비·저축 카테고리를 관리합니다."
+        action={
+          <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setFormTarget({ category: null })}>
+            <Plus className="size-3.5" />
+            카테고리 추가
+          </Button>
+        }
+      />
+
       <SegmentedToggle
         aria-label="카테고리 유형"
         options={categoryTypeOptions(meta.financeCategoryTypes)}
@@ -55,13 +81,6 @@ export function CategoryManager() {
         className="grid w-full grid-cols-4 sm:w-96"
         itemClassName="text-sm"
       />
-
-      <div className="flex justify-end">
-        <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setFormTarget('new')}>
-          <Plus className="size-3.5" />
-          카테고리 추가
-        </Button>
-      </div>
 
       {isError && !categories ? (
         <SectionError frame="inset" message="카테고리를 불러오지 못했습니다." error={error} />
@@ -76,12 +95,15 @@ export function CategoryManager() {
               key={category.id}
               category={category}
               depth={0}
-              onEdit={setFormTarget}
+              onEdit={(target) => setFormTarget({ category: target })}
               onDelete={handleDelete}
               isDeletePending={(id) => deletingIds.has(id)}
               canShare={canShare}
               onToggleShare={(c) => shareToggle.toggle(c.id, !!c.groupId)}
               isSharePending={shareToggle.isPending}
+              expanded={expandedIds.has(category.id)}
+              onToggleExpand={() => toggleExpand(category.id)}
+              onAddChild={() => setFormTarget({ category: null, parentId: category.id })}
             />
           ))}
         </ul>
@@ -93,9 +115,12 @@ export function CategoryManager() {
           onClose={() => setFormTarget(null)}
           type={type}
           l1Categories={l1Categories}
-          category={formTarget === 'new' ? null : formTarget}
+          category={formTarget.category}
+          initialParentPath={formTarget.category === null && formTarget.parentId ? [formTarget.parentId] : undefined}
+          // 접힌 대분류 아래에 만들면 새 항목이 보이지 않는다 — 그 대분류를 펼친다
+          onCreated={(rootId) => { if (rootId) setExpandedIds((prev) => new Set(prev).add(rootId)) }}
         />
       )}
-    </div>
+    </Surface>
   )
 }

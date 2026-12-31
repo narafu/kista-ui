@@ -13,6 +13,12 @@ const accounts: FinanceAccount[] = [
   { id: 'acc-2', accountType: 'BANK', name: '국민은행', groupId: 'group-1' },
 ]
 
+// 필터·정렬은 계좌가 6개부터 보인다 — 필터 테스트는 보험 계좌로 수를 채운다
+const manyAccounts: FinanceAccount[] = [
+  ...accounts,
+  ...[1, 2, 3].map((n): FinanceAccount => ({ id: `ins-${n}`, accountType: 'INSURANCE', name: `보험${n}` })),
+]
+
 function setup(canShare = true, handlers: Parameters<typeof mockApi>[0] = {}) {
   return mockApi({
     'GET /api/finance/accounts': { items: accounts },
@@ -205,9 +211,17 @@ describe('AccountManager', () => {
     expect(secondShare).toBeEnabled()
   })
 
+  it('계좌가 적으면 필터·정렬을 두지 않고, 유형 제목에 개수를 붙인다', async () => {
+    setup()
+    await renderManager()
+
+    expect(screen.queryByRole('combobox')).not.toBeInTheDocument()
+    expect(screen.getByText('증권사')).toHaveTextContent('증권사 2')
+  })
+
   it('계좌 유형 필터를 적용하면 목록이 좁혀진다', async () => {
     const user = userEvent.setup()
-    setup()
+    setup(true, { 'GET /api/finance/accounts': { items: manyAccounts } })
     await renderManager()
 
     await user.click(screen.getByRole('combobox', { name: '계좌 유형 필터' }))
@@ -220,12 +234,12 @@ describe('AccountManager', () => {
 
   it('이름순 정렬을 적용하면 유형 그룹 내부 순서가 가나다순으로 바뀐다', async () => {
     const user = userEvent.setup()
-    setup()
+    setup(true, { 'GET /api/finance/accounts': { items: manyAccounts } })
     await renderManager()
 
     // 유형별로 묶여 표시된다(meta.financeAccountTypes 순서: 증권사 -> 은행) — 기본(등록순)은
     // 그룹 내부에서 서버 응답 순서(삼성증권 -> 미래에셋증권) 그대로.
-    const namesInOrder = () => screen.getAllByRole('listitem').map((li) => (li.textContent?.includes('국민은행')
+    const namesInOrder = () => screen.getAllByRole('listitem').filter((li) => !li.textContent?.includes('보험')).map((li) => (li.textContent?.includes('국민은행')
       ? '국민은행'
       : li.textContent?.includes('미래에셋증권')
         ? '미래에셋증권'
@@ -256,7 +270,7 @@ describe('AccountManager', () => {
 
   it('모르는 유형·정렬은 기본값으로 읽는다', async () => {
     window.history.replaceState(null, '', '/finance/settings?accType=x&accSort=x')
-    setup()
+    setup(true, { 'GET /api/finance/accounts': { items: manyAccounts } })
     await renderManager()
 
     expect(screen.getByText('국민은행')).toBeInTheDocument()
