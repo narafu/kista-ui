@@ -30,7 +30,7 @@ interface CommonProps {
   cancelLabel?: string
   /** 기본값은 `confirmLabel + " 중…"` */
   pendingLabel?: string
-  /** 확인 버튼 색. 삭제·연결 해제처럼 되돌릴 수 없는 동작이 기본이라 아닌 경우만 false */
+  /** 확인 버튼 색. 삭제·연결 해제처럼 없애는 동작이 기본이라 아닌 경우(승인·재설정·투자금 추가·인출처럼 고른 동작을 마무리하는 확인)는 false */
   destructive?: boolean
   /** 주면 이 문자열을 그대로 입력해야 확인 버튼이 열린다 */
   typeToConfirm?: string
