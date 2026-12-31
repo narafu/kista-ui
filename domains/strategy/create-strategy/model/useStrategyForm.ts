@@ -182,7 +182,6 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
   }
 
   // 서버 검증 — 바디는 제출 바디 그대로. 단 예수금을 고칠 수 있는 수정은 손대지 않아도 예수금을 싣는다(빼면 서버가 가용 예수금·최소 투자금을 주지 않는다). DCA 수정(규칙 재설정)은 검증하지 않는다
-  const dcaRuleCount = values.type === 'DCA' ? values.rules.length : 0
   const validation = useStrategyValidationQuery<ValidationBody>(
     initial ? { kind: 'update', strategyId: initial.id } : { kind: 'create', accountId },
     submission && submission.kind !== 'dca-config' ? submission.body : null,
@@ -264,7 +263,7 @@ export function useStrategyForm({ accountId, broker, initial, onSuccess }: UseSt
 
   const untouchedLocal = revealed || isDca ? null : computeSubmitDisabled({ ...guardInput, revealInputReasons: false })
   const { submitDisabled, shownDisabled, fieldReasons } = resolveSubmitReason({
-    revealed, isDca, isVr, isEdit: !!initial, dcaRuleCount,
+    revealed, isDca, isVr, isEdit: !!initial,
     fieldErrors, preSubmitDisabled, untouchedLocal,
   })
   const submitDisabledReason = shownDisabled?.message ?? resolverValidationReason
