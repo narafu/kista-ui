@@ -37,7 +37,8 @@ export function useClearServerErrorsOn<TInput extends FieldValues>(
 }
 
 export interface MutationLike<TPayload> {
-  mutate(payload: TPayload, options: { onSuccess: () => void; onError: (err: unknown) => void }): void
+  // 속성 문법으로 둔다 — 메서드 문법은 인자를 양방향으로 비교해 필드가 모자란 payload도 통과시킨다
+  mutate: (payload: TPayload, options: { onSuccess: () => void; onError: (err: unknown) => void }) => void
   isPending: boolean
 }
 
