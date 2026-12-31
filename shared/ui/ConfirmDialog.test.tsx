@@ -2,6 +2,7 @@ import { act, render, screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { useState } from 'react'
 import { describe, expect, it, vi } from 'vitest'
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog'
 import { ConfirmDialog } from './ConfirmDialog'
 
 type Mutate = (v: string, o?: { onSuccess?: () => void }) => void
@@ -101,5 +102,19 @@ describe('ConfirmDialog', () => {
     expect(confirm).toBeDisabled()
     await userEvent.click(confirm)
     expect(mutate).toHaveBeenCalledTimes(1)
+  })
+
+  // 투자금 추가·인출처럼 다이얼로그 안에서 연 확인창도 배경으로 뒤 시트를 덮는다 — Base UI는 겹친 창의 배경을 기본으로 그리지 않는다
+  it('다이얼로그 안에서 열어도 배경을 그린다', () => {
+    render(
+      <Dialog open>
+        <DialogContent>
+          <DialogTitle>바깥</DialogTitle>
+          <ConfirmDialog open onOpenChange={vi.fn()} title="t" description="d" onConfirm={vi.fn()} pending={false} />
+        </DialogContent>
+      </Dialog>,
+    )
+    expect(screen.getByRole('alertdialog')).toBeInTheDocument()
+    expect(document.querySelector('[data-slot="alert-dialog-overlay"]')).toBeInTheDocument()
   })
 })

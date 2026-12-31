@@ -158,6 +158,8 @@ export function CapitalForm({ kind, strategy, currency, onDone }: Props) {
           : <>{summary}을(를) {c.confirmVerb}. {timing}부터 반영되며, 이 작업은 되돌릴 수 없습니다.</>}
         confirmLabel={`${c.action} 확정`}
         pendingLabel={`${c.action} 중…`}
+        // 사용자가 고른 동작을 마무리하는 버튼이라 기본 색으로 둔다 — 파괴적 색(옅은 빨강)이면 뒤 시트의 [추가]·[인출]보다 약해 보인다
+        destructive={false}
         onConfirm={() => form.submit()}
         // 성공 뒤 폼이 닫히는 동안에도 잠근다 — 뒤로 가기와 닫힘 애니메이션 사이에 다시 누르면 한 번 더 나간다
         pending={form.isPending || done}

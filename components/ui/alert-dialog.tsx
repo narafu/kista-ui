@@ -22,6 +22,9 @@ function AlertDialogPortal({ ...props }: AlertDialogPrimitive.Portal.Props) {
   )
 }
 
+// 확인창은 다이얼로그 안(투자금 추가·인출 시트)에서도 열린다. Base UI는 겹친 창의 배경을 기본으로 그리지 않아
+// 뒤 시트가 밝게 남고 그 버튼을 또 누르게 되므로 forceRender로 늘 그린다 — 배경이 뒤 시트를 덮어 누름도 막는다.
+// 라이트 모드는 일반 다이얼로그(10%)보다 진하게 덮어 확인창이 떠 있다는 것이 한눈에 보이게 한다
 function AlertDialogOverlay({
   className,
   ...props
@@ -29,8 +32,9 @@ function AlertDialogOverlay({
   return (
     <AlertDialogPrimitive.Backdrop
       data-slot="alert-dialog-overlay"
+      forceRender
       className={cn(
-        "fixed inset-0 isolate z-50 bg-black/10 dark:bg-black/50 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
+        "fixed inset-0 isolate z-50 bg-black/30 dark:bg-black/50 duration-100 supports-backdrop-filter:backdrop-blur-xs data-open:animate-in data-open:fade-in-0 data-closed:animate-out data-closed:fade-out-0",
         className
       )}
       {...props}
@@ -52,8 +56,9 @@ function AlertDialogContent({
         data-slot="alert-dialog-content"
         data-size={size}
         className={cn(
-          // 모바일(sm 미만)은 화면 아래에서 올라오는 시트로, 버튼이 엄지 닿는 곳에 오게 한다. sm 이상은 가운데 다이얼로그
-          "group/alert-dialog-content fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full gap-4 overflow-y-auto rounded-t-2xl bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-popover-foreground ring-1 ring-foreground/10 duration-150 outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-8 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-8 sm:inset-x-auto sm:bottom-auto sm:max-h-none sm:overflow-visible sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:pb-4 sm:duration-100 sm:data-open:slide-in-from-bottom-0 sm:data-open:zoom-in-95 sm:data-closed:slide-out-to-bottom-0 sm:data-closed:zoom-out-95 data-[size=default]:sm:max-w-sm data-[size=sm]:sm:max-w-xs",
+          // 모바일(sm 미만)은 화면 아래에서 올라오는 시트로, 버튼이 엄지 닿는 곳에 오게 한다. sm 이상은 가운데 다이얼로그.
+          // 위로 드리운 그림자는 같은 bg-popover 시트 위에 떠도 경계가 보이게 한다
+          "group/alert-dialog-content fixed inset-x-0 bottom-0 z-50 grid max-h-[90dvh] w-full gap-4 overflow-y-auto rounded-t-2xl bg-popover p-4 pb-[max(1rem,env(safe-area-inset-bottom))] text-popover-foreground shadow-[0_-8px_32px_rgb(0_0_0/0.35)] ring-1 ring-foreground/15 sm:shadow-lg duration-150 outline-none data-open:animate-in data-open:fade-in-0 data-open:slide-in-from-bottom-8 data-closed:animate-out data-closed:fade-out-0 data-closed:slide-out-to-bottom-8 sm:inset-x-auto sm:bottom-auto sm:max-h-none sm:overflow-visible sm:top-1/2 sm:left-1/2 sm:-translate-x-1/2 sm:-translate-y-1/2 sm:rounded-xl sm:pb-4 sm:duration-100 sm:data-open:slide-in-from-bottom-0 sm:data-open:zoom-in-95 sm:data-closed:slide-out-to-bottom-0 sm:data-closed:zoom-out-95 data-[size=default]:sm:max-w-sm data-[size=sm]:sm:max-w-xs",
           className
         )}
         {...props}
