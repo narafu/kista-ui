@@ -4,6 +4,7 @@ import { useEffect, useRef, useState } from 'react'
 import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
+import { focusIfLost } from '@shared/ui/focusIfLost'
 import { IconButton } from '@shared/ui/IconButton'
 
 interface AddFormProps {
@@ -100,19 +101,35 @@ interface Props extends AddFormProps {
 // 강제할 이유가 없다. disabled면 추가·삭제를 잠근다 — 저장 중 연속 클릭이 서로를 덮어쓰지 않게.
 export function SuggestionListEditor({ adding, onDelete, ...form }: Props) {
   const { label, values, disabled } = form
+  const listRef = useRef<HTMLUListElement>(null)
+  // 지운 값은 버튼째 사라진다 — 포커스가 body로 빠졌으면 목록으로 옮긴다
+  const deletingRef = useRef<string>(undefined)
+  useEffect(() => {
+    if (deletingRef.current === undefined || values.includes(deletingRef.current)) return
+    deletingRef.current = undefined
+    focusIfLost(listRef.current)
+  }, [values])
+
+  function handleDelete(value: string) {
+    if (disabled) return
+    deletingRef.current = value
+    onDelete(value)
+  }
+
   return (
     <div className="space-y-3">
       {adding && <AddForm {...form} />}
-      <ul aria-label={`${label} 목록`} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      <ul ref={listRef} tabIndex={-1} aria-label={`${label} 목록`} className="m-0 flex list-none flex-wrap gap-2 p-0 outline-none">
         {values.length === 0 && <li className="text-xs text-muted-foreground">등록된 값이 없습니다.</li>}
         {values.map((value) => (
           <li key={value} className="inline-flex items-center rounded-full bg-muted py-1.5 pl-3 text-sm font-medium">
             {value}
             <IconButton
               aria-label={`${value} 삭제`}
-              onClick={() => onDelete(value)}
-              disabled={disabled}
-              className="-my-2.5 -ml-1 rounded-full hover:bg-transparent hover:text-destructive"
+              onClick={() => handleDelete(value)}
+              // native disabled면 누른 버튼이 저장 중 포커스를 잃어, 거절돼도 돌아오지 못한다
+              aria-disabled={disabled}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:text-muted-foreground -my-2.5 -ml-1 rounded-full hover:bg-transparent hover:text-destructive"
             >
               <X className="size-3.5" />
             </IconButton>

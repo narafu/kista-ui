@@ -1,6 +1,6 @@
 'use client'
 
-import { useRef, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { useIsMutating, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
@@ -11,6 +11,7 @@ import { SettingsSectionHeader } from '@domains/finance/ui/SettingsSectionHeader
 import { SuggestionListEditor } from '@domains/finance/ui/SuggestionListEditor'
 import { Surface } from '@shared/ui/Surface'
 import { LoadingRow } from '@shared/ui/LoadingRow'
+import { focusIfLost } from '@shared/ui/focusIfLost'
 import { SectionError } from '@shared/ui/SectionError'
 import { toastUndoableDelete } from '@shared/ui/undoableDelete'
 import { STRATEGY_SUGGESTION_MAX_COUNT, STRATEGY_SUGGESTION_MAX_LENGTH } from '@domains/finance/model/inputLimits'
@@ -44,6 +45,13 @@ export function StrategySuggestionManager() {
   const [adding, setAdding] = useState(false)
   const addButtonRef = useRef<HTMLButtonElement>(null)
 
+  // 칸이 사라지며 포커스를 잃었을 때만 여는 버튼으로 돌린다 — 저장하는 사이 다른 칸으로 옮긴 사용자의 포커스는 빼앗지 않는다
+  const wasAdding = useRef(false)
+  useEffect(() => {
+    if (wasAdding.current && !adding) focusIfLost(addButtonRef.current)
+    wasAdding.current = adding
+  }, [adding])
+
   const strategySuggestions = user?.strategySuggestions ?? DEFAULT_STRATEGY_SUGGESTIONS
 
   function update(change: (current: string[]) => string[]) {
@@ -55,17 +63,12 @@ export function StrategySuggestionManager() {
     })
   }
 
-  function closeForm() {
-    setAdding(false)
-    addButtonRef.current?.focus()
-  }
-
   // 실패 토스트는 전역 MutationCache가 띄운다
   function handleAdd(value: string) {
     // 기다리는 동안 앞선 실행 취소가 같은 값을 되살렸을 수 있다
     update((current) => (current.includes(value) ? current : [...current, value])).then(() => {
       toast.success('운용전략을 추가했습니다')
-      closeForm()
+      setAdding(false)
     }, () => {})
   }
 
@@ -109,7 +112,7 @@ export function StrategySuggestionManager() {
           values={strategySuggestions}
           adding={adding}
           onAdd={handleAdd}
-          onCancel={closeForm}
+          onCancel={() => setAdding(false)}
           onDelete={handleDelete}
           maxLength={STRATEGY_SUGGESTION_MAX_LENGTH}
           maxCount={STRATEGY_SUGGESTION_MAX_COUNT}

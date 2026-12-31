@@ -64,7 +64,7 @@ describe('StrategySuggestionManager', () => {
     await user.click(await screen.findByLabelText('VR 삭제'))
     await waitFor(() => expect(toast.success).toHaveBeenCalledWith('운용전략을 삭제했습니다', expect.anything()))
     const undoVr = vi.mocked(toast.success).mock.calls.at(-1)?.[1]?.action as unknown as { onClick: () => void }
-    await waitFor(() => expect(screen.getByLabelText('DCA 삭제')).toBeEnabled())
+    await waitFor(() => expect(screen.getByLabelText('DCA 삭제')).not.toHaveAttribute('aria-disabled', 'true'))
     await user.click(screen.getByLabelText('DCA 삭제'))
     await waitFor(() => expect(screen.queryByLabelText('DCA 삭제')).not.toBeInTheDocument())
     expect(puts()).toEqual([['INFINITE', 'DCA'], ['INFINITE']])
@@ -85,7 +85,7 @@ describe('StrategySuggestionManager', () => {
     const undos: Array<() => void> = []
     for (const name of ['VR', 'INFINITE']) {
       vi.mocked(toast.success).mockClear()
-      await waitFor(() => expect(screen.getByLabelText(`${name} 삭제`)).toBeEnabled())
+      await waitFor(() => expect(screen.getByLabelText(`${name} 삭제`)).not.toHaveAttribute('aria-disabled', 'true'))
       await user.click(screen.getByLabelText(`${name} 삭제`))
       await waitFor(() => expect(toast.success).toHaveBeenCalled())
       undos.push((vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as { onClick: () => void }).onClick)
@@ -167,11 +167,11 @@ describe('StrategySuggestionManager', () => {
     renderApp(<StrategySuggestionManager />, { queryClient })
     await user.click(await screen.findByRole('button', { name: '운용전략 추가' }))
     undo.onClick()
-    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toBeDisabled())
+    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toHaveAttribute('aria-disabled', 'true'))
     expect(screen.getByRole('button', { name: '추가' })).toBeDisabled()
 
     finishUndo()
-    await waitFor(() => expect(screen.getByLabelText('VR 삭제')).toBeEnabled())
+    await waitFor(() => expect(screen.getByLabelText('VR 삭제')).not.toHaveAttribute('aria-disabled', 'true'))
   })
 
   it('추가를 저장하는 동안 머리 버튼을 눌러도 칸을 닫지 않아, 거절되면 입력한 값이 남는다', async () => {
@@ -212,13 +212,62 @@ describe('StrategySuggestionManager', () => {
     const user = userEvent.setup()
     renderApp(<StrategySuggestionManager />)
     await user.click(await screen.findByLabelText('VR 삭제'))
-    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toBeDisabled())
+    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toHaveAttribute('aria-disabled', 'true'))
 
     await user.click(screen.getByRole('button', { name: '운용전략 추가' }))
     expect(screen.getByLabelText('운용전략 이름')).toHaveFocus()
 
     finishDelete()
-    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toBeEnabled())
+    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).not.toHaveAttribute('aria-disabled', 'true'))
     expect(screen.getByLabelText('운용전략 이름')).toBeInTheDocument()
+  })
+
+  describe('추가 칸을 닫을 때의 포커스', () => {
+    async function submitHeldAdd() {
+      let finish = () => {}
+      mockApi({
+        'GET /api/auth/me': me() as never,
+        'PUT /api/settings/strategy-suggestions': (async () => { await new Promise<void>((resolve) => { finish = resolve }) }) as never,
+      })
+      const user = userEvent.setup()
+      renderApp(<><StrategySuggestionManager /><input aria-label="다른 칸" /></>)
+      const toggle = await screen.findByRole('button', { name: '운용전략 추가' })
+      await user.click(toggle)
+      await user.type(screen.getByLabelText('운용전략 이름'), 'DCA{Enter}')
+      await waitFor(() => expect(screen.getByRole('button', { name: '추가' })).toBeDisabled())
+      return { user, toggle, finish: () => finish() }
+    }
+    const closed = () => waitFor(() => expect(screen.queryByLabelText('운용전략 이름')).not.toBeInTheDocument())
+
+    it('저장하는 사이 다른 칸으로 옮겼으면 빼앗지 않는다', async () => {
+      const { user, finish } = await submitHeldAdd()
+      await user.click(screen.getByLabelText('다른 칸'))
+      finish()
+      await closed()
+      expect(screen.getByLabelText('다른 칸')).toHaveFocus()
+    })
+
+    it('저장하는 사이 빈 곳을 눌러 포커스가 없으면 머리 버튼으로 돌린다', async () => {
+      const { user, toggle, finish } = await submitHeldAdd()
+      await user.click(document.body)
+      expect(document.body).toHaveFocus()
+      finish()
+      await closed()
+      expect(toggle).toHaveFocus()
+    })
+
+    it.each([
+      ['Esc', (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Escape}')],
+      ['취소', (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: '취소' }))],
+    ])('%s로 닫으면 머리 버튼으로 돌린다', async (_name, close) => {
+      setup()
+      const user = userEvent.setup()
+      renderApp(<StrategySuggestionManager />)
+      const toggle = await screen.findByRole('button', { name: '운용전략 추가' })
+      await user.click(toggle)
+      await close(user)
+      await closed()
+      expect(toggle).toHaveFocus()
+    })
   })
 })

@@ -90,6 +90,38 @@ describe('SuggestionListEditor', () => {
     expect(onCancel).toHaveBeenCalledOnce()
   })
 
+  it('삭제를 저장하는 동안 누른 버튼이 포커스를 지키고 다시 눌러도 요청하지 않는다', async () => {
+    const user = userEvent.setup()
+    const onDelete = vi.fn()
+    const props = { ...base, adding: false, onDelete, values: ['토스증권', '카카오뱅크'] }
+    const { rerender } = render(<SuggestionListEditor {...props} />)
+    const remove = screen.getByLabelText('토스증권 삭제')
+    await user.click(remove)
+    rerender(<SuggestionListEditor {...props} disabled />)
+
+    expect(remove).toHaveFocus()
+    expect(remove).toHaveAttribute('aria-disabled', 'true')
+    await user.keyboard('{Enter}')
+    await user.click(remove)
+    expect(onDelete).toHaveBeenCalledExactlyOnceWith('토스증권')
+  })
+
+  it('지운 값이 사라지면 포커스를 목록으로 옮기고, 그새 다른 곳으로 옮겼으면 그대로 둔다', async () => {
+    const user = userEvent.setup()
+    const props = { ...base, adding: false }
+    const view = (values: string[]) => <><SuggestionListEditor {...props} values={values} /><input aria-label="다른 칸" /></>
+    const { rerender } = render(view(['가', '나', '다']))
+
+    await user.click(screen.getByLabelText('가 삭제'))
+    rerender(view(['나', '다']))
+    expect(screen.getByRole('list', { name: '기관 목록' })).toHaveFocus()
+
+    await user.click(screen.getByLabelText('나 삭제'))
+    await user.click(screen.getByLabelText('다른 칸'))
+    rerender(view(['다']))
+    expect(screen.getByLabelText('다른 칸')).toHaveFocus()
+  })
+
   it('입력 칸은 글자 수 상한을 둔다', () => {
     render(<SuggestionListEditor {...base} values={[]} />)
     expect(screen.getByLabelText('기관 이름')).toHaveAttribute('maxlength', '30')

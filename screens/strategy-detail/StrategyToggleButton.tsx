@@ -5,7 +5,7 @@ import { Button } from '@/components/ui/button'
 import type { Strategy } from '@domains/strategy/model/types'
 import { ConfirmDialog, type ConfirmMutation } from '@shared/ui/ConfirmDialog'
 import { blockTriggerWhile } from '@shared/ui/blockTriggerWhile'
-import { focusIfLost } from './focusIfLost'
+import { focusIfLost } from '@shared/ui/focusIfLost'
 
 interface Props {
   strategy: Strategy
