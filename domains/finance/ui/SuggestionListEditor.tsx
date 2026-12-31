@@ -44,6 +44,8 @@ function AddForm({ id, label, values, onAdd, onCancel, maxLength, maxCount, disa
       return
     }
     setInputError(undefined)
+    // "추가" 버튼은 저장 중 잠기며 포커스를 잃는다 — 거절되면 바로 고칠 수 있게 칸으로 돌려 둔다
+    inputRef.current?.focus()
     onAdd(parsed)
   }
 
@@ -53,7 +55,7 @@ function AddForm({ id, label, values, onAdd, onCancel, maxLength, maxCount, disa
         <Input
           id={`${id}-add`}
           size="compact"
-          className="max-w-xs"
+          className="max-w-xs read-only:cursor-not-allowed read-only:bg-input/50 read-only:opacity-50 dark:read-only:bg-input/80"
           ref={inputRef}
           value={raw}
           maxLength={maxLength}
@@ -61,7 +63,8 @@ function AddForm({ id, label, values, onAdd, onCancel, maxLength, maxCount, disa
           aria-label={`${label} 이름`}
           aria-invalid={Boolean(inputError)}
           aria-describedby={inputError ? errorId : undefined}
-          disabled={disabled}
+          // disabled로 잠그면 포커스를 받지 못하거나 잃는다
+          readOnly={disabled}
           onChange={(event) => {
             setRaw(event.target.value)
             setInputError(undefined)
@@ -73,7 +76,8 @@ function AddForm({ id, label, values, onAdd, onCancel, maxLength, maxCount, disa
               event.preventDefault()
               addValue()
             }
-            if (event.key === 'Escape') onCancel()
+            // 저장 중에는 취소 버튼처럼 잠근다 — 닫으면 거절됐을 때 고칠 값이 사라진다
+            if (event.key === 'Escape' && !disabled) onCancel()
           }}
         />
         <Button type="button" size="lg" onClick={addValue} disabled={disabled}>추가</Button>

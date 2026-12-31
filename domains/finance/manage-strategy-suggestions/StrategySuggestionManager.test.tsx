@@ -112,4 +112,65 @@ describe('StrategySuggestionManager', () => {
 
     await waitFor(() => expect(requests.filter((r) => r.method === 'PUT').map((r) => r.body)).toEqual([{ suggestions: ['INFINITE'] }, { suggestions: ['VR', 'INFINITE'] }]))
   })
+
+  it('화면을 나갔다 와도 앞 화면의 실행 취소는 진행 중인 추가가 끝난 뒤의 목록에 적용된다', async () => {
+    let suggestions = ['VR', 'INFINITE']
+    let finishAdd = () => {}
+    mockApi({
+      'GET /api/auth/me': () => ({ strategySuggestions: suggestions }) as never,
+      'PUT /api/settings/strategy-suggestions': (async (req: { body: { suggestions: string[] } }) => {
+        if (req.body.suggestions.includes('DCA')) await new Promise<void>((resolve) => { finishAdd = resolve })
+        suggestions = req.body.suggestions
+      }) as never,
+    })
+    const user = userEvent.setup()
+    const { unmount, queryClient } = renderApp(<StrategySuggestionManager />)
+    vi.mocked(toast.success).mockClear()
+    await user.click(await screen.findByLabelText('VR 삭제'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('운용전략을 삭제했습니다', expect.anything()))
+    const undo = vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as { onClick: () => void }
+    unmount()
+
+    renderApp(<StrategySuggestionManager />, { queryClient })
+    await user.click(await screen.findByRole('button', { name: '운용전략 추가' }))
+    await user.type(screen.getByLabelText('운용전략 이름'), 'DCA{Enter}')
+    await waitFor(() => expect(screen.getByRole('button', { name: '추가' })).toBeDisabled())
+    undo.onClick()
+    // 줄을 서지 않은 실행 취소라면 이 사이에 나간다
+    await new Promise((resolve) => setTimeout(resolve, 20))
+    expect(suggestions).toEqual(['INFINITE'])
+
+    finishAdd()
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('운용전략을 추가했습니다'))
+    // 되돌린 목록에도 DCA가 들어 있어 대역이 한 번 더 붙잡는다
+    await waitFor(() => { finishAdd(); expect(suggestions).toEqual(['VR', 'INFINITE', 'DCA']) })
+  })
+
+  it('앞 화면의 실행 취소가 저장되는 동안 다시 연 화면의 추가·삭제도 잠근다', async () => {
+    let suggestions = ['VR', 'INFINITE']
+    let finishUndo = () => {}
+    mockApi({
+      'GET /api/auth/me': () => ({ strategySuggestions: suggestions }) as never,
+      'PUT /api/settings/strategy-suggestions': (async (req: { body: { suggestions: string[] } }) => {
+        if (req.body.suggestions.includes('VR')) await new Promise<void>((resolve) => { finishUndo = resolve })
+        suggestions = req.body.suggestions
+      }) as never,
+    })
+    const user = userEvent.setup()
+    const { unmount, queryClient } = renderApp(<StrategySuggestionManager />)
+    vi.mocked(toast.success).mockClear()
+    await user.click(await screen.findByLabelText('VR 삭제'))
+    await waitFor(() => expect(toast.success).toHaveBeenCalledWith('운용전략을 삭제했습니다', expect.anything()))
+    const undo = vi.mocked(toast.success).mock.calls[0][1]?.action as unknown as { onClick: () => void }
+    unmount()
+
+    renderApp(<StrategySuggestionManager />, { queryClient })
+    await user.click(await screen.findByRole('button', { name: '운용전략 추가' }))
+    undo.onClick()
+    await waitFor(() => expect(screen.getByLabelText('INFINITE 삭제')).toBeDisabled())
+    expect(screen.getByRole('button', { name: '추가' })).toBeDisabled()
+
+    finishUndo()
+    await waitFor(() => expect(screen.getByLabelText('VR 삭제')).toBeEnabled())
+  })
 })

@@ -52,6 +52,44 @@ describe('SuggestionListEditor', () => {
     expect(onCancel).toHaveBeenCalledOnce()
   })
 
+  it('저장 중에 열어도 포커스를 받고, 저장이 끝날 때까지 입력·추가·Esc를 잠근다', async () => {
+    const user = userEvent.setup()
+    const onAdd = vi.fn()
+    const onCancel = vi.fn()
+    const props = { ...base, values: [], onAdd, onCancel }
+    const { rerender } = render(<SuggestionListEditor {...props} disabled />)
+    const input = screen.getByLabelText('기관 이름')
+    expect(input).toHaveFocus()
+
+    await user.keyboard('토스{Enter}{Escape}')
+    expect(input).toHaveValue('')
+    expect(onAdd).not.toHaveBeenCalled()
+    expect(onCancel).not.toHaveBeenCalled()
+
+    rerender(<SuggestionListEditor {...props} />)
+    await user.keyboard('토스{Enter}')
+    expect(onAdd).toHaveBeenCalledExactlyOnceWith('토스')
+  })
+
+  it.each([
+    ['Enter', async (user: ReturnType<typeof userEvent.setup>) => user.keyboard('{Enter}')],
+    ['버튼', async (user: ReturnType<typeof userEvent.setup>) => user.click(screen.getByRole('button', { name: '추가' }))],
+  ])('%s 제출로 추가한 저장이 거절되면 바로 고치거나 Esc로 닫을 수 있다', async (_name, submit) => {
+    const user = userEvent.setup()
+    const onCancel = vi.fn()
+    const props = { ...base, values: [], onCancel }
+    const { rerender } = render(<SuggestionListEditor {...props} />)
+    await user.type(screen.getByLabelText('기관 이름'), '토스')
+    await submit(user)
+    rerender(<SuggestionListEditor {...props} disabled />)
+    rerender(<SuggestionListEditor {...props} />)
+
+    await user.keyboard('증권')
+    expect(screen.getByLabelText('기관 이름')).toHaveValue('토스증권')
+    await user.keyboard('{Escape}')
+    expect(onCancel).toHaveBeenCalledOnce()
+  })
+
   it('입력 칸은 글자 수 상한을 둔다', () => {
     render(<SuggestionListEditor {...base} values={[]} />)
     expect(screen.getByLabelText('기관 이름')).toHaveAttribute('maxlength', '30')

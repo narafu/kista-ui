@@ -1,7 +1,7 @@
 'use client'
 
 import { useRef, useState } from 'react'
-import { useQueryClient } from '@tanstack/react-query'
+import { useIsMutating, useQueryClient, type QueryClient } from '@tanstack/react-query'
 import { Plus } from 'lucide-react'
 import { toast } from 'sonner'
 import { Button } from '@/components/ui/button'
@@ -16,6 +16,18 @@ import { toastUndoableDelete } from '@shared/ui/undoableDelete'
 import { STRATEGY_SUGGESTION_MAX_COUNT, STRATEGY_SUGGESTION_MAX_LENGTH } from '@domains/finance/model/inputLimits'
 
 const ME_QUERY_KEY = $api.queryOptions('get', '/api/auth/me').queryKey
+// $api.useMutation이 붙이는 키(메서드·경로)
+const SAVE_MUTATION_KEY = ['put', '/api/settings/strategy-suggestions']
+
+// 서버에는 목록 통째 저장(PUT)뿐이라 저장이 겹치면 나중 것이 앞의 변경을 덮는다(실행 취소 토스트는 저장 중에도 눌린다).
+// 앞선 저장이 끝난 뒤의 목록에 변경을 적용하도록 한 줄로 세운다. 토스트는 화면을 나가도 남으므로 줄은 컴포넌트가 아니라 캐시마다 하나다
+const saveQueues = new WeakMap<QueryClient, Promise<unknown>>()
+
+function enqueueSave(queryClient: QueryClient, save: () => Promise<void>) {
+  const run = (saveQueues.get(queryClient) ?? Promise.resolve()).then(save)
+  saveQueues.set(queryClient, run.catch(() => {}))
+  return run
+}
 
 // 구 admin/settings 폼의 "자산 등록 폼 추천 목록" 섹션 — 2026-08 admin 전역 설정에서 유저별
 // 설정(user_settings.strategy_suggestions)으로 이관됨에 따라 ADMIN 게이트 없이 모든 로그인
@@ -27,23 +39,20 @@ export function StrategySuggestionManager() {
   const mutation = $api.useMutation('put', '/api/settings/strategy-suggestions', {
     meta: { invalidates: ['/api/auth/me'] },
   })
+  // 줄을 함께 쓰므로 앞 화면의 실행 취소가 저장 중일 때도 잠근다 — mutation.isPending은 이 인스턴스의 저장만 안다
+  const saving = useIsMutating({ mutationKey: SAVE_MUTATION_KEY }) > 0
   const [adding, setAdding] = useState(false)
   const addButtonRef = useRef<HTMLButtonElement>(null)
 
   const strategySuggestions = user?.strategySuggestions ?? DEFAULT_STRATEGY_SUGGESTIONS
 
-  // 서버에는 목록 통째 저장(PUT)뿐이라 저장이 겹치면 나중 것이 앞의 변경을 덮는다(실행 취소 토스트는 저장 중에도 눌린다).
-  // 앞선 저장이 끝난 뒤의 목록에 변경을 적용하도록 한 줄로 세운다
-  const queueRef = useRef<Promise<unknown>>(Promise.resolve())
   function update(change: (current: string[]) => string[]) {
-    const run = queueRef.current.then(async () => {
+    return enqueueSave(queryClient, async () => {
       const next = change(queryClient.getQueryData<typeof user>(ME_QUERY_KEY)?.strategySuggestions ?? strategySuggestions)
       await mutation.mutateAsync({ body: { suggestions: next } })
       // 저장 뒤 재조회가 실패해도 다음 변경이 옛 목록에서 출발하지 않게 한다
       queryClient.setQueryData<typeof user>(ME_QUERY_KEY, (me) => me && { ...me, strategySuggestions: next })
     })
-    queueRef.current = run.catch(() => {})
-    return run
   }
 
   function closeForm() {
@@ -53,7 +62,8 @@ export function StrategySuggestionManager() {
 
   // 실패 토스트는 전역 MutationCache가 띄운다
   function handleAdd(value: string) {
-    update((current) => [...current, value]).then(() => {
+    // 기다리는 동안 앞선 실행 취소가 같은 값을 되살렸을 수 있다
+    update((current) => (current.includes(value) ? current : [...current, value])).then(() => {
       toast.success('운용전략을 추가했습니다')
       closeForm()
     }, () => {})
@@ -92,7 +102,7 @@ export function StrategySuggestionManager() {
           onDelete={handleDelete}
           maxLength={STRATEGY_SUGGESTION_MAX_LENGTH}
           maxCount={STRATEGY_SUGGESTION_MAX_COUNT}
-          disabled={mutation.isPending}
+          disabled={saving}
         />
       ) : isError ? (
         <SectionError frame="inset" message="운용전략 목록을 불러오지 못했습니다." error={error} />
