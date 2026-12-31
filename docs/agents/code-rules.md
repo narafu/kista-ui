@@ -4,17 +4,18 @@
 
 ### 타입
 
-- `as unknown as`, `as never`로 타입 검사를 끄지 않는다(lint). 스펙이나 폼 타입이 바뀌어도 컴파일이 잡지 못한다. 대신 이렇게 좁힌다
+- `as unknown`, `as never`(`as never[]` 포함)로 타입 검사를 끄지 않는다(lint). `as unknown`은 하나만 있어도 막는다 — 변수에 담았다가 다시 단언하는 우회도 같다. 스펙이나 폼 타입이 바뀌어도 컴파일이 잡지 못한다. 대신 이렇게 좁힌다
   - 여러 폼이 쓰는 필드 묶음은 제네릭으로 연다 — `PrivacyOrderFields`는 `control: Control<T>`와 칸 이름 함수 `name(f) => FieldPath<T>`를 받는다
   - 판별 유니온 폼에서 한 가지만 그리는 섹션은 그 가지 타입으로 읽는다 — `DcaSection`의 `useFormContext<DcaValues>()`
   - `Object.fromEntries`처럼 키를 잃는 변환 대신 이름대로 옮긴다
   - 메타 문자열(type·ticker)을 스펙 enum으로 넘기는 곳은 보내는 경계 한 곳에 둔다 — `toSpecStrategyRequest`
 - 남는 단일 `as`에는 왜 안전한지 한 줄 주석을 단다
-- `useAppForm`은 `toPayload`가 없으면 mutation이 폼 값 타입을 그대로 받아야 컴파일된다(오버로드). 단언으로 맞추지 않는다
+- `useAppForm`은 `toPayload`가 없으면 mutation이 폼 값 타입을 그대로 받아야 컴파일된다(오버로드). 단언으로 맞추지 않는다. `useAppForm.types.test.ts`가 지킨다
+- 콜백을 받는 인터페이스는 메서드 문법(`mutate(p): void`) 대신 속성 문법(`mutate: (p) => void`)으로 적는다. 메서드 문법은 인자를 느슨하게 비교해 필드가 모자란 값도 통과시킨다
 
 ### 스타일
 
-- 고정 크기를 인라인 `style`로 주지 않는다(lint). `size-11`, `h-8` 같은 유틸리티를 쓴다. 계산값만 `style`에 둔다
+- 고정 크기를 인라인 `style`로 주지 않는다(lint). `size-11`, `h-8` 같은 유틸리티를 쓴다. 변수·식·`calc()`처럼 계산하는 값만 `style`에 둔다
 
 ### 비동기 정리
 
