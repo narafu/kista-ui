@@ -27,7 +27,9 @@ const toggleOf = (name = 'tester 메리츠 메인 ****7801 전략별 금액') =>
 describe('AdminAccountsTable', () => {
   it('처음에는 접혀 있고 계좌 합계와 전략 배지만 보인다', () => {
     renderApp(<AdminAccountsTable accounts={[account]} />)
-    expect(pc().getByRole('columnheader', { name: '예수금' })).toBeInTheDocument()
+    // 금액 열은 증권사 잔고가 아니라 원장 값임을 열 이름에 붙여 보인다
+    expect(pc().getByRole('columnheader', { name: '예수금 원장 기준' })).toBeInTheDocument()
+    expect(pc().getByRole('columnheader', { name: '평가금 원장 기준' })).toBeInTheDocument()
     expect(pc().getAllByText('$1,200.50')).toHaveLength(1)
     expect(pc().getByText('I-SOXL')).toBeInTheDocument()
     expect(toggleOf()).toHaveAttribute('aria-expanded', 'false')
@@ -49,6 +51,9 @@ describe('AdminAccountsTable', () => {
     expect(within(link).getByText('거래 내역')).toBeVisible()
     expect(within(link).getByText('거래 내역')).not.toHaveClass('sr-only')
     const row = link.closest('tr')!
+    // 전략 줄은 계좌 표 자체의 줄이다 — 중첩 표면 열 폭이 따로 계산돼 계좌 합계와 세로줄이 어긋난다
+    expect(row.closest('table')).toBe(toggleOf().closest('table'))
+    expect(row.cells).toHaveLength(toggleOf().closest('tr')!.cells.length)
     expect(within(row).getByText('10주')).toBeInTheDocument()
     expect(within(row).getByText('$28.12')).toBeInTheDocument()
     expect(within(row).getByText('$1,200.50')).toBeInTheDocument()
@@ -70,6 +75,22 @@ describe('AdminAccountsTable', () => {
     expect(toggleOf()).toHaveAttribute('aria-expanded', 'true')
     expect(toggleOf('tester 토스 메인 ****0001 전략별 금액')).toHaveAttribute('aria-expanded', 'true')
     expect(pc().getAllByRole('link')).toHaveLength(2)
+  })
+
+  it('펼친 전략 줄은 계좌 표와 별개의 표로 읽혀 열 이름이 서로 섞이지 않는다', async () => {
+    const user = userEvent.setup()
+    const other = { ...account, id: 'a2', nickname: '토스 메인', accountNoMasked: '****0001' }
+    renderApp(<AdminAccountsTable accounts={[account, other]} />)
+
+    await user.click(toggleOf())
+
+    // 브라우저는 셀에서 가장 가까운 table 역할 안의 열 머리만 그 셀에 붙인다
+    const tableOf = (el: HTMLElement) => el.closest('[role="table"], table')
+    const details = pc().getByRole('table', { name: '전략별 원장 기준 금액' })
+    expect(tableOf(within(details).getByRole('columnheader', { name: '평단가' }))).toBe(details)
+    expect(tableOf(within(details).getByRole('cell', { name: '$28.12' }))).toBe(details)
+    expect(tableOf(pc().getByRole('cell', { name: '토스 메인' }))).toBe(tableOf(pc().getByRole('columnheader', { name: '계좌명' })))
+    expect(details).not.toContainElement(pc().getByRole('cell', { name: '토스 메인' }))
   })
 
   it('시세를 못 받아 평가금이 없으면 대시로 보여준다', async () => {
@@ -133,8 +154,9 @@ describe('AdminAccountsTable', () => {
 
     const details = document.getElementById(toggleOf().getAttribute('aria-controls')!)!
     const rows = within(details).getAllByRole('row').slice(1)
-    expect(rows.map((row) => within(row).getByRole('link').textContent!.split(' ')[0])).toEqual(['I-SOXL', 'I-UPRO', 'I-TQQQ', 'I-NVDL'])
-    expect(rows.map((row) => within(row).getAllByRole('cell')[0].textContent)).toEqual(['운영중', '운영중', '일시중지', '종료'])
+    // 첫 칸은 펼치기 열 자리라 비어 있고, 전략 → 상태 순이다
+    expect(rows.map((row) => within(row).getAllByRole('cell')[1].textContent)).toEqual(['I-SOXL', 'I-UPRO', 'I-TQQQ', 'I-NVDL'])
+    expect(rows.map((row) => within(row).getAllByRole('cell')[2].textContent)).toEqual(['운영중', '운영중', '일시중지', '종료'])
   })
 
   it('일시중지 배지는 접힌 행에서 이름 앞에, 펼친 표에서는 링크 밖 상태 열에 보인다', async () => {
@@ -196,6 +218,7 @@ describe('AdminAccountsTable', () => {
     renderApp(<AdminAccountsTable accounts={[{ ...account, strategies: [soxl, archived('s2', 'TQQQ')] }]} />)
     const cards = within(screen.getByRole('list', { name: '계좌 목록' }))
     expect(cards.getByText('$1,200.50')).toBeInTheDocument()
+    expect(cards.getByText('원장 기준')).toBeInTheDocument()
 
     await user.click(cards.getByRole('button', { name: 'tester 메리츠 메인 ****7801 전략별 금액' }))
 
