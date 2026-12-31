@@ -111,10 +111,10 @@ fable-infra가 알린 것 중 이 레포에서 고칠 것:
 
 ## 사용자 결정
 
-1. `.prettierrc`: prettier를 실제로 도입해 강제할지, 파일과 문서 문장을 지울지(B7).
-2. `scripts/visual-diff/sheet.mjs`, `package.json`의 `start`·`test` 스크립트를 손으로 쓰는지(B2·B4).
-3. 개인 로컬 `.env`에 `NEXT_PUBLIC_TRADING_API_BASE_URL`이 있는지(B1).
-4. 배포 workflow 변경(태스크 5·6·7)은 push가 있어야 검증된다. 실행 시점을 정해 달라.
+1. `.prettierrc`: prettier를 실제로 도입해 강제할지, 파일과 문서 문장을 지울지(B7). → **결정**: 유지(2026-12-29 재결정, 에디터가 저장할 때 Prettier로 포맷). 의존성·lock·lint·CI에 prettier가 없어도 지우지 않는다.
+2. `scripts/visual-diff/sheet.mjs`, `package.json`의 `start`·`test` 스크립트를 손으로 쓰는지(B2·B4). → **결정(2026-12-29)**: `start`는 지운다(Dockerfile은 `node server.js`, smoke는 `node .next/standalone/server.js`). `test`(watch)는 남긴다. `sheet.mjs`와 `knip.json`의 `ignoreFiles`(B4)는 삭제(2026-12-29 재결정, 쓰지 않는다).
+3. 개인 로컬 `.env`에 `NEXT_PUBLIC_TRADING_API_BASE_URL`이 있는지(B1). → **닫힘**: 폴백은 S8(02의 8, `b0f62523`)이 코드에서 지웠다. 운영 서버 `.env`에도 `TRADING_API_BASE_URL` 키가 없음을 사용자가 확인했다(2026-12-28 로컬 확인).
+4. 배포 workflow 변경(태스크 5·6·7)은 push가 있어야 검증된다. 실행 시점을 정해 달라. → **닫힘**: S12(2026-12-06)에서 한 push에 하나씩 배포했다(아래 "S12 실행 반영").
 
 ## 하지 말아야 할 것
 
@@ -149,7 +149,7 @@ fable-infra가 알린 것 중 이 레포에서 고칠 것:
 
 기본값:
 
-- 태스크 1(사용자 결정 B1·B2·B4·B7)은 답이 없으면 건드리지 않는다(로드맵 4-6의 표). 태스크 2·3·8은 그 결정과 무관하게 한다.
+- 태스크 1(사용자 결정 B1·B2·B4·B7)은 답이 없으면 건드리지 않는다(로드맵 4-6의 표). 태스크 2·3·8은 그 결정과 무관하게 한다. → 2026-12-29 답을 받아 닫았다(아래 "사용자 결정 반영").
 - 태스크 6(`NEXT_PUBLIC_*` 원본 하나로): 전후 빌드에서 공개 값이 같은지는 `docker build` 없이 `next build` 산출물의 `grep`으로도 볼 수 있다. 로컬에서 확인하지 못하면 커밋하지 않는다(배포가 깨지는 경로다).
 
 중단 조건의 대체 경로:
@@ -168,3 +168,9 @@ fable-infra가 알린 것 중 이 레포에서 고칠 것:
   - 태스크 6: Dockerfile이 `cp .env.production.public .env.production` 뒤 `next build`(production 빌드가 `.env.production`을 자동으로 읽는다). `ARG`/`ENV` 18줄, 루트 compose `args`, workflow의 GITHUB_ENV 로드 단계와 build-args 9줄을 지웠다. 빈 값 검사는 workflow에서 Dockerfile로 옮겼다(`KEY=`·`KEY=""`·`KEY= # 주석`을 잡는다, 셸에서 통과·실패 확인). `.dockerignore`에 `.env`·`.env.production`을 더했다(개인 로컬 값이 빌드 컨텍스트에 섞이던 기존 문제). 로컬 `docker compose build`도 이제 운영 공개 값으로 빌드된다(전에는 셸·로컬 `.env` 값) — 서버 쪽은 compose의 `API_BASE_URL`이 덮는다.
   - 판정: 전후 `docker build`(arm64) 산출물 `.next/static`에 공개 값 9개가 모두 들어 있고 치환 안 된 `NEXT_PUBLIC_` 이름은 양쪽 0건(파일 수가 늘어난 것은 같은 묶음의 11의 13이 `env.ts`를 로그인 청크에도 끌어온 탓). 리뷰 반영(검사 정규식·`.dockerignore`·한 줄 RUN) 뒤 최종 Dockerfile로 다시 빌드해 같은 결과를 확인했다. standalone 출력이 `.env.production`(공개 값 9개뿐)을 실행 이미지에 함께 싣는다 — 서버 런타임에서 `NEXT_PUBLIC_API_BASE_URL`이 보이게 되지만 compose의 `API_BASE_URL`이 우선한다(`shared/lib/env.ts`). `bats .github/tests`(macOS bash 3.2는 `LC_ALL=C`가 있어야 한글 테스트 이름을 다룬다) 3건 통과, `docker compose config`(루트·`deploy/server`) 통과.
   - push 뒤 확인(2026-12-06 완료): `68f51121`·`acc0b3ea`·`62ccddb2`를 하나씩 push해 셋 다 run·`deploy/production` success(5-2부터 job 이름이 `ci / check`·`ci / Deploy Contract`). 운영 `/login` 청크와 `/firebase-messaging-sw.js`에 카카오·Firebase 값이 있다. 문서만 바꾼 `60b03410` push에는 run이 생기지 않았다. 원래 적어 둔 확인 목록: 5-1 — 문서만 바꾼 push에서 `gh run list --workflow=server-deploy.yml --limit 3`에 새 run이 없다. 5-2 — 코드 push에서 `ci / check`·`ci / deploy-checks` 뒤 `build`·`deploy`가 돌고 커밋 status `deploy/production` success. 6 — 배포 1회 성공 + 운영에서 카카오 로그인 버튼·푸시 설정이 동작(공개 값이 번들에 있다). 실패하면 그 커밋을 `git revert`한 커밋을 준비해 push를 요청한다.
+
+- **사용자 결정 반영(2026-12-29, 태스크 1 — "모두 추천대로")**:
+  - B1: 할 일 없음. 대상(`shared/lib/env.ts`의 `NEXT_PUBLIC_TRADING_API_BASE_URL` 폴백)은 S8에서 이미 지웠다. 남아 있던 운영 서버 `.env`의 `TRADING_API_BASE_URL` 키도 없음을 사용자가 확인했다(2026-12-28, 02 보정 절 "남긴 것").
+  - B2: `package.json`의 `start`(`next start`)를 지웠다. 지우기 전 `git grep -n -E "next start|npm start|npm run start"`(`docs/superpowers`·lock 제외)는 `package.json` 한 줄뿐이었다. Dockerfile `CMD`는 `node server.js`, `playwright.smoke.config.ts`는 `node .next/standalone/server.js`, e2e는 `npm run dev`라 쓰는 곳이 없다. `test`(watch)는 남긴다.
+  - B4: 삭제(2026-12-29 재결정, 쓰지 않는다). `scripts/visual-diff/sheet.mjs`, `knip.json`의 `ignoreFiles`, `scripts/visual-diff/README.md`의 "결과 한 장으로 보기 (sheet.mjs)" 절을 지웠다. `sharp`는 `shoot.mjs`가 써서 남겼다.
+  - B7: 유지(2026-12-29 재결정, 에디터가 저장할 때 Prettier로 포맷). `.prettierrc`는 main 그대로 두고 `docs/agents/constraints.md` "포맷"을 "`.prettierrc` 기준(에디터가 저장할 때 읽는다. 의존성에 prettier가 없어도 지우지 않는다)"로 적었다.

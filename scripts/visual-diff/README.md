@@ -15,17 +15,6 @@ npm run visual-diff -- --list                        # 시나리오 목록
 - 차이가 있으면(픽셀 차이, 크기 불일치, 최종 URL·상태코드 불일치, head에만 있는 콘솔 에러) exit 1. 이동·step·캡처 실패(`NAV`·`SHOT`)는 양쪽에 같이 나도 `STEP ERR`로 실패 처리한다 — 양쪽이 같은 엉뚱한 화면으로 찍혀 diff 0이 나오기 때문이다(UI 라벨이 바뀌어 step이 깨진 경우 등).
 - head와 base는 시나리오·뷰포트마다 병렬로 찍는다(같은 trading 모드). 시나리오 사이는 순차다 — fixture 모드가 전역 상태라서.
 
-## 결과 한 장으로 보기 (`sheet.mjs`)
-
-```bash
-node scripts/visual-diff/sheet.mjs <out-dir>                                   # 차이 난 쌍만
-node scripts/visual-diff/sheet.mjs <out-dir> --only '^m-inf-.*-pc$' --crop 300,560,1140,420   # 모드별 같은 영역 모아 보기
-```
-
-- 행마다 왼쪽이 head, 오른쪽이 base다. `<out-dir>/sheet.png`로 저장한다.
-- `--only`는 `<시나리오>-<pc|mo>` 파일명 정규식이다. `--crop left,top,width,height`는 원본 픽셀 기준이고, `--width`(기본 600)는 한쪽 폭이다.
-- 판정은 `run.mjs`의 픽셀 비교가 한다. 이 도구는 눈으로 훑어보는 용도다.
-
 ## 커밋 전 변경 비교 (`--dirty`)
 
 - 실행 시작 시점에 메인 작업 트리의 커밋 안 된 변경을 `dirty.patch`로 한 번 떠서 head worktree에 `git apply`한다. 이후 메인 트리가 바뀌어도 이번 실행에는 반영되지 않는다.

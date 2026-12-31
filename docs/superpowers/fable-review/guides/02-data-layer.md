@@ -229,7 +229,7 @@ kista-api 지침서 10(`kista-api/docs/superpowers/fable-review/guides/10-ui-con
   - 한 일: kista-api 진입점이 하나가 되어(api 05 단계 M) `resolveUpstream`·`upstreamBaseUrl`·표 행의 `target`·`getTradingApiBaseUrl`·`TRADING_API_BASE_URL`(`NEXT_PUBLIC_` 폴백·`E2E_TRADING_API_BASE` 포함)을 지웠다. 서버 측 호출(`apiFetch`·`apiProxy`)은 항상 `getApiBaseUrl()`이고 표는 allowlist(`methods`·`exact`·`public`·`noStore`)만 남는다. `.env.example`·두 compose·`contract.bats`(필수 보간 단언 → `TRADING_API_BASE_URL`이 compose에 없다는 단언)·README·playwright·e2e setup·visual-diff(가짜 서버 2개 → 8180 하나, 두 fixture 라우트를 한 서버가 받음)·`architecture.md`를 맞췄다.
   - 테스트: `apiProxy.test.ts`·`api-client/index.test.ts`의 경로별 대상 host 단언은 전부 `API_BASE_URL`로 바꿨다(대상 선택 케이스는 4건으로 축소). 나머지 단언(Bearer·401·404·405·no-store·relay)은 그대로다. 페이지 테스트의 `TRADING_API_BASE_URL` stub은 `API_BASE_URL` stub으로 대체했다.
   - 판정: `git grep -n -E "TRADING_API_BASE_URL|getTradingApiBaseUrl|resolveUpstream" -- ':!docs/superpowers' ':!package-lock.json'` → 남는 곳은 `contract.bats`의 부재 단언과 `deploy/server/README.md`의 롤백 안내 문장, `scripts/visual-diff/run.mjs`의 base-ref 호환 env(S8 이전 커밋을 base로 띄울 때 옛 `env.ts`가 이 키를 요구한다)뿐.
-  - 남긴 것: 운영 서버 `.env`의 `TRADING_API_BASE_URL` 키는 compose가 읽지 않는다. kista-infra에서 롤백 창이 지난 뒤 삭제한다(사용자 결정 2026-11-30).
+  - 남긴 것: 운영 서버 `.env`의 `TRADING_API_BASE_URL` 키는 compose가 읽지 않는다. kista-infra에서 롤백 창이 지난 뒤 삭제한다(사용자 결정 2026-11-30). 2026-12-28 로컬 확인으로 키가 없음을 확인했다.
   - 순서(자체 결정): 로드맵은 "02의 8은 02의 2·3 뒤"지만 api 05 단계 M이 이미 끝나(2026-11-20) 기다릴 선행이 없다. 3보다 먼저 해 `kistaFetch`·서버 `$api`가 base URL 하나만 붙이게 했다.
   - bats: macOS 기본 bash 3.2는 한글 `@test` 이름을 못 읽어 로컬에서 `npx bats`가 0건 실행이다. 단언은 셸로 직접 돌렸다. 부재 단언은 `! grep`이 bats 중간 줄에서 실패로 잡히지 않아 `[ "$(grep -c …)" = 0 ]`로 썼다. push 뒤 `server-deploy.yml`의 `deploy-checks`가 실제로 돌린다.
 

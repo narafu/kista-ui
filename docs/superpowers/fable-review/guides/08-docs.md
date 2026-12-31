@@ -195,7 +195,7 @@ screens/<화면>/CLAUDE.md       그 화면의 quirk 본문(있는 화면만)
 
 전제 정정:
 
-- 태스크 1(사용자 결정 받기): 결정 1~3은 닫혔다. 결정 4·5는 답이 없어도 진행한다. 기본값은 로드맵 4-6의 표다(`.claude`의 나머지 도구는 두고, 전역 `CLAUDE.md`와 겹치는 4곳은 레포 쪽을 지운다. 전역 파일은 고치지 않는다).
+- 태스크 1(사용자 결정 받기): 결정 1~3은 닫혔다. 결정 4·5는 답이 없어도 진행한다. 기본값은 로드맵 4-6의 표다(`.claude`의 나머지 도구는 두고, 전역 `CLAUDE.md`와 겹치는 4곳은 레포 쪽을 지운다. 전역 파일은 고치지 않는다). 결정 5는 기본값대로 사용자가 확정했다(2026-12-29). 결정 4는 삭제(2026-12-29 재결정, 쓰지 않는다): 에이전트 2개(`ui-markup-specialist`·`next-component-boundary`)와 `typecheck-and-report`를 지우고 `playwright-cli`·`ui-audit`은 남긴다.
 - 태스크 11은 끝났다(04의 7a, `e2ddf7cc`). `docs/agents/app.md:40` 한 줄이 묶음 C 뒤로 낡았는데 04의 5d가 고친다.
 - 태스크 12의 "`a11y.md`의 폼 항목을 `ui.md`로"는 04의 7b(5d와 같은 커밋)가 그 항목을 만든 뒤에 할 일이 생긴다.
 - 태스크 10의 `ui-api-contract.md`는 api T9가 만든다. 아직 없다(`ls ../kista-api/docs/agents/ui-api-contract.md`).
