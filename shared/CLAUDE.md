@@ -51,6 +51,6 @@
 
 ## components/ui (shadcn)
 
-shadcn에서 시작해 직접 고쳐 쓰는 컴포넌트를 `components/ui/`에 둔다(lint 대상). 새 컴포넌트는 `npx shadcn@latest add <component> --yes`로 추가한다. `button-variants.ts`(버튼 스타일 SSOT)는 커스텀 variant(`brand`/`brand-soft`)·size(`form`/`cta`)가 있어 `button`을 다시 add하면 덮어쓰인다 — 재생성 시 수동 병합한다. `dialog.tsx`도 닫기 버튼 sr-only 문구를 한글("닫기")로 바꿔 두었으니 다시 add하면 같은 수정을 다시 적용한다.
+shadcn에서 시작해 직접 고쳐 쓰는 컴포넌트를 `components/ui/`에 둔다(lint 대상). 새 컴포넌트는 `npx shadcn@latest add <component> --yes`로 추가한다. `button-variants.ts`(버튼 스타일 SSOT)는 커스텀 variant(`brand`/`brand-soft`)·size(`form`/`cta`)가 있어 `button`을 다시 add하면 덮어쓰인다 — 재생성 시 수동 병합한다. `dialog.tsx`도 닫기 버튼 sr-only 문구를 한글("닫기")로 바꿔 두었으니 다시 add하면 같은 수정을 다시 적용한다. `alert-dialog.tsx`도 배경(`AlertDialogOverlay`)에 `forceRender`·라이트 30% 농도, 모바일 시트에 위쪽 그림자를 더해 두었으니 다시 add하면 같은 수정을 다시 적용한다(`forceRender`는 `ConfirmDialog.test.tsx`가 잡는다).
 
 @../docs/agents/ui.md
