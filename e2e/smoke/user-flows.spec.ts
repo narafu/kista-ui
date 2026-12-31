@@ -92,6 +92,32 @@ test('일괄 등록 응답을 받지 못한 줄은 포함을 끄고 저장 확�
   await expect(submit).toBeDisabled()
 })
 
+// 본문 안 sr-only 문구는 absolute라, 본문 스크롤 상자(main)가 기준 상자가 아니면 문서 높이가 늘어난다.
+// 그러면 목록으로 옮기는 scrollIntoView가 문서까지 스크롤해 하단 메뉴가 화면 위로 밀려 올라온다
+test('모바일에서 예산 행을 눌러 짧은 내역으로 옮겨도 하단 메뉴는 화면 아래에 남는다', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  const categories = Array.from({ length: 12 }, (_, i) => ({ id: `c${i}`, type: 'EXPENSE', name: `분류${i}`, sortOrder: i, system: false, children: [] }))
+  const amounts = { allocated: 1000, actual: 100, remaining: 900, usageRatio: 0.1 }
+  await page.route('**/api/finance/**', (route) => {
+    const { pathname, searchParams } = new URL(route.request().url())
+    if (pathname.endsWith('/categories')) return route.fulfill({ json: { items: searchParams.get('type') === 'EXPENSE' ? categories : [] } })
+    if (pathname.endsWith('/budget-progress')) {
+      const nodes = categories.map(({ id, name }) => ({ categoryId: id, categoryName: name, depth: 0, isGroup: false, budgetId: id, ...amounts, children: [] }))
+      return route.fulfill({ json: { nodes, unbudgeted: [], total: { ...amounts, unbudgeted: 0 } } })
+    }
+    if (/\/(transactions|groups|monthly-closings)$/.test(pathname)) return route.fulfill({ json: { items: [], hasMore: false } })
+    return route.fulfill({ status: 404, json: {} })
+  })
+
+  await page.goto('/finance/expense')
+  await page.getByRole('button', { name: /분류11.*내역 보기/ }).click()
+  // 본문은 목록 쪽으로 실제로 움직였고, 문서는 움직이지 않았다
+  await expect.poll(() => page.getByRole('main').evaluate((el) => el.scrollTop)).toBeGreaterThan(0)
+  const nav = page.getByRole('navigation', { name: '주요 메뉴' }).filter({ visible: true })
+  expect(await nav.evaluate((el) => Math.round(el.getBoundingClientRect().bottom))).toBe(844)
+  expect(await page.evaluate(() => document.documentElement.scrollHeight)).toBe(844)
+})
+
 test('세션이 만료되면 대시보드로 보내고 로그아웃된 이유를 알린다', async ({ page }) => {
   // RT 쿠키가 없어 갱신(/api/auth/refresh)은 실제로 거절된다
   await page.route('**/api/finance/**', (route) => route.fulfill({ status: 401, json: { error: 'TOKEN_EXPIRED' } }))
