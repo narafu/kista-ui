@@ -37,7 +37,7 @@ MAP = {
     # date
     'fmtKoDate': 'date', 'fmtDate': 'date', 'fmtDateTime': 'date', 'fmtMonthDay': 'date',
     'fmtYearMonthKo': 'date', 'fmtShortYearMonth': 'date', 'fmtTime': 'date', 'toKstDateString': 'date',
-    'todayKst': 'date',
+    'todayKst': 'date', 'KST': 'date', 'kstClock': 'date',
     # axis
     'EOK': 'axis', 'MAN': 'axis', 'fmtKrwAxisTick': 'axis', 'axisLabelUnit': 'axis', 'krwAxisScale': 'axis',
     'DAY_MS': 'axis', 'LONG_AXIS_DAYS': 'axis', 'dateAxisTickFormatter': 'axis', 'monthStartTicks': 'axis',
@@ -93,7 +93,7 @@ def split_source():
             defined[n] = mod
     missing = set(MAP) - set(defined)
     if missing:
-        die(f'index.ts에 없는 이름: {sorted(missing)} — MAP을 고친다')
+        print(f'format-split: 참고 — index.ts에 없는 이름 {sorted(missing)}(다른 브랜치에서만 있는 이름이면 그대로 둔다)')
     return imports, mods, defined
 
 
@@ -218,21 +218,40 @@ def rewrite_importers(where):
     return changed
 
 
-def split_tests(where):
+def _body_start(block):
+    return '\n'.join(l for l in block.split('\n') if not l.lstrip().startswith(('//', '/*', '*')))
+
+
+def plan_tests(where):
     if not TEST.exists():
+        return None
+    parts = chunks(TEST.read_text())
+    hooks, by_mod = [], {}
+    for p in parts:
+        code = _body_start(p).lstrip()
+        if code.startswith('import '):
+            continue
+        if code.startswith(('afterEach', 'beforeEach')):
+            hooks.append(p)
+            continue
+        if not code.startswith('describe'):
+            die(f'테스트 파일에 나눌 수 없는 블록: {p[:120]}')
+        m = re.match(r"describe\('(\w+)", code)
+        if m and m.group(1) in where:
+            mod = where[m.group(1)]
+        else:
+            mods = {where[n] for n in where if uses(p, n)}
+            if len(mods) != 1:
+                die(f'테스트 블록의 모듈을 하나로 정할 수 없다: {p[:120]}')
+            mod = mods.pop()
+        by_mod.setdefault(mod, []).append(p)
+    return hooks, by_mod
+
+
+def write_tests(plan, where):
+    if plan is None:
         return
-    text = TEST.read_text()
-    parts = chunks(text)
-    head_imports = [p for p in parts if p.startswith('import ')]
-    hooks = [p for p in parts if p.startswith(('afterEach', 'beforeEach'))]
-    blocks = [p for p in parts if p.startswith('describe(')]
-    rest = [p for p in parts if p not in head_imports + hooks + blocks]
-    if rest:
-        die(f'테스트 파일에 나눌 수 없는 블록: {rest[0][:120]}')
-    by_mod = {}
-    for b in blocks:
-        name = re.match(r"describe\('(\w+)", b).group(1)
-        by_mod.setdefault(where[name], []).append(b)
+    hooks, by_mod = plan
     vitest_names = ['afterEach', 'beforeEach', 'describe', 'expect', 'it', 'vi']
     for mod, bs in by_mod.items():
         body = '\n\n'.join(bs)
@@ -241,11 +260,10 @@ def split_tests(where):
         vt = [n for n in vitest_names if uses(full, n)]
         lines = [f"import {{ {', '.join(vt)} }} from 'vitest'"]
         for g in ORDER:
-            names = sorted({n for n, m in where.items() if m == g and uses(full, n) and (g == mod or n in EXPORTED)})
+            names = sorted({n for n, m in where.items() if m == g and uses(full, n) and n in EXPORTED})
             if names:
                 lines.append(f"import {{ {', '.join(names)} }} from './{g}'")
-        out = '\n'.join(lines) + f"\n\n{full}\n"
-        (FMT / f'{mod}.test.ts').write_text(out)
+        (FMT / f'{mod}.test.ts').write_text('\n'.join(lines) + f"\n\n{full}\n")
     TEST.unlink()
 
 
@@ -253,8 +271,9 @@ def main():
     if not SRC.exists():
         die('shared/lib/format/index.ts가 없다(이미 나눴거나 경로가 바뀌었다)')
     imports, mods, defined = split_source()
+    plan = plan_tests({**defined, 'pnlTextClass': 'pnl'})
     where = write_modules(imports, mods, defined)
-    split_tests(where)
+    write_tests(plan, where)
     n = rewrite_importers(where)
     print(f'format-split: 모듈 {len([m for m in ORDER if mods[m]])}개, import를 고친 파일 {n}개')
 
