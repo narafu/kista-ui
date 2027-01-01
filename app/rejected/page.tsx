@@ -21,7 +21,7 @@ export default async function RejectedPage() {
     <GlassCard maxWidth="480px" topBar={<><BrandWordmark /><LogoutButton /></>}>
         {/* 헤더 섹션 */}
         <div className="flex flex-col items-center gap-2 mb-8">
-          <Image src="/logo.png" alt="KISTA" width={44} height={44} className="rounded-[10px] mb-2 opacity-70" style={{ height: 44, width: 44 }} />
+          <Image src="/logo.png" alt="KISTA" width={44} height={44} className="size-11 rounded-[10px] mb-2 opacity-70" />
           <div className="flex items-center gap-2 px-3 py-1 rounded-full bg-status-error-bg">
             <XCircle className="size-3.5 text-status-error" />
             <span className="text-xs font-semibold text-status-error">신청 반려</span>

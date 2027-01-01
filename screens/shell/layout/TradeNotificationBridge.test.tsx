@@ -51,6 +51,7 @@ const PRESERVED: QueryKey[] = [
 
 describe('TradeNotificationBridge', () => {
   it('trade 이벤트 수신 시 체결 관련 키만 무효화하고 stats 시장·참조 키는 남긴다', () => {
+    vi.useFakeTimers()
     EventSource.instances = []
     const client = new QueryClient()
     for (const key of [...INVALIDATED, ...PRESERVED]) client.setQueryData(key, {})
@@ -61,6 +62,8 @@ describe('TradeNotificationBridge', () => {
     )
 
     EventSource.instances[0].emit('trade', JSON.stringify({ kind: 'BUY', ticker: 'TQQQ', time: 't', accountNickname: '계좌1' }))
+    vi.advanceTimersByTime(800) // 몰려 오는 체결을 모으는 시간
+    vi.useRealTimers()
 
     for (const key of INVALIDATED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(true)
     for (const key of PRESERVED) expect(client.getQueryState(key)?.isInvalidated, JSON.stringify(key)).toBe(false)

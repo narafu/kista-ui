@@ -10,8 +10,8 @@ function buildCsp(scriptSources: string): string {
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self' data:",
-    // FCM 기기 등록(firebaseinstallations·fcmregistrations)
-    "connect-src 'self' https://*.googleapis.com",
+    // FCM 기기 등록 — Firebase SDK가 부르는 두 호스트만 연다(sdk가 호스트를 바꾸면 GlobalErrorReporter의 CSP 위반 기록에 남는다)
+    "connect-src 'self' https://firebaseinstallations.googleapis.com https://fcmregistrations.googleapis.com",
     "worker-src 'self'",
     "manifest-src 'self'",
     "object-src 'none'",

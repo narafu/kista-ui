@@ -66,8 +66,9 @@ async function handleCallback(request: NextRequest): Promise<NextResponse> {
     })
 
     if (!res.ok) {
-      const body = await res.text().catch(() => '')
-      console.error(`[auth/callback] kista-api 실패: HTTP ${res.status}`, body)
+      // 본문은 남기지 않는다 — 사용자 정보가 실릴 수 있다. 거절 이유는 ProblemDetail의 code만 본다
+      const code = await res.json().then((body: { code?: unknown }) => (typeof body?.code === 'string' ? body.code : null), () => null)
+      console.error(`[auth/callback] kista-api 실패: HTTP ${res.status}${code ? ` code=${code}` : ''}`)
       return NextResponse.redirect(new URL(`/login?error=auth_failed${nextQuery}`, origin))
     }
 

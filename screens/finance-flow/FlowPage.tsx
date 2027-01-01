@@ -20,7 +20,8 @@ export async function FlowPage({ type }: { type: FlowType }) {
   const isDocumentRequest = (await headers()).get('sec-fetch-dest') === 'document'
   const token = isDocumentRequest ? await getAuthToken() : undefined
   const queryClient = createQueryClient()
-  if (token) await withinSeedTimeout(seedFlow(queryClient, token, type), undefined)
+  // 상한을 넘으면 이 요청 전용 queryClient의 조회를 모두 멈춘다
+  if (token) await withinSeedTimeout(seedFlow(queryClient, token, type), undefined, () => void queryClient.cancelQueries())
   return (
     <HydrationBoundary state={dehydrate(queryClient)}>
       <FlowPageView type={type} />

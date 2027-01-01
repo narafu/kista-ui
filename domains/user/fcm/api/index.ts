@@ -68,10 +68,14 @@ export function devicePushState(): 'unsupported' | 'denied' | 'needs-prompt' | '
   return Notification.permission === 'denied' ? 'denied' : 'needs-prompt'
 }
 
-// SDK 저장소를 직접 다룬다. SDK가 이름을 바꾸면 null이 된다
-const SDK_DB = 'firebase-messaging-database'
-const SDK_TOKEN_STORE = 'firebase-messaging-store'
-const SDK_FID_STORE = 'firebase-messaging-fid-registration-store'
+// SDK 저장소를 직접 다룬다. SDK가 이름을 바꾸면 null이 된다(푸시 해지·옛 토큰 정리가 조용히 빠진다) —
+// sdkStorage.test.ts가 설치된 @firebase/messaging에 이 이름이 있는지 확인해 SDK 갱신 PR에서 먼저 깨진다
+export const FCM_SDK_STORAGE = {
+  db: 'firebase-messaging-database',
+  tokenStore: 'firebase-messaging-store',
+  fidStore: 'firebase-messaging-fid-registration-store',
+} as const
+const { db: SDK_DB, tokenStore: SDK_TOKEN_STORE, fidStore: SDK_FID_STORE } = FCM_SDK_STORAGE
 
 function withSdkStore<T>(name: string, mode: IDBTransactionMode, run: (store: IDBObjectStore) => IDBRequest<T>): Promise<T | null> {
   return new Promise((resolve) => {

@@ -33,5 +33,5 @@ export function TradeNotificationBridge() {
   const queryClient = useQueryClient()
   // 끊겼다 다시 연결되면 그사이 놓친 체결을 같은 목록으로 메운다(지침서 11의 2절 — 표를 새로 만들지 않는다)
   const invalidate = () => void invalidateTradeDependents(queryClient)
-  return <TradeNotificationProvider onTrade={invalidate} onResync={invalidate} />
+  return <TradeNotificationProvider onTrades={invalidate} onResync={invalidate} />
 }
