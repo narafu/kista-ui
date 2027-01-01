@@ -46,6 +46,17 @@ describe('WeeklyMarketCalendar', () => {
     vi.useRealTimers()
   })
 
+  it('오늘은 보는 사람의 시간대가 아니라 KST 날짜로 표시한다', async () => {
+    // KST 7-02 08:00 = UTC 7-01 23:00 — 보는 사람의 날짜(7-01)가 아니라 KST(7-02)를 오늘로 칠해야 한다
+    vi.setSystemTime(new Date('2026-07-02T08:00:00+09:00'))
+    calendarApi()
+    renderCalendar()
+    await screen.findAllByText('휴장')
+
+    expect(screen.getAllByText('2').some((node) => node.className.includes('bg-rose-500'))).toBe(true)
+    expect(screen.getAllByText('1').some((node) => node.className.includes('bg-rose-500'))).toBe(false)
+  })
+
   it('keeps only the holiday badge under the date without highlighting the whole cell', async () => {
     calendarApi()
     renderCalendar()

@@ -1,5 +1,5 @@
-import { afterEach, describe, expect, it, vi } from 'vitest'
-import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlRatioTextClass, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtMonthDay, fmtKrwAxisTick, krwAxisScale, dateAxisTickFormatter, monthStartTicks } from './index'
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
+import { fmtCompactUsd, fmtCompactMoneyNarrow, fmtKrw, fmtKrwEok, fmtMoney, fmtMoneyOrDash, fmtQuantity, fmtShares, fmtSignedMoney, roundMoney, fmtSignedUsd, fmtUsd, pnlRatioTextClass, pnlTextClass, todayKst, fmtSignedPercent, fmtSignedPercentPoint, fmtDate, fmtDateTime, fmtTime, fmtMonthDay, fmtKrwAxisTick, krwAxisScale, dateAxisTickFormatter, monthStartTicks } from './index'
 
 afterEach(() => {
   vi.useRealTimers()
@@ -156,12 +156,30 @@ describe('fmtDate', () => {
 
 describe('fmtDateTime', () => {
   it.each([
-    ['2026-08-01T06:05:09Z', '2026. 8. 1. 오전 6:05:09'],
-    ['2026-08-01T00:00:00Z', '2026. 8. 1. 오전 12:00:00'],
-    ['2026-08-01T12:00:00Z', '2026. 8. 1. 오후 12:00:00'],
-    ['2026-08-01T23:59:59Z', '2026. 8. 1. 오후 11:59:59'],
-  ])('CLDR 버전과 무관하게 "YYYY. M. D. 오전/오후 h:mm:ss"로 쓴다: %s', (input, expected) => {
+    ['2026-07-31T21:05:09Z', '2026. 8. 1. 오전 6:05:09'],
+    ['2026-07-31T15:00:00Z', '2026. 8. 1. 오전 12:00:00'],
+    ['2026-08-01T03:00:00Z', '2026. 8. 1. 오후 12:00:00'],
+    ['2026-08-01T14:59:59Z', '2026. 8. 1. 오후 11:59:59'],
+  ])('CLDR 버전과 무관하게 KST로 "YYYY. M. D. 오전/오후 h:mm:ss"를 쓴다: %s', (input, expected) => {
     expect(fmtDateTime(input)).toBe(expected)
+  })
+})
+
+// 시각 표기는 보는 사람의 시간대와 무관하게 KST다 — 해외(UTC 서쪽·동쪽)에서 열어도 같은 글자가 나온다
+describe.each(['America/Los_Angeles', 'Pacific/Kiritimati'])('보는 사람의 시간대가 %s여도', (timeZone) => {
+  const original = process.env.TZ
+  beforeEach(() => { process.env.TZ = timeZone })
+  afterEach(() => { process.env.TZ = original })
+
+  it('fmtDateTime·fmtTime은 KST로 쓴다', () => {
+    expect(new Date('2026-07-31T21:05:09Z').getTimezoneOffset()).not.toBe(-540)
+    expect(fmtDateTime('2026-07-31T21:05:09Z')).toBe('2026. 8. 1. 오전 6:05:09')
+    expect(fmtTime('2026-07-31T21:05:09Z')).toBe(new Date('2026-07-31T21:05:09Z').toLocaleTimeString('ko-KR', { hour12: false, timeZone: 'Asia/Seoul' }))
+  })
+
+  it('fmtDate·todayKst는 달력 날짜를 밀지 않는다', () => {
+    expect(fmtDate('2026-10-31')).toBe('2026. 10. 31.')
+    expect(todayKst()).toBe(new Date().toLocaleDateString('en-CA', { timeZone: 'Asia/Seoul' }))
   })
 })
 

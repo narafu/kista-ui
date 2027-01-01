@@ -66,13 +66,22 @@ export function fmtDate(dateStr: string): string {
   return fmtKoDate(new Date(dateStr), dateOnly ? 'UTC' : undefined)
 }
 
-/** 날짜+시각 → "2026. 8. 1. 오전 6:05:09" — 오전/오후 표기는 CLDR 버전마다 달라(CLDR 48은 'AM') fmtKoDate처럼 직접 조립한다 */
+// 시각 표기는 보는 사람의 시간대가 아니라 KST로 한다 — 해외에서 열어도 관리자 로그·주문 시각이 서버 기준(KST)과 같게
+const KST = 'Asia/Seoul'
+
+// KST 기준 시·분·초(24시간)
+function kstClock(date: Date): { hours: number; minutes: string; seconds: string } {
+  const parts = new Intl.DateTimeFormat('en-GB', { hour: '2-digit', minute: '2-digit', second: '2-digit', hourCycle: 'h23', timeZone: KST }).formatToParts(date)
+  const part = (type: Intl.DateTimeFormatPartTypes) => parts.find((p) => p.type === type)?.value ?? '00'
+  return { hours: Number(part('hour')), minutes: part('minute'), seconds: part('second') }
+}
+
+/** 날짜+시각(KST) → "2026. 8. 1. 오전 6:05:09" — 오전/오후 표기는 CLDR 버전마다 달라(CLDR 48은 'AM') fmtKoDate처럼 직접 조립한다 */
 export function fmtDateTime(dateStr: string): string {
   const date = new Date(dateStr)
   if (Number.isNaN(date.getTime())) return 'Invalid Date'
-  const hours = date.getHours()
-  const [minutes, seconds] = [date.getMinutes(), date.getSeconds()].map((n) => String(n).padStart(2, '0'))
-  return `${fmtKoDate(date)} ${hours < 12 ? '오전' : '오후'} ${hours % 12 || 12}:${minutes}:${seconds}`
+  const { hours, minutes, seconds } = kstClock(date)
+  return `${fmtKoDate(date, KST)} ${hours < 12 ? '오전' : '오후'} ${hours % 12 || 12}:${minutes}:${seconds}`
 }
 
 /** M월 D일 축약형 — 차트 축 등 */
@@ -198,9 +207,9 @@ export function monthStartTicks(dates: readonly string[]): string[] | undefined 
   return ticks
 }
 
-/** 시각만 (24시간제) */
+/** 시각만 (KST, 24시간제) */
 export function fmtTime(dateStr: string | Date): string {
-  return new Date(dateStr).toLocaleTimeString('ko-KR', { hour12: false })
+  return new Date(dateStr).toLocaleTimeString('ko-KR', { hour12: false, timeZone: KST })
 }
 
 /** 만원 단위 입력값을 억원 단위 문자열로 변환 (예: 344468.13 → "34.4억") */

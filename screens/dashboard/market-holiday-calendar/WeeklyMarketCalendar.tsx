@@ -7,10 +7,11 @@ import { CardTitle } from '@shared/ui/CardTitle'
 import { IconButton } from '@shared/ui/IconButton'
 import { Spinner } from '@shared/ui/Spinner'
 import { isMockBroker } from '@shared/lib/api-schema'
+import { todayKst } from '@shared/lib/format'
 import { useAccountsQuery } from '@domains/account/hooks/useAccountQueries'
 import { useMonthlyHolidaysQuery } from '@domains/market/hooks/useMarketQueries'
 import { useDailyTradesRangeQuery } from '@domains/strategy/trade/hooks/useDailyTradesRangeQuery'
-import { addDays, CompactRow, CurrentRow, monthDayLabel, toDateStr, weekLabel } from './WeekRows'
+import { addDays, CompactRow, CurrentRow, monthDayLabel, weekLabel } from './WeekRows'
 
 interface Props {
   initialWeekStartDate: string // 'YYYY-MM-DD', 이번 주 일요일
@@ -36,7 +37,8 @@ export function WeeklyMarketCalendar({ initialWeekStartDate, initialToday, isAut
 
   const todayStr = useSyncExternalStore(
     () => () => {},
-    () => toDateStr(new Date()),
+    // 오늘은 KST 달력 날짜 — 주 시작(initialWeekStartDate)과 휴장일이 KST라 보는 사람의 시간대로 읽으면 해외에서 하루 어긋난다
+    () => todayKst(),
     // 서버 렌더·hydrate는 서버가 정한 오늘 — 비워 두면 다가오는 휴장일이 화면이 뜬 뒤에 붙어 아래 내용이 밀리고,
     // 여기서 시각을 다시 읽으면 자정 전후로 서버 HTML과 어긋난다
     () => initialToday,
