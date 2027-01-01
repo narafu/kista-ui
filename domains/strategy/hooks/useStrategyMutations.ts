@@ -4,6 +4,7 @@ import { useQueryClient, type Query, type QueryClient } from '@tanstack/react-qu
 import { toast } from 'sonner'
 import { $api } from '@shared/api/client'
 import { invalidateApiPaths } from '@shared/api/cachePolicy'
+import type { Schema } from '@shared/lib/api-schema'
 import { upsertById } from '@shared/lib/query/listCacheSync'
 import { withdrawSuccessMessage } from '../adjust-capital/model/fullWithdrawal'
 import type { Strategy } from '../model/types'
@@ -84,76 +85,56 @@ async function writeSaved(queryClient: QueryClient, saved: Strategy) {
 
 type OnSaved = (saved: Strategy) => unknown
 
-// 등록 응답 전용 필드(todayOpenBatchMissed) 안내는 onSaved로 받는다
-export function useCreateStrategyMutation(onSaved?: OnSaved) {
-  const queryClient = useQueryClient()
-  return $api.useMutation('post', '/api/accounts/{accountId}/trading-cycles', {
-    onSuccess: async (saved) => {
+// 저장 응답으로 전략을 돌려받는 mutation 여섯 개의 공통 옵션 — 안내(announce)를 먼저 하고 캐시를 고친 뒤 호출부 onSaved를 부른다.
+// announce는 캐시를 덮어쓰기 전에 불려, 인출처럼 저장 전 상태로 문구를 가르는 곳이 읽을 수 있다
+function savedStrategyOptions<TVariables>(
+  queryClient: QueryClient,
+  onSaved: OnSaved | undefined,
+  announce?: (saved: Strategy, variables: TVariables) => void,
+) {
+  return {
+    onSuccess: async (saved: Strategy, variables: TVariables) => {
+      announce?.(saved, variables)
       await writeSaved(queryClient, saved)
       return onSaved?.(saved)
     },
     meta: { invalidate: false },
-  })
+  }
+}
+
+// 등록 응답 전용 필드(todayOpenBatchMissed) 안내는 onSaved로 받는다
+export function useCreateStrategyMutation(onSaved?: OnSaved) {
+  return $api.useMutation('post', '/api/accounts/{accountId}/trading-cycles', savedStrategyOptions(useQueryClient(), onSaved))
 }
 
 export function useUpdateStrategyMutation(onSaved?: OnSaved) {
-  const queryClient = useQueryClient()
-  return $api.useMutation('put', '/api/trading-cycles/{id}', {
-    onSuccess: async (saved) => {
-      await writeSaved(queryClient, saved)
-      return onSaved?.(saved)
-    },
-    meta: { invalidate: false },
-  })
+  return $api.useMutation('put', '/api/trading-cycles/{id}', savedStrategyOptions(useQueryClient(), onSaved))
 }
 
 export function useReconfigureDcaMutation(onSaved?: OnSaved) {
-  const queryClient = useQueryClient()
-  return $api.useMutation('put', '/api/trading-cycles/{id}/dca-config', {
-    onSuccess: async (saved) => {
-      await writeSaved(queryClient, saved)
-      return onSaved?.(saved)
-    },
-    meta: { invalidate: false },
-  })
+  return $api.useMutation('put', '/api/trading-cycles/{id}/dca-config', savedStrategyOptions(useQueryClient(), onSaved))
 }
 
 export function useReconfigureVrMutation(onSaved?: OnSaved) {
-  const queryClient = useQueryClient()
-  return $api.useMutation('put', '/api/trading-cycles/{id}/vr-config', {
-    onSuccess: async (saved) => {
-      toast.success('VR 전략을 재설정했습니다')
-      await writeSaved(queryClient, saved)
-      return onSaved?.(saved)
-    },
-    meta: { invalidate: false },
-  })
+  return $api.useMutation('put', '/api/trading-cycles/{id}/vr-config',
+    savedStrategyOptions(useQueryClient(), onSaved, () => toast.success('VR 전략을 재설정했습니다')))
 }
 
 export function useInjectCapitalMutation(onSaved?: OnSaved) {
-  const queryClient = useQueryClient()
-  return $api.useMutation('post', '/api/trading-cycles/{id}/capital-injection', {
-    onSuccess: async (saved) => {
-      toast.success('투자금을 추가했습니다')
-      await writeSaved(queryClient, saved)
-      return onSaved?.(saved)
-    },
-    meta: { invalidate: false },
-  })
+  return $api.useMutation('post', '/api/trading-cycles/{id}/capital-injection',
+    savedStrategyOptions(useQueryClient(), onSaved, () => toast.success('투자금을 추가했습니다')))
 }
+
+type WithdrawVariables = { params: { path: { id: string } }; body: Schema<'CapitalWithdrawalRequest'> }
 
 export function useWithdrawCapitalMutation(onSaved?: OnSaved) {
   const queryClient = useQueryClient()
-  return $api.useMutation('post', '/api/trading-cycles/{id}/capital-withdrawal', {
-    onSuccess: async (saved, { params, body }) => {
+  return $api.useMutation('post', '/api/trading-cycles/{id}/capital-withdrawal',
+    savedStrategyOptions<WithdrawVariables>(queryClient, onSaved, (saved, { params, body }) => {
       // 캐시를 덮어쓰기 전에 읽는다 — 인출 전 상태로 문구를 가른다
       const before = queryClient.getQueryData<Strategy>(detailKey(params.path.id))
       toast.success(withdrawSuccessMessage(before, saved, body.shares))
-      await writeSaved(queryClient, saved)
-      return onSaved?.(saved)
-    },
-    meta: { invalidate: false },
-  })
+    }))
 }
 
 // 종료·삭제·일시중지·재개가 실패하면 상세·목록·주문을 다시 받는다 — 서버가 일부(주문 취소 등)를 처리한 뒤 실패했거나,
