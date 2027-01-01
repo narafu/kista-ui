@@ -1,6 +1,6 @@
 // CSP(허용하지 않은 스크립트·요청을 브라우저가 막는 정책). 둘 다 막는 정책이다.
 // - ENFORCED_CSP: next.config.ts가 모든 응답에 붙인다. 'unsafe-inline'이 남아 있어 proxy를 거치지 않는 응답(정적 파일·서비스 워커)의 바닥이다
-// - nonceCsp: proxy.ts가 화면 응답에 붙인다. 요청마다 바뀌는 nonce가 있는 인라인 스크립트만 돈다 — 두 정책이 함께 실리면 브라우저는 둘 다 지킨다
+// - nonceCsp: proxy.ts가 화면 응답에 붙인다. 요청마다 바뀌는 nonce가 있는 인라인 스크립트만 돈다 — 같은 이름 헤더를 덮어 화면 응답에는 이 정책 하나만 실린다
 
 function buildCsp(scriptSources: string): string {
   return [

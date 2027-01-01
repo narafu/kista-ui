@@ -21,8 +21,8 @@ export async function proxy(request: NextRequest) {
   request.headers.set('content-security-policy', policy)
   request.headers.set(NONCE_HEADER, nonce)
   const response = await routeBySession(request)
-  // 막는 정책으로 보낸다(2027-01-01 전환 — Report-Only로 약 9일 동안 script-src 위반 0건). next.config.ts의 ENFORCED_CSP가 함께 실려도
-  // 브라우저는 두 정책을 모두 지켜 이 정책이 적용된다. 되돌릴 때는 헤더 이름을 content-security-policy-report-only로 바꾼다
+  // 막는 정책으로 보낸다(2027-01-01 전환 — Report-Only로 약 9일 동안 script-src 위반 0건). set이라 화면 응답에는 next.config.ts의
+  // ENFORCED_CSP 대신 이 정책 하나만 실린다. 되돌릴 때는 헤더 이름을 content-security-policy-report-only로 바꾼다
   response.headers.set('content-security-policy', policy)
   return response
 }
