@@ -34,7 +34,7 @@
 
 ### API 스펙 비교
 
-- 스펙 비교(`npm run spec:drift`)의 알려진 차이에는 끝나는 조건(짝 api 배포 번호나 날짜)을 함께 적는다. 조건이 지나면 지운다
+- 스펙 비교(`npm run spec:drift`)의 알려진 차이(`KNOWN_DIFFERENCES`)에는 끝나는 조건(`until`, 짝 api 배포 번호)과 예정일(`due`, YYYY-MM-DD)을 함께 적는다. 차이가 없어지면 지우고, 예정일이 지났는데 남아 있으면 실패하니 조건을 다시 본다 — 자세한 규칙은 `constraints.md`의 구현 quirk
 
 ### 라이브러리 내부에 기대는 코드
 
