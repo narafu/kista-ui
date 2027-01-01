@@ -183,6 +183,43 @@ describe('proxy', () => {
     })
   })
 
+  // 지우지 않으면 죽은 쿠키로 오는 화면 요청·링크 prefetch마다 갱신을 다시 부른다
+  describe('만료 AT + refresh 거절', () => {
+    const DEAD = { 'kista-token': EXPIRED_AT, refresh_token: 'dead-rt' }
+    const rejected = () => new Response('{}', { status: 401 })
+
+    it.each([['/settings', '/login'], ['/login', null], ['/dashboard', null]])('%s는 세션 쿠키를 지운다', async (path, location) => {
+      vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+      const fetchMock = stubFetch({ refresh: rejected })
+      const res = await proxy(makeRequest(path, DEAD))
+
+      expect(fetchMock).toHaveBeenCalledTimes(1)
+      const dest = res.headers.get('location')
+      expect(dest && new URL(dest).pathname).toBe(location)
+      const setCookies = res.headers.getSetCookie()
+      expect(setCookies).toHaveLength(2)
+      for (const name of ['kista-token', 'refresh_token']) {
+        expect(setCookies.some((c) => c.startsWith(`${name}=;`) && c.includes('Max-Age=0'))).toBe(true)
+      }
+    })
+
+    it('RT가 없으면 갱신하지 않고 남은 AT를 지운다', async () => {
+      const fetchMock = stubFetch({})
+      const res = await proxy(makeRequest('/settings', { 'kista-token': EXPIRED_AT }))
+
+      expect(fetchMock).not.toHaveBeenCalled()
+      expect(res.headers.getSetCookie().some((c) => c.startsWith('kista-token=;') && c.includes('Max-Age=0'))).toBe(true)
+    })
+
+    it('/auth/callback은 지우지 않는다 — 같은 응답에 실리는 새 로그인 쿠키와 섞인다', async () => {
+      vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
+      stubFetch({ refresh: rejected })
+      const res = await proxy(makeRequest('/auth/callback?code=c&state=s', DEAD))
+
+      expect(res.headers.getSetCookie()).toEqual([])
+    })
+  })
+
   // ③ 유효 AT는 클레임만 읽는다 — 외부 호출 없음
   it('유효 AT의 status 클레임으로 판정하고 외부 호출을 하지 않는다', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')

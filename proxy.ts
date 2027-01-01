@@ -4,7 +4,7 @@ import { KISTA_TOKEN_COOKIE, RT_COOKIE } from '@shared/lib/auth/cookies'
 import { isJwtExpired, readJwtClaims } from '@shared/lib/auth/jwt'
 import { REFRESH_UNAVAILABLE, refreshAccessToken } from '@shared/lib/auth/refresh'
 import { safeRedirectPath } from '@shared/lib/auth/redirectPath'
-import { landingPath, SESSION_STATUSES, writeSession } from '@shared/lib/auth/session'
+import { clearSession, landingPath, SESSION_STATUSES, writeSession } from '@shared/lib/auth/session'
 import { NONCE_HEADER, nonceCsp } from '@shared/lib/csp'
 // '/dashboard'는 비회원도 접근 가능 — 보호 경로 아님 (감사 A-01·S-01 이후 정책 변경)
 // '/stats/benchmark'(본인 투자 성과 비교)·'/stats/backtest'는 '/stats' 서브라우트라 이 prefix로 커버됨
@@ -67,8 +67,11 @@ async function routeBySession(request: NextRequest): Promise<NextResponse> {
       return finalize(failDest())
     }
     if (!result) {
-      // RT 없거나 갱신 실패 → 보호 경로면 로그인 이동
-      return finalize(failDest())
+      // RT 없거나 갱신 거절 → 보호 경로면 로그인 이동. 쿠키를 남기면 화면 요청·링크 prefetch마다 죽은 RT로 다시 갱신한다.
+      // /auth/*는 지우지 않는다 — 콜백이 같은 응답에 새 세션 쿠키를 쓴다
+      const dest = failDest()
+      if (!pathname.startsWith('/auth/')) clearSession(dest)
+      return dest
     }
     refreshed = result
     token = result.accessToken

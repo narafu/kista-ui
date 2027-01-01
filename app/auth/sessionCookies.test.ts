@@ -105,7 +105,7 @@ describe.each([
     expect(c.has('kista-user-role')).toBe(false)
   })
 
-  it('proxy 갱신 실패: 쿠키를 건드리지 않고 로그인으로(AT·RT는 둔다)', async () => {
+  it('proxy 갱신 거절: AT·RT를 지우고 로그인으로', async () => {
     vi.stubEnv('API_BASE_URL', 'https://kista-api.test')
     vi.stubGlobal('fetch', vi.fn(async () => new Response('{}', { status: 401 })))
     const expired = jwt({ exp: Math.floor(Date.now() / 1000) - 10, status: 'ACTIVE' })
@@ -113,7 +113,8 @@ describe.each([
       headers: { ...headers, cookie: `kista-token=${expired}; refresh_token=rt-1` },
     }))
     expect(new URL(res.headers.get('location')!).pathname).toBe('/login')
-    expect(res.headers.getSetCookie()).toEqual([])
+    const c = cookiesOf(res)
+    for (const name of ['kista-token', 'refresh_token']) expectCleared(c.get(name))
   })
 
   it('갱신 Route Handler: 새 AT 7일 + RT relay', async () => {
