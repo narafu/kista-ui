@@ -98,7 +98,7 @@ interface CurrentRowProps {
   weekStart: Date
   tradeSummary: Map<string, DayTradeSummary>
   holidaySet: Set<string>
-  todayStr: string | null
+  todayStr: string
   hasRealAccount: boolean
 }
 
