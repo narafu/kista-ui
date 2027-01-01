@@ -1,7 +1,9 @@
 #!/usr/bin/env python3
 """kista-ui #14: shared/lib/format/index.ts를 money·number·date·axis(+pnl)로 나누고 import를 정의 파일로 바꾼다.
 
-저장소 루트에서 `python3 -I format-split.py` 로 돌린다. 같은 main에서 다시 돌리면 같은 결과가 나온다.
+저장소 루트에서 `python3 -I scripts/once/format-split.py` 로 돌린다. 같은 main에서 다시 돌리면 같은 결과가 나온다.
+작업 트리가 깨끗할 때만 돈다. 중간에 멈추면 `git checkout . && git clean -fd shared/lib/format`로 되돌린 뒤 원인을 고치고 다시 돌린다.
+import를 고친 파일 수는 그날 결과로 커밋 메시지에 적는다.
 index.ts에 아래 표에 없는 최상위 선언이 있으면 멈춘다(새 함수가 생겼으면 표에 넣고 다시 돌린다).
 """
 import pathlib
@@ -231,7 +233,9 @@ def plan_tests(where):
         code = _body_start(p).lstrip()
         if code.startswith('import '):
             continue
-        if code.startswith(('afterEach', 'beforeEach')):
+        if code.startswith(('afterEach', 'beforeEach', 'beforeAll', 'afterAll')):
+            if 'vi.' not in p:
+                die(f'vi와 무관한 테스트 훅은 어느 파일에 넣을지 정할 수 없다: {p[:120]}')
             hooks.append(p)
             continue
         if not code.startswith('describe'):
@@ -268,6 +272,9 @@ def write_tests(plan, where):
 
 
 def main():
+    dirty = subprocess.run(['git', 'status', '--porcelain', '--untracked-files=no'], capture_output=True, text=True).stdout.strip()
+    if dirty:
+        die('작업 트리가 깨끗하지 않다 — 커밋하거나 되돌린 뒤 돌린다(중간에 멈추면 `git checkout . && git clean -fd shared/lib/format`로 되돌린다)')
     if not SRC.exists():
         die('shared/lib/format/index.ts가 없다(이미 나눴거나 경로가 바뀌었다)')
     imports, mods, defined = split_source()
