@@ -30,7 +30,7 @@ export function writeSession(
   for (const sc of session.upstreamSetCookies ?? []) response.headers.append('Set-Cookie', sc)
 }
 
-// 로그아웃·탈퇴 — AT·RT 전부
+// 로그아웃·탈퇴·proxy의 갱신 거절 — AT·RT 전부
 export function clearSession(response: Response): void {
   for (const name of [KISTA_TOKEN_COOKIE, RT_COOKIE]) response.headers.append('Set-Cookie', clearedCookie(name))
 }
