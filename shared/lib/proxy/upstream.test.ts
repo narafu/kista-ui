@@ -24,6 +24,9 @@ const NOT_PROXIED: Record<string, { methods: readonly HttpMethod[]; reason: stri
   '/api/auth/dev-admin-token': { methods: ['POST'], reason: 'local 프로파일 개발용' },
   '/api/auth/dev-e2e-token': { methods: ['POST'], reason: 'local 프로파일 개발용' },
   '/api/auth/dev-approve/{userId}': { methods: ['POST'], reason: 'local 프로파일 개발용' },
+  // 옛 FCM 토큰 경로 — ui는 FID(/api/fcm/installations)만 쓴다. 운영 옛 토큰 0건(2027-01-01)이라 브라우저에서 막고, api가 경로를 지우면 이 두 줄도 지운다
+  '/api/fcm/tokens': { methods: ['POST'], reason: '옛 FCM 토큰 등록(쓰지 않음)' },
+  '/api/fcm/tokens/{token}': { methods: ['DELETE'], reason: '옛 FCM 토큰 삭제(쓰지 않음)' },
 }
 
 interface SpecPaths { paths: Record<string, Record<string, unknown>> }

@@ -3,15 +3,14 @@ import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
 import { logout } from '@shared/lib/auth/browserSession'
 import { pushFailureMessage } from './index'
 
-const { getTokenMock, sdkRegisterMock, sdkUnregisterMock, onRegisteredMock, getFirebaseMessagingMock } = vi.hoisted(() => ({
-  getTokenMock: vi.fn(),
+const { sdkRegisterMock, sdkUnregisterMock, onRegisteredMock, getFirebaseMessagingMock } = vi.hoisted(() => ({
   sdkRegisterMock: vi.fn(),
   sdkUnregisterMock: vi.fn(),
   onRegisteredMock: vi.fn(),
   getFirebaseMessagingMock: vi.fn(),
 }))
 
-vi.mock('firebase/messaging', () => ({ getToken: getTokenMock, register: sdkRegisterMock, unregister: sdkUnregisterMock, onRegistered: onRegisteredMock }))
+vi.mock('firebase/messaging', () => ({ register: sdkRegisterMock, unregister: sdkUnregisterMock, onRegistered: onRegisteredMock }))
 vi.mock('@shared/lib/firebase', () => ({ getFirebaseMessaging: getFirebaseMessagingMock }))
 
 const requestPermission = vi.fn()
@@ -38,12 +37,11 @@ function stubBrowser(permission: string) {
   Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: swRegister, getRegistration, ready: Promise.resolve(registration) } })
 }
 
-// SDK 저장소(IndexedDB)에 든 토큰과 FID 등록 기록만 흉내 낸다
+// SDK 저장소(IndexedDB)의 FID 등록 기록만 흉내 낸다
 let sdkFidRecord: boolean
-function stubSdkStore(...tokens: string[]) {
+function stubSdkStore() {
   const later = <T extends object>(request: T & { onsuccess?: () => void }) => { queueMicrotask(() => request.onsuccess?.()); return request }
   const stores: Record<string, object> = {
-    'firebase-messaging-store': { getAll: () => later({ result: tokens.map((token) => ({ token })) }) },
     'firebase-messaging-fid-registration-store': { clear: () => { sdkFidRecord = false; return later({ result: undefined }) } },
   }
   const db = { transaction: () => ({ objectStore: (name: string) => stores[name] }), close: vi.fn() }
@@ -67,7 +65,6 @@ beforeEach(async () => {
   ;({ requests } = mockApi({
     'POST /api/fcm/installations': (async () => { await holdPost; return failPost ? apiError(500) : undefined }) as never,
     'DELETE /api/fcm/installations/{fid}': (async () => { await holdDelete; return failDelete ? apiError(500) : undefined }) as never,
-    'DELETE /api/fcm/tokens/{token}': undefined as never,
   }))
   currentFid = 'fid-1'
   onRegisteredMock.mockReset().mockImplementation((_messaging, handler) => {
@@ -79,7 +76,6 @@ beforeEach(async () => {
     onFid(currentFid)
   })
   sdkUnregisterMock.mockReset().mockResolvedValue(undefined)
-  getTokenMock.mockReset().mockResolvedValue('old/token')
   getFirebaseMessagingMock.mockReset().mockResolvedValue({})
   requestPermission.mockReset().mockResolvedValue('granted')
   swRegister.mockReset().mockResolvedValue(registration)
@@ -150,68 +146,32 @@ describe('푸시 등록', () => {
     expect(await ensurePushRegistered({ prompt: true })).toBe('unsupported')
   })
 
-  it('구독이 없는 새 기기는 옛 토큰을 만들지 않고 FID만 등록한다', async () => {
+  it('구독이 있든 없든 FID만 보낸다(옛 토큰은 읽지도 보내지도 않는다)', async () => {
     stubBrowser('granted')
     expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
-    expect(getTokenMock).not.toHaveBeenCalled()
-    expect(requests).toMatchObject([POST_FID])
-    expect(requests[0].body).toEqual({ fid: 'fid-1', platform: 'WEB' })
-  })
-
-  it('구독이 있는 옛 기기는 register 전에 옛 토큰을 읽어 replacedToken으로 보낸다', async () => {
-    stubBrowser('granted')
-    getSubscription.mockResolvedValue({})
-    expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
-    // register가 SDK 저장소의 옛 토큰을 지우므로 그 전에 읽어야 한다
-    expect(getTokenMock.mock.invocationCallOrder[0]).toBeLessThan(sdkRegisterMock.mock.invocationCallOrder[0])
-    expect(requests).toMatchObject([{ ...POST_FID, body: { fid: 'fid-1', platform: 'WEB', replacedToken: 'old/token' } }])
-  })
-
-  it('다음 방문에는 옛 토큰을 다시 읽지 않고 저장해 둔 값을 계속 보낸다', async () => {
-    stubBrowser('granted')
-    getSubscription.mockResolvedValue({})
-    await ensurePushRegistered({ prompt: false })
-    await reloadPage()
-    await ensurePushRegistered({ prompt: false })
-    expect(getTokenMock).toHaveBeenCalledTimes(1)
-    expect(requests).toMatchObject([{ ...POST_FID, body: { replacedToken: 'old/token' } }])
-  })
-
-  it('되돌린 옛 ui가 새로 만든 토큰이 SDK 저장소에 있으면 그 토큰을 읽어 보낸다', async () => {
-    stubBrowser('granted')
-    getSubscription.mockResolvedValue({})
-    await ensurePushRegistered({ prompt: false })
-    await reloadPage()
-    stubSdkStore('reissued')
-    await ensurePushRegistered({ prompt: false })
-    expect(requests).toMatchObject([{ ...POST_FID, body: { fid: 'fid-1', replacedToken: 'reissued' } }])
-  })
-
-  it('전환한 기기의 SDK 저장소에 토큰이 없으면 getToken을 부르지 않는다', async () => {
-    stubBrowser('granted')
-    getSubscription.mockResolvedValue({})
-    await ensurePushRegistered({ prompt: false })
-    await reloadPage()
-    getTokenMock.mockClear()
-    stubSdkStore()
-    expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
-    expect(getTokenMock).not.toHaveBeenCalled()
-  })
-
-  it('새 기기는 구독이 생긴 다음 방문에도 옛 토큰을 만들지 않는다', async () => {
-    stubBrowser('granted')
-    await ensurePushRegistered({ prompt: false })
+    expect(requests.map((q) => q.body)).toEqual([{ fid: 'fid-1', platform: 'WEB' }])
     getSubscription.mockResolvedValue({})
     await reloadPage()
     expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
-    expect(getTokenMock).not.toHaveBeenCalled()
+    expect(requests.map((q) => q.body)).toEqual([{ fid: 'fid-1', platform: 'WEB' }])
   })
 
-  it('자동 등록과 설정 화면이 겹쳐 불러도 한 번만 등록하고 옛 토큰을 만들지 않는다', async () => {
+  it('옛 ui가 남긴 옛 토큰 값은 보내지 않고, FID 등록에 성공하면 지운다', async () => {
+    stubBrowser('granted')
+    localStorage.setItem('kista-push-legacy-token', 'old/token')
+    failPost = true
+    expect(await ensurePushRegistered({ prompt: false })).toBe('register-failed')
+    expect(localStorage.getItem('kista-push-legacy-token')).toBe('old/token')
+    await reloadPage()
+    expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
+    expect(requests).toMatchObject([{ ...POST_FID, body: { fid: 'fid-1', platform: 'WEB' } }])
+    expect(localStorage.getItem('kista-push-legacy-token')).toBeNull()
+  })
+
+  it('자동 등록과 설정 화면이 겹쳐 불러도 한 번만 등록한다', async () => {
     stubBrowser('granted')
     getSubscription.mockResolvedValueOnce(null).mockResolvedValue({}) // 첫 호출의 register가 구독을 만든다
     expect(await Promise.all([ensurePushRegistered({ prompt: false }), ensurePushRegistered({ prompt: true })])).toEqual(['registered', 'registered'])
-    expect(getTokenMock).not.toHaveBeenCalled()
     expect(requests).toHaveLength(1)
   })
 
@@ -232,21 +192,13 @@ describe('푸시 등록', () => {
     expect(requests.map((q) => q.method)).toEqual(['POST'])
   })
 
-  it('옛 토큰을 못 읽어도 FID는 등록한다', async () => {
-    stubBrowser('granted')
-    getSubscription.mockResolvedValue({})
-    getTokenMock.mockRejectedValue(new Error('boom'))
-    expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
-    expect(requests[0].body).toEqual({ fid: 'fid-1', platform: 'WEB' })
-  })
-
   it('등록한 뒤 FID가 바뀌면 새 FID를 등록하고 이전 FID를 지운다', async () => {
     stubBrowser('granted')
     getSubscription.mockResolvedValue({})
     await ensurePushRegistered({ prompt: false })
     onFid?.('fid-2')
     await vi.waitFor(() => expect(requests).toHaveLength(3))
-    expect(requests).toContainEqual(expect.objectContaining({ ...POST_FID, body: { fid: 'fid-2', platform: 'WEB', replacedToken: 'old/token' } }))
+    expect(requests).toContainEqual(expect.objectContaining({ ...POST_FID, body: { fid: 'fid-2', platform: 'WEB' } }))
     expect(requests).toContainEqual(expect.objectContaining({ method: 'DELETE', path: '/api/fcm/installations/fid-1' }))
   })
 
@@ -270,24 +222,6 @@ describe('푸시 등록', () => {
     expect(requests.map((q) => q.method)).toEqual(['POST'])
   })
 
-  it('SDK 저장소에 토큰이 있으면 getToken으로 갱신하지 않고 서버에 등록된 그 값을 보낸다', async () => {
-    stubBrowser('granted')
-    getSubscription.mockResolvedValue({})
-    getTokenMock.mockResolvedValue('refreshed')
-    stubSdkStore('stored')
-    await ensurePushRegistered({ prompt: false })
-    expect(getTokenMock).not.toHaveBeenCalled()
-    expect(requests).toMatchObject([{ ...POST_FID, body: { replacedToken: 'stored' } }])
-  })
-
-  it('localStorage에 쓸 수 없어도 읽은 옛 토큰을 보낸다', async () => {
-    stubBrowser('granted')
-    getSubscription.mockResolvedValue({})
-    vi.spyOn(Storage.prototype, 'setItem').mockImplementation(() => { throw new Error('QuotaExceededError') })
-    await ensurePushRegistered({ prompt: false })
-    expect(requests).toMatchObject([{ ...POST_FID, body: { replacedToken: 'old/token' } }])
-  })
-
   it('서비스 워커가 끝내 활성화되지 않으면 멈추지 않고 token-failed', async () => {
     stubBrowser('granted')
     Object.defineProperty(navigator, 'serviceWorker', { configurable: true, value: { register: swRegister, getRegistration, ready: new Promise(() => {}) } })
@@ -309,15 +243,14 @@ describe('푸시 등록', () => {
     expect(requests).toHaveLength(0)
   })
 
-  it('서버 등록이 실패하면 register-failed이고, 다음 방문에 옛 토큰과 함께 다시 보낸다', async () => {
+  it('서버 등록이 실패하면 register-failed이고, 다음 방문에 다시 보낸다', async () => {
     stubBrowser('granted')
     getSubscription.mockResolvedValue({})
     failPost = true
     expect(await ensurePushRegistered({ prompt: false })).toBe('register-failed')
     await reloadPage()
     expect(await ensurePushRegistered({ prompt: false })).toBe('registered')
-    expect(getTokenMock).toHaveBeenCalledTimes(1)
-    expect(requests).toMatchObject([{ ...POST_FID, body: { fid: 'fid-1', replacedToken: 'old/token' } }])
+    expect(requests).toMatchObject([{ ...POST_FID, body: { fid: 'fid-1', platform: 'WEB' } }])
   })
 
   it('hasPushPermission은 granted일 때만 true', () => {
@@ -384,18 +317,6 @@ describe('unregisterPush', () => {
     expect(requests.map((q) => q.method)).toEqual(['POST', 'DELETE', 'DELETE', 'POST'])
   })
 
-  it('옛 토큰을 읽는 사이에 끄면 SDK 등록을 시작하지 않는다', async () => {
-    stubBrowser('granted')
-    let answer = (_subscription: null) => {}
-    getSubscription.mockReturnValueOnce(new Promise((resolve) => { answer = resolve }))
-    const registered = ensurePushRegistered({ prompt: false })
-    await vi.waitFor(() => expect(getSubscription).toHaveBeenCalledTimes(1))
-    await unregisterPush()
-    answer(null)
-    expect(await registered).toBe('token-failed')
-    expect(sdkRegisterMock).not.toHaveBeenCalled()
-  })
-
   it('등록이 시작되기 전에 지우면 그 등록은 진행하지 않는다', async () => {
     stubBrowser('granted')
     let ready = (_messaging: object) => {}
@@ -414,24 +335,25 @@ describe('unregisterPush', () => {
     await reloadPage()
     await unregisterPush()
     expect(deletedPaths()).toEqual(['/api/fcm/installations/fid-1'])
-    expect(getTokenMock).not.toHaveBeenCalled()
   })
 
-  it('아직 전환하지 않은 기기면 옛 토큰을 URL 인코딩한 경로로 지운다', async () => {
+  it('FID 없이 구독만 남은 기기는 옛 토큰 값이 있어도 옛 경로를 부르지 않고 그 값만 지운다', async () => {
     stubBrowser('granted')
     getSubscription.mockResolvedValue({})
+    localStorage.setItem('kista-push-legacy-token', 'old/token')
     await unregisterPush()
-    expect(deletedPaths()).toEqual(['/api/fcm/tokens/old%2Ftoken'])
+    expect(requests).toHaveLength(0)
     expect(sdkRegisterMock).not.toHaveBeenCalled()
+    expect(localStorage.getItem('kista-push-legacy-token')).toBeNull()
   })
 
-  it('FID 서버 등록이 실패했던 기기는 서버에 남은 옛 토큰도 지운다', async () => {
+  it('FID 서버 등록이 실패했던 기기도 그 FID를 지운다', async () => {
     stubBrowser('granted')
     getSubscription.mockResolvedValue({})
     failPost = true
     await ensurePushRegistered({ prompt: false })
     await unregisterPush()
-    expect(deletedPaths()).toEqual(['/api/fcm/installations/fid-1', '/api/fcm/tokens/old%2Ftoken'])
+    expect(deletedPaths()).toEqual(['/api/fcm/installations/fid-1'])
   })
 
   it('끈 뒤에 FID가 바뀌어도 다시 등록하지 않는다', async () => {
@@ -444,10 +366,9 @@ describe('unregisterPush', () => {
     expect(requests).toHaveLength(0)
   })
 
-  it('이 기기에 구독이 없으면 새 토큰을 만들지 않고 끝난다', async () => {
+  it('이 기기에 구독이 없으면 서비스 워커를 등록하지 않고 끝난다', async () => {
     stubBrowser('granted')
     await unregisterPush()
-    expect(getTokenMock).not.toHaveBeenCalled()
     expect(swRegister).not.toHaveBeenCalled()
     expect(requests).toHaveLength(0)
   })
@@ -516,7 +437,7 @@ describe('unregisterPush의 Firebase 해지', () => {
     expect(recordAtRequest).toBe(false)
   })
 
-  it('새로고침한 뒤에도 전환한 기기면 해지한다', async () => {
+  it('새로고침한 뒤에도 Firebase 등록을 한 기기면 해지한다', async () => {
     stubBrowser('granted')
     await ensurePushRegistered({ prompt: false })
     getSubscription.mockResolvedValue({})
@@ -525,23 +446,11 @@ describe('unregisterPush의 Firebase 해지', () => {
     expect(sdkUnregisterMock).toHaveBeenCalledTimes(1)
   })
 
-  it('되돌린 옛 ui의 토큰은 SDK 저장소를 비우는 해지보다 먼저 읽는다', async () => {
-    stubBrowser('granted')
-    await ensurePushRegistered({ prompt: false })
-    getSubscription.mockResolvedValue({})
-    await reloadPage()
-    stubSdkStore('reissued')
-    sdkUnregisterMock.mockImplementation(async () => { stubSdkStore() })
-    await unregisterPush()
-    expect(sdkUnregisterMock).toHaveBeenCalledTimes(1)
-    expect(requests.map((q) => q.path)).toContain('/api/fcm/tokens/reissued')
-  })
-
-  it('전환하지 않은 기기는 해지하지 않는다', async () => {
+  it('Firebase 등록을 한 적 없는 기기는 해지하지 않는다', async () => {
     stubBrowser('granted')
     getSubscription.mockResolvedValue({})
     await unregisterPush()
-    expect(paths()).toEqual(['DELETE'])
+    expect(paths()).toEqual([])
     expect(sdkUnregisterMock).not.toHaveBeenCalled()
   })
 

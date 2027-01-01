@@ -35,10 +35,8 @@ const PROXY_ROUTES: readonly ProxyRoute[] = [
   { prefix: '/api/client-errors', methods: ['POST'], exact: true, public: true, maxBodyBytes: 32 * 1024 },
   { prefix: '/api/daily-trades', methods: ['GET'], exact: true },
   { prefix: '/api/fcm/installations', methods: ['POST'], exact: true },
-  // 위 행이 정확한 경로를 먼저 받으므로 이 행은 /api/fcm/installations/{fid}만 받는다(아래 tokens도 같다)
+  // 위 행이 정확한 경로를 먼저 받으므로 이 행은 /api/fcm/installations/{fid}만 받는다
   { prefix: '/api/fcm/installations', methods: ['DELETE'] },
-  { prefix: '/api/fcm/tokens', methods: ['POST'], exact: true },
-  { prefix: '/api/fcm/tokens', methods: ['DELETE'] },
   // 가계부 CSV 내보내기 — 아래 /api/finance 행보다 먼저 받아야 download가 붙는다
   { prefix: '/api/finance/transactions/export', methods: ['GET'], exact: true, download: true },
   { prefix: '/api/finance/asset-snapshots/export', methods: ['GET'], exact: true, download: true },

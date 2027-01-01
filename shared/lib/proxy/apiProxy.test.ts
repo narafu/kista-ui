@@ -51,7 +51,6 @@ const ROUTED: [Method, string, string, boolean][] = [
   ['GET', '/api/daily-trades?from=2026-07-13&to=2026-07-14', API, true],
   ['POST', '/api/fcm/installations', API, true],
   ['DELETE', '/api/fcm/installations/f1', API, true],
-  ['POST', '/api/fcm/tokens', API, true],
   ['GET', '/api/finance/transactions?cursor=abc', API, true],
   ['PATCH', '/api/finance/transactions/t1/share', API, true],
   ['GET', '/api/market/holidays', API, false],
@@ -142,6 +141,9 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     ['GET', '/api/trades/other'],
     ['GET', '/api/accountsx'],
     ['GET', '/api/fcm'],
+    // 옛 FCM 토큰 경로는 걷었다 — ui는 FID만 쓴다
+    ['POST', '/api/fcm/tokens'],
+    ['DELETE', '/api/fcm/tokens/t1'],
   ] as const)('표에 없는 경로 %s %s는 업스트림으로 보내지 않고 404', async (method, path) => {
     const response = await dispatch(method, path)
     expect(response.status).toBe(404)
@@ -155,11 +157,8 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     ['DELETE', '/api/backtest'],
     ['GET', '/api/backtest/dca'],
     ['GET', '/api/client-errors'],
-    ['GET', '/api/fcm/tokens'],
-    ['DELETE', '/api/fcm/tokens'],
     ['DELETE', '/api/fcm/installations'],
     ['POST', '/api/fcm/installations/f1'],
-    ['POST', '/api/fcm/tokens/t1'],
   ] as const)('허용하지 않은 메서드 %s %s는 업스트림으로 보내지 않고 405', async (method, path) => {
     const response = await dispatch(method, path, method === 'GET' || method === 'DELETE' ? undefined : '{}')
     expect(response.status).toBe(405)
@@ -203,12 +202,12 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     expect(response.headers.get('cache-control')).toBeNull()
   })
 
-  it('FCM 토큰 삭제는 인코딩된 토큰을 그대로 업스트림에 싣고 204를 돌려준다', async () => {
-    const token = 'eXy1:APA91b_DEF-2'
-    const response = await dispatch('DELETE', `/api/fcm/tokens/${encodeURIComponent(token)}`)
+  it('FCM 기기 삭제는 인코딩된 경로 값을 그대로 업스트림에 싣고 204를 돌려준다', async () => {
+    const fid = 'eXy1:APA91b_DEF-2'
+    const response = await dispatch('DELETE', `/api/fcm/installations/${encodeURIComponent(fid)}`)
 
     expect(response.status).toBe(204)
-    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/api/fcm/tokens/${encodeURIComponent(token)}`)
+    expect(fetchMock.mock.calls[0][0]).toBe(`${API}/api/fcm/installations/${encodeURIComponent(fid)}`)
   })
 
   it('4xx 본문은 그대로 전달한다(fetchWithSession이 TOKEN_BLACKLISTED를 읽는다)', async () => {
@@ -291,11 +290,11 @@ describe('단일 프록시 — 경로별 업스트림·인증', () => {
     expect(await response.text()).toBe('')
   })
 
-  it('업스트림 실패 로그에 경로 값(FCM 토큰)을 남기지 않는다', async () => {
+  it('업스트림 실패 로그에 경로 값(FCM 기기 ID)을 남기지 않는다', async () => {
     const error = vi.spyOn(console, 'error').mockImplementation(() => {})
     fetchMock.mockRejectedValueOnce(new TypeError('fetch failed'))
-    await dispatch('DELETE', '/api/fcm/tokens/secret-token')
-    expect(String(error.mock.calls[0][0])).not.toContain('secret-token')
+    await dispatch('DELETE', '/api/fcm/installations/secret-fid')
+    expect(String(error.mock.calls[0][0])).not.toContain('secret-fid')
   })
 
   it('5xx 본문은 숨긴다', async () => {
