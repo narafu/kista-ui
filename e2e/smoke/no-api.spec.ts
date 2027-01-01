@@ -3,7 +3,7 @@ import { test, expect, type Page } from '@playwright/test'
 // 스모크(playwright.smoke.config.ts) 중 서버 쪽 api 호출이 없는 경로 — 대역 api 응답에 기대지 않는다.
 // 빌드·proxy 인증 가드·로그인 화면이 깨지면 여기서 잡는다. 서버가 api를 부르는 화면의 골격은 fake-api.spec.ts가 본다
 
-// CSP가 막은 리소스(차단 정책)와 막았을 리소스(nonce Report-Only 정책)를 함께 모은다
+// CSP가 막은 리소스를 모은다(ENFORCED_CSP와 nonce 정책 둘 다 막는 정책이다)
 async function watchCspViolations(page: Page) {
   const found: string[] = []
   // 화면이 이동해도 모은 값이 남게 테스트 쪽 배열에 쌓는다
@@ -43,12 +43,14 @@ test.describe('api 없는 스모크', () => {
     expect(violations).toEqual([])
   })
 
-  test('차단하는 CSP와 요청마다 바뀌는 nonce 정책을 함께 보낸다', async ({ request }) => {
+  test('화면 응답은 요청마다 바뀌는 nonce 정책으로 막는다', async ({ request }) => {
     const headersOf = async (path: string) => (await request.get(path)).headers()
     const [first, second, worker] = [await headersOf('/login'), await headersOf('/login'), await headersOf('/firebase-messaging-sw.js')]
+    const nonceOf = (policy: string | undefined) => policy?.match(/'nonce-([^']+)'/)?.[1]
     expect(first['content-security-policy']).toContain("default-src 'self'")
-    expect(first['content-security-policy-report-only']).toMatch(/script-src 'self' 'nonce-[^']+'/)
-    expect(second['content-security-policy-report-only']).not.toBe(first['content-security-policy-report-only'])
+    expect(first['content-security-policy']).toMatch(/script-src 'self' 'nonce-[^']+'/)
+    expect(first['content-security-policy-report-only']).toBeUndefined()
+    expect(nonceOf(second['content-security-policy'])).not.toBe(nonceOf(first['content-security-policy']))
     // 서비스 워커는 자기 응답의 정책을 따른다 — Firebase 스크립트를 받지 못하면 푸시 알림이 끊긴다
     expect(worker['content-security-policy']).toContain('https://www.gstatic.com')
   })
@@ -57,7 +59,7 @@ test.describe('api 없는 스모크', () => {
     const violations = await watchCspViolations(page)
     const res = await page.goto('/no.such')
     expect(res?.status()).toBe(404)
-    expect(res?.headers()['content-security-policy-report-only']).toMatch(/'nonce-[^']+'/)
+    expect(res?.headers()['content-security-policy']).toMatch(/'nonce-[^']+'/)
     await expect(page.getByText('/no.such', { exact: true })).toBeVisible()
     await page.waitForLoadState('networkidle')
     expect(violations).toEqual([])
