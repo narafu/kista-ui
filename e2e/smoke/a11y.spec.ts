@@ -33,7 +33,9 @@ async function axeViolations(page: Page) {
 for (const [viewport, size] of Object.entries(VIEWPORTS)) {
   for (const colorScheme of ['light', 'dark'] as const) {
     test.describe(`접근성 ${viewport} ${colorScheme}`, () => {
-      test.use({ viewport: size, colorScheme, isMobile: viewport === 'mo', hasTouch: viewport === 'mo' })
+      // 동작 줄이기로 연다 — .reveal-stagger 등장 애니메이션(app/globals.css) 도중의 반투명 글자를 color-contrast가 위반으로 잡는다.
+      // toBeVisible()은 투명도를 보지 않아 애니메이션이 끝나기를 기다려 주지 못한다
+      test.use({ viewport: size, colorScheme, isMobile: viewport === 'mo', hasTouch: viewport === 'mo', contextOptions: { reducedMotion: 'reduce' } })
 
       for (const screen of SCREENS) {
         test(`${screen.name}(${screen.path})에 axe 위반이 없다`, async ({ context, page, baseURL }) => {
