@@ -1,4 +1,5 @@
 import type { MetadataRoute } from 'next'
+import { THEME_COLOR } from '@shared/lib/themeColor'
 
 export default function manifest(): MetadataRoute.Manifest {
   return {
@@ -7,7 +8,8 @@ export default function manifest(): MetadataRoute.Manifest {
     description: 'Key Investment Strategy & Trading Automation',
     start_url: '/dashboard',
     display: 'standalone',
-    background_color: '#FCEFE8',
+    // 설치 앱을 여는 순간의 바탕색. 화면 배경(라이트 --background)과 같게 해 열 때 색이 한 번 바뀌지 않게 한다
+    background_color: THEME_COLOR.light,
     theme_color: '#B66951',
     icons: [
       {
