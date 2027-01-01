@@ -5,11 +5,12 @@
 const UI_ONLY_OPERATIONS = [/^POST \/api\/auth\/dev-/, /^POST \/api\/admin\/scheduler\//]
 const UI_ONLY_SCHEMAS = ['TokenResponse'] // 개발용 토큰 발급 응답
 
-// 알고 있는 차이 — 끝나는 조건을 함께 적고, 차이가 없어지면 이 목록에서 지운다(없어진 항목은 실패로 알린다)
+// 알고 있는 차이 — 항목마다 끝나는 조건(until)과 그 예정일(due, YYYY-MM-DD)을 적는다.
+// 차이가 없어지면 지우라고, 예정일이 지났는데 남아 있으면 조건을 다시 보라고 실패로 알린다(조건 없이 영영 남는 항목을 막는다)
+const MARKET_SESSIONS = { until: 'ui #56이 먼저 뺐다. api #23이 스펙에서 빼면 같아진다', due: '2027-01-16' }
 export const KNOWN_DIFFERENCES = [
-  // ui #56이 먼저 뺐다. api #23(2027-01-16)이 스펙에서 빼면 같아진다
-  'components.schemas.MetaBundle.properties.marketSessions',
-  'components.schemas.MetaBundle.required',
+  { at: 'components.schemas.MetaBundle.properties.marketSessions', ...MARKET_SESSIONS },
+  { at: 'components.schemas.MetaBundle.required', ...MARKET_SESSIONS },
 ]
 
 const IGNORED_KEYS = new Set(['description', 'example', 'examples', 'title', 'summary', 'externalDocs'])
@@ -58,7 +59,7 @@ function differences(a, b, at) {
   return [...keys].flatMap((key) => differences(a[key], b[key], `${at}.${key}`))
 }
 
-export function diffSpecs(ui, api) {
+export function diffSpecs(ui, api, { today = new Date().toISOString().slice(0, 10), known = KNOWN_DIFFERENCES } = {}) {
   const problems = []
   const uiOps = operations(ui)
   const apiOps = operations(api)
@@ -74,10 +75,14 @@ export function diffSpecs(ui, api) {
   const apiSchemas = stripSchemas(api.components?.schemas)
   for (const name of UI_ONLY_SCHEMAS) delete uiSchemas[name]
   const schemaDiffs = differences(uiSchemas, apiSchemas, 'components.schemas')
-  const unexpected = schemaDiffs.filter((at) => !KNOWN_DIFFERENCES.includes(at))
+  const unexpected = schemaDiffs.filter((at) => !known.some((entry) => entry.at === at))
   problems.push(...unexpected.map((at) => `스키마가 다름: ${at}`))
-  for (const known of KNOWN_DIFFERENCES) {
-    if (!schemaDiffs.includes(known)) problems.push(`알고 있는 차이가 없어졌다 — KNOWN_DIFFERENCES에서 지운다: ${known}`)
+  for (const entry of known) {
+    if (!schemaDiffs.includes(entry.at)) {
+      problems.push(`알고 있는 차이가 없어졌다 — KNOWN_DIFFERENCES에서 지운다: ${entry.at}`)
+    } else if (entry.due < today) {
+      problems.push(`알고 있는 차이의 예정일(${entry.due})이 지났다 — "${entry.until}"가 아직인지 보고 예정일을 고치거나 화면을 맞춘다: ${entry.at}`)
+    }
   }
   return problems
 }
