@@ -10,6 +10,7 @@ import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Badge } from '@shared/ui/Badge'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
+import { ExpandableRow } from '@shared/ui/ExpandableRow'
 import type { AdminPrivacyBase, AdminPrivacyOrder } from '@domains/admin/privacy/model/types'
 
 // P 매매표 한 건의 표시 — 모바일 카드(MobileBaseCard)와 데스크탑 표 행(FragmentRow), 둘이 함께 쓰는 주문 명세
@@ -205,19 +206,12 @@ export function FragmentRow({
 }: BaseRowProps) {
   return (
     <>
-      <tr className="hover:bg-muted/30 transition-colors cursor-pointer" onClick={onToggle}>
-        <TableDataCell className="px-2 py-3 text-muted-foreground">
-          {/* 행 높이를 키우지 않도록 IconButton 기본 44px 대신 32px로 줄인다 — 행 전체 클릭으로도 펼쳐져 터치 영역은 그 이상이다 */}
-          <IconButton
-            className="-my-1 size-8"
-            onClick={(e) => { e.stopPropagation(); onToggle() }}
-            aria-expanded={open}
-            aria-controls={open ? `privacy-base-${b.id}-details` : undefined}
-            aria-label={`${fmtDate(b.releaseDate)} ${b.ticker} 주문 명세`}
-          >
-            {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-          </IconButton>
-        </TableDataCell>
+      <ExpandableRow
+        open={open}
+        onToggle={onToggle}
+        detailsId={`privacy-base-${b.id}-details`}
+        toggleLabel={`${fmtDate(b.releaseDate)} ${b.ticker} 주문 명세`}
+      >
         <TableDataCell className="text-muted-foreground whitespace-nowrap">{fmtDate(b.releaseDate)}</TableDataCell>
         <TableDataCell className="whitespace-nowrap">{b.ticker}</TableDataCell>
         <TableDataCell className="tabular-nums whitespace-nowrap">${fmtUsd(b.currentCycleStart)}</TableDataCell>
@@ -235,7 +229,7 @@ export function FragmentRow({
             <Pencil className="size-4" />
           </IconButton>
         </TableDataCell>
-      </tr>
+      </ExpandableRow>
       {open && (
         <tr id={`privacy-base-${b.id}-details`} className="bg-muted/10">
           <td></td>

@@ -11,6 +11,7 @@ import { IconButton } from '@shared/ui/IconButton'
 import { Surface } from '@shared/ui/Surface'
 import { TableHeadCell, evenColumnsClass } from '@shared/ui/TableHeadCell'
 import { TableDataCell } from '@shared/ui/TableDataCell'
+import { ExpandableRow } from '@shared/ui/ExpandableRow'
 import { cn } from '@shared/lib/utils'
 import { fmtMoneyOrDash, fmtShares } from '@shared/lib/format'
 import type { Currency } from '@shared/lib/api-schema'
@@ -250,24 +251,14 @@ function AccountRows({ account: acc, open, onToggle }: AccountItemProps) {
     <>
       {/* 표 기본 스타일이 border-collapse라 첫 계좌의 위 선은 머리 아래 선과 겹친다 */}
       <tbody className="border-t border-border">
-        <tr
-          className={cn('hover:bg-muted/30 transition-colors', expandable && 'cursor-pointer', open && expandable && 'bg-muted/30 hover:bg-muted/45')}
-          onClick={expandable ? onToggle : undefined}
+        <ExpandableRow
+          open={open}
+          onToggle={onToggle}
+          expandable={expandable}
+          detailsId={detailsId}
+          toggleLabel={`${accountNameOf(acc)} 전략별 금액`}
+          className={cn(open && expandable && 'bg-muted/30 hover:bg-muted/45')}
         >
-          <TableDataCell className="px-2 py-3 text-muted-foreground">
-            {expandable && (
-              // 행 높이를 키우지 않도록 IconButton 기본 44px 대신 32px로 줄인다 — 행 전체 클릭으로도 펼쳐져 터치 영역은 그 이상이다
-              <IconButton
-                className="-my-1 size-8"
-                onClick={(e) => { e.stopPropagation(); onToggle() }}
-                aria-expanded={open}
-                aria-controls={open ? detailsId : undefined}
-                aria-label={`${accountNameOf(acc)} 전략별 금액`}
-              >
-                {open ? <ChevronDown className="size-4" /> : <ChevronRight className="size-4" />}
-              </IconButton>
-            )}
-          </TableDataCell>
           <TableDataCell className="font-medium whitespace-nowrap">{acc.ownerNickname ?? '-'}</TableDataCell>
           <TableDataCell className="whitespace-nowrap">{acc.nickname || '-'}</TableDataCell>
           <TableDataCell className="text-muted-foreground whitespace-nowrap">{acc.broker ? labelOf('brokers', acc.broker) : '-'}</TableDataCell>
@@ -282,7 +273,7 @@ function AccountRows({ account: acc, open, onToggle }: AccountItemProps) {
               <span className="text-muted-foreground">-</span>
             )}
           </TableDataCell>
-        </tr>
+        </ExpandableRow>
       </tbody>
       {open && expandable && (
         // role="table"로 접근성 트리에서만 별도 표로 가른다. 한 표로 두면 브라우저가 같은 열의 머리 칸을 위아래 구분 없이 모두 붙여,
