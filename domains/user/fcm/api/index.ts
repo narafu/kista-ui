@@ -190,7 +190,7 @@ export async function ensurePushRegistered({ prompt }: { prompt: boolean }): Pro
   if (!registration) return 'token-failed'
   if (startedAt !== unregisterCount) return 'token-failed'
 
-  // 자동 등록과 설정 화면이 겹치면 하나를 함께 기다린다 — 나란히 돌면 앞의 register가 만든 구독을 보고 뒤가 getToken으로 새 토큰을 만든다
+  // 자동 등록과 설정 화면이 겹치면 하나를 함께 기다린다 — 나란히 돌면 onRegistered와 register가 두 번 걸려 FID 등록이 겹친다
   if (registering) return registering
   const current = registerFid(messaging, registration, startedAt).finally(() => {
     if (registering === current) registering = null
