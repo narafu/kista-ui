@@ -4,7 +4,7 @@ import { useLayoutEffect, useState, type ChangeEvent, type ComponentProps } from
 import { Input } from '@/components/ui/input'
 import { InputWithUnit } from '@shared/ui/InputUnitSuffix'
 import { selectAllOnFocus } from '@shared/ui/select-all-on-focus'
-import { digitsOnly, formatAmountDisplay } from '@shared/lib/format'
+import { digitsOnly, formatAmountDisplay } from '@shared/lib/format/money'
 import { cn } from '@shared/lib/utils'
 import { FINANCE_AMOUNT_MAX } from '@domains/finance/model/inputLimits'
 

@@ -4,7 +4,7 @@ import { flushSync } from 'react-dom'
 
 import { Button } from '@/components/ui/button'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { fmtUsd } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
 import { groupByDirection, isFoldable, type OrderGroup } from './orderFolding'
 import { OrderRows } from './OrderRows'
 

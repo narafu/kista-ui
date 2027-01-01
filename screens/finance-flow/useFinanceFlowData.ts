@@ -7,7 +7,7 @@ import { useLatestTransactionDateQuery } from '@domains/finance/hooks/useFinance
 import type { Period } from '@domains/finance/lib/period'
 import type { FlowType } from '@domains/finance/model/types'
 import { $api } from '@shared/api/client'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { useFinancePeriod } from '@domains/finance/ui/FinancePeriodProvider'
 
 // 수입/소비/저축 3개 서브라우트가 공유하는 조회 상태 — 월/모드(Period)는 FinancePeriodProvider가

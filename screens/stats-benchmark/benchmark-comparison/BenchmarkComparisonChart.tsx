@@ -3,7 +3,7 @@
 import type { Currency } from '@shared/lib/api-schema'
 import { ChartFrame } from '@shared/ui/chart/ChartFrame'
 import { Line } from 'recharts'
-import { dateAxisTickFormatter, monthStartTicks } from '@shared/lib/format'
+import { dateAxisTickFormatter, monthStartTicks } from '@shared/lib/format/axis'
 import { Surface } from '@shared/ui/Surface'
 import { SectionTitle } from '@shared/ui/SectionTitle'
 import type { BenchmarkDefinition, BenchmarkPoint } from '@domains/stats/model/types'

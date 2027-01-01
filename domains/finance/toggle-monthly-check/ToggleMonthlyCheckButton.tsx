@@ -3,7 +3,7 @@
 import { CheckCircle2, Circle } from 'lucide-react'
 import { toast } from 'sonner'
 import { cn } from '@shared/lib/utils'
-import { fmtYearMonthKo } from '@shared/lib/format'
+import { fmtYearMonthKo } from '@shared/lib/format/date'
 import { $api } from '@shared/api/client'
 
 interface Props {

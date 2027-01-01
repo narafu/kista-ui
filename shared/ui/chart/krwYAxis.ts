@@ -1,5 +1,6 @@
 import type { YAxisProps } from 'recharts'
-import { fmtKrwAxisTick, krwAxisScale, maskAmount } from '@shared/lib/format'
+import { maskAmount } from '@shared/lib/format/money'
+import { fmtKrwAxisTick, krwAxisScale } from '@shared/lib/format/axis'
 
 /**
  * ChartFrame의 yAxis에 넘기는 원화 축 — 그리는 계열의 값을 모두 준다.

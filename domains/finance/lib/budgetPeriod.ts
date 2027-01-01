@@ -1,4 +1,4 @@
-import { fmtYearMonthKo } from '@shared/lib/format'
+import { fmtYearMonthKo } from '@shared/lib/format/date'
 import type { FinanceBudget } from '../model/types'
 
 // 등록 폼이 월 단위로 고르므로 적용 기간도 월로 보인다("2026년 1월부터", "2026년 1월 ~ 2026년 3월")

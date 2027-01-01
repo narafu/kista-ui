@@ -3,7 +3,7 @@ import { describe, expect, it } from 'vitest'
 import { renderApp } from '@testing/renderApp'
 import type { DcaRule, Strategy } from '@domains/strategy/model/types'
 import { dcaRule as rule, strategy as buildStrategy } from '@domains/strategy/model/fixtures'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { DcaStrategyCard } from './DcaStrategyCard'
 
 const strategy = buildStrategy({

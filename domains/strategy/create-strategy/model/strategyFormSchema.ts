@@ -1,5 +1,5 @@
 import { z } from 'zod'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import type { StrategyTypeMeta } from '@domains/meta/model/types'
 import { dcaRuleSchema, MAX_DCA_RULES, ruleToFormValue } from '@domains/strategy/model/dcaRuleSchema'
 import { addGMaxBelowInitialIssue, vrRampShape } from '@domains/strategy/model/vrRampSchema'

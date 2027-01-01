@@ -6,7 +6,7 @@ import type { AdminUser, AdminUsersQueryParams } from '@domains/admin/model/type
 import { ApproveRejectButtons } from '@domains/admin/approve-reject/ApproveRejectButtons'
 import { ChangeRoleButton } from '@domains/admin/change-role/ChangeRoleButton'
 import { WithdrawUserButton } from '@domains/admin/withdraw-user/WithdrawUserButton'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { PAGE_SIZE } from '@shared/lib/date-range'
 import { DataList, type DataListColumn } from '@shared/ui/data-list/DataList'
 import { Surface } from '@shared/ui/Surface'

@@ -2,7 +2,7 @@
 
 import { useId, type ReactNode, type Ref } from 'react'
 import { Label } from '@/components/ui/label'
-import { ratioToPercent, percentToRatio } from '@shared/lib/format'
+import { ratioToPercent, percentToRatio } from '@shared/lib/format/number'
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { AmountInput } from '@shared/ui/AmountInput'
 import { applyGStepWeeksChange, applyPStepWeeksChange } from '../model/poolLimitRamp'

@@ -2,7 +2,7 @@
 
 import { useState } from 'react'
 import type { Currency } from '@shared/lib/api-schema'
-import { fmtMoneyOrDash, fmtSignedMoney, maskAmount } from '@shared/lib/format'
+import { fmtMoneyOrDash, fmtSignedMoney, maskAmount } from '@shared/lib/format/money'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 
 interface Props {

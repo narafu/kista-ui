@@ -4,7 +4,7 @@ import { Badge } from '@shared/ui/Badge'
 import { Button } from '@/components/ui/button'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import { SeedAmountInput } from './SeedAmountInput'
-import { roundDecimal } from '@shared/lib/format'
+import { roundDecimal } from '@shared/lib/format/number'
 import { Amount } from '@shared/ui/Amount'
 
 const FILL_PERCENTS = [25, 50, 75, 100]

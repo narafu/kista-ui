@@ -4,7 +4,7 @@ import { apiError, mockApi } from '@testing/mockApi'
 import { setRequestHeaders } from '@testing/nextHeaders'
 import { shiftMonth } from '@domains/finance/lib/period'
 import { $api } from '@shared/api/client'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { budgetProgressQuery, flowSummaryQuery, latestTransactionQuery } from '@domains/finance/model/aggregateQueries'
 import { FlowPage } from './FlowPage'
 

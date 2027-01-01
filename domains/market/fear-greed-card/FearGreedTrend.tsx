@@ -5,7 +5,7 @@ import { Area } from 'recharts'
 import { ChartFrame } from '@shared/ui/chart/ChartFrame'
 import type { FearGreedPoint } from '@domains/market/model/types'
 import { zoneOf } from './fearGreedZones'
-import { fmtMonthDay, toKstDateString } from '@shared/lib/format'
+import { fmtMonthDay, toKstDateString } from '@shared/lib/format/date'
 
 interface Props {
   history: FearGreedPoint[]

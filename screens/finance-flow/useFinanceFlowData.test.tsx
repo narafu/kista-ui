@@ -25,8 +25,8 @@ vi.mock('@domains/finance/ui/FinancePeriodProvider', () => ({
   }),
 }))
 
-vi.mock('@shared/lib/format', async (importOriginal) => ({
-  ...(await importOriginal<typeof import('@shared/lib/format')>()),
+vi.mock('@shared/lib/format/date', async (importOriginal) => ({
+  ...(await importOriginal<typeof import('@shared/lib/format/date')>()),
   todayKst: () => '2026-09-11',
 }))
 

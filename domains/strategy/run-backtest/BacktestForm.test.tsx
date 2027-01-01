@@ -5,7 +5,7 @@ import { renderApp } from '@testing/renderApp'
 import { apiError, mockApi, type ApiHandlers } from '@testing/mockApi'
 import { strategyTypeMeta, testMeta } from '@domains/meta/__fixtures__/testMeta'
 import { usLastSettledDate } from '@shared/lib/date-range'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { BacktestForm } from './BacktestForm'
 import { useBacktestForm } from './model/useBacktestForm'
 

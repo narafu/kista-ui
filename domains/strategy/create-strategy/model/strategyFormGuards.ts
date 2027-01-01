@@ -1,4 +1,5 @@
-import { fmtUsd, todayKst } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
+import { todayKst } from '@shared/lib/format/date'
 import { vrRampInvalidReason } from '@domains/strategy/model/poolLimitRamp'
 import type { Strategy } from '@domains/strategy/model/types'
 import type { VrRecurringMode } from '@domains/strategy/model/vrRamp'

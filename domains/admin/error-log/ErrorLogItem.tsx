@@ -3,7 +3,7 @@
 import { DisclosureSummary } from '@shared/ui/DisclosureSummary'
 import { Checkbox } from '@/components/ui/checkbox'
 import type { AppErrorLog } from '@domains/admin/model/types'
-import { fmtDateTime } from '@shared/lib/format'
+import { fmtDateTime } from '@shared/lib/format/date'
 import { Badge } from '@shared/ui/Badge'
 
 interface Props {

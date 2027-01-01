@@ -3,7 +3,7 @@ import { z } from 'zod'
 import type { DcaRule, Strategy } from '@domains/strategy/model/types'
 import { dcaRule as buildDcaRule, strategy as buildStrategy } from '@domains/strategy/model/fixtures'
 import { MAX_DCA_RULES, type DcaRuleFormValues } from '@domains/strategy/model/dcaRuleSchema'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { dcaFormShape, refineDcaForm, strategyFormDefaults } from './strategyFormSchema'
 
 // 판별 유니언의 DCA 가지(type 칸 제외) — 옛 DCA 폼 스키마와 같은 조각

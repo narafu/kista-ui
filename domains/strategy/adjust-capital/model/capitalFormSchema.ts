@@ -1,5 +1,6 @@
 import { z } from 'zod'
-import { fmtMoney, fmtShares } from '@shared/lib/format'
+import { fmtMoney } from '@shared/lib/format/money'
+import { fmtShares } from '@shared/lib/format/number'
 import type { Currency } from '@shared/lib/api-schema'
 import { VR_INTEGER as INTEGER, VR_POSITIVE as POSITIVE } from '@domains/strategy/model/vrFieldMessages'
 

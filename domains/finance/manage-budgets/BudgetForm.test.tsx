@@ -4,7 +4,7 @@ import { toast } from 'sonner'
 import { describe, expect, it, vi } from 'vitest'
 import { apiError, mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { BudgetForm } from './BudgetForm'
 import type { FinanceBudget, FinanceCategory } from '@domains/finance/model/types'
 

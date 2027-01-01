@@ -3,7 +3,7 @@
 import { StrategyTradesTab } from '@domains/strategy/cycle-history/StrategyTradesTab'
 import { earliestNextExecution } from '@domains/strategy/model/dcaFormat'
 import type { Strategy } from '@domains/strategy/model/types'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { Amount } from '@shared/ui/Amount'
 import { DcaExecutionHistory } from './DcaExecutionHistory'
 import { DcaRulesCard } from './DcaRulesCard'

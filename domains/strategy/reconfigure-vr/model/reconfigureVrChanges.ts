@@ -1,4 +1,4 @@
-import { fmtUsd } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
 import type { ReconfigureVrRequest } from '@domains/strategy/model/types'
 
 type ChangeKey = keyof ReconfigureVrRequest

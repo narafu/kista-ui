@@ -1,7 +1,7 @@
 // KST(Asia/Seoul) 기준 날짜 범위 계산 + searchParams 파서.
 // 서버(UTC)·브라우저 어디서 실행돼도 같은 결과를 내도록 todayKst()를 기준으로 한다.
 import type { paths } from '@shared/lib/api-types'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 
 export type RangePreset = 'ytd' | '7d' | '30d' | '90d' | '180d' | 'all' | 'custom'
 

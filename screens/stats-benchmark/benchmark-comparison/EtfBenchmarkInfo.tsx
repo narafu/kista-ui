@@ -1,5 +1,5 @@
 import type { EtfBenchmarkSymbol } from '@domains/stats/model/types'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK, getEtfBenchmarkContent } from './etfBenchmarkContent'
 
 interface Props {

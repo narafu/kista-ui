@@ -1,4 +1,4 @@
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 
 // 매매표는 발행일(미국 거래일) 다음 날 한국 세션에 적용된다(kista-api PrivacyDates.tradeDateOf) — 거래일로 알고 넣으면 하루 늦게 주문이 나간다.
 // 서버가 발행일을 정확히 맞춰 찾으므로 미국 장이 없는 날짜로 넣은 매매표는 쓰이지 않는다

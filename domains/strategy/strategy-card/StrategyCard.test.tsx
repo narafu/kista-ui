@@ -1,7 +1,7 @@
 import { screen } from '@testing-library/react'
 import type { ReactElement } from 'react'
 import { beforeEach, describe, expect, it } from 'vitest'
-import { fmtDate, todayKst } from '@shared/lib/format'
+import { fmtDate, todayKst } from '@shared/lib/format/date'
 import type { Strategy } from '@domains/strategy/model/types'
 import { dcaRule, strategy as buildStrategy } from '@domains/strategy/model/fixtures'
 import type { LedgerCheck, OrderWarning } from '@domains/strategy/order/model/types'

@@ -5,7 +5,7 @@ import { strategy as buildStrategy, vrSummary } from '@domains/strategy/model/fi
 import type { Strategy } from '@domains/strategy/model/types'
 import { orderPreview } from '@domains/strategy/order/model/fixtures'
 import type { NextOrderPreview } from '@domains/strategy/order/model/types'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { StrategyInfoCard } from './StrategyInfoCard'

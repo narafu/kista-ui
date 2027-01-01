@@ -2,7 +2,8 @@
 
 import { useState } from 'react'
 import { cn } from '@shared/lib/utils'
-import { fmtShares, fmtUsd } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
+import { fmtShares } from '@shared/lib/format/number'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { Badge } from '@shared/ui/Badge'

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { isScheduledStart, scheduledStartBadgeLabel } from './scheduled-start'
 import type { Strategy } from './types'
 

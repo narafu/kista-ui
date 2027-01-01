@@ -1,6 +1,6 @@
 'use client'
 
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { Badge } from '@shared/ui/Badge'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { earliestNextExecution, latestLastExecution } from '@domains/strategy/model/dcaFormat'

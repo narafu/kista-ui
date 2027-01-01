@@ -2,7 +2,7 @@
 
 import { useRef } from 'react'
 import { useAssetSummaryQuery } from '@domains/finance/hooks/useFinanceQueries'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { AssetOverview } from '@screens/finance-assets/asset-overview/AssetOverview'
 import { AssetTrend } from '@screens/finance-assets/asset-trend/AssetTrend'
 import { AssetComposition } from '@screens/finance-assets/asset-composition/AssetComposition'

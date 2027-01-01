@@ -1,4 +1,6 @@
-import { fmtUsd, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
+import { fmtSignedPercent } from '@shared/lib/format/number'
+import { pnlTextClass } from '@shared/lib/format/pnl'
 import type { BacktestDcaStats, BacktestSummary } from '@domains/strategy/backtest/model/types'
 import { backtestSummaryCard as card } from './BacktestSummaryCards'
 

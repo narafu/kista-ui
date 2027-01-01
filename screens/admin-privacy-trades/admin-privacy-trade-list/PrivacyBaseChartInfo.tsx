@@ -2,7 +2,9 @@
 
 import { useSyncExternalStore } from 'react'
 import type { ReactNode } from 'react'
-import { fmtSignedPercent, fmtSignedUsd, fmtUsd, pnlTextClass, fmtPercent, roundMoney } from '@shared/lib/format'
+import { fmtSignedUsd, fmtUsd, roundMoney } from '@shared/lib/format/money'
+import { fmtSignedPercent, fmtPercent } from '@shared/lib/format/number'
+import { pnlTextClass } from '@shared/lib/format/pnl'
 import { cn } from '@shared/lib/utils'
 import { CASH_THRESHOLD, SWATCH, Swatch, avgGapLevel } from './privacyChartParts'
 import type { PrivacyChartRow } from './model/privacyChartSeries'

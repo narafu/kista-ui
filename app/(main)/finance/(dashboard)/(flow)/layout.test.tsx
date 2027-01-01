@@ -2,7 +2,7 @@ import { render } from '@testing-library/react'
 import { beforeEach, describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { $api } from '@shared/api/client'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { latestTransactionQuery } from '@domains/finance/model/aggregateQueries'
 import FinanceFlowLayout from './layout'
 

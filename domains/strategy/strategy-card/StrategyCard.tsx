@@ -1,7 +1,8 @@
 'use client'
 
 import { Check } from 'lucide-react'
-import { fmtDecimal, fmtDate } from '@shared/lib/format'
+import { fmtDecimal } from '@shared/lib/format/number'
+import { fmtDate } from '@shared/lib/format/date'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { $api } from '@shared/api/client'
 import { topOrderWarning } from '@domains/strategy/order/model/signal'

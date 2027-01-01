@@ -1,5 +1,6 @@
 import { useMeta } from '@domains/meta/providers/MetaProvider'
-import { fmtDate, fmtMoney } from '@shared/lib/format'
+import { fmtMoney } from '@shared/lib/format/money'
+import { fmtDate } from '@shared/lib/format/date'
 import { toCurrency } from '@shared/lib/api-schema'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'
 import { orderStatusBadgeClass } from '@domains/strategy/order/model/status-badge'

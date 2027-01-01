@@ -1,5 +1,7 @@
 import { KpiCard, KPI_TILE_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
-import { fmtUsd, fmtSignedPercent, pnlTextClass } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
+import { fmtSignedPercent } from '@shared/lib/format/number'
+import { pnlTextClass } from '@shared/lib/format/pnl'
 import { cn } from '@shared/lib/utils'
 import type { BacktestSummary } from '@domains/strategy/backtest/model/types'
 

@@ -1,5 +1,6 @@
 import { TrendingUp, TrendingDown, Info, AlertCircle } from 'lucide-react'
-import { fmtMoney, fmtShares } from '@shared/lib/format'
+import { fmtMoney } from '@shared/lib/format/money'
+import { fmtShares } from '@shared/lib/format/number'
 import type { TradeEvent } from '@domains/strategy/trade/model/types'
 
 interface Props {

@@ -1,4 +1,4 @@
-import { fmtKrw } from '@shared/lib/format'
+import { fmtKrw } from '@shared/lib/format/money'
 import { BULK_REGISTER_MAX_ITEMS } from '@domains/finance/model/inputLimits'
 import type { BulkFailedItem, BulkRegisterItem, BulkRegisterPreview, CategoryGroupNode } from '@domains/finance/model/types'
 

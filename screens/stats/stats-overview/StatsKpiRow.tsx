@@ -1,5 +1,6 @@
 import { KpiCard, KPI_AMOUNT_VALUE_CLASS } from '@shared/ui/kpi-card/KpiCard'
-import { pnlTextClass, roundMoney } from '@shared/lib/format'
+import { roundMoney } from '@shared/lib/format/money'
+import { pnlTextClass } from '@shared/lib/format/pnl'
 import { Amount } from '@shared/ui/Amount'
 import type { Currency } from '@shared/lib/api-schema'
 import { cn } from '@shared/lib/utils'

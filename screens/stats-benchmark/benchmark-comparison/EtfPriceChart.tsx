@@ -2,7 +2,7 @@
 
 import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { fmtUsd } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
 import type { EtfRequestSymbol } from '@domains/stats/model/types'
 import { SourcePriceChart } from './SourcePriceChart'
 

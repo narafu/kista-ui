@@ -1,6 +1,6 @@
 import { describe, expect, it } from 'vitest'
 import { render, screen } from '@testing-library/react'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { ETF_BENCHMARK_CURRENCY_NOTICE_FALLBACK } from './etfBenchmarkContent'
 import { EtfBenchmarkInfo } from './EtfBenchmarkInfo'
 

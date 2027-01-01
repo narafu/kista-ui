@@ -5,7 +5,7 @@ import { getAuthToken } from '@shared/lib/auth/token'
 import { createServerApi } from '@shared/api/client'
 import { HydrationBoundary } from '@shared/lib/query/HydrationBoundary'
 import { createQueryClient } from '@shared/lib/query/createQueryClient'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 
 export const metadata: Metadata = {
   title: '벤치마크',

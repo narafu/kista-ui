@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event'
 import { afterEach, describe, expect, it } from 'vitest'
 import type { StrategyOrder } from '@domains/strategy/order/model/types'
 import { apiError, mockApi, type ApiRequest } from '@testing/mockApi'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { StrategyOrderHistory } from './StrategyOrderHistory'
 
 // 모바일 카드와 PC 표가 함께 렌더되므로 PC 표 영역으로 한정해 조회한다

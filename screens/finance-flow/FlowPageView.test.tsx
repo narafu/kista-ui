@@ -4,7 +4,7 @@ import { describe, expect, it, vi } from 'vitest'
 import { mockApi } from '@testing/mockApi'
 import { renderApp } from '@testing/renderApp'
 import { FinancePeriodProvider } from '@domains/finance/ui/FinancePeriodProvider'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { FlowPageView } from './FlowPageView'
 
 // 차트(recharts 지연 로딩)는 이 화면의 관심사가 아니다

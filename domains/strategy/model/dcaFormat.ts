@@ -1,4 +1,4 @@
-import { fmtMoney } from '@shared/lib/format'
+import { fmtMoney } from '@shared/lib/format/money'
 import type { DcaCondition, DcaRule, DcaRuleRequest, DcaWeekday } from './types'
 
 // java DayOfWeek 이름이라 메타에 없음 — 요일 한글명만 로컬 상수

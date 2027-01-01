@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { InfoPopover } from '@shared/ui/InfoPopover'
 import type { MarketChartCategory } from './marketChartCategories'
 import type { MarketChartRange } from './marketChartRange'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { CardTitle } from '@shared/ui/CardTitle'
 import { MA_LINES, pricePrecision, readChartColors, tickMarkLabel, timeToDateStr } from './marketChartTheme'
 

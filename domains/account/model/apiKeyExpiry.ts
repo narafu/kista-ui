@@ -1,5 +1,5 @@
 import type { ApiKeyExpirySource } from '@shared/lib/api-schema'
-import { toKstDateString } from '@shared/lib/format'
+import { toKstDateString } from '@shared/lib/format/date'
 
 // 오늘(KST) yyyy-MM-dd — 만료일 입력란 min·표시용
 export function kstToday(now = new Date()): string {

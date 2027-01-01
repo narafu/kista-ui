@@ -1,5 +1,5 @@
 import type { FearGreedPoint } from '@domains/market/model/types'
-import { toKstDateString } from '@shared/lib/format'
+import { toKstDateString } from '@shared/lib/format/date'
 
 const DAY_MS = 24 * 60 * 60 * 1000
 

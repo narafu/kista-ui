@@ -1,4 +1,4 @@
-import { fmtQuantity, fmtShares } from '@shared/lib/format'
+import { fmtQuantity, fmtShares } from '@shared/lib/format/number'
 
 // 체결 수량이 있으면 체결/주문 수량, 없거나 0이면(장중 취소 후 미체결 포함) 주문 수량
 export function OrderQuantity({ o }: { o: { quantity: number; filledQuantity?: number | null } }) {

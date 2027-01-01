@@ -1,6 +1,6 @@
 import type { Currency } from '@shared/lib/api-schema'
 import type { BenchmarkPoint } from '../model/types'
-import { fmtDecimal, fmtSignedPercent } from '@shared/lib/format'
+import { fmtDecimal, fmtSignedPercent } from '@shared/lib/format/number'
 
 export type BenchmarkSeriesKey = 'investmentIndex' | 'benchmarkIndex'
 

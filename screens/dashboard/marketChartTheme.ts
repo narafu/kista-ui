@@ -1,5 +1,6 @@
 import { TickMarkType, type Time } from 'lightweight-charts'
-import { fmtMonthDay, roundDecimal } from '@shared/lib/format'
+import { roundDecimal } from '@shared/lib/format/number'
+import { fmtMonthDay } from '@shared/lib/format/date'
 
 // 시장 차트(lightweight-charts)의 색·눈금 — CSS 변수를 차트가 읽는 rgba로 바꾸고 날짜 눈금을 한글로 맞춘다
 

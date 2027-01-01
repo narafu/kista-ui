@@ -10,7 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Skeleton } from '@/components/ui/skeleton'
 import { SectionError } from '@shared/ui/SectionError'
 import { SegmentedToggle } from '@shared/ui/SegmentedToggle'
-import { fmtShortYearMonth } from '@shared/lib/format'
+import { fmtShortYearMonth } from '@shared/lib/format/date'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { Amount } from '@shared/ui/Amount'
 import { useMeta } from '@domains/meta/providers/MetaProvider'

@@ -2,7 +2,7 @@
 
 import { $api } from '@shared/api/client'
 import type { PeriodQuery } from '@shared/lib/date-range'
-import { fmtDate } from '@shared/lib/format'
+import { fmtDate } from '@shared/lib/format/date'
 import { formatIndexValue } from '@domains/stats/lib/benchmarkChartFormatters'
 import { SourcePriceChart } from './SourcePriceChart'
 

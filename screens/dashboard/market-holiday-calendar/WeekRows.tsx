@@ -1,7 +1,7 @@
 'use client'
 
 import { cn } from '@shared/lib/utils'
-import { fmtCompactMoneyNarrow, fmtMoney, maskAmount } from '@shared/lib/format'
+import { fmtCompactMoneyNarrow, fmtMoney, maskAmount } from '@shared/lib/format/money'
 import { useAmountHiddenPreference } from '@shared/lib/hooks/use-amount-hidden'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { directionBadgeClass } from '@domains/strategy/trade/model/direction'

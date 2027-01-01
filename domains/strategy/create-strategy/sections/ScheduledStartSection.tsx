@@ -2,7 +2,7 @@
 
 import { useFormContext, useFormState } from 'react-hook-form'
 import { Input } from '@/components/ui/input'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import { FormField } from '@shared/ui/form/FormField'
 import type { StrategyFormValues } from '../model/strategyFormSchema'
 

@@ -1,7 +1,7 @@
 'use client'
 
 import { useId } from 'react'
-import { fmtMoney } from '@shared/lib/format'
+import { fmtMoney } from '@shared/lib/format/money'
 import { CURRENCY_SCALE } from '@shared/lib/api-schema'
 import { useDecimalAmountText } from '@shared/lib/hooks/use-decimal-amount-text'
 import { AMOUNT_BOX_CLASS, AMOUNT_UNIT_CLASS } from '@shared/ui/amountBoxClass'

@@ -3,7 +3,7 @@
 import { SelectionCard } from '@shared/ui/selection-card/SelectionCard'
 import { StrategyFieldLabel } from '@domains/strategy/ui/StrategyFieldLabel'
 import { ReadOnlyBox } from '@domains/strategy/ui/ReadOnlyBox'
-import { fmtUsd } from '@shared/lib/format'
+import { fmtUsd } from '@shared/lib/format/money'
 import { cn } from '@shared/lib/utils'
 import type { Strategy } from '@domains/strategy/model/types'
 import type { PriceMap } from '@domains/account/hooks/useAccountQueries'

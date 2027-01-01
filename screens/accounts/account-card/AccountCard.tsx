@@ -10,7 +10,8 @@ import { ApiKeyExpiryBadge } from '@domains/account/ui/ApiKeyExpiryBadge'
 import type { Account } from '@domains/account/model/types'
 import type { Strategy } from '@domains/strategy/model/types'
 import { Badge } from '@shared/ui/Badge'
-import { fmtDecimal, fmtMonthDay } from '@shared/lib/format'
+import { fmtDecimal } from '@shared/lib/format/number'
+import { fmtMonthDay } from '@shared/lib/format/date'
 import { cn } from '@shared/lib/utils'
 
 const EMPTY_STRATEGIES: Strategy[] = []

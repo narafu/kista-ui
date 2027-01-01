@@ -1,7 +1,9 @@
 'use client'
 
 import { Line, ReferenceLine } from 'recharts'
-import { dateAxisTickFormatter, fmtDate, fmtDecimal, monthStartTicks } from '@shared/lib/format'
+import { fmtDecimal } from '@shared/lib/format/number'
+import { fmtDate } from '@shared/lib/format/date'
+import { dateAxisTickFormatter, monthStartTicks } from '@shared/lib/format/axis'
 import { ChartFrame } from './ChartFrame'
 
 interface EquityLineChartRow {

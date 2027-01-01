@@ -2,7 +2,7 @@
 
 import { $api, api } from '@shared/api/client'
 import type { paths } from '@shared/lib/api-types'
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import type { PeriodQuery } from '@shared/lib/date-range'
 import { useCursorInfiniteQuery } from '@shared/lib/query/useCursorInfiniteQuery'
 

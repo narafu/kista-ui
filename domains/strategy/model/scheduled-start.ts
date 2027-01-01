@@ -1,4 +1,4 @@
-import { todayKst } from '@shared/lib/format'
+import { todayKst } from '@shared/lib/format/date'
 import type { Strategy } from './types'
 
 /** startDate가 오늘 이후면 아직 매매 시작 전(시작예정) — ISO yyyy-MM-dd 문자열 비교라 시간대 안전. */
