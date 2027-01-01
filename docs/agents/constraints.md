@@ -32,4 +32,5 @@
 ## 구현 quirk
 
 - API 경로를 추가·변경하면(`gen:types`로 생성했든 생성 타입을 손으로 맞췄든) `shared/lib/proxy/upstream.ts` 표와 typecheck가 가리키는 `$api` 호출부를 고친다(호출부가 경로를 직접 쓴다). 표 누락은 `shared/lib/proxy/upstream.test.ts`가 `openapi.json`의 경로·메서드를 돌며 잡는다 — 브라우저가 부르지 않는 경로는 그 파일의 예외 목록에 이유와 함께 더한다
-- `openapi.json`이 kista-api main의 스펙 스냅샷과 어긋나면 매주 월요일 `Spec Drift` 워크플로가 실패한다(`npm run spec:drift`로 로컬 확인). 일부러 둔 차이는 `scripts/spec-drift/diff.mjs`의 `KNOWN_DIFFERENCES`에 끝나는 조건과 함께 적는다
+- `openapi.json`이 kista-api main의 스펙 스냅샷과 어긋나면 매주 월요일 `Spec Drift` 워크플로가 실패한다(`npm run spec:drift`로 로컬 확인). 일부러 둔 차이는 `scripts/spec-drift/diff.mjs`의 `KNOWN_DIFFERENCES`에 끝나는 조건(`until`)과 예정일(`due`, YYYY-MM-DD)을 함께 적는다. 예정일이 지났는데 차이가 남아 있으면 실패하니, 그때 조건을 다시 보고 날짜를 고치거나 화면을 맞춘다
+- 단위 테스트는 CI에서 `npm run test:coverage`로 돌고 `vitest.config.mts`의 `coverage.thresholds`보다 떨어지면 실패한다. 기준선과 실제 값의 여유가 1%p 안팎이라, 테스트 없이 코드를 크게 더하면 막힐 수 있다 — 새 코드에 테스트를 함께 두고, 올라가면 기준선도 올린다(내리지 않는다)
