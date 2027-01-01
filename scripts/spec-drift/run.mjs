@@ -1,5 +1,5 @@
 // 매주 CI(.github/workflows/spec-drift.yml)가 돈다. 로컬: npm run spec:drift
-// 차이가 나면 api가 먼저 바뀐 것이다 — 로컬 api로 npm run fetch:spec && npm run gen:types를 돌리고 화면을 맞추거나, 의도한 차이면 diff.mjs의 목록에 끝나는 조건과 함께 적는다
+// 차이가 나면 api가 먼저 바뀐 것이다 — 로컬 api로 npm run fetch:spec && npm run gen:types를 돌리고 화면을 맞추거나, 의도한 차이면 diff.mjs의 목록에 끝나는 조건(until)과 예정일(due)을 함께 적는다
 import { readFileSync } from 'node:fs'
 import { diffSpecs } from './diff.mjs'
 
