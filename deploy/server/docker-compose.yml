@@ -21,6 +21,10 @@ services:
     # (클라이언트는 onerror 재연결) — 값이 곧 옛 컨테이너 정리 시간. kista-api graceful(30s+여유)과 맞춤
     # ponytail: 35s 넘는 요청(백테스트 등)은 끊긴다 — 실측으로 길면 늘릴 것
     stop_grace_period: 35s
+    # 앱은 권한이 필요 없다(non-root nextjs, 3000 바인딩) — 모든 capability를 버리고 setuid 승격을 막는다(kista-infra 전수조사 P8)
+    cap_drop: [ALL]
+    security_opt:
+      - no-new-privileges:true
     restart: unless-stopped
     healthcheck:
       # localhost는 컨테이너 내부에서 ::1(IPv6)로 먼저 풀리는데 Next.js는 HOSTNAME=0.0.0.0(IPv4)으로만 바인딩돼 connection refused —
