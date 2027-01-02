@@ -40,4 +40,4 @@
 
 ## finance-settings/AssetSettingsPanel
 
-- `/finance` 설정 탭을 조립한다. `domains/finance/manage-categories`(카테고리 CRUD)·`manage-accounts`(계좌 CRUD)·`manage-strategy-suggestions`(운용전략 추천 목록 — 계좌관리 아래)·`manage-group`(그룹 멤버·초대)을 `SettingsPageContent`와 동일한 "Surface 카드로 묶기" 패턴으로 나열한다
+- `/finance` 설정 탭을 조립한다. `domains/finance/manage-categories`(카테고리 CRUD)·`manage-accounts`(계좌 CRUD)·`manage-strategy-suggestions`(운용전략 추천 목록 — 계좌관리 아래)·`manage-group`(그룹 멤버·초대)을 나열한다. 구역마다 매니저가 자기 `Surface`와 머리를 갖고, 제목·설명·오른쪽 위 추가 버튼은 `domains/finance/ui/SettingsSectionHeader`로 맞춘다(그룹은 제목만)

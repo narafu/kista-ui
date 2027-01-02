@@ -76,19 +76,48 @@ describe('CategoryManager', () => {
     renderApp(<CategoryManager />)
 
     const row = (name: string) => screen.getByText(name).closest('li')
-    expect(await screen.findByText('깊이2')).toBeInTheDocument()
+    await userEvent.setup().click(await screen.findByRole('button', { name: /하위 2개/ }))
     expect(row('깊이0')).toHaveClass('pl-4')
     expect(row('깊이1')).toHaveClass('pl-10')
     expect(row('깊이2')).toHaveClass('pl-16')
   })
 
-  it('시스템 카테고리는 수정·삭제 버튼이 비활성화된다', async () => {
+  it('대분류는 접힌 채 하위 개수를 보이고, 누르면 하위를 펼치고 접는다', async () => {
+    const user = userEvent.setup()
+    await renderManager()
+
+    const toggle = screen.getByRole('button', { name: /하위 2개/ })
+    expect(toggle).toHaveAttribute('aria-expanded', 'false')
+    expect(screen.queryByText('세부A')).not.toBeInTheDocument()
+
+    await user.click(toggle)
+    expect(screen.getByText('세부A')).toBeInTheDocument()
+    expect(toggle).toHaveAttribute('aria-expanded', 'true')
+
+    await user.click(toggle)
+    expect(screen.queryByText('세부A')).not.toBeInTheDocument()
+  })
+
+  it('대분류의 하위 추가는 그 대분류를 상위로 골라 두고, 만들면 그 대분류를 펼친다', async () => {
+    const user = userEvent.setup()
+    const { requests } = await renderManager(false, { 'POST /api/finance/categories': assetCategories[2].children[0] })
+
+    await user.click(screen.getByRole('button', { name: '기타자산 하위 추가' }))
+    await user.type(await screen.findByRole('textbox', { name: /이름/ }), '세부C')
+    await user.click(screen.getByRole('button', { name: '추가' }))
+
+    await waitFor(() => expect(requests.find((r) => r.method === 'POST')?.body).toMatchObject({ parentId: 'l1-custom', name: '세부C', type: 'ASSET' }))
+    expect(await screen.findByText('세부A')).toBeInTheDocument()
+  })
+
+  it('시스템 카테고리는 수정·삭제 버튼 없이 하위 추가만 둔다', async () => {
     await renderManager()
 
     const systemRow = screen.getByText('투자').closest('li')
     expect(systemRow).not.toBeNull()
-    expect(within(systemRow as HTMLElement).getByRole('button', { name: '투자 수정' })).toBeDisabled()
-    expect(within(systemRow as HTMLElement).getByRole('button', { name: '투자 삭제' })).toBeDisabled()
+    expect(within(systemRow as HTMLElement).queryByRole('button', { name: '투자 수정' })).not.toBeInTheDocument()
+    expect(within(systemRow as HTMLElement).queryByRole('button', { name: '투자 삭제' })).not.toBeInTheDocument()
+    expect(within(systemRow as HTMLElement).getByRole('button', { name: '투자 하위 추가' })).toBeEnabled()
 
     const normalRow = screen.getByText('기타자산').closest('li')
     expect(normalRow).not.toBeNull()

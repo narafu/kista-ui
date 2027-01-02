@@ -21,7 +21,7 @@ import { XL_UP_QUERY } from '@shared/lib/breakpoints'
 import { useMediaQuery } from '@shared/lib/hooks/use-media-query'
 import { useScrolledToEnd } from '@shared/lib/hooks/use-scrolled-to-end'
 import { ExecutedBody, PreviewBody, type OrderListKey, type OrderListState } from './NextOrderBodies'
-import { focusIfLost } from './focusIfLost'
+import { focusIfLost } from '@shared/ui/focusIfLost'
 import { isFoldable } from './orderFolding'
 import { StrategyToggleButton, type StrategyToggleProps } from './StrategyToggleButton'
 

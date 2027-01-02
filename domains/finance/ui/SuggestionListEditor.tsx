@@ -1,40 +1,37 @@
 'use client'
 
-import { useState } from 'react'
-import { Plus, X } from 'lucide-react'
+import { useEffect, useRef, useState } from 'react'
+import { X } from 'lucide-react'
 import { Button } from '@/components/ui/button'
 import { Input } from '@/components/ui/input'
-import { useConfirmDialog } from '@shared/lib/hooks/use-confirm-dialog'
-import { ConfirmDialog } from '@shared/ui/ConfirmDialog'
+import { focusIfLost } from '@shared/ui/focusIfLost'
 import { IconButton } from '@shared/ui/IconButton'
 
-function normalizeText(value: string) {
-  return value.trim()
-}
-
-// ValueListEditor와 달리 "기본값" 개념이 없는 순수 추천 목록 편집기 — 필드 자체가 여전히
-// 자유 입력이라(자산 등록 폼의 세부 카테고리/기관/자산군/운용전략) 값 하나를 defaultValue로
-// 강제할 이유가 없다.
-export function SuggestionListEditor({ id, label, values, onChange, maxLength, maxCount, disabled }: {
+interface AddFormProps {
   id: string
   label: string
   values: string[]
-  onChange: (values: string[]) => void
+  /** 저장이 끝나면 부모가 폼을 닫는다. 실패하면 입력을 그대로 두고 다시 시도할 수 있게 한다. */
+  onAdd: (value: string) => void
+  onCancel: () => void
   // 서버 검증 상한 — 값 하나의 글자 수, 목록 항목 수
   maxLength: number
   maxCount: number
-  /** true면 추가·삭제 컨트롤을 잠근다 — onChange 호출이 즉시 저장으로 이어지는 호출부에서
-   * 저장 중 연속 클릭이 서로 다른 target을 덮어쓰는 레이스를 막는다. */
   disabled?: boolean
-}) {
+}
+
+// 열 때마다 새로 마운트돼 입력·오류가 초기화된다
+function AddForm({ id, label, values, onAdd, onCancel, maxLength, maxCount, disabled }: AddFormProps) {
   const [raw, setRaw] = useState('')
   const [inputError, setInputError] = useState<string>()
-  // 호출부가 onChange를 즉시 저장으로 이어 붙이므로, 삭제는 확인을 한 번 거친다
-  const deleteDialog = useConfirmDialog<string>()
+  const inputRef = useRef<HTMLInputElement>(null)
+  // 방금 누른 "추가" 버튼이 연 칸이라 바로 입력할 수 있게 한다
+  useEffect(() => inputRef.current?.focus(), [])
+  const errorId = `${id}-add-error`
 
   const addValue = () => {
     if (disabled) return
-    const parsed = normalizeText(raw)
+    const parsed = raw.trim()
     if (parsed === '') {
       setInputError('값을 입력하세요.')
       return
@@ -48,70 +45,97 @@ export function SuggestionListEditor({ id, label, values, onChange, maxLength, m
       return
     }
     setInputError(undefined)
-    setRaw('')
-    onChange([...values, parsed])
-  }
-
-  const deleteValue = () => {
-    const target = deleteDialog.target
-    deleteDialog.close()
-    if (disabled || target === null) return
-    onChange(values.filter((item) => item !== target))
+    // "추가" 버튼은 저장 중 잠기며 포커스를 잃는다 — 거절되면 바로 고칠 수 있게 칸으로 돌려 둔다
+    inputRef.current?.focus()
+    onAdd(parsed)
   }
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-1.5">
       <div className="flex gap-2">
         <Input
           id={`${id}-add`}
-          className="max-w-xs"
+          size="compact"
+          className="max-w-xs read-only:cursor-not-allowed read-only:bg-input/50 read-only:opacity-50 dark:read-only:bg-input/80"
+          ref={inputRef}
           value={raw}
           maxLength={maxLength}
-          aria-label={`${label} 추가`}
+          placeholder={`${label} 이름`}
+          aria-label={`${label} 이름`}
           aria-invalid={Boolean(inputError)}
-          disabled={disabled}
+          aria-describedby={inputError ? errorId : undefined}
+          // disabled로 잠그면 포커스를 받지 못하거나 잃는다
+          readOnly={disabled}
           onChange={(event) => {
             setRaw(event.target.value)
             setInputError(undefined)
           }}
           onKeyDown={(event) => {
+            // 한글 조합을 끝내는 Enter·Esc는 입력기의 것이다
+            if (event.nativeEvent.isComposing) return
             if (event.key === 'Enter') {
               event.preventDefault()
               addValue()
             }
+            // 저장 중에는 취소 버튼처럼 잠근다 — 닫으면 거절됐을 때 고칠 값이 사라진다
+            if (event.key === 'Escape' && !disabled) onCancel()
           }}
         />
-        <Button type="button" variant="outline" size="icon" className="size-11" aria-label={`${label} 추가 확정`} onClick={addValue} disabled={disabled}>
-          <Plus />
-        </Button>
+        <Button type="button" size="lg" onClick={addValue} disabled={disabled}>추가</Button>
+        <Button type="button" variant="outline" size="lg" onClick={onCancel} disabled={disabled}>취소</Button>
       </div>
-      {inputError && <p role="alert" className="text-xs text-status-error">{inputError}</p>}
-      <ul aria-label={`${label} 목록`} className="m-0 flex list-none flex-wrap gap-2 p-0">
+      {inputError && <p id={errorId} role="alert" className="text-xs text-status-error">{inputError}</p>}
+    </div>
+  )
+}
+
+interface Props extends AddFormProps {
+  /** 추가 칸을 열었는지 — 여는 버튼은 구역 머리(호출부)에 있다 */
+  adding: boolean
+  /** 확인 없이 바로 부른다 — 되돌리기는 호출부가 토스트로 준다 */
+  onDelete: (value: string) => void
+}
+
+// ValueListEditor와 달리 "기본값" 개념이 없는 순수 추천 목록 편집기 — 필드 자체가 여전히
+// 자유 입력이라(자산 등록 폼의 세부 카테고리/기관/자산군/운용전략) 값 하나를 defaultValue로
+// 강제할 이유가 없다. disabled면 추가·삭제를 잠근다 — 저장 중 연속 클릭이 서로를 덮어쓰지 않게.
+export function SuggestionListEditor({ adding, onDelete, ...form }: Props) {
+  const { label, values, disabled } = form
+  const listRef = useRef<HTMLUListElement>(null)
+  // 지운 값은 버튼째 사라진다 — 포커스가 body로 빠졌으면 목록으로 옮긴다
+  const deletingRef = useRef<string>(undefined)
+  useEffect(() => {
+    if (deletingRef.current === undefined || values.includes(deletingRef.current)) return
+    deletingRef.current = undefined
+    focusIfLost(listRef.current)
+  }, [values])
+
+  function handleDelete(value: string) {
+    if (disabled) return
+    deletingRef.current = value
+    onDelete(value)
+  }
+
+  return (
+    <div className="space-y-3">
+      {adding && <AddForm {...form} />}
+      <ul ref={listRef} tabIndex={-1} aria-label={`${label} 목록`} className="m-0 flex list-none flex-wrap gap-2 p-0 outline-none">
         {values.length === 0 && <li className="text-xs text-muted-foreground">등록된 값이 없습니다.</li>}
         {values.map((value) => (
-          <li key={value} className="inline-flex items-center gap-1 rounded-full bg-muted py-1.5 pl-3 pr-1 text-sm font-medium">
+          <li key={value} className="inline-flex items-center rounded-full bg-muted py-1.5 pl-3 text-sm font-medium">
             {value}
             <IconButton
               aria-label={`${value} 삭제`}
-              onClick={() => deleteDialog.request(value)}
-              disabled={disabled}
-              className="-my-2.5 -mr-1 rounded-full hover:bg-transparent hover:text-destructive"
+              onClick={() => handleDelete(value)}
+              // native disabled면 누른 버튼이 저장 중 포커스를 잃어, 거절돼도 돌아오지 못한다
+              aria-disabled={disabled}
+              className="aria-disabled:cursor-not-allowed aria-disabled:opacity-50 aria-disabled:hover:text-muted-foreground -my-2.5 -ml-1 rounded-full hover:bg-transparent hover:text-destructive"
             >
               <X className="size-3.5" />
             </IconButton>
           </li>
         ))}
       </ul>
-      {deleteDialog.target !== null && (
-        <ConfirmDialog
-          open
-          onOpenChange={deleteDialog.onOpenChange}
-          title={`"${deleteDialog.target}" 추천값을 삭제하시겠습니까?`}
-          description="추천 목록에서만 빠지며, 이미 등록된 자산 기록은 바뀌지 않습니다."
-          onConfirm={deleteValue}
-          pending={Boolean(disabled)}
-        />
-      )}
     </div>
   )
 }

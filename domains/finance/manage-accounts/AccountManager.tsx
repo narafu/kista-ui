@@ -6,12 +6,12 @@ import { Button } from '@/components/ui/button'
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select'
 import { $api } from '@shared/api/client'
 import { ShareableRowActions } from '@domains/finance/ui/ShareableRowActions'
+import { SettingsSectionHeader } from '@domains/finance/ui/SettingsSectionHeader'
 import { GroupSharedBadge } from '@domains/finance/ui/GroupSharedBadge'
 import { EmptyState } from '@shared/ui/EmptyState'
 import { LoadingRow } from '@shared/ui/LoadingRow'
 import { SectionError } from '@shared/ui/SectionError'
 import { Surface } from '@shared/ui/Surface'
-import { SectionTitle } from '@shared/ui/SectionTitle'
 import { deleteWithUndo } from '@shared/ui/undoableDelete'
 import { useMeta } from '@domains/meta/providers/MetaProvider'
 import { useUrlState } from '@shared/lib/hooks/use-url-state'
@@ -44,6 +44,9 @@ function AccountDetails({ account }: { account: FinanceAccount }) {
     </p>
   )
 }
+
+// 이보다 많을 때만 유형 필터·정렬을 둔다 — 한눈에 들어오는 목록 위의 필터는 자리만 차지한다
+const FILTER_MIN_COUNT = 6
 
 type SortKey = 'createdAt' | 'name'
 
@@ -80,20 +83,25 @@ export function AccountManager() {
     }
     return groups
   }, [accounts, typeFilter, sortKey, meta.financeAccountTypes])
+  // 주소에 조건이 걸려 있으면 계좌가 적어도 둔다 — 왜 일부만 보이는지 알고 풀 수 있어야 한다
+  const showFilters = accounts.length >= FILTER_MIN_COUNT || (accounts.length > 0 && (typeFilter !== 'ALL' || sortKey !== 'createdAt'))
   const visibleAccounts = useMemo(() => groupedAccounts.flatMap((g) => g.accounts), [groupedAccounts])
 
   return (
-    <Surface className="space-y-4">
-      <div className="flex items-center justify-between">
-        {/* 증권 계좌 메뉴("계좌")와 헷갈리지 않게 가계부 계좌임을 제목에 밝힌다 */}
-        <SectionTitle>가계부 계좌</SectionTitle>
-        <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setFormTarget({})}>
-          <Plus className="size-3.5" />
-          계좌 추가
-        </Button>
-      </div>
+    <Surface as="section" className="space-y-4">
+      {/* 증권 계좌 메뉴("계좌")와 헷갈리지 않게 가계부 계좌임을 제목에 밝힌다 */}
+      <SettingsSectionHeader
+        title="가계부 계좌"
+        description="가계부 기록에 쓰는 계좌를 관리합니다."
+        action={
+          <Button type="button" variant="brand-soft" size="sm" className="gap-1.5" onClick={() => setFormTarget({})}>
+            <Plus className="size-3.5" />
+            계좌 추가
+          </Button>
+        }
+      />
 
-      {accounts.length > 0 && (
+      {showFilters && (
         <div className="flex items-center gap-2">
           <Select
             items={[{ value: 'ALL', label: '유형 전체' }, ...meta.financeAccountTypes.map((t) => ({ value: t.code, label: t.label }))]}
@@ -134,11 +142,12 @@ export function AccountManager() {
       ) : (
         <div className="space-y-4">
           {groupedAccounts.map((group) => (
-            <div key={group.type} className="space-y-1">
-              <p className="text-xs font-medium text-muted-foreground">{group.label}</p>
-              <ul className="divide-y divide-border">
+            <div key={group.type} className="space-y-1.5">
+              <p className="text-xs font-medium text-muted-foreground">{group.label} <span className="tabular-nums">{group.accounts.length}</span></p>
+              {/* 카테고리 목록(CategoryRow)과 같은 틀·행 높이 */}
+              <ul className="m-0 list-none divide-y divide-border rounded-xl border border-border p-0">
                 {group.accounts.map((account) => (
-                  <li key={account.id} className="flex items-center justify-between gap-3 py-3">
+                  <li key={account.id} className="flex items-center min-h-14 justify-between gap-2 py-1 pl-4 pr-2">
                     {/* 모바일에서 행 작업 버튼과 한 줄에 다 담기지 않아 이름 / 부가정보 2줄로 나누고 각 줄을 말줄임한다. */}
                     <div className="min-w-0 flex-1 text-sm">
                       <div className="flex items-center gap-1.5">
