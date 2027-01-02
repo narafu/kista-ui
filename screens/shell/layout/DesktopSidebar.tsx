@@ -50,8 +50,7 @@ export function DesktopSidebar({ isAdmin, isAuthenticated }: Props) {
           alt=""
           width={32}
           height={32}
-          className="rounded-[7px] shadow-[0_2px_8px_rgba(143,68,48,.22)]"
-          style={{ height: 32, width: 32 }}
+          className="size-8 rounded-[7px] shadow-[0_2px_8px_rgba(143,68,48,.22)]"
         />
         <span className="font-extrabold text-xl tracking-[1.2px] text-brand-fg">KISTA</span>
       </Link>

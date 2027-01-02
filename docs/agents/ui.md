@@ -86,7 +86,7 @@
   - `domains/admin/settings/ui/AdminSettingsForm.tsx` 저장 성공: 운영 설정은 레이아웃 Server Component가 받는 meta로 소비돼 현재 route의 레이아웃을 다시 받는다.
   - 에러 바운더리의 "다시 시도"(`unstable_retry`가 안에서 refresh): 네트워크 실패로 RSC payload를 못 받은 오류는 refresh 없이 복구되지 않는다.
   - `SectionError`의 `serverRetry`(`AnomaliesSection`): Server Component가 직접 조회해 prop으로 준 구역의 재시도. 그 구역을 React Query로 옮기면 없앤다.
-- **체결 SSE는 refresh 없이 무효화만 한다**: `TradeNotificationProvider`는 `trade` 이벤트에 토스트와 주입된 `onTrade`만 부른다(다시 연결될 때 `onResync`도 같은 목록). refresh를 같이 부르면 prefetch 키가 hydrate와 refetch로 두 번 조회된다.
+- **체결 SSE는 refresh 없이 무효화만 한다**: `TradeNotificationProvider`는 `trade` 이벤트에 토스트와 주입된 `onTrades`만 부른다(다시 연결될 때 `onResync`도 같은 목록). 몰려 오는 체결은 0.8초(최대 3초) 모아 토스트 하나와 무효화 한 번으로 낸다. 모으는 사이 레이아웃을 떠나면 바로 낸다. refresh를 같이 부르면 prefetch 키가 hydrate와 refetch로 두 번 조회된다.
   - 새 화면 규칙: 체결로 바뀌는 값을 Server Component에서 계산해 prop으로 넘기지 않는다(체결 뒤 갱신되지 않는다). `createServerApi(token).queryOptions`로 prefetch+hydrate하고 그 경로를 무효화 대상에 넣는다(예: `/accounts/[id]`의 예수금·평가금은 `GET /api/accounts/{accountId}/portfolio`, 전략 수정 폼의 `currentHoldings`·`vr.value`는 `StrategyFormPage`가 `GET /api/trading-cycles/{id}` 캐시에서 읽는다).
   - 대상은 `screens/shell/layout/TradeNotificationBridge.tsx`의 `TRADE_DEPENDENT_PATHS`(경로 접두)이고 `TradeNotificationBridge.test.tsx`가 고정한다. 대상이 체결 도메인 밖(전략·주문·통계)이라 `domains/strategy/trade`가 아니라 앱 셸이 정한다.
   - 제외: 시드 미리보기·시세·계좌 목록·단건, housing·etf 시장 시계열·regions(체결과 무관). housing-comparison은 내 수익률을 담아 대상이고 정확 경로(`{ exact: true }`)로 무효화한다. 전략 폼 서버 검증은 POST 키라 닿지 않는다.
